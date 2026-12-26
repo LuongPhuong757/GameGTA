@@ -5,6 +5,7 @@
 // their pits, post lamps and the light they throw, café tables, planters,
 // benches, a cart, bollards at the points, and people crossing them.
 import {treeTone} from './trees.js'
+import {newYork} from '../city.js'
 
 // Each square: its outline [x,z,...] (for the tiles to share it out) and
 // what stands on it, placed by hand. lamps, trees, benches, planters,
@@ -38,7 +39,7 @@ export function dressSquares(bounds,street,rnd,out,shapes) {
   // On the paving, a step above the road.
   const y = street+RISE, [x0,z0,x1,z1] = bounds
   const mine = (x,z) => x >= x0 && x < x1 && z >= z0 && z < z1
-  for (const s of SQUARES) {
+  for (const s of newYork ? SQUARES : []) {
     for (const [x,z,yaw] of s.lamps ?? []) {
       if (!mine(x,z)) continue
       out['park-lamp'].push(x,y,z,yaw,1,1,1,0)

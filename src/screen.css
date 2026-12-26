@@ -5,8 +5,11 @@
 :root{
   --gx:clamp(12px,2vw,28px);
   --gy:clamp(10px,2vh,20px);
-  --map:clamp(84px,10vw,128px);
+  --map:clamp(84px,min(14vw,26vh),190px);
+  /* The line of where you are, under the map (game/routes/hud.js). */
+  --place:42px;
 }
+@media(max-width:700px),(max-height:480px){:root{--place:0px}}
 @media(max-height:300px){:root{--map:72px}}
 html,body{
   background:#18152f;

@@ -9,11 +9,17 @@ export function hooks(geo) {
   const nearby = [], pool = [], candidates = []
   const next = new Vector3(), at = new Vector3(), projected = new Vector3()
   const vel = new Vector3(), radial = new Vector3()
+  // What the view asks for, when the swing is aimed (motor.js, `easy`): the
+  // way it looks, {dir}, with how far round from the flight that is, {turn},
+  // -1 to 1, and the grip already shown to the player, {keep}, or null.
+  let look = null
+  const ray = new Vector3()
   const clear = (origin,anchor) => !geo.occluded(origin,anchor)
   // The solid the last pick was found on, or -1.
   let found = -1, source = -1
 
-  function pick(origin,dir,velocity,avoid,side,power=false,clearance=0) {
+  function pick(origin,dir,velocity,avoid,side,power=false,clearance=0,view=null) {
+    look = view
     const {x,y,z} = origin
     const travel = Math.hypot(velocity.x,velocity.z)
     const speed = Math.min(50,travel)
@@ -86,7 +92,15 @@ export function hooks(geo) {
         + sq((dy-lift)/22) + sq(Math.max(0,24-dy)/9)
         + sq(Math.max(0,7-ahead)/6) + sq(Math.max(0,5-Math.abs(across))/4)
         + sq(Math.max(0,Math.sqrt(dx*dx+dz*dz)-dy*1.1)/16)
-        + (across*side < 0 ? .35 : 0)
+        + (across*side < 0 ? look ? .12 : .35 : 0)
+      if (look) {
+        // Turning, the line goes to the side turned to: one on the other
+        // side pulls the wrong way. Then the nearer to the look, the better.
+        if (across*look.turn < 0) cost += 3.2*Math.abs(look.turn)
+        const off = Math.acos(limit((dx*look.dir.x+dy*look.dir.y+dz*look.dir.z)/Math.sqrt(distance2),1))
+        cost += 1.5*sq(Math.min(1.4,off/.42))
+        if (look.keep && sq(ax-look.keep.x)+sq(ay-look.keep.y)+sq(az-look.keep.z) < 30) cost -= .7
+      }
       const entry = pool[candidates.length] ??= {point:new Vector3(),cost:0}
       entry.point.set(ax,ay,az)
       entry.id = source
@@ -176,6 +190,25 @@ export function hooks(geo) {
             offer(ax,geo.bottom(s,ax,az),az,0)
           }
         }
+      }
+    }
+    // Aimed, what the look itself meets, and a little round it, is offered
+    // too, so that a face the search has no sample on can still be chosen.
+    if (look) {
+      const {dir:to} = look, across = Math.hypot(to.x,to.z)
+      for (const [yaw,rise] of [[0,0],[.16,0],[-.16,0],[0,.2],[0,-.2]]) {
+        const c = Math.cos(yaw), q = Math.sin(yaw), up = Math.atan2(to.y,across)+rise, level = Math.cos(up)/across
+        ray.set((to.x*c+to.z*q)*level,Math.sin(up),(to.z*c-to.x*q)*level)
+        at.copy(origin).addScaledVector(ray,reach)
+        const hit = geo.cast(origin,at,.02,false)
+        if (hit > reach-.1) continue
+        at.copy(origin).addScaledVector(ray,hit)
+        const s = geo.query(at.x-.3,at.z-.3,at.x+.3,at.z+.3,nearby,at.y-.3,at.y+.3)
+          .find(s => s.grip && !s.dynamic && geo.overlap(s,at.x,at.z,.2))
+        if (!s) continue
+        source = s.id
+        // Just off the face, or the line would start inside it.
+        offer(at.x-ray.x*.06,at.y-ray.y*.06,at.z-ray.z*.06,.4)
       }
     }
     // More expensive checks only add penalties. Once a visible grip wins

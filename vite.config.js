@@ -252,6 +252,8 @@ export default defineConfig(({command,mode})=>{
     publicDir:false,
     define:{
       __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
+      // The streets' surfaces and models keep their names: this is what changes.
+      __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat(readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f)))).slice(0,10):''),
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
@@ -284,7 +286,13 @@ export default defineConfig(({command,mode})=>{
       // The island map's tiles, made by tools/island from open city data.
       name:'island',
       writeBundle({dir:out}){
+        // The streets' photographed surfaces and detailed models (tools/street).
+        if(existsSync('data/street'))cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
+        // Saigon's, made by tools/saigon from OpenStreetMap.
+        if(existsSync('data/saigon/index.json'))cpSync('data/saigon',out+'/saigon',{recursive:true,filter:src=>!/(centreline|shore)\.json$/.test(src)})
+        // The bay's, made by tools/bay.
+        if(existsSync('data/bay/index.json'))cpSync('data/bay',out+'/bay',{recursive:true,filter:src=>!/(centreline|shore|zones)\.json$/.test(src)})
       }
     },{
       name:'scene-blocks',

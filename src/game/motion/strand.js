@@ -48,7 +48,20 @@ export function strand(geo,body,p,v,action) {
     slack = false
   }
 
-  function attach(dt,heading,pitch,power) {
+  // The grip a cast that way would take now, or null: nothing is cast. The
+  // same search as attach, led by the view: {dir, turn, keep} (hooks.js).
+  let preset = null, solidShown = -1
+  function preview(heading,pitch,power,view) {
+    origin.copy(p).y += 1.28
+    const angle = clamp(pitch,-.93,.93)
+    aim.copy(heading).multiplyScalar(Math.cos(angle)).y = -Math.sin(angle)
+    preset = pick(origin,aim,v,last,hand,power,action.clearance,view)
+    solidShown = found()
+    return preset
+  }
+
+  // `shown`: cast on the grip last previewed, and on no other.
+  function attach(dt,heading,pitch,power,shown=false) {
     delay -= dt
     if (delay > 0 && drift.lengthSq() > 0 && drift.dot(heading) < .72) delay = 0
     if (delay > 0) return false
@@ -56,14 +69,28 @@ export function strand(geo,body,p,v,action) {
     origin.copy(p).y += 1.28
     const angle = clamp(pitch,-.93,.93)
     aim.copy(heading).multiplyScalar(Math.cos(angle)).y = -Math.sin(angle)
-    const anchor = pick(origin,aim,v,last,hand,power,action.clearance)
+    const anchor = shown ? preset && clear(origin,preset) ? preset.clone() : null :
+      pick(origin,aim,v,last,hand,power,action.clearance)
     if (!anchor) {
       delay = .065
       return false
     }
+    return take(anchor,shown ? solidShown : found(),heading)
+  }
+
+  // Cast on this very point, of the solid `id`, if nothing is in the way.
+  function latch(point,id,heading) {
+    origin.copy(p).y += 1.28
+    if (geo.occluded(origin,point,id)) return false
+    delay = 0
+    drift.set(0,0,0)
+    return take(point.clone(),id,heading)
+  }
+
+  function take(anchor,id,heading) {
     cancel()
     back = slack = false
-    solid = found()
+    solid = id
     course.copy(heading)
     axis.subVectors(anchor,origin)
     length = axis.length()
@@ -115,7 +142,7 @@ export function strand(geo,body,p,v,action) {
     // Early on the upswing a release throws forward, late it throws up.
     const late = manual ? smoothstep(angle,.16,.42) : 0
     const pull = power*weight*clamp((limit-angle)*.8,0,(manual ? .04+.29*late : .09+.135*rush)+.028*rush)
-    const kick = quality*(manual ? (2+.1*Math.min(speed,60))*(1-.6*late) : 2.5+.075*Math.min(speed,60))*(1-rush)
+    const kick = quality*(manual ? (2+.1*Math.min(speed,60))*(1-.6*late) : 2.5+.075*Math.min(speed,60))*(1-rush)*brisk()
     // A hand's release pays its kick out over the follow-through.
     const paced = manual && pull > 0 && across >= 3
     if (!paced && kick > 0 && speed > 1) v.multiplyScalar(1+kick/speed)
@@ -240,8 +267,8 @@ export function strand(geo,body,p,v,action) {
     if (tangent.y < 0) tangent.y *= .3
     // The legs only get a swing going. Above a jog, speed comes from the
     // drop: the line is heavier on the way down than on the way back up.
-    const power = hoisting ? (powered ? 5.8 : 3.4)+14*(1-smoothstep(across,15,powered ? 43 : 36)) :
-      (powered ? 5 : 3.4)+15*(1-smoothstep(across,13,powered ? 38 : 34))
+    const power = hoisting ? (powered ? 5.8 : 3.4)+14*(1-smoothstep(across/brisk(),15,powered ? 43 : 36)) :
+      (powered ? 5 : 3.4)+15*(1-smoothstep(across/brisk(),13,powered ? 38 : 34))
     if (!rising) {
       if (back) {
         const along = v.dot(tangent)
@@ -359,8 +386,19 @@ export function strand(geo,body,p,v,action) {
     return true
   }
   const flow = () => action.flow || 0
+  // The game's share of full speed (motor.js).
+  const brisk = () => action.brisk ?? 1
   // Swinging back along the line it was cast on, with the stick still
   // asking for that way: a pendulum's return, not a turn.
   const returning = heading => !!action.anchor && v.x*course.x+v.z*course.z < 0 && heading.dot(course) > 0
-  return {reset,attach,swing,release,hoist,visible,launch,follow,cancel,returning}
+  // Held, whether the swing has given what it had: past its grip and well
+  // up the far side, or on its way back. Then the next line is due.
+  function done() {
+    if (!action.anchor || action.age < .35) return false
+    axis.subVectors(action.anchor,p)
+    const across = Math.hypot(v.x,v.z)
+    if (axis.x*v.x+axis.z*v.z > 0 && !back) return false
+    return back || v.y > 0 && (Math.atan2(v.y,across) > .5 || axis.y < 7) || slack
+  }
+  return {reset,attach,latch,preview,done,swing,release,hoist,visible,launch,follow,cancel,returning}
 }

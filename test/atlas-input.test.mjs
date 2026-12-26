@@ -52,11 +52,11 @@ test('a tap or a click on the corner map opens the big map, and captures nothing
     // A thumb finds a small map from just outside its rim.
     r.press('touch',3,[[70,123]])
     assert.equal(r.invoked.length,3)
-    // Elsewhere a click captures the pointer, as it always has, and a tap opens nothing.
+    // Elsewhere a click or a tap opens nothing.
     r.press('mouse',4,[[500,300]])
     r.press('touch',5,[[700,100]])
     assert.equal(r.invoked.length,3)
-    assert.equal(r.locks.length,1)
+    assert.equal(r.locks.length,0)
   } finally { r.restore() }
 })
 
@@ -92,7 +92,7 @@ test('the pointer over the corner map says it can be clicked',()=>{
     hidden.press('touch',1,[[70,70]])
     hidden.press('mouse',2,[[70,70]])
     assert.deepEqual(hidden.invoked,[])
-    assert.equal(hidden.locks.length,1)
+    assert.equal(hidden.locks.length,0)
   } finally { hidden.restore() }
 })
 
@@ -131,5 +131,5 @@ test('one key, kept in MAP_KEY, opens and closes the map, and nothing else takes
   for (const other of [shortcuts,actions,directions]) assert.doesNotMatch(other,new RegExp('\\b'+key+'\\b'))
   // A shortcut works while paused, so the key closes the map it opened. Any other
   // key, the movement and the actions, stops at the pause.
-  assert.match(source,/if \(!command && \(state\.paused \|\| !actions\[code\] && !directions\.has\(code\)\)\) return/)
+  assert.match(source,/if \(!command && \(state\.paused \|\| !holds\[code\] && !directions\.has\(code\)\)\) return/)
 })

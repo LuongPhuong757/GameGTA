@@ -112,5 +112,5 @@ test('the Controls page shows them under the list: a switch and a slider that sa
   const guide = read('src/game/input/guide.js')
   assert.match(guide,/sense\.setSpeed\(e\.target\.value\)/)
   assert.match(guide,/sense\.setInvert\(!sense\.invert\)/)
-  assert.match(read('src/main.js'),/controlsPanel\(\{device:\(\)=>ui\.device,sense\}\)/)
+  assert.match(read('src/main.js'),/controlsPanel\(\{device:\(\)=>ui\.device,sense,soldier:!!soldier\}\)/)
 })

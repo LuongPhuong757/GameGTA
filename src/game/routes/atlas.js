@@ -2,28 +2,29 @@
 // pan and zoom round the city with the names of its places. A click or tap
 // on the corner map, its key (plot.js), Map in the pause menu or Y on a
 // gamepad opens it over a still frame, as the leaderboard opens; the game
-// waits until it closes (main.js). A spot picked on it, once confirmed, is
-// where the player goes (travel.js): during a run, the run ends first.
+// waits until it closes (main.js). A spot picked on it, or a place from the
+// list beside it, can be marked to swing to (goal.js) or gone to at once
+// (travel.js): during a run, either ends the run first.
 //
-// Nothing is made until it first opens: then the city's plan is painted
-// once onto a canvas in metres, and each view draws that plan turned and
-// scaled. Close in, where the plan would blur, the buildings in sight are
-// drawn as outlines instead, a few hundred metres of the city at a time.
-// It draws only while it is open and something changed.
+// Nothing is made until it first opens: then the ground (ground.js, shared
+// with the corner map) is painted once onto a canvas in metres, and each
+// view draws that picture turned and scaled. Close in, where it would blur,
+// the squares in sight are drawn as shapes instead. It draws only while it
+// is open and something changed.
 import './atlas.css'
-import { band, colours } from './minimap.js'
-import { project, unproject, matrix, fit, keep, zoom, pan, named, place, ranks, measureBar, runs, onward, squares, CELL, mapKey, goWords, howWords } from './plot.js'
+import { colours, radar, quest, stem } from './minimap.js'
+import { tone, paint, placesOf } from './ground.js'
+import { pink } from './goal.js'
+import { project, unproject, matrix, fit, keep, zoom, pan, named, place, ranks, measureBar, runs, onward, mapKey as plotKey, goWords, markWords, howWords, metres } from './plot.js'
 import { mapName, cityName } from '../../map.js'
 import { perf } from '../../perf.js'
 
-const { paper, ink, cool, ground, river, arrow, roofs } = colours
-const sun = '#ffbd75', green = '#3b5e55', deck = '#8d84ad', rail = '#6f6390'
-// The names, one module for each city, fetched when its map first opens.
-const lists = { manhattan:()=>import('./places/manhattan.js'), sunset:()=>import('./places/sunset.js') }
+const { paper, ink, cool, arrow, sun } = colours
+const deck = '#c3c8d2', rail = '#8a7fa3'
 // Pixels of plan the city gets at most, and on the low graphics tier; the closest view.
-const PLAN = 2.4e6, PLAN_LOW = 1.2e6, CLOSEST = 2
-// The buildings drawn as outlines at most.
-const OUTLINES = 6000
+const PLAN = 5e6, PLAN_LOW = 1.6e6, CLOSEST = 2
+// Shapes drawn afresh each frame at most.
+const SHAPES = 9000
 // How much of the city a map first shows round the player, at least.
 const AROUND = 2600
 // Milliseconds of work at a time while the plan is painted and its outlines made.
@@ -34,48 +35,65 @@ const marks = {
   close:glyph('<path d="m4.6 2.4 7.6 7.3 7.4-7.5 2.2 2.3-7.4 7.4 7.4 7.6-2.4 2.1-7.4-7.3-7.5 7.4-2.3-2.4 7.6-7.3L2.4 4.8z"/>'),
   plus:glyph('<path d="m10.4 2.6 3.3-.2-.3 8.1 8.2.1-.1 3.2-8.1.2.2 8-3.3.1.1-8.1-8.1-.2.2-3.1 8 .1z"/>'),
   minus:glyph('<path d="m2.5 10.6 19-.4.1 3.2-19.2.3z"/>'),
+  pin:glyph('<path d="M12 1.6a7.6 7.6 0 0 0-7.6 7.6c0 5.4 7.6 13.2 7.6 13.2s7.6-7.8 7.6-13.2A7.6 7.6 0 0 0 12 1.6zm0 4.8a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8z"/>'),
   me:glyph('<path d="M12 1.6 20.6 21 12 16.4 3.3 21.4z"/>')
 }
 
 // How each kind of name is set: type, size by rank, colour, capitals and spacing.
 const looks = {
-  area:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[16,16,13.5,12.5],colour:paper,upper:true,spacing:1.5},
-  water:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[15,15,13,12],colour:'#a6cdf6',upper:true,spacing:3},
-  park:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[16,16,14,13],colour:'#b8e3a0'},
+  area:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[19,19,16,14],colour:'#ffffff',upper:true,spacing:1.5},
+  water:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[15,15,13,12],colour:'#d3ecff',upper:true,spacing:3},
+  park:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[16,16,14,13],colour:'#d0f5bd'},
   line:{face:"italic 800 {}px 'Barlow Condensed',sans-serif",size:[12.5,12.5,12.5,12.5],colour:'#d6cbee',upper:true,spacing:1},
-  sight:{face:"600 {}px Barlow,sans-serif",size:[14,14,13,12.5],colour:paper}
+  sight:{face:"700 {}px Barlow,sans-serif",size:[15,15,14,13.5],colour:paper}
 }
 
 // `trip`, for going somewhere from the map (travel.js): `free()`, whether
 // the player may be moved now; `ends()`, whether that ends a run;
 // `aim(x, z)`, the spot a pick comes to, or null; `go(x, z)`, the move
-// itself, once confirmed. `routes()`, the course
+// itself, once confirmed; `mark(x, z, name)`, marking it to swing to;
+// `marked()`, the spot marked now, or null, and `unmark()`. `routes()`, the course
 // raced now, when it is not the city's own.
 export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
-  let frame = 0, size = [0,0,1], drawn = 0, list = [], ways = []
+  let frame = 0, size = [0,0,1], drawn = 0, list = [], ways = [], picked = ''
   const shown = new Map(), sides = new Map(), widths = new Map(), held = new Map()
   const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false}
 
   // The card: the city's name and Close, the map with its buttons, and a line on how to use it.
   function build() {
+    const mapKey = radar.key ?? plotKey, war = !!radar.read
     host.innerHTML = `
       <header>
         <h2 id="atlas-title"></h2>
-        <button type="button" class="close" data-do="map" aria-label="Close the map" aria-keyshortcuts="${mapKey}">${marks.close}<span>Close</span><kbd>${mapKey}</kbd></button>
+        <button type="button" class="close" data-do="map" aria-label="Đóng bản đồ" aria-keyshortcuts="${mapKey}">${marks.close}<span>Đóng</span><kbd>${mapKey}</kbd></button>
       </header>
+      <div class="spread">
       <div class="sheet" tabindex="0" role="application" aria-roledescription="map" aria-labelledby="atlas-title">
         <canvas aria-hidden="true"></canvas>
         <div class="zoom">
-          <button type="button" data-zoom="in" aria-label="Zoom in" aria-keyshortcuts="+">${marks.plus}</button>
-          <button type="button" data-zoom="out" aria-label="Zoom out" aria-keyshortcuts="-">${marks.minus}</button>
-          <button type="button" data-zoom="me" aria-label="Back to you" aria-keyshortcuts="0">${marks.me}</button>
+          <button type="button" data-zoom="in" aria-label="Phóng to" aria-keyshortcuts="+">${marks.plus}</button>
+          <button type="button" data-zoom="out" aria-label="Thu nhỏ" aria-keyshortcuts="-">${marks.minus}</button>
+          <button type="button" data-zoom="me" aria-label="Về chỗ bạn" aria-keyshortcuts="0">${marks.me}</button>
         </div>
         <div class="go" hidden>
-          <button type="button" data-go="yes" aria-keyshortcuts="Enter">${marks.me}<span>${goWords(false)}</span></button>
-          <button type="button" data-go="no" aria-label="Cancel">${marks.close}</button>
+          <button type="button" data-go="mark" aria-keyshortcuts="Enter">${marks.pin}<span>${markWords}</span></button>
+          <button type="button" data-go="yes">${marks.me}<span>${goWords}</span></button>
+          <button type="button" data-go="no" aria-label="Bỏ chọn">${marks.close}</button>
         </div>
+        <button type="button" class="unmark" data-go="unmark" hidden>${marks.close}<span>Bỏ đánh dấu</span></button>
+      </div>
+      <aside class="side">
+        <h3>Địa điểm</h3>
+        <ul class="places"></ul>
+        <h3>Chú thích</h3>
+        <ul class="legend">
+          <li><i class="you"></i>Bạn</li>${war ? '<li><i class="quest"></i>Nhiệm vụ và đường đi</li><li><i class="foe"></i>Chốt địch</li>' : ''}<li><i class="goal"></i>Điểm đánh dấu</li>
+          <li><i class="sight"></i>Địa điểm nổi tiếng</li><li><i class="road"></i>Đường lớn</li>
+          <li><i class="park"></i>Công viên</li><li><i class="water"></i>Sông nước</li>
+        </ul>
+      </aside>
       </div>
       <p class="how"></p>`
     host.querySelector('h2').textContent = cityName()
@@ -89,118 +107,113 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     made = true
   }
 
-  // The city's plan, once: its outline, water, parks and buildings painted
-  // onto a canvas in metres, with the buildings sorted into squares.
+  // The city's plan, once: the ground painted onto a canvas in metres.
   async function prepare() {
     const began = perf.now()
     const chart = race.chart()
-    perf.span('map footprints',began)
-    const [names,shapes] = await Promise.all([
-      lists[mapName]?.().catch(()=>null) ?? null,
-      chart.land ? chart.land().catch(()=>null) : null
-    ])
+    const [names,ground] = await Promise.all([placesOf(mapName),chart.ground()])
     const waited = perf.now()
-    list = names ? named(names.places) : []
-    ways = names?.ways ?? []
-    const {blocks,north,water} = chart
-    // The city: its buildings and, on the island, its shore. The map pans
-    // as far as its named places too.
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
-    const grow = (x,z,r=0) => { x0 = Math.min(x0,x-r); x1 = Math.max(x1,x+r); z0 = Math.min(z0,z-r); z1 = Math.max(z1,z+r) }
-    for (let i = 0; i < blocks.length; i += 6) grow(blocks[i],blocks[i+1],Math.hypot(blocks[i+2],blocks[i+3]))
-    const land = shapes?.filter(s=>s.kind === 0).flatMap(s=>s.rings) ?? []
-    const parks = shapes?.filter(s=>s.kind === 1) ?? []
-    for (const r of land) for (let i = 0; i < r.length; i += 2) grow(r[i],r[i+1])
-    if (x0 > x1) grow(0,0,1000)
+    list = named(names.places)
+    ways = names.ways ?? []
+    const {north} = chart, [x0,z0,x1,z1] = ground.box
     const city = [x0-120,z0-120,x1+120,z1+120]
+    // The map pans as far as its named places and the course too.
+    box = ground.box.slice()
+    const grow = (x,z,r=0) => { box = [Math.min(box[0],x-r),Math.min(box[1],z-r),Math.max(box[2],x+r),Math.max(box[3],z+r)] }
     for (const p of list) grow(p.x,p.z,200)
     for (const w of ways) { grow(w[0],w[1]); grow(w[2],w[3]) }
     for (const ring of chart.course) grow(ring.x,ring.z,ring.r)
-    box = [x0,z0,x1,z1]
     // The plan's resolution: as fine as two metres a pixel, within its pixels.
     const res = Math.max(2,Math.sqrt((city[2]-city[0])*(city[3]-city[1])/(low ? PLAN_LOW : PLAN)))
-    const outline = new Path2D(), lawns = new Path2D()
-    for (const r of land) ring(outline,r)
-    for (const s of parks) for (const r of s.rings) ring(lawns,r)
     // Water asked of the world itself, in runs along rows of cells, when
     // there is no outline of the land to draw.
-    const wet = land.length ? null : runs(water,city,Math.max(4,res*2))
+    const wet = ground.land ? null : runs(ground.water,city,Math.max(4,res*2))
     // Water that reaches the plan's edge runs on past it, as the river does.
     const far = wet && onward(wet,city)
-    const base = land.length ? river : ground
-    const grid = squares(blocks,city)
-    const next = {north,blocks,res,city,base,outline,lawns,wet,far,grid,land:land.length > 0,canvas:null}
-    next.canvas = await paint(next)
+    const next = {north,res,city,ground,base:ground.land ? tone.water : tone.land,wet,far,canvas:null}
+    next.canvas = await picture(next)
     plan = next
+    places()
     perf.span('map built',waited)
     perf.span('map ready',began)
   }
 
-  // The plan painted once, x across and z down, as the corner map paints its
-  // own, a few milliseconds at a time so a phone stays free to answer.
-  async function paint(p) {
+  // The plan painted once, x across and z down, a few milliseconds at a
+  // time so a phone stays free to answer. Layer by layer over squares: a
+  // batch overlaps the next by nothing but the streets' round ends.
+  async function picture(p) {
     const [x0,z0,x1,z1] = p.city
     const out = document.createElement('canvas')
     out.width = Math.ceil((x1-x0)/p.res)
     out.height = Math.ceil((z1-z0)/p.res)
     const g = out.getContext('2d')
     g.setTransform(1/p.res,0,0,1/p.res,-x0/p.res,-z0/p.res)
-    lay(g,p,1/p.res)
-    const b = p.blocks
-    let colour = -1, since = perf.now()
-    for (let i = 0; i < b.length; i += 6) {
-      if (i % 1200 === 0 && perf.now()-since > SLICE) {
-        await new Promise(go=>setTimeout(go))
-        since = perf.now()
-      }
-      const k = band(b[i+5])
-      if (k !== colour) { colour = k; g.fillStyle = roofs[k] }
-      const yaw = b[i+4]
-      if (!yaw) g.fillRect(b[i]-b[i+2],b[i+1]-b[i+3],2*b[i+2],2*b[i+3])
-      else {
-        g.beginPath()
-        corners(g,b,i)
-        g.fill()
-      }
+    under(g,p)
+    const cells = p.ground.all()
+    const paths = []
+    let since = perf.now()
+    for (const cell of cells) {
+      if (perf.now()-since > SLICE) { await new Promise(go=>setTimeout(go)); since = perf.now() }
+      paths.push(p.ground.paths(cell))
     }
+    paint(g,paths,1/p.res)
+    over(g,1/p.res)
     return out
   }
 
-  // The ground under the buildings: the land and its parks, or the water,
-  // then the bridges and the lines. `scale`: pixels to a metre.
-  function lay(g,p,scale) {
+  // The land on its water, or the water on the land.
+  function under(g,p) {
     const [x0,z0,x1,z1] = p.city
-    if (p.land) {
-      g.fillStyle = ground
-      g.fill(p.outline,'evenodd')
-      g.fillStyle = green
-      g.fill(p.lawns,'evenodd')
-    } else if (p.wet) {
-      g.fillStyle = ground
-      g.fillRect(x0,z0,x1-x0,z1-z0)
-      g.fillStyle = river
-      const w = p.wet
-      for (let i = 0; i < w.length; i += 4) g.fillRect(w[i],w[i+1],w[i+2]-w[i],w[i+3]-w[i+1])
-    }
+    g.fillStyle = tone.land
+    if (p.ground.land) return g.fill(p.ground.outline,'evenodd')
+    g.fillRect(x0,z0,x1-x0,z1-z0)
+    g.fillStyle = tone.water
+    const w = p.wet
+    for (let i = 0; i < w.length; i += 4) g.fillRect(w[i],w[i+1],w[i+2]-w[i],w[i+3]-w[i+1])
+  }
+  // The bridges and the lines, over it all. `scale`: pixels to a metre.
+  function over(g,scale) {
     g.lineCap = 'butt'
     for (const [ax,az,bx,bz,width,kind] of ways) {
       g.beginPath()
       g.moveTo(ax,az)
       g.lineTo(bx,bz)
-      if (kind === 'cable') {
-        g.setLineDash([])
-        g.lineWidth = Math.max(width,1.4/scale)
-        g.strokeStyle = '#cfc4e6'
+      if (kind !== 'cable') {
+        g.lineWidth = width+2.4/scale
+        g.strokeStyle = ink
         g.stroke()
-        continue
       }
-      g.lineWidth = width+2.4/scale
-      g.strokeStyle = ink
-      g.stroke()
-      g.lineWidth = width
+      g.lineWidth = Math.max(width,1.4/scale)
       g.strokeStyle = kind === 'rail' ? rail : deck
       g.stroke()
     }
+  }
+
+  // The list beside the map: the sights, the greatest first, with how far
+  // each is from the player.
+  function places() {
+    const p = motor.position
+    const rows = list.filter(l=>l.kind === 'sight' || l.kind === 'park' && l.rank < 3)
+      .map(l=>({l,d:Math.hypot(l.x-p.x,l.z-p.z)})).sort((a,b)=>a.d-b.d)
+    host.querySelector('.places').replaceChildren(...rows.map(({l,d})=>{
+      const item = document.createElement('li'), button = document.createElement('button')
+      const name = document.createElement('span'), far = document.createElement('small')
+      button.type = 'button'
+      button.className = l.kind
+      name.textContent = l.name
+      far.textContent = metres(d)
+      button.append(name,far)
+      button.addEventListener('click',()=>show(l))
+      item.append(button)
+      return item
+    }))
+  }
+  // A place from the list: brought to the middle, and picked.
+  function show(l) {
+    if (!v) return
+    v = keep({...v,x:l.x,z:l.z,s:Math.max(v.s,.35)},box,limits)
+    choose(l.x,l.z,l.name)
+    ask()
   }
 
   // A pointer to the map's own pixels, as a ground point under it.
@@ -264,7 +277,12 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       const button = e.target.closest('[data-go]')
       if (!button) return
       if (button.dataset.go === 'yes') go()
+      else if (button.dataset.go === 'mark') mark()
       else drop()
+    })
+    sheet.querySelector('.unmark').addEventListener('click',()=>{
+      trip?.unmark?.()
+      drop()
     })
     sheet.addEventListener('click',e=>{
       const button = e.target.closest('[data-zoom]')
@@ -277,7 +295,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     // From the keyboard: + and - zoom, the arrows move, 0 comes back to you.
     host.addEventListener('keydown',e=>{
       if (!v || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button') && e.key === 'Enter') return
-      if (e.key === 'Enter' && pin) { e.preventDefault(); return go() }
+      if (e.key === 'Enter' && pin) { e.preventDefault(); return mark() }
       const step = Math.min(size[0],size[1])*.18
       const moves = {ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}
       if (e.key === '+' || e.key === '=') v = zoom(v,1.6,size[0]/2,size[1]/2,limits)
@@ -291,20 +309,32 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     })
   }
 
-  // A spot picked: a pin on the nearest place on land, and Go here to go,
-  // or during a run End run & go here. Nothing at all while the player may
-  // not be moved.
+  // A spot picked: a pin on the nearest place on land, and the buttons to
+  // mark it or go there. Nothing at all while the player may not be moved.
+  // A press on a place's dot picks the place, by its name.
   function pick(x,y) {
-    if (!roam || !v || !trip) return
-    const at = trip.aim(...unproject(v,x,y))
+    if (!v) return
+    const dot = list.find(l=>l.kind === 'sight' && v.s >= (ranks[l.rank] ?? 0) && Math.hypot(project(v,l.x,l.z)[0]-x,project(v,l.x,l.z)[1]-y) < 12)
+    if (dot) choose(dot.x,dot.z,dot.name)
+    else choose(...unproject(v,x,y),'')
+  }
+  function choose(x,z,name) {
+    if (!roam || !trip) return
+    const at = trip.aim(x,z)
     pin = at
-    bar.hidden = !at
-    if (at) bar.querySelector('[data-go="yes"]').focus({preventScroll:true})
+    picked = name
+    buttons()
+    if (at) bar.querySelector('[data-go="mark"]').focus({preventScroll:true})
     ask()
+  }
+  // The buttons for the pin, or the one to take the mark off.
+  function buttons() {
+    bar.hidden = !pin
+    sheet.querySelector('.unmark').hidden = !!pin || !trip?.marked?.()
   }
   function drop() {
     pin = null
-    bar.hidden = true
+    buttons()
     host.focus({preventScroll:true})
     ask()
   }
@@ -313,6 +343,11 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     drop()
     // Asked again: the game may have moved on since the pin went down.
     if (at && trip?.free()) trip.go(...at)
+  }
+  function mark() {
+    const at = pin
+    drop()
+    if (at && trip?.free()) trip.mark(...at,picked)
   }
 
   // Back to the player: in the middle, at the scale the map had, or the first time
@@ -325,7 +360,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     reach(width,height)
     const p = motor.position
     const first = Math.max(limits[0]/.9,Math.min(width,height)/AROUND,ranks[2]*4/3)
-    const s = fresh || !v ? first : Math.max(v.s,first)
+    let s = fresh || !v ? first : Math.max(v.s,first)
+    // Where the soldier is sent is in sight too, clear of the edge.
+    for (const m of radar.read?.() ?? []) if (m.kind === 'goal') s = Math.min(s,Math.max(limits[0],(Math.min(width,height)/2-70)/Math.max(1,Math.hypot(m.x-p.x,m.z-p.z))))
     v = keep({x:p.x,z:p.z,s,width,height,north:plan.north},box,limits)
   }
   // From the whole city, a little smaller, to the streets close up.
@@ -364,18 +401,18 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.fillRect(0,0,width,height)
     if (plan.far) {
       c.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4],k*m[5])
-      c.fillStyle = river
+      c.fillStyle = tone.water
       const w = plan.far
       for (let i = 0; i < w.length; i += 4) c.fillRect(w[i],w[i+1],w[i+2]-w[i],w[i+3]-w[i+1])
     }
-    // Outlines once the plan's pixels would show, if there are few enough
-    // and their paths are made: a few squares' each frame, the plan meanwhile.
+    // Shapes once the plan's pixels would show, if there are few enough and
+    // their paths are made: a few squares' each frame, the plan meanwhile.
     tracing = false
-    const fine = v.s*plan.res*k > 2 && outlines() && traced()
-    if (fine) {
+    if (v.s*plan.res*k > 1.3 && few() && traced()) {
       c.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4],k*m[5])
-      lay(c,plan,v.s)
-      buildings()
+      under(c,plan)
+      paint(c,sight.map(plan.ground.paths),v.s*k)
+      over(c,v.s)
     } else {
       const [x0,z0] = plan.city, r = plan.res
       c.setTransform(k*m[0]*r,k*m[1]*r,k*m[2]*r,k*m[3]*r,k*(m[0]*x0+m[2]*z0+m[4]),k*(m[1]*x0+m[3]*z0+m[5]))
@@ -386,66 +423,40 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.setTransform(k,0,0,k,0,0)
     // The race under the names, so every name reads whole.
     course()
+    line()
+    const seen = radar.read?.() ?? [], quests = seen.filter(m => m.kind === 'goal')
+    for (const m of quests) if (m.way) route(m.way)
     const fading = names(dt)
+    for (const m of seen) if (m.kind === 'post') shield(m)
+      else if (m.kind === 'foe') dot(m)
+      else if (m.kind === 'raid') raid(m)
+    for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
     marker()
     you()
     furniture()
     return fading || tracing
   }
 
-  // Whether the buildings in sight are few enough to draw as outlines.
-  let sight = null
-  function outlines() {
-    const g = plan.grid
+  // Whether the shapes in sight are few enough to draw afresh.
+  let sight = []
+  function few() {
     const ends = [[0,0],[size[0],0],[0,size[1]],[size[0],size[1]]].map(([x,y])=>unproject(v,x,y))
     const xs = ends.map(p=>p[0]), zs = ends.map(p=>p[1])
-    // A square further each way, for the buildings that reach over its edge.
-    const i0 = Math.max(0,Math.floor((Math.min(...xs)-g.x0)/CELL)-1), i1 = Math.min(g.cols-1,Math.floor((Math.max(...xs)-g.x0)/CELL)+1)
-    const j0 = Math.max(0,Math.floor((Math.min(...zs)-g.z0)/CELL)-1), j1 = Math.min(g.rows-1,Math.floor((Math.max(...zs)-g.z0)/CELL)+1)
-    let count = 0
-    const cells = []
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const cell = j*g.cols+i, n = g.start[cell+1]-g.start[cell]
-      if (n) { cells.push(cell); count += n }
-    }
-    sight = cells
-    return count <= OUTLINES
+    sight = plan.ground.within(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
+    return plan.ground.count(sight) <= SHAPES
   }
 
   // Whether every square in sight has its paths, making those it can in a
   // slice of this frame.
   let tracing = false
   function traced() {
-    const g = plan.grid, since = perf.now()
+    const since = perf.now()
     for (const cell of sight) {
-      if (g.paths[cell]) continue
+      if (cell.paths) continue
       if (perf.now()-since > SLICE) return !(tracing = true)
-      g.paths[cell] = outlinesOf(g,cell)
+      plan.ground.paths(cell)
     }
     return true
-  }
-
-  // The buildings in sight as outlines, lowest band first, each square's
-  // made once into one path for each band.
-  function buildings() {
-    const g = plan.grid
-    for (let k = 0; k < roofs.length; k++) {
-      c.fillStyle = roofs[k]
-      for (const cell of sight) {
-        const paths = g.paths[cell] ??= outlinesOf(g,cell)
-        if (paths[k]) c.fill(paths[k])
-      }
-    }
-  }
-  function outlinesOf(g,cell) {
-    const b = plan.blocks, paths = []
-    for (let n = g.start[cell]; n < g.start[cell+1]; n++) {
-      const i = g.order[n]*6, k = band(b[i+5])
-      const path = paths[k] ??= new Path2D()
-      if (!b[i+4]) path.rect(b[i]-b[i+2],b[i+1]-b[i+3],2*b[i+2],2*b[i+3])
-      else corners(path,b,i)
-    }
-    return paths
   }
 
   // The names: those that fit fade in, those that no longer fit fade out.
@@ -454,7 +465,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     const taken = [[0,0,46,46],[size[0]-58,size[1]-170,size[0],size[1]],[0,size[1]-40,150,size[1]]]
     const [px,py] = project(v,motor.position.x,motor.position.z)
     taken.push([px-13,py-13,px+13,py+13])
-    const placed = place(list,v,measure,{taken,player:[px,py]})
+    // A place with a pin on it is named by its pin.
+    const goal = trip?.marked?.(), pinned = [pin && picked,goal?.name].filter(Boolean)
+    const placed = place(pinned.length ? list.filter(l=>!pinned.includes(l.name)) : list,v,measure,{taken,player:[px,py]})
     const speed = calm.matches ? Infinity : 5
     let fading = false
     const now = new Map(placed.map(p=>[p.label,p]))
@@ -521,13 +534,13 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     })
   }
 
-  // The race's way: a dashed line from the start through every checkpoint,
-  // the next one bright, those passed faint. Faint all over in free roam.
+  // The race's way, while one is run: a dashed line from the start through
+  // every checkpoint, the next one bright, those passed faint.
   function course() {
     const now = routes(), {course:rings,start} = now.way ?? race.chart()
-    const racing = now.state === 'ready' || now.state === 'run'
+    if (now.state !== 'run') return
     const points = [project(v,start.x,start.z),...rings.map(r=>project(v,r.x,r.z))]
-    c.globalAlpha = racing ? 1 : .55
+    c.globalAlpha = 1
     c.beginPath()
     points.forEach(([x,y],i)=>i ? c.lineTo(x,y) : c.moveTo(x,y))
     c.lineJoin = 'round'
@@ -539,7 +552,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.strokeStyle = paper
     c.stroke()
     c.setLineDash([])
-    const next = racing ? now.mark : -1
+    const next = now.mark
     // The start, a diamond of sunlight.
     const [sx,sy] = points[0]
     c.beginPath()
@@ -553,7 +566,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     rings.forEach((ring,i)=>{
       const [x,y] = points[i+1], passed = i < next, here = i === next
       const r = Math.max(here ? 7 : 4.8,ring.r*v.s)
-      c.globalAlpha = (racing ? 1 : .6)*(passed ? .4 : 1)
+      c.globalAlpha = passed ? .4 : 1
       c.beginPath()
       c.arc(x,y,r,0,2*Math.PI)
       c.fillStyle = cool
@@ -581,31 +594,117 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.globalAlpha = 1
   }
 
-  // The spot picked to go to: a pin of sunlight standing on it.
-  function marker() {
-    if (!pin) return
-    const [x,y] = project(v,...pin)
+  // The way to the spot marked: a dashed line from you, with how far it is.
+  function line() {
+    const at = trip?.marked?.()
+    if (!at) return
+    const p = motor.position, [x0,y0] = project(v,p.x,p.z), [x1,y1] = project(v,at.x,at.z)
+    c.beginPath()
+    c.moveTo(x0,y0)
+    c.lineTo(x1,y1)
+    c.lineCap = 'round'
+    c.lineWidth = 6
+    c.strokeStyle = ink
+    c.stroke()
+    c.setLineDash([9,8])
+    c.lineWidth = 3
+    c.strokeStyle = pink
+    c.stroke()
+    c.setLineDash([])
+  }
+
+  // The soldier's (src/soldier): the way he is to go, the posts and those of
+  // the enemy who have been seen.
+  function route(points) {
     c.globalAlpha = 1
     c.beginPath()
-    c.ellipse(x,y,7,3,0,0,2*Math.PI)
+    for (let i = 0; i < points.length; i += 2) c[i ? 'lineTo' : 'moveTo'](...project(v,points[i],points[i+1]))
+    c.lineJoin = c.lineCap = 'round'
+    c.lineWidth = 8
+    c.strokeStyle = ink
+    c.stroke()
+    c.lineWidth = 4.6
+    c.strokeStyle = quest
+    c.stroke()
+  }
+  function shield(m) {
+    const [x,y] = project(v,m.x,m.z), s = 12
+    c.globalAlpha = 1
+    c.beginPath()
+    c.moveTo(x-s*.8,y-s*.85); c.lineTo(x+s*.8,y-s*.85); c.lineTo(x+s*.8,y+s*.3); c.lineTo(x,y+s*1.05); c.lineTo(x-s*.8,y+s*.3)
+    c.closePath()
+    c.lineJoin = 'round'
+    c.lineWidth = 4
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = m.mine ? '#2f9e62' : '#c92f28'
+    c.fill()
+    c.font = '800 16px Barlow,sans-serif'
+    if ('letterSpacing' in c) c.letterSpacing = '0px'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillStyle = '#ffffff'
+    c.fillText(m.letter,x,y-1)
+  }
+  function dot(m) {
+    const [x,y] = project(v,m.x,m.z)
+    c.globalAlpha = Math.min(1,m.alpha*1.2)
+    c.beginPath()
+    c.arc(x,y,5,0,2*Math.PI)
+    c.lineWidth = 3
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = '#ff3b30'
+    c.fill()
+    c.globalAlpha = 1
+  }
+
+  // A team on its way: where it comes from, and when.
+  function raid(m) { stick([m.x,m.z],'#ff3b30',m.left > 0 ? 'Địch tới sau '+m.left+' giây' : 'Địch tới',13) }
+
+  // The spot picked, a pin of sunlight, and the one marked, a pink one with
+  // how far it is.
+  function marker() {
+    const at = trip?.marked?.()
+    if (at) {
+      const p = motor.position
+      stick([at.x,at.z],pink,(at.name ? at.name+' · ' : '')+metres(Math.hypot(at.x-p.x,at.z-p.z)))
+    }
+    if (pin) stick(pin,sun,picked)
+  }
+  function stick(at,colour,words,s = 10) {
+    const [x,y] = project(v,...at)
+    c.globalAlpha = 1
+    c.beginPath()
+    c.ellipse(x,y,.7*s,.3*s,0,0,2*Math.PI)
     c.fillStyle = 'rgba(20,15,40,.45)'
     c.fill()
-    c.beginPath()
-    c.moveTo(x,y)
-    c.bezierCurveTo(x-3,y-9,x-10,y-14,x-10,y-21)
-    c.arc(x,y-21,10,Math.PI,0)
-    c.bezierCurveTo(x+10,y-14,x+3,y-9,x,y)
-    c.closePath()
-    c.fillStyle = sun
+    c.save()
+    c.translate(x,y)
+    stem(c,s)
+    c.fillStyle = colour
     c.fill()
     c.lineJoin = 'round'
     c.lineWidth = 2.4
     c.strokeStyle = ink
     c.stroke()
     c.beginPath()
-    c.arc(x,y-21,3.6,0,2*Math.PI)
+    c.arc(0,-1.75*s,.36*s,0,2*Math.PI)
     c.fillStyle = ink
     c.fill()
+    c.restore()
+    if (!words) return
+    c.font = '800 15px Barlow,sans-serif'
+    if ('letterSpacing' in c) c.letterSpacing = '0px'
+    c.textAlign = 'center'
+    c.textBaseline = 'bottom'
+    c.lineWidth = 4
+    // Whole on the map, though its pin stands at the edge.
+    const half = c.measureText(words).width/2+6
+    const tx = Math.max(half,Math.min(size[0]-half,x)), ty = Math.max(20,y-3.2*s)
+    c.strokeText(words,tx,ty)
+    c.fillStyle = '#ffffff'
+    c.fillText(words,tx,ty)
   }
 
   // You: the corner map's arrow, turned the way the view looks, kept on
@@ -625,22 +724,25 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.rotate(Math.atan2(fz*nx-fx*nz,fx*nx+fz*nz))
     c.globalAlpha = off ? .7 : 1
     c.beginPath()
-    c.arc(0,0,15,0,2*Math.PI)
-    c.fillStyle = 'rgba(255,237,207,.22)'
+    c.arc(0,0,19,0,2*Math.PI)
+    c.fillStyle = 'rgba(255,106,50,.28)'
     c.fill()
-    const s = 8
+    const s = 10
     c.beginPath()
     c.moveTo(0,-s*1.3)
     c.lineTo(s*.85,s)
     c.lineTo(0,s*.45)
     c.lineTo(-s*.85,s)
     c.closePath()
-    c.fillStyle = arrow
-    c.fill()
     c.lineJoin = 'round'
-    c.lineWidth = 2.2
+    c.lineWidth = 7
     c.strokeStyle = ink
     c.stroke()
+    c.lineWidth = 3.6
+    c.strokeStyle = '#ffffff'
+    c.stroke()
+    c.fillStyle = arrow
+    c.fill()
     c.restore()
   }
 
@@ -662,7 +764,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.textBaseline = 'middle'
     c.fillStyle = paper
     c.fillText('N',23,25)
-    const metres = measureBar(v.s), w = metres*v.s, y = size[1]-14, x = 14
+    const long = measureBar(v.s), w = long*v.s, y = size[1]-14, x = 14
     c.fillStyle = ink
     c.fillRect(x-2,y-5,w+4,8)
     c.fillStyle = paper
@@ -672,7 +774,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.textBaseline = 'bottom'
     c.lineWidth = 3.2
     c.strokeStyle = ink
-    const text = metres >= 1000 ? metres/1000+' km' : metres+' m'
+    const text = long >= 1000 ? long/1000+' km' : long+' m'
     c.strokeText(text,x,y-7)
     c.fillText(text,x,y-7)
   }
@@ -685,9 +787,8 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     // run, going ends it, and the button says so.
     roam = !!trip?.free()
     pin = null
-    bar.hidden = true
+    buttons()
     const ending = roam && !!trip?.ends?.()
-    bar.querySelector('[data-go="yes"] span').textContent = goWords(ending)
     const kind = device()
     how.textContent = howWords(roam,ending,kind)
     how.classList.toggle('only',!roam)
@@ -699,11 +800,11 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       try { await preparing }
       catch (error) {
         console.error('Map:',error)
-        how.textContent = 'The map could not be drawn.'
+        how.textContent = 'Không vẽ được bản đồ.'
         return
       } finally { sheet.classList.remove('waiting') }
       if (host.hidden) return
-    }
+    } else places()
     home(!v)
     drawn = 0
     ask()
@@ -712,22 +813,4 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   return {open,
     get showing(){ return !!made && !host.hidden },
     get from(){ return from }}
-}
-
-// A ring of points [x, z, ...] onto a path.
-function ring(path,r) {
-  path.moveTo(r[0],r[1])
-  for (let i = 2; i < r.length; i += 2) path.lineTo(r[i],r[i+1])
-  path.closePath()
-}
-
-// A turned footprint's four corners: local +z turns toward +x with yaw.
-function corners(path,b,i) {
-  const x = b[i], z = b[i+1], w = b[i+2], d = b[i+3], cos = Math.cos(b[i+4]), sin = Math.sin(b[i+4])
-  const at = (u,s) => [x+u*cos+s*sin,z-u*sin+s*cos]
-  path.moveTo(...at(-w,-d))
-  path.lineTo(...at(w,-d))
-  path.lineTo(...at(w,d))
-  path.lineTo(...at(-w,d))
-  path.closePath()
 }

@@ -28,6 +28,11 @@ export const glaze = `
     float coat=(.16+.46*rim)*(1.-smoothstep(24.,60.,dist))*paint;
     vec3 sky=mix(vec3(.80,.60,.65),vec3(.17,.27,.62),night);
     vec3 city=mix(vec3(.3,.3,.51),vec3(.08,.128,.27),night);
+    #ifdef MUTED
+    sky=mix(vec3(.62,.70,.78),vec3(.07,.09,.14),night);
+    city=mix(vec3(.31,.32,.33),vec3(.05,.06,.09),night);
+    lit=mix(vec3(gray(lit)),lit,mix(.22,1.,smoothstep(.2,.6,glow*night)));
+    #endif
     city*=.66+.7*fract(column*.397);
     city+=opening*mix(vec3(.79,.49,.29),vec3(.98,.33,.18),night);
     vec3 glassColor=mix(city,sky,skyline);

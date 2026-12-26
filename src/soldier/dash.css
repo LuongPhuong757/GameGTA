@@ -1,0 +1,25 @@
+/* The mark by a car, and its dials. */
+.dash{position:fixed;inset:0;z-index:1;pointer-events:none;color:#f4f3ee;font:500 16px/1 Barlow,sans-serif;text-shadow:0 1px 2px rgba(8,9,12,.8),0 0 10px rgba(8,9,12,.45);user-select:none;-webkit-user-select:none}
+.dash[hidden],.dash [hidden]{display:none!important}
+.dash button{all:unset;position:absolute;left:50%;bottom:27%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 12px;background:rgba(16,18,22,.6)}
+.dash kbd{font:500 14px/1 Barlow,sans-serif;background:#f4f3ee;color:#101216;padding:4px 8px;text-shadow:none}
+.dash.in button{left:auto;right:max(26px,env(safe-area-inset-right));bottom:70px;transform:none;background:none;padding:0;font-size:14px;opacity:.85}
+.dash.in .seat{right:calc(max(26px,env(safe-area-inset-right)) + 128px)}
+.dash.ride .speed{bottom:180px}
+.dash.ride button:not(.seat),.dash.ride .seat{bottom:152px}
+.dash.hot .seat{display:none}
+.dash.hot button:not(.seat){opacity:1;color:#ff6b57;font-size:19px;font-weight:700}
+.dash .speed{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:104px;text-align:right}
+.dash strong{font:italic 800 64px/.9 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.dash em{display:block;margin-bottom:6px;font:italic 700 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.dash em:empty{display:none}
+.dash small{margin-left:6px;opacity:.75}
+.dash i{display:block;width:150px;height:4px;margin:8px 0 0 auto;background:rgba(16,18,22,.6)}
+.dash b{display:block;height:100%;margin-left:auto;background:#f4f3ee}
+.dash b.low{background:#ff5a45}
+.dash.touch button{pointer-events:auto;touch-action:none;padding:14px 20px;bottom:36%}
+/* Clear of the round pads on the right, which would take the tap. */
+.dash.touch.in button{right:calc(env(safe-area-inset-right,0px) + 212px);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 200px);padding:12px;background:rgba(16,18,22,.45)}
+.dash.touch kbd{display:none}
+.dash.touch .speed{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 74px)}
+.dash.touch.in .seat{top:calc(env(safe-area-inset-top,0px) + 250px);right:calc(env(safe-area-inset-right,0px) + 212px)}

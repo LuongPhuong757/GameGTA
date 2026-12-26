@@ -15,7 +15,9 @@ import { CLEAR } from './layout.js'
 // the Worker needs neither city. A test keeps them the same.
 export const stages = {
   sunset:{expanded:true,borough:true,crossing:true},
-  manhattan:{crossing:true,edges:[['x',-6378,1],['x',15662,-1],['z',-3364,1],['z',3350,-1]]}
+  manhattan:{crossing:true,edges:[['x',-9100,1],['x',11900,-1],['z',-3364,1],['z',3350,-1]]},
+  saigon:{crossing:true,edges:[['x',-4662,1],['x',6446,-1],['z',-6212,1],['z',4050,-1]]},
+  bay:{crossing:true,edges:[['x',-1750,1],['x',1750,-1],['z',-1700,1],['z',1900,-1]]}
 }
 
 // Why a course (decoded, code.js) cannot be raced in `city`, or null:

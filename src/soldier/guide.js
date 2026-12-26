@@ -1,0 +1,89 @@
+// Where the player is to go: the pin and the line on both maps, and the
+// arrow over it on the screen (status.js). `seek()` says what is asked now.
+import {createTrail} from './trail.js'
+
+// How far off the line he may be before another is drawn, in metres; how
+// near the goal needs no line; and seconds between two looks at it.
+const ASTRAY = 24, THERE = 14, LOOK = .12, AGAIN = 2.5
+
+// Where the player must go now, or null: {x, y, z, name, arrow, way}, of
+// which `arrow` and `way` say whether it is shown on the screen and by a
+// line. While he fights only the pin on the maps is left, at `last`.
+export function seek({story, battle, p}, last = null) {
+  if (!story) {
+    const c = battle.camp
+    return c && {...post(c,battle,p),name:'Chiếm '+c.name}
+  }
+  const {beat, now} = story
+  if (!beat || now.done) return null
+  if (beat.kind === 'talk' || beat.kind === 'choose') return null
+  const camp = beat.post && !beat.place ? battle.camps?.list.find(c => c.id === beat.post) : null
+  if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
+  if (camp) return {...post(camp,battle,p),name:beat.goal}
+  const at = story.place
+  if (!at) return null
+  // What is held is fought for: the arrow is for whoever has left it.
+  const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
+  return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
+}
+// At a post the arrow is over what is to be done there next (tasks.js), or
+// over the next of its guards; from afar over the post itself.
+function post(c, battle, p) {
+  const there = battle.camps.at === c, at = there ? battle.camps.target(c) : c
+  const go = !!at && !battle.camps.engaged && (!there || Math.hypot(at.x-p.x,at.z-p.z) > 2.4)
+  return {x:(at ?? c).x,y:-19.2+(there && at?.high ? at.high+1.4 : there ? 3.4 : 7.4),z:(at ?? c).z,arrow:go,way:go && !there}
+}
+
+export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx = {}}) {
+  const trail = createTrail(geo,feet,hills), p = motor.position
+  const guide = {goal:null,way:null,trail,step,marks,reset,get dim() { return arms.sights }}
+  let asked = false
+  let key = '', clock = 0, wait = 0, full = null, at = 0, sought = false, reachable = true
+  // How far he is from the line, and where on it: at, in points.
+  function along() {
+    let best = Infinity, x = 0, z = 0, n = 0
+    for (let k = 0; k+3 < full.length; k += 2) {
+      const ax = full[k], az = full[k+1], dx = full[k+2]-ax, dz = full[k+3]-az, l = dx*dx+dz*dz
+      const t = l ? Math.min(1,Math.max(0,((p.x-ax)*dx+(p.z-az)*dz)/l)) : 0, u = ax+dx*t, v = az+dz*t, d = Math.hypot(p.x-u,p.z-v)
+      // Of two stretches as near, the one further on.
+      if (d <= best+.01) { best = d; x = u; z = v; n = k+2 }
+    }
+    at = n
+    guide.way = [p.x,p.z,x,z,...full.slice(n)]
+    return best
+  }
+  function step(dt) {
+    // The maps' ground is made when the first of them is drawn (routes.js).
+    if (!asked && ctx.survey) { asked = true; ctx.survey.then(ground => { trail.use(ground); reset() }).catch(() => trail.use(null)) }
+    const goal = seek({story,battle,p},guide.goal)
+    guide.goal = goal
+    if (ctx.towers && !trail.city) return
+    const now = goal ? Math.round(goal.x)+','+Math.round(goal.z) : ''
+    if (now !== key) {
+      key = now
+      full = guide.way = null
+      wait = 0
+      reachable = !!goal && trail.aim(goal.x,goal.z)
+      sought = reachable
+    }
+    if (!goal || !reachable) return
+    if (!goal.way || Math.hypot(goal.x-p.x,goal.z-p.z) < THERE) { guide.way = null; return }
+    if ((clock -= dt) <= 0 && full) { clock = LOOK; if (along() > ASTRAY) sought = true }
+    if (!sought || (wait -= dt) > 0) return
+    const found = trail.find(p.x,p.z)
+    // Still being looked for; the old line, if any, stays meanwhile.
+    if (found === undefined) return
+    sought = false
+    // Out on the water or up on a roof: asked again in a while.
+    if (!found) { wait = AGAIN; sought = true; if (full && along() > 4*ASTRAY) full = guide.way = null; return }
+    full = [...found,goal.x,goal.z]
+    along()
+  }
+  // For the maps (../game/routes/minimap.js).
+  function marks() {
+    const {goal,way} = guide
+    return goal ? [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way}] : []
+  }
+  function reset() { key = '-' ; guide.goal = null; full = guide.way = null }
+  return guide
+}

@@ -11,6 +11,7 @@ import {streetX,across} from './plant.js'
 import {meadows} from './shapes.js'
 import {random} from '../style.js'
 import * as MADISON from './madison.js'
+import {SWISS,swiss} from '../sights/zones.js'
 
 const at = (park,x,f) => { const [lo,hi] = across(park.rings[0],x); return lo+(hi-lo)*f }
 // A tone in [0, 1) from any number.
@@ -111,7 +112,13 @@ export function features() {
       }
     }
   }
+  // The great lawn is the Matterhorn's, and its village's (../sights).
+  if (central) {
+    for (const k of ['fields','stands','picnics','strolls']) f[k] = f[k].filter(o => !swiss(o.x,o.z))
+    f.clear.push(...SWISS)
+  }
   riverside(list,f)
+  for (const p of list) if (p.kind) block(p,f,bed)
   for (const p of list) {
     if (/^Washington Square/.test(p.name)) {
       const [x,z] = centroid(p.rings[0])
@@ -161,6 +168,29 @@ export function features() {
     }
   }
   return cache = f
+}
+
+// A block cleared for air (../clearings.js): a fountain where a park's walks
+// cross; a square paved to its trees, with beds, tables and a fountain; a
+// field with its diamond at one end and open grass beyond.
+function block(p,f,bed) {
+  const [x0,z0,x1,z1] = p.box, x = (x0+x1)/2, z = (z0+z1)/2, w = x1-x0, d = z1-z0
+  if (p.kind === 'park') {
+    f.fountains.push({x,z,r:6,tall:false})
+    f.plazas.push({x,z,w:24,d:24,color:[.6,.56,.55],round:true})
+    f.clear.push({x,z,w:26,d:26})
+    for (const v of [-1,1]) bed(x,z+v*20,9,5)
+  } else if (p.kind === 'square') {
+    f.plazas.push({x,z,w:w-30,d:d-30,color:[.6,.56,.55]})
+    f.clear.push({x,z,w:w-28,d:d-28})
+    f.fountains.push({x,z,r:9,tall:true})
+    for (const v of [-1,1]) for (const u of [-1,1]) f.beds.push({x:x+u*(w/2-17),z:z+v*(d/4),w:4,d:d/4,yaw:0})
+    for (const v of [-1,1]) for (let k = 0; k < 6; k++) f.tables.push({x:x+(k%3-1)*6,z:z+v*(d/2-20-(k>2 ? 6 : 0)),yaw:frac(k*.37+v)*6.283})
+    for (const v of [-1,1]) f.strolls.push({x:x-w/2+16,z:z+v*18,yaw:0,length:w-32,count:3,seed:frac(x*.13+v*.3)})
+  } else {
+    f.fields.push({x:x-w/2+17,z:z-d/2+20,yaw:.6})
+    f.clear.push({x,z,w:w-22,d:d-22})
+  }
 }
 
 // The arches that carry the big park's drives over its footpaths: where a

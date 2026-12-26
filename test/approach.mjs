@@ -1,6 +1,7 @@
 // Shared by the tests of the scenery that comes as the player nears it
 // (src/island/approach.js): a page that stands in for the game's, a
 // worker's reply crossing to it, and geometry compared to the byte.
+import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {packer,unpacker} from '../src/world/parcel.js'
 import {approaching} from '../src/island/approach.js'
@@ -9,6 +10,7 @@ import {make} from '../src/island/approach/makers.js'
 // A page with what the scenery's builders ask of it, and no more: what
 // they add, their ticks and the colliders, lights and jobs they ask for.
 // approach: whether parts are registered (the island) or not (the city).
+const wash = readFileSync(new URL('../src/render/wash.frag',import.meta.url),'utf8')
 export function page({low = false,approach = true,start = [0,0],bytes = 3e6} = {}) {
   const added = [], ticks = [], solids = [], lights = [], jobs = [], sent = []
   const uniform = value => ({value})
@@ -16,7 +18,7 @@ export function page({low = false,approach = true,start = [0,0],bytes = 3e6} = {
     u:{time:uniform(0),night:uniform(0),sun:uniform(new T.Vector3(0,1,0))},
     tick:fn => ticks.push(fn),solid:(...a) => solids.push(a),light:(...a) => lights.push(a),
     // The world's material: one vertex shader for all, as pack() asks.
-    material:o => new T.ShaderMaterial({name:o?.name ?? '',vertexColors:true,vertexShader:'void main(){}',fragmentShader:'void main(){}//'+(o?.aerial ?? '')}),
+    material:o => new T.ShaderMaterial({name:o?.name ?? '',vertexColors:true,vertexShader:'void main(){}',fragmentShader:wash+(o?.aerial ?? ''),uniforms:{...o?.uniforms}}),
     send:meshes => sent.push(...meshes.map(m => m.geometry))}
   // A worker's part: its job is kept, and answered when the test says.
   const build = (message,priority) => new Promise((resolve,reject) => jobs.push({message,priority,

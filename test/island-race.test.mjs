@@ -13,7 +13,7 @@ const chosen=await import('../src/game/routes/chosen.js')
 const {createRoutes}=await import('../src/game/routes.js')
 
 test('the island hands over its own course as it loads',()=>{
-  assert.equal(chosen.course.version,'loop-15-p2.5')
+  assert.equal(chosen.course.version,'loop-15-p3.0')
   // As the island's loader does, before the race is made.
   chosen.choose(island)
   assert.equal(chosen.course.version,island.version)
@@ -38,5 +38,5 @@ test('a run through the island course finishes, timed and split, and keeps its b
   assert.equal(routes.result.version,island.version)
   assert.equal(routes.result.splits.length,rings.length)
   assert.ok(stored.has('rook-race-'+island.version))
-  assert.ok(!stored.has('rook-race-loop-15-p2.5'))
+  assert.ok(!stored.has('rook-race-loop-15-p3.0'))
 })

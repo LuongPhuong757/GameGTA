@@ -225,6 +225,8 @@ export const ground = {
       const shade = .92+.16*((park.index*7)%5)/4
       lid(lawns,[...park.rings,...park.water.map(w => w.rings[0])],STREET+.06,{color:lawn.map(c => c*shade),kind:'leaf'})
       for (const w of park.water) {
+        // (The reservoir is open to the real water: ../sights/swiss.js.)
+        if (isCentral && w.name === 'RESERVOIR') continue
         // Above the island's land, which runs under the parks; the lawn's hole shows it.
         water.push({rings:w.rings,y:STREET+.02})
         for (const ring of w.rings) {

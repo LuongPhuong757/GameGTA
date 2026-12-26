@@ -1,3 +1,5 @@
+import {FAR_PLACES} from '../../../island/clearings.js'
+
 // The names on Manhattan's big map, in the island's frame (metres; x up the
 // avenues, z toward the East River, the Empire State Building's centre at
 // the origin). Each row is [name, x, z, kind, rank]; rank 1 shows on the
@@ -11,6 +13,26 @@
 //   (data/island, the city's parks data);
 // - a neighbourhood, a square or a river at its published longitude and
 //   latitude, taken into the frame by tools/island/project.mjs.
+const far = !FAR_PLACES ? [] : [
+  // Ha Long Bay (src/island/halong), and past it.
+  ['Vịnh Hạ Long',7900,100,'water',1],
+  ['Bến tàu Hạ Long',6460,62,'sight',2],
+  ['Làng chài Cửa Vạn',7560,-300,'sight',2],
+  ['Hang Sửng Sốt',8420,-900,'sight',2],
+  ['Đảo Ti Tốp',8150,640,'sight',2],
+  ['Hòn Trống Mái',7080,-690,'sight',2],
+  ['Hòn Đỉnh Hương',7760,1180,'sight',2],
+  ['Cổng Đá',6960,240,'sight',3],
+  ['Hồ Hallstatt',10780,-1010,'water',1],
+  ['Hallstatt',10911,-1016,'sight',1],
+  ['Nhà thờ bên hồ',10910,-970,'sight',2],
+  ['Đài ngắm Hallstatt',11120,-930,'sight',3],
+  ['Biển Santorini',10800,1280,'water',1],
+  ['Santorini',11155,1290,'sight',1],
+  ['Cối xay gió Santorini',11060,960,'sight',2],
+  ['Cảng Ammoudi',11020,1390,'sight',2]
+]
+
 export const places = [
   // The neighbourhoods, south to north.
   ['Financial District',-4932,479,'area',1],
@@ -27,25 +49,20 @@ export const places = [
   ['Midtown',696,-221,'area',1],
   ['Upper West Side',4167,-1311,'area',1],
   ['Upper East Side',3633,798,'area',1],
-  ['Morningside Heights',6929,-1595,'area',2],
-  ['Harlem',7738,-500,'area',1],
-  ['East Harlem',6504,916,'area',2],
-  ['Washington Heights',10952,-1596,'area',1],
-  ['Inwood',14222,-1652,'area',1],
   // The water round the island.
   ['Hudson River',3862,-2550,'water',1],
+  ['Hudson River',-700,-2560,'water',3],
   ['East River',261,1951,'water',1],
-  ['Harlem River',8743,535,'water',1],
   ['Upper Bay',-7492,-135,'water',1],
+  // The beaches and the harbour on the Hudson (src/coast/shore/layout.js).
+  ['Bãi biển Phía Tây',-195,-1950,'sight',2],
+  ['Bến du thuyền',62,-1986,'sight',2],
+  ['Bãi Đá Cuội',-2240,-1168,'sight',3],
+  ['Bãi Hoàng Hôn',2480,-1950,'sight',3],
   // The parks.
   ['Central Park',4134,-341,'park',1],
-  ['Riverside Park',6267,-1873,'park',2],
-  ['Fort Tryon Park',13261,-2176,'park',2],
-  ['Inwood Hill Park',14512,-2140,'park',2],
+  ['Riverside Park',5600,-1880,'park',2],
   ['Battery Park',-5647,223,'park',2],
-  ['Morningside Park',6685,-1063,'park',3],
-  ['Marcus Garvey Park',7163,92,'park',3],
-  ['Highbridge Park',10635,-1005,'park',3],
   ['Carl Schurz Park',4319,1683,'park',3],
   ['Bryant Park',602,-66,'park',3],
   ['Madison Square Park',-700,169,'park',3],
@@ -53,6 +70,20 @@ export const places = [
   ['Washington Square Park',-2193,65,'park',3],
   ['Tompkins Square Park',-1975,1478,'park',3],
   ['City Hall Park',-4300,404,'park',3],
+  ...far,
+  // The way over the harbour to the statue (src/island/water/passage.js).
+  ['Đường khinh khí cầu',-5906,-3,'sight',2],
+  // The coral island in the Hudson's mouth (src/coast/isle/layout.js).
+  ['Đảo San Hô',-3890,-1575,'sight',1],
+  // Places from elsewhere in the city's own blocks (src/island/sights).
+  ['Tháp Eiffel',-556,1277,'sight',1],
+  ['Venice',-1233,1400,'sight',1],
+  ['Quảng trường San Marco',-1225,1566,'sight',3],
+  ['Kyoto',-589,-808,'sight',1],
+  ['Chùa Vàng',-728,-983,'sight',3],
+  ['Làng Thụy Sĩ',4110,-344,'sight',1],
+  ['Lâu đài Chillon',4490,-300,'sight',2],
+  ['Hồ Thụy Sĩ',4650,-300,'water',3],
   // The great sights.
   ['Empire State Building',1,4,'sight',2],
   ['Times Square',890,-495,'sight',2],

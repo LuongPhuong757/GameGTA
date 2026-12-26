@@ -185,7 +185,9 @@ export function spool(nib,marks,side,dye) {
       const open=active && age>=flight ? 1 : 1-ramp(.90,1,q)
       const radius=(.0062+.0042*facet+.0026*shine)*(.45+.55*ramp(0,.18,m))*open*(1+.3*glow)
       path(q)
-      nib.point(point,radius,ink,opacity*(.86+.14*facet),(.61+.19*facet)*open,.46*open,
+      // The player's own is drawn bold enough to follow at any distance.
+      const bold=fine===1?1.7:1
+      nib.point(point,radius*bold,ink,opacity*(.86+.14*facet),(.61+.19*facet)*open*bold,.46*open*bold,
         9.7*m+wave*.79+sin(phase))
     }
     nib.end()
@@ -200,7 +202,8 @@ export function createFiber(ctx) {
   const dye={tint:plain.tint}
   const reels=[spool(nib,marks,1,dye),spool(nib,marks,-1,dye)]
   // A dash in mid-air throws no web. The motor still marks where the burst
-  // ends, but nothing is drawn to it and both hands stay free.
+  // ends, but nothing is drawn to it and both hands stay free. A pull on a
+  // line shot at a point (motor.shoot) is a line like any other.
   let dash=null
   function reset() {
     for(const reel of reels) reel.reset()
@@ -212,7 +215,7 @@ export function createFiber(ctx) {
     const {action}=motor
     if(t===0) reset()
     if(dt<=0) return
-    if(action.move==='zip' && action.anchor) dash=action.anchor
+    if(action.move==='zip' && action.anchor && !action.pulled) dash=action.anchor
     const bare=!!action.anchor && action.anchor===dash
     for(let i=0;i<2;i++) {
       const anchor=!bare && action.hand===(i?-1:1)?action.anchor:null

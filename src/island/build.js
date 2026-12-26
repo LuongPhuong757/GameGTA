@@ -19,6 +19,7 @@ import {crownSite} from './facade/crowns.js'
 import {lotStrips,pave} from './plazas.js'
 import {medianPieces,paveMedian} from './dress/median.js'
 import {cells,cellFor,CELL} from './perf/chunks.js'
+import {roomsIn,hollow,lifted} from './rooms.js'
 import {buildWater} from './water/walk.js'
 import {blockEngine,sheetLayer} from './facade/blocks.js'
 import {REACH,LOW} from './facade/kit.js'
@@ -35,6 +36,10 @@ const streetsOf = (t,wide = false) => {
   }
 }
 import {streetPlan,roadPlan,layRoad} from './road/page.js'
+import {saigon} from './city.js'
+import {house,tube} from './saigon/house.js'
+import {wires} from './saigon/wires.js'
+import {Footprints} from './dress/common.js'
 
 // The street the game's movement stands on, and the water.
 export const STREET = -19.2, WATER = -22.2
@@ -338,6 +343,16 @@ function building(L,shapes,b,band,city,engine) {
   const st = style(b,band)
   const rnd = st.rnd
   const rings = b.rings, edges = b.edges
+  // Saigon's houses are its own (saigon/house.js): plain boxes to stand on.
+  if (L.saigon && tube(b)) {
+    const top = STREET+b.height
+    house(L.saigon,b,st,top,STREET,random)
+    for (let r = 1; r < rings.length; r++) walls(L.walls,rings[r],edges?.[r],FOOT,top,st)
+    for (const ring of rings) L.shade?.walls(ring,FOOT,top)
+    solids(shapes,rings,WATER,top)
+    L.shade?.lid(lid(L.decks,rings,top,{color:st.roof,kind:st.roofKind}),top)
+    return
+  }
   // Tiers: the footprint to the street wall, then narrower rectangles.
   const tiers = massing(b,st).map(t => ({rings:t.rings,edges:t.edges,top:STREET+t.height}))
   // Most buildings are drawn by the city's own facade generators; sheds
@@ -422,13 +437,20 @@ export function bandAt(bands,x) {
 // unless asked.
 // squares: whether the close layers are sorted by ground square (perf/chunks.js).
 // water: the tile's share of the waterfront (water/walk.js waterfront near).
+// shut: the buildings one could walk into (rooms.js) keep their street floor.
 // plan: the island's street plan (plan.js; road/page.js byTile as plan.byTile), for the roadway.
-export function buildTile(t,bands,{parks = [],low = false,plain = false,detail = low ? 'base' : 'all',squares = true,plan = null,water = null} = {}) {
+export function buildTile(t,bands,{parks = [],low = false,plain = false,detail = low ? 'base' : 'all',squares = true,plan = null,water = null,shut = false} = {}) {
   const engineLayers = []
   // Only the layers to add to a tile that stands already.
   const added = detail === 'mid' || detail === 'fine'
   const L = {walls:new Layer({bay:4,house:4,coat:4,family:2}),decks:new Layer(),solid:new Layer(),shade:added ? null : new Shell()}
   const shapes = []
+  // Saigon's houses draw into the tile's layers and three of their own.
+  if (saigon && !plain) {
+    const all = detail === 'all'
+    L.saigon = {walls:added ? null : L.walls,solid:added ? null : L.solid,signs:added ? null : new Layer(),
+      mid:all || detail === 'mid' ? new Layer() : null,near:all || detail === 'fine' ? new Layer() : null}
+  }
   const tiers = detail === 'base' ? ['coarse','wide'] : detail === 'mid' ? ['mid'] : detail === 'fine' ? ['near','close'] : undefined
   const city = plain ? null : facades({low,walls:L.walls,tiers})
   const engine = city ? blockEngine({walls:L.walls,direct:name => city.kit.direct(name),tiers:tiers ?? ['coarse','wide','mid','near','close'],
@@ -449,6 +471,21 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
   const extra = city ? city.finish(L.solid) : {layers:[],solids:[]}
   extra.layers.push(...engineLayers)
   extra.solids.push(...made.solids)
+  if (L.saigon) {
+    const {signs,mid,near} = L.saigon, far = low ? LOW : REACH
+    // The poles and cables of the streets, with the base.
+    if (!added && plan?.streets) {
+      const cables = new Layer(), prints = new Footprints(t.rings)
+      wires(cables,cables,plan.streets,[t.i*TILE,t.j*TILE,(t.i+1)*TILE,(t.j+1)*TILE],STREET,(x,z,r) => prints.clear(x,z,r),extra.solids)
+      extra.layers.push({name:'fine',geometry:cables.geometry(true),reach:far.mid,shadow:false})
+    }
+    for (const [name,l,reach] of [['signboards',signs,far.signs],['fine',mid,far.mid],['fine',near,far.close]])
+      if (l) extra.layers.push({name,geometry:l.geometry(true),reach,shadow:false})
+    extra.layers = extra.layers.filter(l => l.geometry)
+  }
+  // Buildings one can walk into have their street floor cut out (rooms.js).
+  const rooms = plain || shut ? [] : roomsIn(t), open = g => rooms.reduce((a,room) => hollow(a,room),g)
+  if (rooms.length) extra.layers = extra.layers.map(l => ({...l,geometry:open(l.geometry)})).filter(l => l.geometry)
   // The tile's layers are put in order of ground squares, so the page can
   // draw the squares in view and within reach and leave the rest.
   if (squares) for (const l of extra.layers) {
@@ -462,7 +499,7 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
     for (const l of [L.walls,L.decks,L.solid]) l.drop()
     return {layers,vertices:layers.reduce((n,l) => n+l.geometry.attributes.position.count,0)}
   }
-  const own = shapes.length
+  let own = shapes.length
   for (const c of extra.solids) {
     shapes.push({x:c[0],y:c[1],z:c[2],w:c[3],h:c[4],d:c[5],yaw:c[8] ? square(c,shapes,own) : c[6],r:c[7]})
     // What the facades stand on the roofs (crowns, bulkheads), as boxes.
@@ -494,6 +531,12 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
   // The kerbed island down the avenue's median under the rail viaduct,
   // where its sheds are left out (dress/median.js).
   paveMedian(L.solid,medianPieces(t),STREET)
+  for (const room of rooms) {
+    const list = shapes.map((s,k) => ({s:lifted(room,s),mine:k < own}))
+    shapes.splice(0,Infinity,...list.filter(o => o.s).map(o => o.s))
+    own = list.filter(o => o.s && o.mine).length
+    colliders = colliders.filter(c => lifted(room,{x:c[0],y:c[1],z:c[2],w:c[3],h:c[4],d:c[5],r:c[7] || 0}))
+  }
   // Collision shapes as a flat array: x,y,z,w,h,d,yaw,r.
   const solid = new Float32Array(8*(shapes.length+colliders.length))
   shapes.forEach((s,k) => solid.set([s.x,s.y,s.z,s.w,s.h,s.d,s.yaw,s.r || 0],8*k))
@@ -516,8 +559,8 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
   const strolls = quay ? {paths:new Float32Array(quay.paths.flat()),seats:new Float32Array(quay.seats.flat())} : null
   // The walk's lanterns [x, y, z, colour], lit as the city lights its own.
   const lanterns = quay ? new Float32Array(quay.lanterns) : null
-  const trim = L.solid.geometry(true), trimCells = squares && trim ? cells(trim,CELL) : null
-  return {strolls,quays,lanterns,walls:L.walls.geometry(true),decks:L.decks.geometry(true),solid:trim,trimCells,shade:L.shade.geometry(),road:road.geometry(true),shapes:solid,owners,dress,shops,glows,contacts,layers:extra.layers,
+  const trim = open(L.solid.geometry(true)), trimCells = squares && trim ? cells(trim,CELL) : null
+  return {strolls,quays,lanterns,walls:open(L.walls.geometry(true)),decks:open(L.decks.geometry(true)),solid:trim,trimCells,shade:L.shade.geometry(),road:road.geometry(true),shapes:solid,owners,dress,shops,glows,contacts,layers:extra.layers,
     vertices:L.walls.n+L.decks.n+L.solid.n+road.n+extra.layers.reduce((n,l) => n+l.geometry.attributes.position.count,0)}
 }
 
@@ -546,7 +589,8 @@ export function buildFar(far,grid,bands,[i0,i1,j0,j1]) {
 // The land at street level with its quay down to the water, and the parks.
 export function buildBase(shapes) {
   const ground = new Layer(), parks = new Layer()
-  const land = shapes.find(s => s.kind === 0)
+  // One island, or a city its rivers cut into several pieces.
+  for (const land of shapes.filter(s => s.kind === 0)) {
   // Under the roadway's sheet (road/page.js) and wherever it is not: the
   // city's own tar, as its courtyards are (world/street/paving.js).
   lid(ground,land.rings,STREET,{color:[.29,.282,.322],kind:'asphalt'})
@@ -559,6 +603,7 @@ export function buildBase(shapes) {
       ground.quad([ax,WATER-3,az],[bx,WATER-3,bz],[bx,STREET,bz],[ax,STREET,az],[(bz-az)/len,0,-(bx-ax)/len],
         {color:[.42,.37,.4],kind:'stone'})
     }
+  }
   }
   const rnd = random(7), replaced = parkFilter()
   for (const s of shapes) if (s.kind === 1 && !replaced?.(s.rings)) {

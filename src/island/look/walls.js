@@ -17,7 +17,11 @@ export const NIGHT_CHROMA = 1.9
 export const chromaGlsl = (amount,dark = amount) => /* glsl */`
   {
     float grey=gray(lit);
+    #ifdef CLEAR
+    float push=1.08;
+    #else
     float push=mix(${amount.toFixed(3)},${dark.toFixed(3)},night);
+    #endif
     lit=max(vec3(0.),grey+(lit-grey)*mix(1.,push,strength*(1.-glass)));
   }
 `

@@ -2,6 +2,7 @@
 // sent to an Apple card in pieces that each can (perf/chunks.js, pieces):
 // every square must draw the same triangles from the same values, and stay
 // with the ground it is judged in reach by.
+import '../tools/island/as-built.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'

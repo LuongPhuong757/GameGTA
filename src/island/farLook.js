@@ -5,6 +5,7 @@
 import * as T from 'three'
 import {pigments,windowInk} from '../world/manhattan/glass.js'
 import {STREET} from './far.js'
+import {aerial} from '../render/aerial.js'
 
 // The skyline's ink, with its brush, hatching and tar laid in world space
 // (so they hold still as the eye moves) and its distance and sun bearing
@@ -26,7 +27,7 @@ export function farLook(ctx,mask,cols,name) {
   const m = new T.ShaderMaterial({
     name,
     defines:{DEPTH:'.35'},
-    uniforms:{time:ctx.u.time,night:ctx.u.night,paint:ctx.u.paint,sun:ctx.u.sun,nearMask:{value:mask},...pigments(ctx)},
+    uniforms:{time:ctx.u.time,night:ctx.u.night,paint:ctx.u.paint,sun:ctx.u.sun,nearMask:{value:mask},mist:ctx.u.mist ?? {value:new T.Vector2()},...pigments(ctx)},
     side:T.FrontSide,
     vertexShader:/* glsl */`
       uniform sampler2D nearMask;
@@ -76,6 +77,9 @@ export function farLook(ctx,mask,cols,name) {
       varying vec4 vEdge;
       varying float vRim;
       ${ink}
+      #ifdef CLEAR
+      ${aerial}
+      #endif
       void main(){
         // Past a kilometre and a half single panes are smaller than a
         // pixel and only flicker: the wall is painted as a body and its
@@ -120,6 +124,25 @@ export function farLook(ctx,mask,cols,name) {
         // Distance only tints toward the horizon's rose.
         float far=length(vWorld.xz-cameraPosition.xz);
         colour=mix(colour,mix(vec3(.62,.38,.5),vec3(.1,.1,.26),night),.42*smoothstep(2600.,9000.,far));
+        #ifdef CLEAR
+        // Plain light on plain blocks: bays of dark glass, lit after dark.
+        vec3 turned=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+        if(dot(turned,cameraPosition-vWorld)<0.)turned=-turned;
+        float roofed=step(vDesign.x,-3.5);
+        vec3 body=vPigment;
+        body=mix(vec3(dot(body,vec3(.3,.55,.15))),body,.8);
+        vec2 pane=abs(fract(vEdge.xy)-.5);
+        float open=(1.-smoothstep(.26,.34,pane.x))*(1.-smoothstep(.26,.34,pane.y))*step(-.5,vDesign.x)*(1.-roofed);
+        float detail=1.-smoothstep(700.,1900.,length(vWorld-cameraPosition));
+        body*=1.-.55*mix(.45,open,detail)*step(-.5,vDesign.x)*(1.-roofed);
+        vec3 sum=mix(vec3(.16,.15,.14),vec3(.22,.29,.40),.5+.5*turned.y)*(1.-night)
+          +vec3(1.06,.98,.86)*(1.-night)*max(0.,dot(turned,sun))+vec3(.010,.012,.022)*night;
+        colour=body*pow(sum,vec3(.4545));
+        vec2 bayAt=floor(vEdge.xy);
+        float on=step(.70,fract(sin(dot(bayAt,vec2(12.9898,78.233))+vDesign.z*91.7)*43758.5453));
+        colour+=on*mix(.30,open,detail)*step(-.5,vDesign.x)*(1.-roofed)*night*vec3(1.1,.76,.42);
+        colour=air(colour,vWorld);
+        #endif
         gl_FragColor=vec4(colour,1.);
       }
     `

@@ -4,6 +4,9 @@
 // scenery was made with at the start, which the workers hold already.
 import {ironwork} from '../../world/tram/ironwork.js'
 import {crossing} from '../water/late.js'
+import {detail} from '../real/village.js'
+import {made as quarter} from '../sights/venice.js'
+import {made as precinct} from '../sights/kyoto.js'
 import {towerGalleries} from '../../world/bridge/tower/late.js'
 import {landingDetail} from '../../world/bridge/landing/late.js'
 import {carriages} from '../../world/el/late.js'
@@ -13,6 +16,12 @@ export const makers = {
   ironwork,
   // The full model of a bridge up the river, or the statue (water/index.js).
   crossing,
+  // A house, the church or the lane of the Swiss village (real/village.js).
+  detail,
+  // A quarter of Venice, in full or flat (real/venice.js).
+  quarter,
+  // A building of Kyoto (real/kyoto.js).
+  precinct,
   // The tide walk and galleries of a Brooklyn Bridge tower
   // (world/bridge/tower.js).
   galleries:towerGalleries,

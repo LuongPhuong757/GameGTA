@@ -12,7 +12,9 @@ export const GUIDE = {
     ['Move', 'W', 'A', 'S', 'D'],
     ['Sprint', 'Shift'],
     ['Walk (hold)', 'C'],
-    ['Swing (hold)', 'E'],
+    ['Swing from a point', '~Crosshair on it, click; hold to let go yourself'],
+    ['Tug toward a point', '~Click with the crosshair on a roof, the street or a wall level with you'],
+    ['Swing by itself (hold)', 'E'],
     ['Jump', 'Space'],
     ['Dive', 'Q', 'Ctrl'],
     ['Look', 'Mouse', '← → ↑ ↓'],
@@ -24,9 +26,10 @@ export const GUIDE = {
     ['Radio on or off', 'M'],
     ['Radio tuner', 'U'],
     ['Dance, and change it', 'G', '← →'],
+    ['Day or night', 'L'],
     ['Hide the HUD', 'H'],
     ['Pause', 'Esc', 'P']
-  ], note:'Click the game to steer the view with the mouse; Esc lets the mouse go.'},
+  ], note:'Click the game to aim with the mouse; Esc lets it go. A line shot at the sky takes hold of nothing.'},
   touch: {name:'Touch', rows:[
     ['Move', '~Drag low on the left'],
     ['Run', '~Push the stick far'],
@@ -55,6 +58,68 @@ export const GUIDE = {
     ['Pause', 'Menu']
   ], note:'In the menu: the D-pad moves, A chooses and B goes back.'}
 }
+// The soldier's (src/soldier), in place of the swinger's.
+const SOLDIER = {
+  keyboard: {name:'Bàn phím', rows:[
+    ['Di chuyển','W','A','S','D'],
+    ['Chạy nhanh (giữ)','Shift'],
+    ['Ngồi, đi khom: khó trúng đạn, bước không tiếng động (bấm nhanh Shift trái)','Shift','C'],
+    ['Nằm, bò: thấp nhất, bắn chắc tay nhất','Z'],
+    ['Nghiêng người sang trái, phải để ngó và bắn (giữ)','Q','E'],
+    ['Nhảy; đang ngồi hoặc nằm thì đứng dậy; lên bờ khi đang bơi','Space'],
+    ['Ngắm (giữ)','Chuột phải'],
+    ['Bắn (giữ để bắn liên tục)','Chuột trái'],
+    ['Thay đạn','R'],
+    ['Lựu đạn nổ, lửa, khói, choáng','G','T','B','V'],
+    ['Bấm nhanh để chọn; giữ để nhắm, thả để ném','~Cả bốn phím trên'],
+    ['Đang giữ lựu đạn: thôi không ném','Chuột phải'],
+    ['Hai súng chính, súng lục','1','2','3'],
+    ['Súng phóng tên lửa','4'],
+    ['Nhặt súng dưới chân, đổi với súng đang cầm','F'],
+    ['Súng ngắm: phóng to thu nhỏ khi nhìn qua ống','Lăn chuột'],
+    ['Súng ngắm: nín thở cho đỡ rung (giữ)','Shift'],
+    ['Băng gạc: nhanh, hồi 25% máu, vừa đi vừa băng được','5'],
+    ['Túi cứu thương: đứng yên 4,5 giây, hồi 75% máu','6'],
+    ['Lên hoặc xuống xe','F'],
+    ['Trong xe: ga và phanh, lái','W','S','A','D'],
+    ['Trong xe: phanh tay','Space'],
+    ['Trong xe: đổi ghế, ghế khách bắn được','E'],
+    ['Ca nô, mô tô nước: lên từ bờ hoặc khi đang bơi, rời thuyền','F'],
+    ['Trên thuyền: ga, lùi, lái','W','S','A','D'],
+    ['Trên thuyền: cua gấp và hãm','Space'],
+    ['Trên thuyền: đổi ghế, ghế khách bắn được','E'],
+    ['Xa hoặc gần','Lăn chuột'],
+    ['Bản đồ lớn: ghim nhiệm vụ, đường đi, chốt địch','M','N'],
+    ['Khi đã gục ngã: thử lại','R'],
+    ['Radio','U'],
+    ['Ngày hoặc đêm','L'],
+    ['Ẩn chữ trên màn hình','H'],
+    ['Tạm dừng','Esc','P']
+  ], note:'Chế độ Chiếm khu: khiên đỏ trên bản đồ là chốt địch, chấm đỏ là lính bị phát hiện. Tia đỏ là lính bắn tỉa đang ngắm: chạy hoặc nấp. Hạ lính canh rồi đứng trong chốt 10 giây để chiếm. Máu không tự hồi: phải dùng băng gạc hoặc túi cứu thương. Hạ lính và mở thùng gỗ để tìm đạn, lựu đạn, băng gạc, súng. Súng hiếm (AWM, súng 6 nòng) chỉ có trong thùng ở chốt địch và ở tên chỉ huy. Đạn có hạn, hết thì nhặt hộp đạn hoặc súng cùng loại. Áo giáp đỡ đạn vào người, mũ đỡ đạn vào đầu: cấp 1, 2, 3 đỡ 30, 40, 50% và mòn dần; cấp 3 chỉ có ở chốt địch và chỉ huy. Gục ngã vẫn giữ súng, mất bớt đạn, mất giáp và mũ. Khói che mắt lính, lửa đốt ai đứng trong đó, lựu đạn choáng làm mù tạm thời ai nhìn thấy nó, kể cả đồng đội và bạn. Bấm vào game để dùng chuột ngắm; Esc để thả chuột.'},
+  touch: {name:'Cảm ứng', rows:[
+    ['Di chuyển','~Kéo góc dưới bên trái'],
+    ['Nhìn','~Kéo chỗ khác'],
+    ['Bắn (kéo để ngắm)','~Nút lớn'],
+    ['Ngắm','~Nút lao xuống'],
+    ['Nhảy','~Nút nhảy'],
+    ['Ngồi, nằm, nghiêng người','~Bốn nút bên trái'],
+    ['Bản đồ lớn','~Chạm bản đồ nhỏ']
+  ], note:'Hết đạn thì súng tự thay đạn.'},
+  gamepad: {name:'Tay cầm', rows:[
+    ['Di chuyển','Cần trái'],
+    ['Nhìn','Cần phải'],
+    ['Chạy nhanh','LT'],
+    ['Bắn','RT'],
+    ['Ngắm','B'],
+    ['Nhảy','A'],
+    ['Lên hoặc xuống xe, thuyền','D-pad lên'],
+    ['Đổi ghế','D-pad phải'],
+    ['Ngồi, nằm','Bấm cần trái','D-pad xuống'],
+    ['Nghiêng người','D-pad trái','D-pad phải'],
+    ['Bản đồ lớn','Y']
+  ], note:'Hết đạn thì súng tự thay đạn.'}
+}
+let guide = GUIDE
 export const DEVICES = ['keyboard','touch','gamepad']
 
 const escape = text => String(text).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -62,7 +127,7 @@ const key = k => k.startsWith('~') ? `<span>${escape(k.slice(1))}</span>` : `<kb
 
 // One device's list: a table of two columns, what and how.
 export const list = device => {
-  const {rows, note} = GUIDE[device]
+  const {rows, note} = guide[device]
   return `<dl class="binds">${rows.map(([what,...keys])=>
     `<div><dt>${escape(what)}</dt><dd>${keys.map(key).join('<i>or</i>')}</dd></div>`).join('')}</dl>`+
     `<p class="note">${escape(note)}</p>`
@@ -87,13 +152,14 @@ export const camera = ({invert = false, speed = 1} = {}) =>
 // settings, shown under the list when given.
 export const markup = (device, direct = false, sense = null) => head('controls-title','Controls',direct)+
   `<div class="tabs" role="tablist" aria-label="Device">${DEVICES.map(d=>
-    `<button type="button" role="tab" id="controls-${d}" data-device="${d}" aria-selected="${d === device}" aria-controls="controls-list">${GUIDE[d].name}</button>`).join('')}</div>`+
+    `<button type="button" role="tab" id="controls-${d}" data-device="${d}" aria-selected="${d === device}" aria-controls="controls-list">${guide[d].name}</button>`).join('')}</div>`+
   `<div class="list" id="controls-list" role="tabpanel" tabindex="0" aria-labelledby="controls-${device}">${list(device)}</div>`+
   (sense ? camera(sense) : '')
 
 // For the menu (overlay.js offer(…, 'controls')): `device()`, the one in use;
 // `sense`, the camera's settings (sense.js), changed here and kept at once.
-export function controlsPanel({device, sense = null}) {
+export function controlsPanel({device, sense = null, soldier = false}) {
+  guide = soldier ? SOLDIER : GUIDE
   const node = document.createElement('div')
   node.className = 'guide'
   node.setAttribute('role','group')

@@ -3,15 +3,15 @@
 //
 // The movement's own version (PHYSICS_VERSION in motor.js), copied here so
 // the Worker needs nothing from the game. A test keeps the two in step.
-// Retuning the movement bumps this, and only this: the leaderboard and best
-// times carry over, and every board row records the physics it was set on.
-export const physics = '2.8'
-// The key of the leaderboard and of the best times kept in the browser. It
-// never changes: not with the movement, and not when the course itself is
-// changed, which keeps this key too. Boards and stored bests are kept for
-// good, and a test holds the key. It still reads "p2.5" from when it was
-// made from the physics version; it no longer follows it.
-export const version = 'loop-15-p2.5'
+// Retuning the movement bumps this, and only this, and every board row
+// records the physics it was set on.
+export const physics = '3.0'
+// The key of the leaderboard and of the best times kept in the browser, held
+// by a test. It does not follow the physics: small changes keep it. It was
+// changed once, from "p2.5", when the swing came to be aimed and to chain by
+// itself (physics 2.9), as times on the two cannot be compared. What was
+// kept under the old key is left there.
+export const version = 'loop-15-p3.0'
 export const title = 'Summit Run'
 // North on the race map, a direction on the ground (x, z).
 export const north = [0,1]

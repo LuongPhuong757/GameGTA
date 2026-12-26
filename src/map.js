@@ -10,16 +10,18 @@ import { invited } from './crowd/rooms.js'
 
 const key = 'swing-map'
 export const cities = [
-  {name:'manhattan',label:'Manhattan'},
-  {name:'sunset',label:'Sunset City'}
+  {name:'manhattan',label:'Manhattan',credit:'Models: comrade1280, 8sianDude, own.guest, Daniel Zhabotinsky, Outlier Spa, Denko, Raphael Escamilla, Caboose3d, Bohdan Lvov, RBG_illustrations, Víctor Hernández, Spookyghostboo, jeandiz (CC BY 4.0), Microsoft Rocketbox'},
+  {name:'sunset',label:'Sunset City'},
+  {name:'saigon',label:'Sài Gòn',credit:'Map data © OpenStreetMap contributors. Models: comrade1280, harish58, minghau, Johannesofie, manoloescobedo22 (CC BY 4.0), Microsoft Rocketbox'},
+  {name:'bay',label:'Vịnh Mây',credit:'Models: comrade1280 (CC BY 4.0), Microsoft Rocketbox'}
 ]
 const names = cities.map(c=>c.name)
 const capture = () => typeof __CAPTURE__ !== 'undefined' && !!__CAPTURE__
 const here = () => typeof location === 'undefined' ? '' : location.search
 const fragment = () => typeof location === 'undefined' ? '' : location.hash
-// The city of a course in a link: its first letters, `#c=1m.` or `#c=1s.`.
-const course = /^#c=1([ms])\./
-export const linkedMap = (hash=fragment()) => ({m:'manhattan',s:'sunset'})[course.exec(hash)?.[1]] ?? null
+// The city of a course in a link: its first letters, `#c=1m.`, `#c=1s.`, `#c=1g.` or `#c=1b.`.
+const course = /^#c=1([msgb])\./
+export const linkedMap = (hash=fragment()) => ({m:'manhattan',s:'sunset',g:'saigon',b:'bay'})[course.exec(hash)?.[1]] ?? null
 
 export function chosenMap(search=here(),hash=fragment()) {
   try {
@@ -61,5 +63,7 @@ export function chooseMap(name) {
 }
 
 export const mapName = chosenMap()
-export const island = mapName === 'manhattan'
+// The cities streamed round the player from data: Manhattan's engine
+// (island/index.js) builds Saigon and the bay too (island/city.js).
+export const island = mapName !== 'sunset'
 export const cityName = (name=mapName)=>cities.find(c=>c.name === name)?.label ?? ''

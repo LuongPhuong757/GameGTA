@@ -5,13 +5,15 @@
 // own key, `c-` and its id, read from the database when it is asked for.
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
+import * as saigon from '../src/game/routes/saigon.js'
+import * as bay from '../src/game/routes/bay.js'
 import {decode} from '../src/game/courses/code.js'
 import {floors} from '../src/game/courses/course.js'
 import {idOf} from '../src/game/courses/net.js'
 
 export {loop}
-export const courses=new Map([[loop.version,loop],[island.version,island]])
-export const cities=new Map([['sunset',loop],['manhattan',island]])
+export const courses=new Map([[loop.version,loop],[island.version,island],[saigon.version,saigon],[bay.version,bay]])
+export const cities=new Map([['sunset',loop],['manhattan',island],['saigon',saigon],['bay',bay]])
 export const cityOf=course=>[...cities].find(([,c])=>c===course)?.[0]
 // The key to answer a request for an unknown one with: the newer key of the
 // same course when there is one (a page older than the Worker, which then

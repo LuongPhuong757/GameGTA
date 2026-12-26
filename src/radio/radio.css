@@ -16,7 +16,7 @@
   z-index:3;
   /* Under the map (routes/hud.js), 8px below it, at the edges the corners
      share (screen.css). */
-  top:calc(var(--top) + var(--gy) + var(--map) + 3px);
+  top:calc(var(--top) + var(--gy) + var(--map) + var(--place) + 3px);
   left:calc(var(--left) + var(--gx));
   width:var(--map);
   margin:0;
@@ -128,7 +128,7 @@ body:has(.ink-controls.touch) .ink-radio .radio-bar button {font-size:15px}
 /* An upright phone has the race clock under the map: there the bar goes
    under the clock while it shows. */
 @media (max-width:599px) and (min-height:480px) {
-  body:has(.ink-route:not([hidden]) .watch:not([hidden])) .ink-radio {top:calc(var(--top) + var(--gy) + var(--map) + 3px + 69px)}
+  body:has(.ink-route:not([hidden]) .watch:not([hidden])) .ink-radio {top:calc(var(--top) + var(--gy) + var(--map) + var(--place) + 3px + 69px)}
 }
 
 

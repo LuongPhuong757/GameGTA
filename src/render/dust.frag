@@ -29,15 +29,17 @@ float meters(vec2 p){
   return nearZ*farZ/(farZ*(1.-depth)+nearZ*depth);
   #endif
 }
-float horizon(vec2 p,float z,float r){
+// `deep`: how far before the surface a thing may stand, in radii, and shade it.
+float horizon(vec2 p,float z,float r,vec2 deep){
   float dz=z-meters(p);
   // Angle in the image plane. Don't let anything much more remote
   // than our search radius contribute at a silhouette.
-  return dz*inversesqrt(r*r+dz*dz)*(1.-smoothstep(r*1.44,r*4.5,abs(dz)));
+  return dz*inversesqrt(r*r+dz*dz)*(1.-smoothstep(r*deep.x,r*deep.y,abs(dz)));
 }
-float dip(vec2 o,float z,float r) {
-  return max(0.,horizon(point-o,z,r)+horizon(point+o,z,r)-.087);
+float dip(vec2 o,float z,float r,vec2 deep) {
+  return max(0.,horizon(point-o,z,r,deep)+horizon(point+o,z,r,deep)-.087);
 }
+float dip(vec2 o,float z,float r) { return dip(o,z,r,vec2(1.44,4.5)); }
 float occlusion(float z,float j){
   if(z>161.)return 0.;
   vec2 aspect=vec2(1.)/vec2(invProj[0].x,invProj[1].y);
@@ -45,7 +47,21 @@ float occlusion(float z,float j){
   vec2 base=aspect*r*(.5/z);
   float strength=dip(base*vec2(.969,-.246),z,r)+dip(base*vec2(.246,.969),z,r);
   strength+=dip(base*vec2(1.35,.799),z,r*1.568)+dip(base*vec2(.799,-1.35),z,r*1.568);
-  return min(1.,strength*.325)*(1.-smoothstep(73.,161.,z));
+  float near=min(1.,strength*.325)*(1.-smoothstep(73.,161.,z));
+#ifdef DEEP_SHADE
+  // A wider look round, a metre or two: the foot of a wall, the space under
+  // a bench, the back of a doorway.
+  // Only what is as near in depth as it is across: a man or a car well before
+  // the road would else drag a black cloud over it.
+  float wide=0.,turn=j*3.1416,R=1.7;
+  float most=min(.13,R*.5/z);
+  for(int i=0;i<5;i++){
+    float a=turn+float(i)*.62832,s=(.22+.78*fract(j*7.31+float(i)*.618));
+    wide+=dip(aspect*vec2(cos(a),sin(a))*most*s,z,2.*z*most*s,vec2(.45,1.15));
+  }
+  near=min(1.,near*.8+.30*wide*(1.-smoothstep(50.,150.,z)));
+#endif
+  return near;
 }
 vec3 uplight(vec3 origin,vec3 v,float distanceM,float jitter){
   if(distanceM<19. || night<.002)return vec3(0.);

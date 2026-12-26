@@ -39,7 +39,7 @@ test('the highways carry traffic too, the riverside parkway end to end', () => {
     if (s.name === 'HENRY HUDSON PKWY' && x > 3000 && x < 9800) { riverside += l; if (flow[k]) along += l }
   })
   assert.ok(moving > .8*all,Math.round(moving)+' of '+Math.round(all)+' m')
-  assert.ok(riverside > 10000 && along === riverside,Math.round(along)+' of '+Math.round(riverside)+' m')
+  assert.ok(riverside > 6000 && along === riverside,Math.round(along)+' of '+Math.round(riverside)+' m')
 })
 
 test('the parked cars line the kerbs, clear of the crossings, the plaza and every car that passes', () => {
@@ -148,7 +148,7 @@ test('every line of the circuits is found where a car on it is in the way, and a
       if (hit) reached++; else clear++
     }
   }
-  assert.ok(lines > 100000 && reached > 50000 && clear > 50000,lines+' lines, '+reached+' reached, '+clear+' clear')
+  assert.ok(lines > 80000 && reached > 50000 && clear > 30000,lines+' lines, '+reached+' reached, '+clear+' clear')
   // With no circuits, nothing passes.
   assert.equal(crossed([])(3,4,0,1),false)
 })
@@ -175,7 +175,7 @@ test('the island traffic moves every car smoothly, never jumping or vanishing', 
 
 test('the island blocks walk round closed, with faces in order', () => {
   const map = blocks(plan)
-  assert.ok(map.list.length > 2500)
+  assert.ok(map.list.length > 1900)
   for (const g of [...map.list,walkway(100,-40,.6,.8,30,6)]) {
     const e = g.edges
     for (let i = 0; i < e.length; i++) {

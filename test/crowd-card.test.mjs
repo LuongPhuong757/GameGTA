@@ -82,7 +82,7 @@ test('an X alone back to the game when opened straight from it, Back to the menu
 test('Multiplayer opens its page of the menu straight from play',()=>{
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
   const overlay=readFileSync(new URL('../src/game/input/overlay.js',import.meta.url),'utf8')
-  assert.match(main,/ui\.menu\.offer\(crowdPanel,'crowd'\)/)
+  assert.match(main,/ui\.menu\.offer\(soldier\?squadPanel\(soldier\.squad\):crowdPanel,'crowd'\)/)
   assert.match(main,/livePill\(\{open:\(\)=>page\('crowd'\)\}\)/)
   assert.match(main,/ui\.menu\.openPanel\('play',at\)/)
   // Back goes to the menu's main page; its X, Escape and B resume play.

@@ -7,10 +7,10 @@ import { webs, web, plain } from './fiber/webs.js'
 import { people, person, rook } from '../player/people/index.js'
 
 export const closetKey = 'swing-character'
-// Hundredths of a second, as the race keeps time: 1:30.00.
-export const goldTime = 9000
+// Hundredths of a second, as the race keeps time: 2:00.00.
+export const goldTime = 12000
 // What a locked set asks for, in words.
-export const asks = {finish:'Finish the race', gold:'Finish under 1:30'}
+export const asks = {finish:'Finish the race', gold:'Finish under 2:00'}
 
 // What a best time earns. `best` is in hundredths, or null without a finish.
 export function earned(best) {

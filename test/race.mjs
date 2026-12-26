@@ -1168,7 +1168,7 @@ async function gamepad(){
   if(await page.locator('[data-outfit="gold"]').getAttribute('aria-disabled')==='true'){
     await press(A)
     assert.equal(await worn(),'tide','A locked outfit should change nothing')
-    assert.equal(await page.locator('.outfit-say').textContent(),'Gold · Finish under 1:30')
+    assert.equal(await page.locator('.outfit-say').textContent(),'Gold · Finish under 2:00')
   }
   await press(DOWN)
   assert.equal(await focused(),'violet')

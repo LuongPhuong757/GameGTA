@@ -13,7 +13,7 @@ test('the keyboard page lists each key the game binds, and only those',()=>{
   const controls = read('src/game/controls.js')
   // The game's own bindings, as controls.js has them.
   for (const [code, said] of [['KeyP','P'],['Escape','Esc'],['KeyR','R'],['KeyV','V'],['KeyF','F'],['KeyT','T'],['KeyH','H'],
-    ['KeyM','M'],['KeyU','U'],['KeyG','G'],['KeyE','E'],['Space','Space'],['KeyQ','Q'],['ControlLeft','Ctrl'],['KeyC','C']]) {
+    ['KeyM','M'],['KeyU','U'],['KeyG','G'],['KeyL','L'],['KeyE','E'],['Space','Space'],['KeyQ','Q'],['ControlLeft','Ctrl'],['KeyC','C']]) {
     assert.match(controls,new RegExp(code+"[:'\\s,]"),code)
     assert(keysOf('keyboard').includes(said),said)
   }
@@ -21,11 +21,11 @@ test('the keyboard page lists each key the game binds, and only those',()=>{
   assert.deepEqual(row('keyboard','Big map'),['N'])
   assert.deepEqual(row('keyboard','Radio on or off'),['M'])
   assert.deepEqual(row('keyboard','Move'),['W','A','S','D'])
-  assert.deepEqual(row('keyboard','Swing (hold)'),['E'])
+  assert.deepEqual(row('keyboard','Swing by itself (hold)'),['E'])
   assert.deepEqual(row('keyboard','Leaderboard'),['Tab'])
   assert.deepEqual(row('keyboard','Pause'),['Esc','P'])
   // Nothing bound that the game does not have.
-  for (const key of keysOf('keyboard')) assert(!/^(B|K|L|O|I|Z|X|J)$/.test(key),key)
+  for (const key of keysOf('keyboard')) assert(!/^(B|K|O|I|Z|X|J)$/.test(key),key)
 })
 
 test('the gamepad page follows the standard pad as gamepad.js reads it',()=>{
@@ -71,7 +71,7 @@ test('the page: a tab for each device, the one in use chosen, its list a table o
   assert.match(list('keyboard'),/<dt>Pause<\/dt><dd><kbd>Esc<\/kbd><i>or<\/i><kbd>P<\/kbd><\/dd>/)
   assert.match(list('touch'),/<dt>Big map<\/dt><dd><span>Tap the map<\/span><\/dd>/)
   // Offered to the menu, opened on the device in use.
-  assert.match(read('src/main.js'),/ui\.menu\.offer\(controlsPanel\(\{device:\(\)=>ui\.device,sense\}\),'controls'\)/)
+  assert.match(read('src/main.js'),/ui\.menu\.offer\(controlsPanel\(\{device:\(\)=>ui\.device,sense,soldier:!!soldier\}\),'controls'\)/)
 })
 
 test('the Map page: View map and the Course Builder, then every course; the course button opens it',()=>{

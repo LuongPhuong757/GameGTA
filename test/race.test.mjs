@@ -750,7 +750,7 @@ test('the board keeps its key when the movement changes, and so do the floors',a
     'Copy PHYSICS_VERSION into course.js: each board row records the physics it was set on')
   // The key is a constant of its own, the one every board and stored best
   // has used since it was made. A physics change leaves it alone.
-  assert.equal(version,'loop-15-p2.5')
+  assert.equal(version,'loop-15-p3.0')
   const source=readFileSync(new URL('../src/game/routes/course.js',import.meta.url),'utf8')
   const other=await import('data:text/javascript,'+encodeURIComponent(
     source.replace(/export const physics = '[^']*'/,"export const physics = '9.9'")))
@@ -825,7 +825,7 @@ test('boards and tickets made before a physics change still work after it',async
   // live board holds them, are served as they are; a ticket asked for with
   // the same key is good for a run that records the new physics.
   const {call,sql,run,rows,board}=site()
-  const key='loop-15-p2.5'
+  const key='loop-15-p3.0'
   sql.prepare(`INSERT INTO race_times (route,board,player_id,name,time_cs,splits,input_type,run,hidden,set_at,changed_at)
     VALUES (?,'all','old','Old Hand',6000,'[]','touch','r',0,?,?)`).run(key,noon/1000-86400,noon/1000-86400)
   const before=(await call('/race/board?route='+key)).data

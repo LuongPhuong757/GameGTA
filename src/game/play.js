@@ -5,13 +5,17 @@ import {createMotor} from './motor.js'
 import {createLens} from './camera.js'
 import {createFiber} from './fiber.js'
 import {createRoutes} from './routes.js'
+import {goals} from './routes/goal.js'
 import {ends} from './dances.js'
 import {canyon} from '../render/canyon.js'
+import {hours} from './hours.js'
 
 export const beat=1/60
 
 // `first` is who plays from the start, {id,asset,look}, when it is not Rook.
-export function play(ctx,asset,first){
+// `soldier`, where he plays (soldier/index.js), brings a body, a way of
+// moving and a view of his own in place of all three.
+export function play(ctx,asset,first,soldier=null){
   const {scene,u,camera}=ctx
   // Each person is built once, when first chosen, and kept for a change back.
   const cast=new Map()
@@ -58,20 +62,24 @@ export function play(ctx,asset,first){
     return gone
   }
   let playing=first?.id||'rook'
-  let actor=build(playing,first?.asset||asset,first?.look)
+  let actor=soldier?.actor??build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
-  const motor=createMotor(ctx)
+  const motor=soldier?.motor??createMotor(ctx)
   ctx.actor=actor
   ctx.action=motor.action
-  const lens=createLens(camera,motor,ctx)
+  const lens=soldier?.lens??createLens(camera,motor,ctx)
   const fiber=createFiber(ctx)
   // The city's race, or a course a player made in its place (course below).
+  // The spot marked on the big map, one for the city whatever course is raced.
+  ctx.goal ??= goals(ctx)
   const own=createRoutes(ctx)
   let routes=own
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
-  const state={paused:false,paint:true,night:false,summit:false}
+  // A clear city is drawn in plain light (render/clear.js), without the print.
+  const state={paused:false,paint:!ctx.clear,night:false,summit:false}
   let frame=0,t=0,twilight=0,origin=0
+  const clock=ctx.clear?hours(state):null
 
   function animate(first=false){
     const p=motor.position
@@ -83,7 +91,7 @@ export function play(ctx,asset,first){
     const key=shade(p,motor.velocity,first?0:beat)
     const phase=twilight*twilight*(3-2*twilight)
     u.dusk.value=phase
-    u.night.value=phase+(1-phase)*key
+    u.night.value=ctx.clear?phase:phase+(1-phase)*key
     actor.root.rotation.y=motor.yaw
     // The solids the drawn figure may not enter, as the motor sees them now.
     motor.limits.gather(p)
@@ -91,7 +99,7 @@ export function play(ctx,asset,first){
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
-    fiber.step(t,first?0:beat,motor,actor,camera)
+    if(!soldier)fiber.step(t,first?0:beat,motor,actor,camera)
   }
 
   function reset({position,heading,view,start=0,scoreTime=start}={}){
@@ -100,8 +108,10 @@ export function play(ctx,asset,first){
     ctx.scoreOffset=scoreTime-start
     ctx.cut?.()
     frame=0
-    twilight=+state.night
+    twilight=clock?clock.reset():+state.night
     routes.reset()
+    // No race where the soldier walks.
+    if(soldier){routes.roam();soldier.reset()}
     motor.reset(position,heading,start)
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
@@ -114,6 +124,7 @@ export function play(ctx,asset,first){
     t=origin+(++frame)*beat
     lens.look(look)
     if(look?.locked)input.locked=true
+    soldier?.read(input)
     // Dancing: any move, jump or swing ends it; the glide moves her back.
     if(actor.dancing){
       if(ends(input))actor.toggleDance()
@@ -132,7 +143,8 @@ export function play(ctx,asset,first){
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,beat))
     lens.update(beat,input,actor.root.position,routes.target)
     routes.step(t,beat,motor,input)
-    twilight+=Math.min(beat,Math.max(-beat,+state.night-twilight))
+    if(clock)twilight=clock.step(beat)
+    else twilight+=Math.min(beat,Math.max(-beat,+state.night-twilight))
     animate()
   }
 
@@ -162,7 +174,7 @@ export function play(ctx,asset,first){
     // aligned with forward input.
     const yaw=ctx.summit?.yaw??0
     reset({position:ctx.summit?.position??[94,460,294],heading:Math.PI+yaw,start:t,
-      view:{yaw,pitch:.85,zoom:6.10}})
+      view:{yaw,pitch:ctx.summit?.pitch??.85,zoom:6.10}})
     state.summit=true
   }
 
@@ -198,6 +210,6 @@ export function play(ctx,asset,first){
   // A person built as the player is, without playing them: for others
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
-  return {lens,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  return {soldier,lens,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

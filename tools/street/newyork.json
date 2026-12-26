@@ -1,0 +1,704 @@
+{
+ "taxi": {
+  "file": "taxi.glb",
+  "length": 4.75,
+  "tris": [
+   9000,
+   2200
+  ],
+  "drop": [
+   "interior2"
+  ],
+  "roles": {
+   "glass_window": [
+    "glass",
+    0,
+    0
+   ],
+   "glass": [
+    "light",
+    0,
+    1
+   ],
+   "taxi_sign": [
+    "light",
+    0,
+    1
+   ],
+   "interior": [
+    "tar",
+    0,
+    0
+   ],
+   "wheels": [
+    "zinc",
+    0,
+    0
+   ],
+   "plate": [
+    "paint",
+    0,
+    0
+   ],
+   "main_frame": [
+    "paint",
+    0,
+    0
+   ],
+   "fs_vector": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "wheel_parts": [
+   "wheels_and_parts"
+  ],
+  "name": "taxi",
+  "other": [
+   "iron",
+   0,
+   0
+  ],
+  "axles": [
+   [
+    -1.406,
+    0.335
+   ],
+   [
+    1.193,
+    0.335
+   ]
+  ]
+ },
+ "police": {
+  "file": "police.glb",
+  "length": 4.75,
+  "tris": [
+   9000,
+   2200
+  ],
+  "drop": [
+   "interior2"
+  ],
+  "roles": {
+   "glass_window": [
+    "glass",
+    0,
+    0
+   ],
+   "glass": [
+    "light",
+    0,
+    1
+   ],
+   "taxi_sign": [
+    "light",
+    0,
+    1
+   ],
+   "interior": [
+    "tar",
+    0,
+    0
+   ],
+   "wheels": [
+    "zinc",
+    0,
+    0
+   ],
+   "plate": [
+    "paint",
+    0,
+    0
+   ],
+   "main_frame": [
+    "paint",
+    0,
+    0
+   ],
+   "fs_vector": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "wheel_parts": [
+   "wheels_and_parts"
+  ],
+  "name": "police",
+  "other": [
+   "iron",
+   0,
+   0
+  ],
+  "axles": [
+   [
+    -1.347,
+    0.335
+   ],
+   [
+    1.211,
+    0.335
+   ]
+  ]
+ },
+ "bus": {
+  "file": "bus.glb",
+  "length": 10.66,
+  "turn": -90,
+  "tris": [
+   22000,
+   3000
+  ],
+  "roles": {
+   "glass": [
+    "glass",
+    0,
+    0
+   ],
+   "light": [
+    "light",
+    0,
+    1
+   ],
+   "seat": [
+    "cloth",
+    0,
+    0
+   ],
+   "rezina": [
+    "tar",
+    0,
+    0
+   ],
+   "chrome": [
+    "paint",
+    0,
+    0
+   ],
+   "material_7": [
+    "zinc",
+    0,
+    0
+   ],
+   "material": [
+    "tar",
+    0,
+    0
+   ],
+   "standard": [
+    "paint",
+    0,
+    0
+   ],
+   "black": [
+    "tar",
+    0,
+    0
+   ]
+  },
+  "repaint": {
+   "standard111": [
+    0.02,
+    0.09,
+    0.32
+   ],
+   "standard1111": [
+    0.02,
+    0.09,
+    0.32
+   ],
+   "standard2": [
+    0.12,
+    0.35,
+    0.62
+   ],
+   "standard21": [
+    0.8,
+    0.82,
+    0.84
+   ],
+   "seat": [
+    0.03,
+    0.06,
+    0.16
+   ],
+   "chrome": [
+    0.78,
+    0.8,
+    0.82
+   ],
+   "standard11111": [
+    0.78,
+    0.8,
+    0.82
+   ],
+   "wood": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "glass": [
+    0.05,
+    0.07,
+    0.08
+   ]
+  },
+  "name": "bus",
+  "other": [
+   "iron",
+   0,
+   0
+  ],
+  "axles": [
+   [
+    -2.847,
+    0.473
+   ],
+   [
+    2.091,
+    0.473
+   ]
+  ],
+  "wheel_parts": [
+   "material",
+   "material_4"
+  ],
+  "exact": 1,
+  "drop": [
+   "seat",
+   "wood"
+  ],
+  "gap": 0.0006,
+  "even": false
+ },
+ "truck": {
+  "file": "truck.glb",
+  "length": 6.55,
+  "turn": -90,
+  "tris": [
+   9000,
+   2200
+  ],
+  "roles": {
+   "GLASS": [
+    "glass",
+    0,
+    0
+   ],
+   "headlights": [
+    "light",
+    0,
+    1
+   ],
+   "bodycolor": [
+    "paint",
+    1,
+    0
+   ],
+   "UCB_BOTTOM": [
+    "iron",
+    0,
+    0
+   ],
+   "tier": [
+    "tar",
+    0,
+    0
+   ],
+   "wheel": [
+    "zinc",
+    0,
+    0
+   ],
+   "INTERIOR": [
+    "tar",
+    0,
+    0
+   ],
+   "Numberplates": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "wheel_parts": [
+   "tier_1o",
+   "wheel_truck_stamp"
+  ],
+  "name": "truck",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "van": {
+  "file": "van.glb",
+  "length": 5.3,
+  "turn": 90,
+  "tris": [
+   9000,
+   2200
+  ],
+  "drop": [
+   "Gearknob",
+   "Suspension"
+  ],
+  "roles": {
+   "GLASS": [
+    "glass",
+    0,
+    0
+   ],
+   "HEADLIGHTS": [
+    "light",
+    0,
+    1
+   ],
+   "Body": [
+    "paint",
+    1,
+    0
+   ],
+   "UCB_BOTTOM": [
+    "iron",
+    0,
+    0
+   ],
+   "RIM": [
+    "zinc",
+    0,
+    0
+   ],
+   "Horace": [
+    "zinc",
+    0,
+    0
+   ],
+   "Material_31": [
+    "tar",
+    0,
+    0
+   ],
+   "Numberplates": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "wheel_parts": [
+   "RIM"
+  ],
+  "name": "van",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "ambulance": {
+  "file": "ambulance.glb",
+  "length": 5.4,
+  "turn": 90,
+  "tris": [
+   9000,
+   2200
+  ],
+  "drop": [
+   "Gearknob",
+   "Suspension"
+  ],
+  "roles": {
+   "GLASS": [
+    "glass",
+    0,
+    0
+   ],
+   "HEADLIGHTS": [
+    "light",
+    0,
+    1
+   ],
+   "Body": [
+    "paint",
+    0,
+    0
+   ],
+   "UCB_BOTTOM": [
+    "iron",
+    0,
+    0
+   ],
+   "RIM": [
+    "zinc",
+    0,
+    0
+   ],
+   "Horace": [
+    "zinc",
+    0,
+    0
+   ],
+   "Material_31": [
+    "tar",
+    0,
+    0
+   ],
+   "Numberplates": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "wheel_parts": [
+   "RIM",
+   "Horace"
+  ],
+  "name": "ambulance",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "hotdog": {
+  "file": "hotdog.glb",
+  "height": 2.35,
+  "tris": [
+   5000,
+   900
+  ],
+  "roles": {
+   "hot-dog": [
+    "paint",
+    0,
+    0
+   ],
+   "props": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "texture": 1024,
+  "ao": 0.2,
+  "name": "hotdog",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "hydrant": {
+  "file": "hydrant.glb",
+  "height": 0.85,
+  "tris": [
+   3800,
+   1300
+  ],
+  "roles": {
+   "LowPoly": [
+    "iron",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.1,
+  "name": "hydrant",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "mailbox": {
+  "file": "mailbox.glb",
+  "height": 1.32,
+  "tris": [
+   1500,
+   300
+  ],
+  "roles": {
+   "Mailbox": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.15,
+  "name": "mailbox",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "newsbox": {
+  "file": "newsbox.glb",
+  "height": 1.28,
+  "region": [
+   -1,
+   2.2,
+   -9,
+   9
+  ],
+  "tris": [
+   900,
+   240
+  ],
+  "roles": {
+   "Glass": [
+    "glass",
+    0,
+    0
+   ],
+   "Newspaperbox": [
+    "paint",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.15,
+  "name": "newsbox",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "bags": {
+  "file": "bags.glb",
+  "length": 1.5,
+  "drop": [
+   "Shadow",
+   "MetalHolder",
+   "Bag04"
+  ],
+  "tris": [
+   1400,
+   300
+  ],
+  "roles": {
+   "Bag": [
+    "tar",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.25,
+  "name": "bags",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "bench": {
+  "file": "bench.glb",
+  "length": 0.5,
+  "tris": [
+   2400,
+   500
+  ],
+  "roles": {
+   "Metal": [
+    "iron",
+    0,
+    0
+   ],
+   "Wood": [
+    "wood",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.15,
+  "name": "bench",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ },
+ "shelter": {
+  "file": "stop.glb",
+  "height": 2.55,
+  "tris": [
+   3600,
+   700
+  ],
+  "roles": {
+   "Texture003": [
+    "glass",
+    0,
+    0
+   ],
+   "Texture": [
+    "paint",
+    0,
+    0
+   ],
+   "Material": [
+    "zinc",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.3,
+  "name": "shelter",
+  "other": [
+   "iron",
+   0,
+   0
+  ],
+  "repaint": {
+   "Texture002": [
+    0.07,
+    0.16,
+    0.3
+   ],
+   "Texture005": [
+    0.1,
+    0.11,
+    0.12
+   ]
+  }
+ },
+ "basket": {
+  "file": "citybits.glb",
+  "region": [
+   3.4,
+   4.2,
+   1.0,
+   1.8
+  ],
+  "height": 0.95,
+  "tris": [
+   1200,
+   260
+  ],
+  "roles": {
+   "metal": [
+    "iron",
+    0,
+    0
+   ]
+  },
+  "texture": 512,
+  "ao": 0.1,
+  "name": "basket",
+  "other": [
+   "iron",
+   0,
+   0
+  ]
+ }
+}

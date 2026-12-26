@@ -1,13 +1,16 @@
 // The colours each kind's instances are tinted by (they multiply the
 // model's own), picked by the tone of each instance. Plain data, read in
 // the tile workers.
+import {tones} from '../saigon/tones.js'
+
 export const swatches = {
+  ...tones,
   // Street trees at the turn of the season: mostly deep greens, some
   // going gold and rust, the odd red maple.
   tree:[[.55,.95,.5],[.48,.85,.55],[.62,1,.45],[.5,.8,.62],[.72,.95,.42],[1.15,.95,.4],[1.2,.7,.38],[.6,.9,.58],[1.1,.5,.42],[.45,.75,.5]],
   lamp:[[1,1,1]],
   pool:[[1,.72,.42],[1,.78,.5],[1,.68,.4]],
-  signal:[[1,1,1]],
+  signal:[[1,1,1]],lens:[[1,1,1]],
   'park-lamp':[[1,1,1]],
   // The home map's park: its bench timbers (two paints), its drifts' two
   // greens and six blooms, and its leaf fall, each hue's litter colour
@@ -32,6 +35,7 @@ export const swatches = {
   cafe:[[1,1,1],[.9,1.1,1],[1.2,.9,.8]],
   // Umbrella colours: yellow, red, blue, green.
   cart:[[1,.85,.35],[.9,.3,.25],[.3,.45,.85],[.35,.7,.45]],
+  hotdog:[[1,1,1]],bags:[[1,1,1]],
   scaffold:[[1,1,1],[.9,.95,1.1],[1.05,1,.92]],
   // Plain banners: deep blue, brick red, bottle green, gold, white.
   fountain:[[1,1,1]],'bow-bridge':[[1,1,1]],

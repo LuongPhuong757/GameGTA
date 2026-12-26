@@ -19,7 +19,10 @@ export function context(path,iv){
 
 export async function loadPack(parts,progress){
   const file=new ArrayBuffer(parts.reduce((sum,p)=>sum+p.length,0))
-  const tab=__EDGE__?await identity():null
+  // A page of one's own computer opened over the home network has no keys to
+  // use, being plain http: that server sends the blocks as they are
+  // (scripts/squad.mjs). The deployed one never does.
+  const tab=__EDGE__&&crypto.subtle?await identity():null
   let read=0,next=0
   async function load(){
     while(next<parts.length){

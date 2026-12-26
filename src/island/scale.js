@@ -19,6 +19,7 @@
 // With these, measured on the data: the lower side of a street is 55 to
 // 65 m in the walk-up districts, about 90 m in Midtown and 130 m
 // downtown, against about 45 m in today's city.
+import {newYork} from './city.js'
 import {IDS,LIFTS,CAPPED,CAPS} from './corners-data.js'
 
 const LIFT = 24, GROWS = 4, GROWN = 9, LOW = 12, HIGH = 90
@@ -31,6 +32,7 @@ const ease = (a,b,v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return 
 
 // The factor of a place (x along the island, z across it).
 export function scaleAt(x = MIDTOWN[0],z = MIDTOWN[1]) {
+  if (!newYork) return 1
   return DOWN+(BASE-DOWN)*ease(DOWN_FROM,DOWN_TO,x)
 }
 
@@ -58,6 +60,8 @@ export function heightCap(id) {
 // stands (any point of its footprint); id: the building's, where there is
 // one (its corner lift or its cap).
 export function heightAt(real,x = MIDTOWN[0],z = MIDTOWN[1],id) {
+  // The other cities' heights are built into their data (tools/saigon, tools/bay).
+  if (!newYork) return real
   const s = scaleAt(x,z)
   const h = real+LIFT*ease(GROWS,GROWN,real)*(1-ease(LOW,HIGH,real))
   return Math.min(h*(1+(s-1)*(1-TALL_KEEP*ease(TALL_FROM,TALL_TO,h))),heightCap(id))+cornerLift(id)

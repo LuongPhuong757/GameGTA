@@ -152,7 +152,8 @@ export function addWalks(park,central) {
     const pick = (a0,a1) => far.filter(([x,z]) => { const a = Math.atan2(z-cz,x-cx); return a >= a0 && a < a1 })
       .reduce((b,c) => !b || c[2] > b[2] ? c : b,null)
     const q = [pick(-Math.PI,-Math.PI/2),pick(-Math.PI/2,0),pick(0,Math.PI/2),pick(Math.PI/2,Math.PI+.01)]
-    for (const [a,b] of [[q[0],q[2]],[q[1],q[3]]]) if (a && b) {
+    // (a field is not walked across, nor a square's paving)
+    if (!park.kind || park.kind === 'park') for (const [a,b] of [[q[0],q[2]],[q[1],q[3]]]) if (a && b) {
       const s = (p,k) => [cx+(p[0]-cx)*k,cz+(p[1]-cz)*k]
       const [ax,az] = s(a,Math.max(0,(a[2]-9)/a[2])), [bx,bz] = s(b,Math.max(0,(b[2]-9)/b[2]))
       runs(fine([ax,az,bx,bz]),free,w,out)

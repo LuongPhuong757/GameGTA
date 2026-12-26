@@ -1,0 +1,217 @@
+// The soldier's light: the city's own plain light (render/wash.frag, CLEAR
+// and OPEN_AIR) on cloth, webbing, polymer and steel, with the relief,
+// roughness and metal of the model's own sheets.
+import * as T from 'three'
+import {shadowCode} from '../render/shadows.js'
+import {aerial} from '../render/aerial.js'
+import {airCode} from '../render/openair.js'
+
+const vertexShader = /* glsl */`
+attribute float kind;
+varying vec3 rest_,world_,n_;
+varying vec2 uv_;
+varying float kind_;
+#ifdef SKINNED_MARKS
+uniform vec2 worn;
+#endif
+#include <common>
+#include <skinning_pars_vertex>
+void main(){
+  rest_=position;
+  kind_=kind;
+  uv_=uv;
+  vec3 objectNormal=normal;
+  vec3 transformed=position;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  #ifdef SKINNED_MARKS
+  // What he has not got is folded away: the vest with its pouches and badge,
+  // the helmet with the goggles on it.
+  if(worn.x<.5&&(abs(kind-1.)<.5||abs(kind-8.)<.5||abs(kind-10.)<.5)||worn.y<.5&&(abs(kind-3.)<.5||abs(kind-7.)<.5))transformed=vec3(0.,.9,0.);
+  #endif
+  n_=normalize(mat3(modelMatrix)*objectNormal);
+  vec4 w=modelMatrix*vec4(transformed,1.);
+  world_=w.xyz;
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`
+const fragmentShader = /* glsl */`
+uniform sampler2D colour,detail;
+#ifdef SKINNED_MARKS
+uniform vec2 worn;
+#endif
+uniform float night,flash,drench;
+uniform vec3 sun;
+uniform vec4 lantern[6],flare[6],beacon;
+uniform int lightCount;
+varying vec3 rest_,world_,n_;
+varying vec2 uv_;
+varying float kind_;
+/* sky */
+/* aerial */
+/* shadows */
+void main(){
+  int k=int(kind_+.5);
+  #ifdef PLAIN
+  // Polymer, blued steel, walnut, bright steel, olive, glass, tan and brass,
+  // with a little wear, and grain in the wood.
+  vec4 paint1=vec4(0.);
+  vec3 g_=rest_*vec3(260.,260.,90.);
+  float worn=fract(sin(dot(floor(g_),vec3(12.9898,78.233,37.719)))*43758.5453);
+  float grain=.5+.5*sin(rest_.y*620.+9.*sin(rest_.z*23.)+5.*sin(rest_.z*61.+rest_.x*90.));
+  vec3 base=k==0?vec3(.115,.118,.125):k==1?vec3(.150,.156,.170):k==2?mix(vec3(.225,.118,.062),vec3(.290,.160,.086),grain*.7):k==3?vec3(.36,.37,.385):k==4?vec3(.170,.182,.118):k==5?vec3(.05,.08,.12):k==6?vec3(.52,.45,.33):vec3(.62,.47,.20);
+  float rough=k==0?.62:k==1?.40:k==2?.46:k==3?.30:k==5?.16:k==7?.34:.66,metal=k==1?.75:k==3||k==7?.95:0.;
+  base*=.93+.14*worn;
+  rough=clamp(rough+.12*(worn-.5),.14,1.);
+  k=7;
+  #else
+  vec4 paint1=texture2D(colour,uv_);
+  vec4 fine=texture2D(detail,uv_);
+  vec3 base=paint1.rgb;
+  float rough=clamp(fine.b,.16,1.),metal=fine.a;
+  #endif
+  vec3 N=normalize(n_)*(gl_FrontFacing?1.:-1.);
+  vec3 V=cameraPosition-world_;
+  float dist=length(V);
+  V/=max(dist,.001);
+  #ifdef PLAIN
+  vec3 n=N;
+  #else
+  // The sheet's relief, by how the sheet lies on the body here.
+  vec3 dp1=dFdx(world_),dp2=dFdy(world_);
+  vec2 d1=dFdx(uv_),d2=dFdy(uv_);
+  vec3 a=cross(dp2,N),b=cross(N,dp1);
+  vec3 tT=a*d1.x+b*d2.x,tB=a*d1.y+b*d2.y;
+  float big=inversesqrt(max(max(dot(tT,tT),dot(tB,tB)),1e-20));
+  vec2 t=fine.rg*2.-1.;
+  float relief=k==0?1.25:1.;
+  vec3 n=normalize(tT*big*t.x*relief-tB*big*t.y*relief+N*sqrt(max(.05,1.-dot(t,t))));
+  #endif
+
+  // Black and city grey: the jacket, the armour over it darker still.
+  if(k==0)base*=vec3(.80,.81,.84);
+  else if(k==1)base*=vec3(.50,.51,.53);
+  else if(k==8||k==9)base*=.72;
+  else if(k==2)base*=.7;
+  else if(k==6)base=mix(vec3(dot(base,vec3(.3,.59,.11))),base,.80)*.62;
+  #ifdef SKINNED_MARKS
+  // Plain grey cloth at the first level, slate at the second, black at the
+  // third.
+  if(k==1||k==8||k==3){ float l=k==3?worn.y:worn.x; base*=l<1.5?vec3(2.1,2.05,1.9):l<2.5?vec3(1.05,1.30,1.65):vec3(1.); }
+  #endif
+  #ifdef FOE
+  // A hired gun: sand cloth, brown webbing, no badge and no red on him.
+  vec2 on=uv_*vec2(4096.,2048.);
+  float shade=dot(paint1.rgb,vec3(.3,.59,.11));
+  if(on.x>3072.&&on.y>1536.)shade=.20;
+  if(k==0)base=vec3(.80,.70,.54)*(.18+1.05*shade);
+  else if(k==1||k==8||k==9)base=vec3(.39,.33,.24)*(.12+1.0*shade);
+  else if(k==3)base=vec3(.66,.57,.42)*(.14+.95*shade);
+  else if(k==6)base=vec3(.40,.34,.26)*(.10+.95*shade);
+  else base=vec3(1.04,1.,.92)*shade*.9;
+  #endif
+  // His own mark: dark red round the left arm and down the helmet.
+  #ifdef SKINNED_MARKS
+  vec3 red=vec3(.36,.040,.048);
+  if(k==0){
+    // Across the upper arm, from the shoulder to the elbow.
+    vec3 s=vec3(.216,1.403,.005),e=vec3(.305,1.205,.022);
+    float along=dot(rest_-s,e-s)/dot(e-s,e-s);
+    float band=smoothstep(.40,.415,along)*(1.-smoothstep(.60,.615,along))
+      *step(-.050,rest_.x-mix(s.x,e.x,along));
+    float edge=smoothstep(.40,.43,along)*(1.-smoothstep(.585,.615,along));
+    base=mix(base,red*(.70+1.6*dot(base,vec3(.33)))*(.55+.45*edge),band*.94);
+    rough=mix(rough,.78,band);
+  }
+  if(k==3){
+    float stripe=1.-smoothstep(.0135,.0150,abs(rest_.x));
+    stripe*=smoothstep(1.715,1.735,rest_.y);
+    base=mix(base,red*(.75+.8*dot(base,vec3(.33))),stripe*.92);
+  }
+  #endif
+  base*=mix(1.,.62,drench);
+  rough=mix(rough,rough*.45,drench);
+
+  float facing=max(0.,dot(n,sun));
+  float shadow=night<.999?/* sunlit */:0.;
+  float bright=(1.-night)*shadow*smoothstep(-.05,.12,dot(N,sun));
+  vec3 key=mix(vec3(1.06,.98,.86),vec3(1.05,.52,.22),smoothstep(0.,.55,night))*bright*vec3(1.30,1.20,1.06);
+  vec4 skyB,backB;
+  airAt(world_+N*.6,skyB,backB);
+  float seen=skyOn(skyB,n);
+  vec3 from=vec3(-backB.z,0.,-backB.w);
+  vec3 fill=vec3(.078,.077,.080)+vec3(.420,.490,.585)*seen
+    +vec3(.420,.360,.270)*backB.x*(.55-.45*n.y)
+    +vec3(.520,.425,.300)*backB.y*max(0.,.5-.5*dot(n,from));
+  fill+=vec3(.760,.735,.700)*(1.-seen)*(.72+.28*n.y);
+  // In the shade of the towers he is lit a little more than the street is.
+  fill*=1.45-.45*bright;
+  float street=exp(-max(0.,world_.y+19.)*.05);
+  vec3 dim=vec3(.0125,.0165,.0290)*(1.+.6*n.y)+vec3(.0110,.0150,.0250)*max(0.,dot(n,vec3(-.42,.72,.55)));
+  dim+=vec3(.165,.100,.046)*street+vec3(.052,.036,.024)*(1.-.35*abs(n.y));
+  // Something great and lit up near by (beacon: where, and how strong).
+  if(beacon.w>0.){
+    vec3 l=beacon.xyz-world_;
+    float d=length(l);
+    dim+=vec3(.36,.225,.095)*beacon.w*exp(-d*.008)*(.45+.55*max(0.,dot(n,l/d)));
+  }
+  // Folds and the underside of things keep the light out.
+  float cup=clamp(.55+.45*dot(n,N),0.,1.)*mix(.78,1.,smoothstep(-.9,.2,n.y));
+  vec3 sum=(fill*(1.-night)+dim*night)*cup+key*facing;
+  vec3 lit=base*mix(1.,.45,metal)*pow(sum,vec3(.4545));
+
+  // What it mirrors: the sun's own spot, and the sky and the street round it.
+  float turn=1.-clamp(dot(V,n),0.,1.),t2=turn*turn,f=t2*t2*turn;
+  vec3 tint=mix(vec3(.045),base*1.25+.05,metal);
+  float a2=rough*rough;a2*=a2;
+  float nh=max(0.,dot(n,normalize(V+sun))),q=nh*nh*(a2-1.)+1.;
+  float cloth=k<=1||k==6||k==8?.55:1.;
+  lit+=key*facing*min(7.,a2/(q*q)*.32)*(tint+.35*f)*cloth;
+  vec3 r=reflect(-V,n);
+  vec3 above=clearSky(vec3(r.x,max(r.y,.02),r.z))*mix(1.,.6,night);
+  vec3 below=mix(vec3(.30,.28,.25),vec3(.035,.032,.036),night);
+  vec3 round1=mix(below,above,smoothstep(-.15,.3,r.y)*(.35+.65*seen));
+  float gloss=(1.-rough)*(1.-rough*.45);
+  lit+=round1*(tint*(.35+metal)+vec3(.55*f))*gloss*cup*(k==7||k>=11||k==3?1.35:.8);
+  // The sky at the edge of the figure parts him from the street.
+  lit+=mix(vec3(.115,.140,.170),vec3(.045,.060,.095),night)*pow(turn,3.)*(.35+.65*seen)*cup;
+
+  for(int i=0;i<6;i++){
+    if(i>=lightCount)break;
+    vec3 d=lantern[i].xyz-world_;
+    float far=dot(d,d),range=max(0.,1.-far*lantern[i].w);
+    vec3 l=d*inversesqrt(far+.001);
+    float hot=pow(max(0.,dot(n,normalize(V+l))),mix(60.,10.,rough));
+    lit+=flare[i].rgb*flare[i].w*range*range*(.54+.58*night)*((.15+.85*max(0.,dot(n,l)))*(.05+.65*base)+hot*(.06+.6*metal)*(1.-rough*.6));
+  }
+  // The rifle's own flash on the hands and the chest that hold it.
+  lit+=vec3(1.5,.86,.36)*flash*(.12+base)*max(0.,.35+.65*n.y)*.55;
+  // The goggles' lenses.
+  #ifdef FOE
+  lit=mix(lit,vec3(.05,.06,.07)+.12*lit,paint1.a);
+  #else
+  lit=mix(lit,paint1.rgb*mix(1.9,2.2,night)+vec3(.22,.01,.01),paint1.a);
+  #endif
+  gl_FragColor=vec4(air(max(lit,vec3(.003)),world_),0.);
+}`
+
+// `ctx.bare`: without the city's sky and shadows, to look at the pose alone.
+// `plain`: for a thing without a sheet, by what each part is made of alone.
+export function soldierPaint(ctx, kit, body, foe = false, plain = false) {
+  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...body && !foe && {worn:{value:new T.Vector2(3,3)}}}
+  const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
+  return new T.ShaderMaterial({
+    name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,
+    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...foe && {FOE:1},...plain && {PLAIN:1}},
+    uniforms:{...ctx.u,lantern:ctx.u.lantern,flare:ctx.u.flare,...own},
+    vertexShader,
+    fragmentShader:fragmentShader
+      .replace('/* sky */',open ? airCode : 'void airAt(vec3 q,out vec4 s,out vec4 b){s=vec4(0.,.5,0.,.8);b=vec4(.4,0.,0.,0.);}float skyOn(vec4 s,vec3 n){return max(0.,.5*s.w+.5*dot(n,s.xyz));}')
+      .replace('/* aerial */',() => aerial)
+      .replace('/* shadows */',() => cast ? shadowCode : '')
+      .replace('/* sunlit */',cast ? 'sunlit(world_,N)' : '1.')
+  })
+}
+// `paint`: whose shadow it is, for what he wears.
+export const soldierDepth = paint => new T.ShaderMaterial({name:'Soldier silhouette',...paint?.uniforms?.worn && {defines:{SKINNED_MARKS:1},uniforms:{worn:paint.uniforms.worn}},side:T.DoubleSide,colorWrite:false,vertexShader,
+  fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})

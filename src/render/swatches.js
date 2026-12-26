@@ -5,16 +5,18 @@ import {plates} from './budget.js'
 
 // Linear RGBA measures tone, warmth, relief and gloss. 128 is neutral on all plates.
 // share: the plates' share of their painted size (render/budget.js).
-export function swatches(share = 1) {
+// layers: room for more plates than the kinds, neutral until one is laid
+// there (render/photo.js).
+export function swatches(share = 1,layers = surfaces.length) {
   const stride = size * size * 4
-  const pixels = new Uint8Array(stride * surfaces.length)
+  const pixels = new Uint8Array(stride * layers).fill(128,stride * surfaces.length)
   const fields = pigments()
   surfaces.forEach((draw, layer) => {
     const page = new Uint8ClampedArray(pixels.buffer, layer * stride, stride)
     draw(brushes(page, fields, layer))
   })
-  const {data, width, height} = plates({data: pixels, width: size, height: size, depth: surfaces.length}, share)
-  const map = new T.DataArrayTexture(data, width, height, surfaces.length)
+  const {data, width, height} = plates({data: pixels, width: size, height: size, depth: layers}, share)
+  const map = new T.DataArrayTexture(data, width, height, layers)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.magFilter = T.LinearFilter
   map.minFilter = T.LinearMipmapLinearFilter

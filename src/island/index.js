@@ -19,6 +19,7 @@ import {Layer,lid,paint} from './build.js'
 import {heightAt} from './scale.js'
 import {landmarks} from './landmarks/index.js'
 import {late} from './landmarks/late.js'
+import {offshore} from './offshore.js'
 import {approaching} from './approach.js'
 import {kinds} from './dress/index.js'
 import {grounds} from './ground/index.js'
@@ -49,7 +50,13 @@ import {sheetMaterial} from '../world/street/paving.js'
 import {surfaceOffset} from '../render/offset.js'
 import {paveFinish,PAVE_DECL} from './look/paving.js'
 import {wallFinish} from './look/walls.js'
-import * as course from '../game/routes/manhattan.js'
+import {detailed} from './manhattan/props.js'
+import {saigon,bay,newYork} from './city.js'
+import {EDGE} from './halong/layout.js'
+import {EDGES} from './bay/layout.js'
+import * as manhattanCourse from '../game/routes/manhattan.js'
+import * as saigonCourse from '../game/routes/saigon.js'
+import * as bayCourse from '../game/routes/bay.js'
 import {choose} from '../game/routes/chosen.js'
 import {loadPlan,needJSON} from './plan.js'
 import {islandTraffic} from './traffic/index.js'
@@ -58,6 +65,7 @@ import {pavingAtlas,walkMaterials} from '../world/street/concrete.js'
 import {pierMaterials} from '../world/river/dock.js'
 import {keepAir} from './look/keep.js'
 import {CLEAR,FAR} from './landmarks/down-air.js'
+import {CLEAR as SIGHTS} from './saigon/air.js'
 import {dockPrint} from '../world/river/dock/press.js'
 import {pack} from '../render/pack.js'
 import {pool,hiring,regrowth} from './pool.js'
@@ -66,7 +74,7 @@ import {asks} from './asks.js'
 import {surplus,through,KEEP} from './spare.js'
 import {spend,sizes,worth,account,roomOf,SCENE,BAND} from './reach.js'
 
-const path = name => new URL(name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+'island/')
+const path = name => new URL(name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+(saigon ? 'saigon/' : bay ? 'bay/' : 'island/'))
 
 // Metres around the player within which tiles come in full, and the
 // distance past it at which they are let go. The light setting's far ring
@@ -183,14 +191,14 @@ const air = keepAir([
   .replace(/\n}\n?$/,`
   float deepB = smoothstep(500.,1500.,reachB)*(1.-night);
   float greyB = dot(outB,vec3(.3,.55,.15));
-  vec3 richB = pow(max(vec3(0.),mix(vec3(greyB),outB,1.3)),vec3(1.3))*1.1;
+  vec3 richB = pow(max(vec3(0.),mix(vec3(greyB),outB,${saigon ? '1.3' : '1.04'})),vec3(1.3))*1.1;
   return mix(outB,richB,deepB);
 }
 `)
   // The painted flats start further out and only lean on the blocks, so
   // a district seen from a kilometre up keeps its own colours.
   .replace('mix(100.,190.,deckB)','mix(320.,640.,deckB)')
-  .replace('rgb = mix(rgb,flatB,mix(.9,.6,lateB)*','rgb = mix(rgb,flatB,.35*mix(.9,.6,lateB)*'),{clear:CLEAR,far:FAR})
+  .replace('rgb = mix(rgb,flatB,mix(.9,.6,lateB)*','rgb = mix(rgb,flatB,.35*mix(.9,.6,lateB)*'),{clear:saigon ? SIGHTS : bay ? [] : CLEAR,far:FAR})
 
 // A phone (the low tier) builds with two workers, not three: each holds its
 // own plan, far data and building heap, some 160 MB of the page's memory.
@@ -239,7 +247,7 @@ export async function island(ctx,progress) {
   const began = perf.now()
   // The island's own race, in place of the summit loop, before the race
   // is made.
-  choose(course)
+  choose(saigon ? saigonCourse : bay ? bayCourse : manhattanCourse)
   const {scene,u,camera} = ctx
   // A tile's trim and layers draw only their squares in view (perf/runs.js).
   const runs = runner(ctx.renderer?.getContext(),ctx.split)
@@ -270,6 +278,11 @@ export async function island(ctx,progress) {
   await progress?.(.07)
   // The streets and blocks of the whole island, for its traffic.
   const planning = loadPlan(path('plan.json'))
+  // Manhattan's detailed street props, in place of the light ones.
+  if (!saigon) {
+    const kit = await ctx.kit
+    if (kit?.props) detailed(kit)
+  }
   const {grid,bands} = index
   const low = !!ctx.low
   const reach = low ? REACH.low : REACH.high
@@ -1091,6 +1104,7 @@ export async function island(ctx,progress) {
     r.dress?.kinds.forEach((kind,k) => {
       const model = model3(kind)
       if (!model) return
+      if (ctx.parkedRows && (kind === 'moto' || kind === 'wave')) ctx.parkedRows.set(tile.key+kind,{kind,matrices:r.dress.matrices[k],colors:r.dress.colors[k]})
       if (props.add(tile.key,kind,r.dress.matrices[k],r.dress.colors[k])) return
       const matrices = r.dress.matrices[k], n = matrices.length/16
       const m = new T.InstancedMesh(model.geometry,model.material,n)
@@ -1548,6 +1562,8 @@ export async function island(ctx,progress) {
   const baked = new T.Vector3(Infinity,0,0)
   let bakedVersion = -1, bakedAt = -Infinity, lightVersion = 0
   let wide = true
+  // Something near the player now casts another shadow (real/village.js).
+  ctx.relight = () => { lightVersion++ }
   ctx.shadowFrame = () => {
     const c = baked
     const [x0,z0,x1,z1] = index.bounds
@@ -1561,7 +1577,7 @@ export async function island(ctx,progress) {
   let bakes = 0, shown = 0
   // The core map now and the roof map the frame after, so no frame
   // carries both.
-  let roofsDue = false, closeAt = -Infinity
+  let roofsDue = false, closeAt = -Infinity, airDue = false, airVersion = -1
   function bake(p,t) {
     bakes++
     baked.set(Math.round(p.x/64)*64,Math.round(p.y/8)*8,Math.round(p.z/64)*64)
@@ -1612,14 +1628,19 @@ export async function island(ctx,progress) {
   // city's map: here they would sound down a strip of the island's land.
   ctx.placedSounds = false
   const [bx0,bz0,bx1,bz1] = index.bounds
-  ctx.edges = [['x',bx0-500,1],['x',bx1+500,-1],['z',bz0-700,1],['z',bz1+700,-1]]
+  // Manhattan's reach out past the statue to the south, and to the end of
+  // the bay to the north.
+  // The bay's lie on its mountains' slopes (bay/layout.js).
+  ctx.edges = bay ? [['x',EDGES[0],1],['x',EDGES[2],-1],['z',EDGES[1],1],['z',EDGES[3],-1]] :
+    [['x',newYork ? -9100 : bx0-500,1],['x',newYork ? EDGE : bx1+500,-1],['z',bz0-700,1],['z',bz1+700,-1]]
   ctx.towers = towers
   // The land's outline and the parks for the big map, read from the land
   // file when the map first opens (routes/atlas.js).
+  ctx.streetMap = () => planning
   ctx.basemap = () => fetch(path(index.files.base)).then(r => {
     if (!r.ok) throw new Error(r.status+' '+index.files.base)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  }).then(decodeBase)
+  }).then(decodeBase).then(shapes => [...shapes,...offshore()])
   // Its canyons stand about twice as tall as the city's and its falls are
   // longer and slower (no dive held): the shade looks further down a fall,
   // takes towers lower over the body, counts a slower drop as a long one,
@@ -1749,7 +1770,9 @@ export async function island(ctx,progress) {
     // A frame that showed a tile or bakes the light has done enough.
     const busy = version !== before || roofsDue
     for (const region of regions) if (region.urgent) uncover(region)
-    if (roofsDue) { roofsDue = false; ctx.rebake('roofs'); frameWork = performance.now()-began; return }
+    if (roofsDue) { roofsDue = false; ctx.rebake('roofs'); if (ctx.openAir && bakedVersion !== airVersion) { airVersion = bakedVersion; airDue = true } frameWork = performance.now()-began; return }
+    if (airDue) { airDue = false; ctx.openAir.begin(p.x,p.z); frameWork = performance.now()-began; return }
+    ctx.openAir?.step(p)
     const moved = Math.hypot(p.x-baked.x,p.z-baked.z)
     if (moved > 360 || bakedVersion !== lightVersion && t-bakedAt > 3 && !arrived.length && !arriving && !props.unsettled) bake(p,t)
     else if ((p.y < baked.y-CLOSE_BELOW || p.y > baked.y+CLOSE_ABOVE) && t-closeAt > CLOSE_EVERY) {

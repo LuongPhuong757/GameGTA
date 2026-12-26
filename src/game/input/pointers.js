@@ -9,10 +9,12 @@ const SLOP = 22
 // How far the swing button has to be thrown to ask for a corner, as a
 // share of its travel, and how far back it has to come to be thrown again.
 const THROW = .82, SETTLE = .6
+// How far down the picture the crosshair is: over the player's head.
+export const CROSS = .38
 // What keeps its own text selection, callout and drag on a long press.
 export const KEEPS = 'input,textarea,[contenteditable]:not([contenteditable="false"])'
 
-export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
+export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldier=false) {
   const active = new Map()
   const holds = [...ui.pad.querySelectorAll('[data-hold]')]
   const gripButton = holds.find(button=>button.dataset.hold === 'grip')
@@ -26,16 +28,30 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   // onto Jump.
   const LATE = 2
   let backX=0, backY=0
-  let locked=false, restore=false, exited=-Infinity, captureStart
-  const captured = () => document.pointerLockElement === canvas
-  // What the captured mouse moved, without the odd move no hand made.
+  // A click captures the mouse: it turns the view, and the crosshair, held
+  // at CROSS down the middle of the picture, says where the left button
+  // shoots. `cursor` is that place, or the cursor's own until then or where
+  // a browser allows no capture; the right button then drags the view.
+  // For the soldier it is the middle, the left button held is `down` and the
+  // right one `aim`; the click that captures the mouse fires nothing.
+  const cursor = {x:0, y:0, on:false, down:false, pressed:false, locked:false, aim:false}
+  const cross = soldier ? .5 : CROSS
+  let turning = false, restore = false, exited = -Infinity, captureStart
+  const captured = () => !!canvas.requestPointerLock && document.pointerLockElement === canvas
+  // What the mouse moved, without the odd move no hand made.
   const hand = steady()
-  function lock(event) {
-    if (captured() || !canvas.requestPointerLock || state.paused) return
+  function centre() {
+    cursor.x = innerWidth/2
+    cursor.y = innerHeight*cross
+    cursor.on = true
+  }
+  // `refused` is called if the browser says no.
+  function lock(event, refused = () => {}) {
+    if (captured() || state.paused) return
+    if (!canvas.requestPointerLock) return refused()
     captureStart = {x:event.clientX, y:event.clientY}
-    // Request during the initiating mouse gesture. A denied request leaves
-    // the existing drag path in place, including in embedded browsers.
-    try { canvas.requestPointerLock()?.catch(()=>{}) } catch {}
+    // Request during the initiating mouse gesture.
+    try { canvas.requestPointerLock()?.catch(refused) } catch { refused() }
   }
   function pauseChanged() {
     if (!state.paused) {
@@ -44,34 +60,46 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     }
     if (captured()) {
       restore = true
-      locked = false
+      cursor.locked = false
       document.exitPointerLock()
     }
   }
   on(document,'pointerlockchange',()=>{
     hand.reset()
+    cursor.down = false
+    if (!captured()) cursor.aim = false
     if (captured()) {
       if (state.paused) return document.exitPointerLock()
-      locked = true
-      for (const p of active.values()) if (p.role === 'mouse') release(p)
-    } else if (locked) {
+      cursor.locked = true
+      drag(false)
+      centre()
+      for (const p of active.values()) if (p.role === 'mouse' || p.role === 'map') release(p)
+    } else if (cursor.locked) {
       // Browsers often consume Escape and only report the capture loss.
-      locked = false
+      cursor.locked = false
       restore = true
       exited = performance.now()
       if (!state.paused) invoke('togglePause')
     }
   })
+  on(window,'resize',()=>{ if (cursor.locked) centre() })
   on(window,'mousemove',e=>{
-    if (!captured() || state.paused || !(e.movementX || e.movementY)) return
+    const own = captured()
+    if (!own) {
+      if (turning && !(e.buttons & 2)) drag(false)
+      cursor.x = e.clientX
+      cursor.y = e.clientY
+      cursor.on = e.target === canvas
+    }
+    if (!own && !turning || state.paused || !(e.movementX || e.movementY)) return
     // A browser can report the same warp either side of pointerlockchange,
     // even frames apart. Keep the origin until the first genuine turn.
-    if (captureStart) {
+    if (own && captureStart) {
       const {x,y} = captureStart
       const endX = x + e.movementX, endY = y + e.movementY
       const origin = Math.hypot(endX,endY) < 2
-      const center = !locked && Math.hypot(endX-innerWidth/2,endY-innerHeight/2) < 2
-      if ((origin || center) && Math.hypot(e.movementX,e.movementY) > 4) return
+      const middle = !cursor.locked && Math.hypot(endX-innerWidth/2,endY-innerHeight/2) < 2
+      if ((origin || middle) && Math.hypot(e.movementX,e.movementY) > 4) return
       captureStart = null
     }
     const turn = hand.take(e.movementX, e.movementY, e.timeStamp ?? performance.now())
@@ -79,6 +107,11 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     dx -= turn.dx * .0026
     dy += turn.dy * .00225
   })
+  function drag(value) {
+    if (value !== turning) hand.reset()
+    turning = value
+    canvas.classList.toggle('looking',value)
+  }
   const prevent = e => e.preventDefault()
   canvas.classList.add('play-surface')
   // A press held anywhere on the game opens no menu, selects nothing and
@@ -103,6 +136,36 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     if (state.paused) return
     invoke('face')
     ui.activity('keys')
+  })
+  // The first click takes the mouse. From then on the left button shoots a
+  // line at what is under the crosshair, or at a drone; refused the mouse,
+  // it shoots at what is under the cursor.
+  function shoot() { cursor.on = cursor.pressed = true }
+  on(canvas,'mousedown',e=>{
+    if (state.paused || e.button !== 0 && e.button !== 2) return
+    const own = captured()
+    if (!own && !e.button && onMap(e.clientX,e.clientY)) return
+    prevent(e)
+    ui.activity('keys')
+    if (own) {
+      if (e.button) { cursor.aim = soldier; return }
+      centre()
+      cursor.down = true
+      return shoot()
+    }
+    if (soldier) {
+      cursor.aim = e.button === 2
+      return lock(e,()=>{ if (!e.button) cursor.down = true; else drag(true) })
+    }
+    if (e.button) return drag(true)
+    cursor.x = e.clientX
+    cursor.y = e.clientY
+    cursor.down = true
+    lock(e,shoot)
+  })
+  on(window,'mouseup',e=>{
+    if (e.button === 0) cursor.down = false
+    if (e.button === 2) { cursor.aim = false; drag(false) }
   })
   on(canvas,'auxclick',e=>{ if (e.button === 1) prevent(e) })
   on(canvas,'wheel',e=>{
@@ -136,7 +199,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     return chart.r > 0 && Math.hypot(x-chart.x,y-chart.y) <= Math.max(chart.r,28)+4
   }
   on(canvas,'mousemove',e=>{
-    if (!captured()) canvas.classList.toggle('on-map',!state.paused && onMap(e.clientX,e.clientY))
+    canvas.classList.toggle('on-map',!captured() && !state.paused && onMap(e.clientX,e.clientY))
   })
 
   // The action buttons as they are drawn just now: each one's role, centre
@@ -204,7 +267,8 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     const target = (touch ? land(buttons,e.clientX,e.clientY)?.button : e.target.closest('[data-hold]')) ?? canvas
     const source = { target, id, x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY }
     const action = target.dataset.hold
-    if (e.pointerType === 'mouse' && (captured() || action)) return
+    // Away from the map the mouse has its own (above).
+    if (e.pointerType === 'mouse' && (captured() || action || e.button || !onMap(source.x,source.y))) return
     if (!action && (touch || e.button === 0) && onMap(source.x,source.y)) {
       // A press on the corner map: a click or tap opens the big map, and
       // dragged away it turns the view, as anywhere else.
@@ -238,7 +302,6 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     active.set(id,source)
     if (e.isTrusted) target.setPointerCapture(id)
     ui.activity(touch || action ? 'touch' : 'keys')
-    if (e.pointerType === 'mouse' && e.button === 0 && source.role !== 'map') lock(e)
   }
 
   // A thumb that has stayed where it landed: a tap, so far.
@@ -316,7 +379,6 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
       zoom += (distance(oldX,oldY) - distance(p.x,p.y)) * .018
     } else if (p.role === 'mouse' || p.role === 'orbit') {
       const mouse = p.role === 'mouse'
-      if (mouse && captured()) return
       if (mouse && !e.buttons) return up(e)
       dx -= (p.x-oldX) * (mouse ? .0026 : .008)
       dy += (p.y-oldY) * (mouse ? .00225 : .0056)
@@ -388,8 +450,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     backY -= giveY
     // `pointer` is what the pointer itself moved since the last read: all
     // of a frame's, read on its first tick (camera.js).
-    const delta = { dx:dx+aimed-giveX, dy:dy+tilted-giveY, zoom, pointer:{dx,dy} }
-    if (captured()) delta.locked = true
+    const delta = { dx:dx+aimed-giveX, dy:dy+tilted-giveY, zoom, locked:cursor.locked, pointer:{dx,dy} }
     dx = dy = zoom = 0
     return delta
   }
@@ -397,13 +458,13 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     for (const p of active.values()) release(p)
     dx = dy = zoom = backX = backY = 0
     spill.length = 0
-    hand.reset()
+    cursor.down = cursor.pressed = cursor.aim = false
+    drag(false)
   }
   return {
-    look, reset, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
-    get aiming(){return !!swing},
-    lock, pauseChanged, get restore(){return restore},
-    get justExited(){return performance.now()-exited < 180},
+    look, reset, lock, pauseChanged, get restore(){return restore},
+    get justExited(){return performance.now()-exited < 200}, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
+    get aiming(){return !!swing}, cursor,
     dispose(){
       if (captured()) document.exitPointerLock()
       canvas.classList.remove('play-surface')

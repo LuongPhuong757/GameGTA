@@ -281,3 +281,14 @@ test('a fast desktop started low climbs while the world still arrives, only when
   for(let i=1;i<climbed.log.length;i++){const a=climbed.log[i-1],b=climbed.log[i];if(a.level!==b.level||a.scale!==b.scale)steps.push(b.t)}
   for(let i=1;i<steps.length;i++)assert(steps[i]-steps[i-1]>=5,'steps '+steps.join())
 })
+
+test('Smooth starts lighter than Auto and never climbs to the heaviest level',()=>{
+  const quality=createQuality({tier:'high',mode:'smooth'})
+  assert.deepEqual(quality.range,[1,3])
+  assert.equal(quality.level,1)
+  const auto=createQuality({tier:'high'})
+  assert(resolution(quality,1728,970,2).nominal<.75*resolution(auto,1728,970,2).nominal)
+  assert(auto.setMode('smooth')&&auto.level===1)
+  // A small device keeps its own, lower, budget.
+  assert.deepEqual(createQuality({tier:'low',mode:'smooth'}).budget,createQuality({tier:'low'}).budget)
+})

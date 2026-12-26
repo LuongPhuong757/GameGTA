@@ -319,6 +319,6 @@ export function bridge(ctx,options={}) {
   }
   wire.draw()
   flags(ctx,frame,span)
-  if (open) bridgeTraffic(ctx,path,ends[0],landing)
+  if (open && !ctx.deserted) bridgeTraffic(ctx,path,ends[0],landing)
   else traffic(ctx,frame,span,ends,landing,foot,grade(ends[0]))
 }

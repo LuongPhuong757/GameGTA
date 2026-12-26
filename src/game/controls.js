@@ -1,3 +1,4 @@
+import { tapKey } from './input/tap.js'
 import { overlay } from './input/overlay.js'
 import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
@@ -6,15 +7,29 @@ import { MAP_KEY } from './routes/plot.js'
 
 const shortcuts = {
   KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
-  KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide', KeyM:'toggleMusic', KeyU:'openRadio', KeyG:'dance',
-  [MAP_KEY]:'map'
+  KeyR:'reset', KeyV:'reset', KeyF:'pull', KeyT:'face', KeyH:'hide', KeyM:'toggleMusic', KeyU:'openRadio', KeyG:'dance', KeyL:'toggleNight',
+  [MAP_KEY]:'map',
+  // The action modes (src/action): start or leave one, and the two strikes.
+  Digit1:'hunt', Digit2:'chase', Digit3:'dodge', KeyJ:'strike', KeyK:'yank'
 }
+// What the keys do for the soldier (src/soldier): R loads the rifle, and
+// nothing swings, dances or races. M is the map, the radio is on U.
+const soldiering = {...shortcuts, KeyR:'reload'}
+for (const code of ['KeyF','KeyT','KeyG','KeyJ','KeyK','KeyV','Digit1','Digit2','Digit3']) delete soldiering[code]
+// 1 to 3: his guns, 4 the launcher, 5 a bandage, 6 the first-aid kit; G, T,
+// B and V: each a kind of grenade, a short press to pick it, held to aim it
+// and let go to throw it (ordnance/).
+Object.assign(soldiering,{Digit1:'gun1',Digit2:'gun2',Digit3:'gun3',Digit4:'launcher',Digit5:'bandage',Digit6:'medkit',KeyM:'map',KeyC:'crouch',KeyZ:'prone'})
+const NADES = ['KeyG','KeyT','KeyB','KeyV']
 const actions = {
   KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive'
 }
+// G, T, B and V are the soldier's grenades, F takes a car and E another seat in it,
+// and on foot Q and E lean out to the sides;
+// elsewhere G is the dance above, and F and E the lines.
 const directions = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight',
-  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown'
+  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyG','KeyT','KeyB','KeyV','KeyF','KeyE','KeyQ'
 ])
 
 // A quick tap between simulation steps must still get one full tick, even
@@ -42,13 +57,15 @@ function button() {
 }
 
 export function controls(canvas, config) {
+  const {soldier} = config, commands = soldier ? soldiering : shortcuts
+  const holds = soldier ? {Space:'jump'} : actions
   const abort = new AbortController()
   function on(target, type, fn, options) {
     target.addEventListener(type, fn, { signal:abort.signal, ...options })
   }
   // `assist` is the view that follows by itself, `haptics` the pulse
   // under a pressed button, and `multiplayer` others in the city.
-  const state = { paused:false, sound:false, music:false, night:false, hide:false, boundary:false, summit:false,
+  const state = { paused:false, sound:false, music:false, night:false, clear:false, hide:false, boundary:false, summit:false,
     board:false, quality:'auto', assist:false, haptics:false, multiplayer:false }
   // The saved settings, so the first frame does not announce them.
   state.sound = !!config.sound?.on
@@ -57,11 +74,15 @@ export function controls(canvas, config) {
   state.haptics = !!config.haptics?.on
   state.multiplayer = !!config.multiplayer?.on
   const keys = new Set()
+  // Those that went down since the last tick.
+  const taps = new Set()
+  // Left Shift, tapped, is the soldier's crouch key too (input/tap.js).
+  const shift = tapKey()
   const jump = button(), grip = button(), dive = button()
   let gripWins = false
   const held = {jump, grip, dive}
-  const ui = overlay(on, state, invoke, !!config.haptics?.able)
-  const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role))
+  const ui = overlay(on, state, invoke, !!config.haptics?.able, !!soldier)
+  const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role), !!soldier)
   const pad = gamepad(on, state, held, ui, invoke)
   // The pause menu offers Vibration to a gamepad that can rumble.
   ui.rumbles = pad.haptic
@@ -82,7 +103,8 @@ export function controls(canvas, config) {
     const {code} = e
     if (e.type === 'keyup') {
       keys.delete(code)
-      held[actions[code]]?.set(code, false)
+      held[holds[code]]?.set(code, false)
+      if (soldier && code === 'ShiftLeft' && shift.up(e.timeStamp)) invoke('crouch')
       return
     }
     const typing = e.isComposing || e.target.isContentEditable || e.target.matches?.('textarea, input, select')
@@ -97,18 +119,22 @@ export function controls(canvas, config) {
     // OS shortcuts can swallow keyup, particularly on macOS.
     if (code === 'Tab' || e.metaKey || e.altKey) return reset()
     if (e.defaultPrevented || typing) return
-    const command = shortcuts[code]
+    const command = commands[code]
     if (e.ctrlKey && !code.startsWith('Control') && command) return
     if (code === 'Space' && e.target.matches?.('button')) return
-    if (!command && (state.paused || !actions[code] && !directions.has(code))) return
+    if (!command && (state.paused || !holds[code] && !directions.has(code))) return
     e.preventDefault()
     if (e.repeat || code === 'Escape' && pointer.justExited) return
     if (command !== 'hide') ui.activity('keys')
     if (command) return invoke(command)
     // While a dance plays, Left and Right switch it and leave the view alone.
     if (config.dancing && switches[code]) return invoke(switches[code])
-    if (actions[code]) held[actions[code]].set(code, true)
-    else keys.add(code)
+    if (holds[code]) held[holds[code]].set(code, true)
+    else {
+      keys.add(code)
+      taps.add(code)
+      if (code === 'ShiftLeft') shift.down(e.timeStamp)
+    }
   }
   on(window,'keydown',keyboard)
   on(window,'keyup',keyboard,{capture:true})
@@ -119,6 +145,8 @@ export function controls(canvas, config) {
 
   function reset() {
     keys.clear()
+    taps.clear()
+    shift.reset()
     grip.reset()
     jump.reset()
     dive.reset()
@@ -144,7 +172,14 @@ export function controls(canvas, config) {
     if (dirty) ui.update()
   }
 
+  // A key let go before the next tick was still pressed.
+  const tapped = code => taps.has(code)
   function read() {
+    const asked = answer()
+    taps.clear()
+    return asked
+  }
+  function answer() {
     // A resting stick must not skew keyboard movement or cancel forward.
     const right = keys.has('KeyD'), left = keys.has('KeyA')
     const forward = keys.has('KeyW'), back = keys.has('KeyS')
@@ -154,6 +189,16 @@ export function controls(canvas, config) {
     const length = Math.max(1, Math.hypot(x,y))
     const jumped = jump.value, gripped = grip.value, diving = dive.value
     const swing = grip.tick(), plunge = dive.tick()
+    // For the soldier the left button, or the button that swings, fires, and
+    // the right one, or the button that dives, brings the sights up.
+    if (soldier) return {
+      x:x/length, y:y/length, walk:false, lean:(keys.has('KeyE') ? 1 : 0)-(keys.has('KeyQ') ? 1 : 0) || pad.lean,
+      nade:NADES.findIndex(code => keys.has(code) || tapped(code))+1,
+      run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
+      jump:jump.tick(), jumpDown:jump.value && !jumped,
+      trigger:pointer.cursor.down || swing, sights:pointer.cursor.aim || plunge,
+      use:keys.has('KeyF') || tapped('KeyF') || pad.use, seat:keys.has('KeyE') || tapped('KeyE') || pad.seat
+    }
     // Overlap is normal when exchanging Q for E at the bottom of a
     // dive. Honour the new press before the previous finger lifts.
     if (swing && !gripped) gripWins = true
@@ -167,8 +212,9 @@ export function controls(canvas, config) {
       dive:plunge && !(swing && gripWins),
       // The swing button thrown sideways: -1 left, 1 right.
       whip:pointer.whip,
-      // A thumb on the swing button aims the swing with the view.
-      aim:pointer.aiming
+      // A thumb on the swing button aims the swing with the view, and so
+      // does the swing key when a mouse turns it.
+      aim:pointer.aiming || swing && pointer.cursor.on
     }
   }
 
@@ -193,6 +239,6 @@ export function controls(canvas, config) {
     ui.dispose()
   }
 
-  return { read, look, reset, sync, menu:ui, say:ui.say, rumble:pad.rumble, feel:pad.feel,
+  return { read, look, reset, sync, menu:ui, say:ui.say, rumble:pad.rumble, feel:pad.feel, cursor:pointer.cursor,
     get device(){return ui.device}, get hide() { return state.hide }, dispose }
 }

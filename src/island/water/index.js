@@ -16,13 +16,24 @@ import {manhattanBridge,williamsburg} from './steel.js'
 import {queensboro} from './queensboro.js'
 import {isles} from './isles.js'
 import {liberty} from './liberty.js'
+import {grounds} from './grounds.js'
+import {passage} from './passage.js'
 import {shores} from './shores.js'
 import {parkPiers} from './parks.js'
-import {boats,WAKES,FERRIES} from './boats.js'
+import {boats,WAKES,FERRIES,LANES,FLEET} from './boats.js'
 import {service} from '../../world/river/service.js'
 import {lanes} from '../../world/river/lines.js'
 import {mirror} from './mirror.js'
 import {LATE} from './late.js'
+import {END} from '../coast.js'
+import {FAR_PLACES} from '../clearings.js'
+import {halong} from '../halong/index.js'
+import {abroad} from '../abroad/index.js'
+import {sights} from '../sights/index.js'
+import {shore} from '../../coast/shore/index.js'
+import {surfaces,pictures} from '../real/paint.js'
+import {NEAR} from './near.js'
+import {isle} from '../../coast/isle/index.js'
 
 // The island's air: past a kilometre it thickens more slowly, so the far
 // end of the island still reads.
@@ -47,8 +58,7 @@ vec3 air(vec3 rgb, vec3 worldPoint) {
 
 export const pieces = () => [manhattanBridge(),williamsburg(),queensboro()]
 
-// Beyond a piece's own reach, how much further its full model shows.
-export const NEAR = 700
+export {NEAR}
 
 // Whether a piece shows in full from a point: within its reach, and, where
 // its full model comes as the player nears it, once that is on the card
@@ -78,20 +88,29 @@ export const ROOSEVELT = (() => {
     bounds:[Math.min(start[0],end[0])-40,Math.max(start[0],end[0])+40,Math.min(start[2],end[2])-40,Math.max(start[2],end[2])+40]}
 })()
 
-// The island's extent in the data (index.json bounds), for the rivers.
-export const BOUNDS = [-5878,-2664,15162,2650]
+// What the rivers lie round: the island and the bay north of it.
+export const BOUNDS = [-5878,-2664,FAR_PLACES ? 11600 : 6800,2650]
 
+// bounds, jade, waterfront, sailing: another city's own water: what it lies
+// round, the x past which it runs green, the blocks mirrored in it
+// (mirror.js), and its lanes, boats and ferries (boats.js).
 // tier, build: the island's far tier materials and its workers, for the
 // far shores' buildings (see shores.js).
-export function harbour(ctx,{air=crossingAir,list=[...pieces(),isles(),liberty(),shores(),parkPiers()],water=true,bridges=true,tier,build,collide}={}) {
+export function harbour(ctx,{air=crossingAir,list=[...pieces(),isles(),liberty({plain:!!ctx.approach}),grounds(),...passage(),shores(),parkPiers(),...halong(),...abroad(!!ctx.approach),...sights(!!ctx.approach),isle(!!ctx.approach),...shore(!!ctx.approach)],water=true,bridges=true,tier,build,collide,
+  bounds=BOUNDS,jade=FAR_PLACES ? END : 1e6,waterfront={},sailing={lanes:LANES,fleet:FLEET,ferries:FERRIES}}={}) {
   // The rivers: drawn here, or handed back for the island to draw as its sea.
   const wakes = {value:Array.from({length:WAKES},() => new Vector4())}
-  const glass = mirror(ctx,{extra:list.filter(p => p.far._count).map(p => p.far.geometry())})
-  const sea = river(ctx,islandAir,BOUNDS,{add:water === true,wakes,glass})
+  const glass = mirror(ctx,{...waterfront,extra:list.filter(p => p.far._count && p.mirrored !== false).map(p => p.far.geometry())})
+  const sea = river(ctx,islandAir,bounds,{add:water === true,wakes,glass,bay:jade,isle:list.some(p => p.isle)})
+  if (sea.userData.lagoon) ctx.scene.add(sea.userData.lagoon)
   const material = ctx.material({name:'Island crossings',aerial:air})
+  // Some places are built of photographed surfaces (real/paint.js).
+  const detailed = list.filter(p => p.photo), paint = detailed.length ? surfaces(ctx,air) : null
+  ctx.detailPaint = paint
+  if (paint) pictures(ctx,paint,detailed.map(p => [p.centre[0],p.centre[2]]))
   const shown = []
   for (const p of list) {
-    const near = new Mesh(p.near.geometry(true),material), far = new Mesh(p.far._count ? p.far.geometry(true) : undefined,material)
+    const near = new Mesh(p.near.geometry(true),p.photo ? paint : material), far = new Mesh(p.far._count ? p.far.geometry(true) : undefined,material)
     near.name = p.name+' · near'
     far.name = p.name+' · far'
     for (const m of [near,far]) {
@@ -103,7 +122,7 @@ export function harbour(ctx,{air=crossingAir,list=[...pieces(),isles(),liberty()
     far.castShadow = false
     far.visible = false
     for (const s of p.solids) ctx.solid(s.x,s.y,s.z,s.w,s.h,s.d,s)
-    for (const m of p.meshes?.(ctx,{tier,build,collide}) ?? []) ctx.scene.add(m)
+    for (const m of p.meshes?.(ctx,{tier,build,collide,paint}) ?? []) ctx.scene.add(m)
     // Where the scenery comes as the player nears it (the island), the
     // full model's vertices do: it is never shown past its reach.
     const part = LATE[p.name] && ctx.approach?.({name:near.name,at:[p.centre[0],p.centre[2]],show:p.reach+NEAR,make:{maker:'crossing',piece:p.name}})
@@ -114,10 +133,10 @@ export function harbour(ctx,{air=crossingAir,list=[...pieces(),isles(),liberty()
   if (lines) ctx.scene.add(lines)
   // The ferries are the city's (world/river/service.js), to ride, on the
   // island's lanes; their wakes go in with the other boats'.
-  const ferries = lanes(FERRIES), sailing = []
+  const ferries = lanes(sailing.ferries), out = []
   service(ctx,ferries)
   ;(ctx.islandMovers ??= []).push(ctx.vessels)
-  boats(ctx,air,wakes,t => ferries.sailings(t,sailing))
+  boats(ctx,air,wakes,t => ferries.sailings(t,out),sailing)
   // The city's Brooklyn Bridge, in its playable form (the walk, the
   // terminal and the Manhattan landing). Its painted crossings up and down
   // the river stay out: the island has its own. So do the landing's

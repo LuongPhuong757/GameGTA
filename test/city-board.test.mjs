@@ -85,7 +85,7 @@ test('Sunset City\'s board answers as it did: its key, its fields, its count',as
   const {status,data}=await s.call('/race/board?route='+loop.version)
   assert.equal(status,200)
   assert.deepEqual(Object.keys(data),['route','day','deep','boards'])
-  assert.equal(data.route,'loop-15-p2.5')
+  assert.equal(data.route,'loop-15-p3.0')
 })
 
 test('the Manhattan course has its own floors and its own tickets',async()=>{
@@ -190,7 +190,7 @@ test("Manhattan's floors come from its geometry at the top speed, as the summit 
     assert.deepEqual(course.fastest,fastest)
     assert.equal(course.fastestRun,fastestRun)
   }
-  assert.equal(island.version,'manhattan-4-p2.6')
+  assert.equal(island.version,'manhattan-4-p3.0')
   assert.equal(island.fastestRun,2056)
 })
 

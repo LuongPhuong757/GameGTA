@@ -1,0 +1,128 @@
+// The director: takes a chapter (one.js) beat by beat. It knows nothing of
+// the picture or of who is playing on which machine: it is told where the
+// squad is, and asks `world` for what it needs. One machine runs it; the
+// others are to follow by snapshot() and follow(), which are plain data.
+//
+// world: {pick(beat) → {x, y, z} or null, fight(force, post, done), won() → the
+// men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, taken(post) → how far that is, 0 to 1, spot() → where to come back to}
+
+import {TEAM} from '../growth.js'
+
+export const NEAR = 2.6
+// How long a line stays: long enough to read.
+export const span = text => Math.min(7,1.5+text.length*.056)
+// A chapter's force is written for one: so many `waves` of three, one after
+// another. More of them come at a time for a squad, and work together better,
+// but each takes no more to bring down. `tries`: how often the squad has
+// fallen to it already, which makes it a little milder.
+// `beside`: how many fight along with them who are no part of it (boss.js).
+export function forceFor({waves, shooters, skill, beside = 0}, squad = 1, tries = 0, most = 8) {
+  const more = Math.max(0,squad-1), team = Math.min(most,TEAM+2*more)-beside
+  return {waves,team,shooters:Math.max(1,Math.min(team,shooters+Math.ceil(more*.75))-(tries > 1 ? 1 : 0)),
+    skill:Math.max(.5,Math.min(2.2,skill+.05*more)-.08*tries)}
+}
+
+// What a vote comes to: the option most are for; of those level, the one that
+// he is for who has got the most of the others back on their feet, and then
+// the first by the players' own order. `votes`: {player: option}, `revives`:
+// {player: how many}, both plain data. Null while no one has voted.
+export function verdict(votes, revives = {}) {
+  const ids = Object.keys(votes).sort(), count = {}
+  if (!ids.length) return null
+  for (const id of ids) count[votes[id]] = (count[votes[id]] ?? 0)+1
+  const most = Math.max(...Object.values(count)), level = ids.filter(id => count[votes[id]] === most)
+  return votes[level.reduce((a,b) => (revives[b] ?? 0) > (revives[a] ?? 0) ? b : a)]
+}
+// How long the others wait for one who does not vote.
+export const PATIENCE = 30
+
+export function createDirector(chapter, world) {
+  const {beats} = chapter
+  // Everything there is to know, and all that is sent.
+  const now = {at:-1,clock:0,share:0,places:{},line:null,queue:[],said:0,told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null}
+  const beat = () => beats[now.at] ?? null
+  const place = () => now.places[beat()?.place] ?? null
+
+  function begin(at, squad, again = false) {
+    // Past what is for those who chose otherwise.
+    while (beats[at]?.if && beats[at].if !== now.choice) at++
+    now.at = at
+    now.clock = now.share = now.told = now.way = 0
+    if (!again) now.beaten = 0
+    const b = beat()
+    if (!b) { now.done = true; now.queue = []; now.line = null; return }
+    if (b.cut) { now.queue = []; now.line = null }
+    // Lines once heard are not told again to someone who comes back.
+    if (!again) now.queue.push(...(b.lines ?? []))
+    if (b.save && !again) { now.save = {at,spot:world.spot()}; now.tries = 0 }
+    if (b.force) world.fight(forceFor(b.force,squad,now.tries),b.post ?? null,now.beaten)
+  }
+  function talk(dt) {
+    if (now.line && (now.line.left -= dt) > 0) return
+    now.line = null
+    const next = now.queue.shift()
+    if (next) now.line = {who:next[0],text:next[1],left:span(next[1]),id:++now.said}
+  }
+  // `squad`: [{x, z, down}].
+  function step(dt, squad) {
+    if (now.done) return
+    now.time += dt
+    if (now.at < 0) begin(0,squad.length)
+    talk(dt)
+    const b = beat()
+    if (!b) return
+    now.clock += dt
+    if (b.place && !now.places[b.place]) {
+      const found = world.pick(b)
+      if (!found) return
+      now.places[b.place] = {x:found.x,y:found.y,z:found.z}
+    }
+    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r)
+    const quiet = !now.line && !now.queue.length
+    let over = false
+    if (b.kind === 'talk') over = quiet
+    else if (b.kind === 'go') over = near(b.within ?? NEAR)
+    else if (b.kind === 'choose') {
+      // All of the squad, the fallen too; `id` where there are several.
+      const all = squad.every((p,k) => now.votes[p.id ?? k])
+      if (all || now.clock > PATIENCE) now.choice = verdict(now.votes,now.revives)
+      over = !!now.choice
+    } else if (b.kind === 'use' || b.kind === 'hold' || b.kind === 'boss') {
+      // What is held is held till the last wave is down, and someone is there.
+      if (b.kind === 'hold') Object.assign(now,world.progress())
+      else if (b.kind === 'boss') { now.share = world.boss?.() ?? 1; if (b.force) now.beaten = world.progress().beaten }
+      else if (near(b.within ?? NEAR+.8)) now.share = Math.min(1,now.share+dt/b.time)
+      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+      over = now.share >= 1 && quiet && (b.kind === 'use' || world.won() && (b.kind === 'boss' || near(b.within ?? NEAR+.8)))
+    } else if (b.kind === 'post') {
+      const held = world.held(b.post)
+      now.share = held ? 1 : world.taken?.(b.post) ?? 0
+      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+      over = held && !now.queue.length
+    }
+    else { now.beaten = world.progress().beaten; over = world.won() }
+    if (over) begin(now.at+1,squad.length)
+  }
+  return {now,chapter,step,get beat() { return beat() },get place() { return place() },
+    // Back to the last beat kept: `fell`, the squad being down, or as asked.
+    back(squad = 1, fell = true) {
+      if (!now.save) return restart()
+      if (fell) { now.falls++; now.tries++ }
+      now.queue = []
+      now.line = null
+      // Waves already down stay so, and what was said of them.
+      const same = now.at === now.save.at, told = same ? now.told : 0
+      if (!same) now.beaten = 0
+      begin(now.save.at,squad,true)
+      now.told = told
+    },
+    restart,
+    // One of the squad is for one of the beat's options; he may change his mind
+    // till all have voted.
+    vote(player, option) { if (beat()?.kind === 'choose' && beat().options.some(o => o.id === option)) now.votes[player] = option },
+    snapshot:() => structuredClone(now),
+    follow(state) { Object.assign(now,structuredClone(state)) }}
+  function restart() {
+    Object.assign(now,{at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,votes:{},revives:{},choice:null})
+  }
+}

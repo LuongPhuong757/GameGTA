@@ -6,10 +6,24 @@
 // draws each, refilled as the player moves.
 import {BufferAttribute,BufferGeometry,Color,DynamicDrawUsage,InstancedBufferAttribute,InstancedMesh,Matrix4,Vector3} from 'three'
 import {grow,bend,flutter,hues} from '../../world/trees.js'
+import {saigon} from '../city.js'
 import {studies,nearby} from '../../world/trees/specimens.js'
 import {sprays} from '../../world/trees/sprays.js'
 import {barkPrint} from '../../world/trees/bark.js'
 import {sightline,transition,print,border} from '../../world/trees/profiles.js'
+
+// Saigon's street trees stay green all year: over the leaves' own gold,
+// these come out leaf green and deep green, even in the low sun.
+const GREENS = [[.36,.98,.46],[.26,.78,.44]]
+// Manhattan's in late summer: greens, one in eight turning.
+const LATE = [[.40,.92,.42],[.30,.78,.42],[.46,.90,.38],[.34,.84,.48],[.52,.94,.40],[.28,.72,.40],[.44,.86,.44],[.98,.86,.34]]
+// The trees of the places from elsewhere (../sights), told by a hue past
+// 20: cherry in flower, pale and deep; a maple in autumn; spring green.
+const ELSEWHERE = [[1.50,1.04,3.70],[1.62,.78,3.00],[1.45,.34,.30],[.62,1.10,.46]]
+
+// The wind counts a crown's height from the street; a tree that stands on a
+// cliff (../halong) is counted from its own foot.
+const rooted = s => s.replace('wp.y+18.','wp.y-max(-18.,m[3].y)')
 
 // Metres: full detail inside NEAR, elevations past it.
 export const NEAR = 130
@@ -42,7 +56,7 @@ function elevations() {
 // colours holding study, hue and light); capacity of each layer.
 export function grove(ctx,find,{near = 600,far = 7000} = {}) {
   const models = studies(grow,true,true)
-  const palette = {bend,flutter,map:sprays(true),grain:barkPrint(),partCanopy:sightline(ctx)}
+  const palette = {bend:rooted(bend),flutter:rooted(flutter),map:sprays(true),grain:barkPrint(),partCanopy:sightline(ctx)}
   const fill = nearby(ctx,models,palette,near,transition(NEAR))
   // The far layer: one painted elevation sheet for all sixteen studies.
   const tile = ctx.low ? 64 : 96, h = border/tile, N = models.length
@@ -66,7 +80,7 @@ export function grove(ctx,find,{near = 600,far = 7000} = {}) {
       float edge = ${h.toFixed(5)};
       vUv = vec2((float(s)+edge+g.x*(1.-2.*edge))/${N}., 1.-(row+1.-edge)/3.+g.y*(1.-2.*edge)/3.);
       norm = normalize(basis*(plane < .5 ? vec3(0.,0.,1.) : plane < 1.5 ? vec3(1.,0.,0.) : vec3(0.,1.,0.)));
-    `+bend,
+    `+rooted(bend),
     finish:transition(NEAR,false),
     uniforms:{boxLow:{value:boxes.map(b => new Vector3(b.min.x,0,b.min.z))},boxHigh:{value:boxes.map(b => b.max.clone())}}})
   const mesh = new InstancedMesh(geometry,material,far)
@@ -101,7 +115,7 @@ export function grove(ctx,find,{near = 600,far = 7000} = {}) {
       M.fromArray(a,16*k)
       S.makeScale(1,1/models[model].size.y,1)
       M.multiply(S)
-      const tint = hues[Math.round(c[3*k+1])%hues.length], light = c[3*k+2]
+      const tint = c[3*k+1] >= 20 ? ELSEWHERE[Math.round(c[3*k+1])-20] : saigon ? GREENS[Math.round(c[3*k+1])%2] : ctx.photo === 'muted' ? LATE[Math.round(c[3*k+1])%8] : hues[Math.round(c[3*k+1])%hues.length], light = c[3*k+2]
       if (d < NEAR+40 && list.length < near) {
         const tree = pool[list.length]
         tree.model = model

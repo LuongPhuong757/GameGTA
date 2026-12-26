@@ -1,12 +1,13 @@
 // The big map: north up in both cities, pan and zoom that keep the ground
 // under the pointer, the names that fit at each view, where every name
 // stands and where it came from, and when the map opens and closes.
+import '../tools/island/as-built.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { project, unproject, matrix, fit, span, keep, zoom, pan, named, place, ranks, streets, measureBar,
-  door, runs, onward, squares, CELL } from '../src/game/routes/plot.js'
+  door, runs, onward } from '../src/game/routes/plot.js'
 import * as island from '../src/game/routes/places/manhattan.js'
 import * as sunset from '../src/game/routes/places/sunset.js'
 import * as manhattanCourse from '../src/game/routes/manhattan.js'
@@ -188,13 +189,6 @@ test('the water is drawn as few rectangles, and every building falls in one squa
   const pond = runs((x,z)=>Math.hypot(x,z) < 30 || x > 90,[-50,-50,100,50],5)
   for (let i = 0; i < pond.length; i += 4) assert(pond[i] >= -50 && pond[i+2] <= 100)
   assert(pond.length/4 < 25)
-  const blocks = new Float32Array([0,0,5,5,0,10, 600,10,5,5,0,20, 10,20,5,5,0,30, 610,0,5,5,0,40])
-  const g = squares(blocks,[0,0,1000,1000])
-  assert.equal(g.cols,Math.ceil(1000/CELL))
-  const first = 0, second = 2
-  assert.deepEqual(Array.from(g.order.subarray(g.start[first],g.start[first+1])),[0,2])
-  assert.deepEqual(Array.from(g.order.subarray(g.start[second],g.start[second+1])),[1,3])
-  assert.equal(g.start.at(-1),4)
 })
 
 // The island's own data, read as the game reads it.
@@ -251,13 +245,15 @@ test('Manhattan names stand where the island data puts them',async ()=>{
   // around it (index.json's bands, south to north).
   const bandOf = x => index.bands.filter(b=>b.from === null || x >= b.from).at(-1).name
   const expected = {'Financial District':'Financial District','Tribeca':'Tribeca, SoHo and Chinatown',
-    'SoHo':'Tribeca, SoHo and Chinatown','Chinatown':'Tribeca, SoHo and Chinatown','Midtown':'Midtown',
-    'Harlem':'Harlem','Washington Heights':'Washington Heights and Inwood','Inwood':'Washington Heights and Inwood'}
+    'SoHo':'Tribeca, SoHo and Chinatown','Chinatown':'Tribeca, SoHo and Chinatown','Midtown':'Midtown'}
   for (const [name,band] of Object.entries(expected)) assert.equal(bandOf(at(name)[0]),band,name)
   // A neighbourhood's published point, taken into the frame as the tools do.
   const f = index.frame, toFrame = frame(f.origin[0],f.origin[1],f.bearing*Math.PI/180,f.shift)
   assert(near(at('Midtown'),toFrame(-73.9840,40.7549),1))
-  assert(near(at('Harlem'),toFrame(-73.9465,40.8116),1))
+  // The bay's places, where its layout has them.
+  const bay = await import('../src/island/halong/layout.js')
+  for (const [name,p] of Object.entries({'Làng chài Cửa Vạn':bay.VILLAGE,'Hang Sửng Sốt':bay.CAVE,'Đảo Ti Tốp':{x:bay.TITOP.x-80,z:bay.TITOP.z},'Hòn Trống Mái':bay.ROOSTERS,'Hòn Đỉnh Hương':bay.INCENSE,'Cổng Đá':bay.ARCH}))
+    assert(near(at(name),[p.x,p.z],1),name)
 })
 
 test('Sunset City names are the game\'s own and stand where the city puts them',()=>{
@@ -290,7 +286,7 @@ test('Sunset City names are the game\'s own and stand where the city puts them',
 
 test('the names are few and small',()=>{
   for (const city of [island,sunset]) {
-    assert(city.places.length <= 60)
+    assert(city.places.length <= 80)
     for (const [name,x,z,kind,rank] of city.places) {
       assert(typeof name === 'string' && name.length <= 24,name)
       assert(Number.isFinite(x) && Number.isFinite(z))

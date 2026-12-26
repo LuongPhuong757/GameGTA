@@ -57,7 +57,9 @@ const looks={
   // Warm painted shaft: an apricot and gold core with a coral edge, streaked.
   2:{deep:[1.3,.36,.22],hot:[1.38,.74,.32],core:[1.45,1.2,.72],dots:0,inked:.2},
   // Warm print: flat hot colour in the dot screen.
-  3:{deep:[1.25,.3,.2],hot:[1.35,.5,.22],core:[1.42,.9,.4],dots:1,inked:.25}
+  3:{deep:[1.25,.3,.2],hot:[1.35,.5,.22],core:[1.42,.9,.4],dots:1,inked:.25},
+  // Pink, for the spot marked on the map (goal.js): never taken for a checkpoint.
+  mark:{deep:[.85,.08,.5],hot:[1.35,.28,.8],core:[1.45,.85,1.2],dots:1,inked:.25}
 }
 const pick=()=>{ try { return looks[new URLSearchParams(location.search).get('light')] } catch { return null } }
 
@@ -89,7 +91,7 @@ function tube(segments) {
   return geometry
 }
 
-function beams(ctx,paper) {
+function beams(ctx,paper,look) {
   const geometry=tube(ctx.low ? 14 : 28)
   const place=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
   const state=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
@@ -101,7 +103,7 @@ function beams(ctx,paper) {
   const shared=ctx.u||{}
   const uniforms={paper:{value:paper},time:shared.time||{value:0},dusk:shared.dusk||{value:0},
     level:{value:0},height:{value:height},fine:{value:ctx.low ? 0 : 1},body:{value:new T.Vector3(0,-1e4,0)}}
-  const style=pick()||looks[1]
+  const style=look||pick()||looks[1]
   for (const name of ['deep','hot','core']) uniforms[name]={value:new T.Vector3(...style[name])}
   uniforms.dots={value:style.dots}
   uniforms.inked={value:style.inked}
@@ -405,6 +407,18 @@ function bird(ctx,paper) {
       buffer.needsUpdate=true
     },
     hide(){mesh.visible=false}}
+}
+
+// One column of its own, for the spot marked on the map.
+export function beam(ctx) {
+  const light=beams(ctx,bristles(),looks.mark)
+  light.mesh.name='Marked spot'
+  return {draw(ring,arrive,body) {
+    light.begin()
+    light.add(ring,1,arrive,0)
+    if (body) light.uniforms.body.value.copy(body).y+=1
+    light.end(body ? body.y+1 : 0)
+  }}
 }
 
 export function columns(ctx) {

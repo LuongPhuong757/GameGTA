@@ -27,7 +27,7 @@ export const assetTypes={js:'text/javascript',css:'text/css',woff2:'font/woff2',
   mp3:'audio/mpeg',webp:'image/webp'}
 // The island map's index and street plan, read afresh; its tiles are
 // content-named.
-export const islandFiles=new Set(['/island/index.json','/island/plan.json'])
+export const islandFiles=new Set(['/island/index.json','/island/plan.json','/saigon/index.json','/saigon/plan.json','/bay/index.json','/bay/plan.json'])
 
 // Every response but the main page's: no framing, no guessing of types.
 export const guarded={
@@ -42,7 +42,9 @@ export const guarded={
 export function fileOf(path){
   const kind=/^\/assets\/[\w-]+\.(\w+)$/.exec(path)?.[1]
   if(Object.hasOwn(assetTypes,kind??''))return {source:path,type:assetTypes[kind],cache:kept}
-  if(/^\/island\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  if(/^\/(?:island|saigon|bay)\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  if(/^\/street\/[\w-]+\.webp$/.test(path))return {source:path,type:'image/webp',cache:kept}
+  if(/^\/street\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
   if(islandFiles.has(path))return {source:path,type:'application/json',cache:'no-cache'}
   if(Object.hasOwn(fixed,path)){
     const [source,type,cache]=fixed[path]
@@ -59,7 +61,9 @@ export function fileOf(path){
 export function direct(){
   const rules=[]
   for(const [kind,type] of Object.entries(assetTypes))rules.push(['/assets/*.'+kind,type,kept])
-  rules.push(['/island/*.bin','application/octet-stream',kept])
+  for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin','application/octet-stream',kept])
+  // The photographed surfaces and the detailed models of the streets.
+  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept])
   for(const path of islandFiles)rules.push([path,'application/json','no-cache'])
   for(const [path,[source,type,cache]] of Object.entries(fixed))if(source===path)rules.push([path,type,cache])
   return rules

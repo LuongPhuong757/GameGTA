@@ -1,0 +1,126 @@
+@import '@fontsource/barlow/vietnamese-500.css';
+@import '@fontsource/barlow-condensed/vietnamese-800-italic.css';
+
+/* The soldier's read-outs. Only the button on the last card takes a press. */
+.war {
+  --pale:#f4f3ee;--dark:#101216;--red:#d63a35;--green:#5fbf86;
+  position:fixed;inset:0;z-index:1;overflow:hidden;color:var(--pale);font:500 14px/1.25 Barlow,sans-serif;
+  pointer-events:none;user-select:none;-webkit-user-select:none;text-shadow:0 1px 2px rgba(8,9,12,.8),0 0 10px rgba(8,9,12,.4);
+}
+.war[hidden],.war [hidden] {display:none!important}
+.war b,.war h2,.war strong,.war button,.war dd {font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800}
+.war .hurt {position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 46%,rgba(150,12,16,.72) 100%)}
+.war .arc {position:absolute;left:50%;top:50%;width:0;height:0}
+.war .arc::before {content:"";position:absolute;left:-60px;top:-190px;width:120px;height:26px;
+  background:linear-gradient(90deg,transparent,rgba(255,64,52,.95) 25% 75%,transparent);clip-path:polygon(0 100%,14% 36%,50% 0,86% 36%,100% 100%,84% 66%,50% 34%,16% 66%)}
+.war .foe {position:absolute;left:0;top:0;will-change:transform}
+.war .foe::before {content:"";position:absolute;left:-9px;top:-11px;width:18px;height:22px;background:var(--red);opacity:.72;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%)}
+.war .foe.near::before {opacity:1;background:#ff5444}
+.war .foe.dot::before {left:-5px;top:-5px;width:10px;height:10px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+/* Over a guard's head: how sure he is, filling up; then that he is. */
+.war .sense {position:absolute;left:0;top:0;will-change:transform}
+.war .sense i,.war .sense::before {content:"";position:absolute;left:-13px;top:-30px;width:26px;height:30px;clip-path:polygon(50% 100%,0 34%,14% 0,86% 0,100% 34%)}
+.war .sense::before {background:rgba(16,18,22,.72)}
+.war .sense i {background:#d99a1c;transform-origin:50% 100%}
+.war .sense b {position:absolute;left:-13px;top:-31px;width:26px;text-align:center;font-size:21px;line-height:26px;color:#fff}
+.war .sense.sure i {background:#e2382f}
+.war .bag {position:absolute;left:0;top:0;will-change:transform}
+.war .bag i {position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:4px;background:
+  linear-gradient(#fff,#fff) center/13px 4px no-repeat,linear-gradient(#fff,#fff) center/4px 13px no-repeat,#2b8a58;box-shadow:0 1px 4px rgba(8,9,12,.6)}
+.war .bag span {position:absolute;top:13px;left:-30px;width:60px;text-align:center;font-size:12px}
+.war .post {position:absolute;left:0;top:0;will-change:transform}
+.war .post i {position:absolute;left:-13px;top:-14px;width:26px;height:30px;box-sizing:border-box;padding-top:2px;text-align:center;background:var(--red);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);font:normal 800 19px/20px 'Barlow Condensed',sans-serif;text-shadow:none}
+.war .post span {position:absolute;top:17px;left:-40px;width:80px;text-align:center;font-size:13px}
+.war .chief {position:absolute;left:0;top:0;will-change:transform}
+.war .chief i {position:absolute;left:-14px;top:-24px;width:28px;text-align:center;font:normal 800 24px/24px 'Barlow Condensed',sans-serif;color:#ffce3a}
+.war .chief span {position:absolute;top:0;left:-50px;width:100px;text-align:center;font-size:14px;color:#ffce3a}
+.war .take {position:absolute;left:50%;top:59%;transform:translateX(-50%);text-align:center}
+.war .take b {display:block;font-size:26px;line-height:1.2}
+.war .take div {width:260px;height:10px;margin-top:6px;background:rgba(16,18,22,.6);box-shadow:0 0 0 1px rgba(244,243,238,.45)}
+.war .take u {display:block;height:100%;transform-origin:0 50%;background:var(--green)}
+.war .wave {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px));transform:translateX(-50%);text-align:center;white-space:nowrap}
+.war .wave b {display:block;font-size:30px;line-height:1.1;text-transform:uppercase}
+.war .wave span {font-size:15px}
+.war .life {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+.war .life i {width:18px;height:18px;background:linear-gradient(var(--pale),var(--pale)) center/18px 5px no-repeat,linear-gradient(var(--pale),var(--pale)) center/5px 18px no-repeat}
+.war .life strong {font-size:34px;line-height:1;min-width:52px;font-variant-numeric:tabular-nums}
+.war .life div {position:relative;width:min(230px,34vw);height:9px;background:rgba(16,18,22,.55);box-shadow:0 0 0 1px rgba(244,243,238,.3)}
+.war .life em,.war .life u {position:absolute;inset:0;transform-origin:0 50%;background:#e8a49c}
+.war .life u {background:var(--pale)}
+.war .life.low u {background:var(--red)}
+.war .life.low strong {color:#ff6a5c}
+.war .banner {position:absolute;left:0;right:0;top:21%;text-align:center;animation:war-in .28s ease-out}
+.war .banner b {display:block;font-size:clamp(38px,5.4vw,70px);line-height:1.15;text-transform:uppercase}
+.war .banner span {font-size:18px}
+@keyframes war-in {from{transform:translateY(-14px);opacity:0}}
+.war .card {position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:min(440px,88vw);padding:26px 34px 28px;text-align:center;
+  background:rgba(16,18,22,.86);border-top:3px solid var(--red);text-shadow:none;animation:war-card .3s ease-out}
+@keyframes war-card {from{opacity:0}}
+.war .card h2 {margin:0 0 6px;font-size:46px;line-height:1.1;text-transform:uppercase}
+.war .card p {margin:0 0 16px;font-size:16px;color:#d9d6cc}
+.war .card dl {display:flex;justify-content:center;gap:28px;margin:0 0 22px}
+.war .card dt {font-size:13px;color:#b9b6ad}
+.war .card dd {margin:0;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.war .card button {pointer-events:auto;cursor:pointer;border:0;padding:11px 22px;font-size:21px;line-height:1;color:var(--pale);background:var(--red);touch-action:manipulation}
+.war .card button:hover {background:#ea4a43}
+.war .card kbd {font:500 13px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:3px 7px;margin-right:9px}
+.war .card small {display:block;margin-top:10px;font-size:13px;color:#b9b6ad}
+@media (max-width:700px) {
+  .war .wave {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 118px)}
+  .war .card dl {gap:18px}
+}
+@media (prefers-reduced-motion:reduce) {.war .banner,.war .card {animation:none}}
+
+/* The story: where to go, who speaks, and the chapter's name over black. */
+.war .aim {position:absolute;left:0;top:0;will-change:transform}
+.war .aim i {position:absolute;left:calc(var(--k,1)*-24px);top:calc(var(--k,1)*-62px);width:calc(var(--k,1)*48px);height:calc(var(--k,1)*60px);animation:war-aim 1.1s ease-in-out infinite alternate}
+.war .aim svg {display:block;width:100%;height:100%;overflow:visible;transform:rotate(var(--turn,0));filter:drop-shadow(0 2px 5px rgba(8,9,12,.55))}
+.war .aim path {fill:#ffc83d;stroke:#15161a;stroke-width:4;stroke-linejoin:round;paint-order:stroke}
+.war .aim span {position:absolute;left:0;top:0;transform:translate(calc(-50% + var(--bx,0px)),calc(-50% + var(--by,-78px)));padding:2px 8px 3px;white-space:nowrap;
+  font:italic 800 calc(var(--k,1)*18px)/1.1 'Barlow Condensed',sans-serif;color:#15161a;background:#ffc83d;text-shadow:none;font-variant-numeric:tabular-nums}
+.war .aim.out i {top:calc(var(--k,1)*-30px);animation:none}
+.war .aim i,.war .aim span {transition:opacity .15s,scale .15s}
+.war .aim i {transform-origin:50% 100%}
+.war .aim.out i {transform-origin:50% 50%}
+.war .aim.dim i {opacity:.38;scale:.6}
+.war .aim.dim span {opacity:.3}
+@keyframes war-aim {from{translate:0 -7px}to{translate:0 0}}
+@media (prefers-reduced-motion:reduce) {.war .aim i {animation:none}}
+.war .line {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(620px,88vw);
+  padding:9px 18px 11px;text-align:center;background:rgba(16,18,22,.66);text-shadow:none;font-size:19px;line-height:1.35}
+.war .line b {display:block;font-size:17px;line-height:1.2;color:#ffc83d}
+.war .veil {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07080a;text-align:center}
+.war .veil h1 {margin:4px 0 8px;font:italic 800 clamp(46px,8vw,104px)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.war .veil small {font-size:20px;color:#b9b6ad}
+.war .veil p {margin:0;font-size:20px;color:#ffc83d}
+.war .card .on {margin-left:10px;background:#3a3f47}
+.war .card .on:hover {background:#4c525c}
+@media (max-width:700px) {.war .line {font-size:16px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)}}
+
+/* The colonel's bar, and the squad's vote (story/six.js). */
+.war .boss {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 66px);transform:translateX(-50%);width:min(520px,72vw);text-align:center}
+.war .boss b {font-size:22px;line-height:1.2}
+.war .boss i {margin-left:10px;font-style:normal;font-size:14px;letter-spacing:2px;color:#ff6a5c}
+.war .boss div {position:relative;height:10px;margin-top:3px;background:rgba(16,18,22,.6);box-shadow:0 0 0 1px rgba(244,243,238,.4)}
+.war .boss em,.war .boss u {position:absolute;inset:0;transform-origin:0 50%;background:#e8a49c}
+.war .boss u {background:var(--red)}
+.war .vote {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:16px;width:min(760px,92vw)}
+.war .vote button {flex:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:0;border-top:3px solid var(--red);padding:20px 22px 22px;text-align:left;color:var(--pale);background:rgba(16,18,22,.88)}
+.war .vote button:hover {background:rgba(44,48,56,.94)}
+.war .vote kbd {font:500 13px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:3px 7px;margin-right:9px;vertical-align:4px}
+.war .vote b {font-size:27px;line-height:1.15}
+.war .vote span {display:block;margin-top:7px;font:500 16px/1.35 Barlow,sans-serif;color:#d9d6cc}
+.war .card.end {max-width:min(620px,92vw)}
+.war .card.end p {font-size:18px;line-height:1.45}
+@media (max-width:700px) {.war .boss {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)} .war .vote {flex-direction:column}}
+/* A phone on its side has its buttons along the top: what to do is under them. */
+@media (max-height:500px) and (pointer:coarse) {
+  .war .wave {top:calc(env(safe-area-inset-top,0px) + 76px)}
+  .war .wave b {font-size:20px}
+  .war .wave span {font-size:13px}
+  .war .banner {top:34%}
+  .war .banner b {font-size:32px}
+  .war .banner span {font-size:15px}
+  .war .take b {font-size:20px}
+  .war .take div {width:200px;height:8px;margin-top:3px}
+}

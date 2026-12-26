@@ -53,11 +53,11 @@ const dimensions = {
 }
 // Reserve the full curve of the bus nose in traffic. The rider's support
 // ends a little sooner, just where the roof rolls into the windscreen.
-const envelope={...dimensions,bus:[2.42,3.13,11]}
+export const envelope={...dimensions,bus:[2.42,3.13,11]}
 export const halfLength=type=>envelope[type][2]/2
 // Hood height, cabin width and length, and the roof's offset from the
 // axles' midpoint. Parked vehicles can be climbed from the sidewalk.
-const cabins = {
+export const cabins = {
   taxi:[.934,1.55,2.12,-.263],
   truck:[2.37,2.2,4.66,-.875],
   sedan:[.946,1.53,2.19,-.283],
@@ -552,7 +552,7 @@ export function fleet(ctx,edges,lights) {
   const island=ctx.crossing ? ctx.islandTraffic : null
   // A map with its own streets brings its own traffic in place of the grid's.
   const {cars,positions,parked:kerbside}=ctx.mapTraffic??cityTraffic(ctx.borough,island)
-  const custom=island?.models??{}, sizes={...envelope},profiles={...cabins}
+  const custom=island?.models??ctx.mapTraffic?.models??{}, sizes={...envelope},profiles={...cabins}
   for(const [type,spec] of Object.entries(custom)){
     sizes[type]=spec.size
     profiles[type]=spec.cabin
@@ -618,6 +618,9 @@ export function fleet(ctx,edges,lights) {
     lights.auto(id,pair?.[0]??w,pair?.[1]??h,sizes[type][2]/2)
   }
 
+  // Detailed cars take the place of the nearest drawings when they come.
+  if(ctx.mapTraffic?.refit)ctx.kit?.then(kit=>{if(kit)ctx.mapTraffic.refit(ctx,kit,models,all)})
+
   const clip=new Matrix4(), frustum=new Frustum(), sphere=new Sphere()
   const spray=roadSpray(ctx,{cars,models,sizes,poses,speed,motion})
   const [near,mid,far]=(ctx.low ? [21,52,115] : [33,76,147]).map(range=>range*range)
@@ -653,17 +656,26 @@ export function fleet(ctx,edges,lights) {
       // A run of cars from start to end about one place, or one car's number.
       const one=typeof area==='number', at=one?cars[area]:area
       if((at.x-viewer.x)**2+(at.z-viewer.z)**2>(reach+21)**2) continue
-      if(one) active.push(area)
+      if(one){ if(!cars[area].loose) active.push(area) }
       else for(let i=area.start;i<area.end;i++) active.push(i)
+    }
+    // Out of their places at the kerb (soldier/drive.js); one with its lamps
+    // on is drawn as one of the first.
+    for(const car of ctx.loose??[]) {
+      const own=car.loose.index??=cars.indexOf(car,moving)
+      poses.set([car.x,car.z,car.dx,car.dz],4*own)
+      if(!car.loose.lit) active.push(own)
     }
     for (const m of all) m.count=0
     let contacts=0
     for (let k=0;k<active.length;k++) {
       const i=active[k]
-      const car=cars[i], {type,paint}=car
+      const car=cars[i], {type}=car, paint=car.burnt?0x0b0a0a:car.paint
+      // Blown up and towed off (soldier/wrecks.js).
+      if(car.gone) continue
       const j=i*4, idle=i>=moving
       const x=poses[j], z=poses[j+1]
-      const deck=onBridge(i), y=deck?.y??asphalt, rise=deck?.rise??0
+      const deck=onBridge(i), y=deck?.y??asphalt+(car.loose&&car.lift||0), rise=deck?.rise??0
       sphere.center.set(x,y+1,z)
       const model=models[type]
       sphere.radius=model.reach
@@ -686,11 +698,12 @@ export function fleet(ctx,edges,lights) {
       if(mesh.count===mesh.instanceMatrix.count)grow(mesh)
       const dst=mesh.count++
       const c=rise?1/Math.sqrt(1+rise*rise):1,s=rise*c
-      clip.set(dz,-dx*s,dx*c,x, 0,c,s,y, -dx,-dz*s,dz*c,z, 0,0,0,1)
+      clip.set(dz,-dx*s,dx*c,x, 0,c,s,deck?y:asphalt, -dx,-dz*s,dz*c,z, 0,0,0,1)
+      if(car.toss)clip.multiply(car.toss)
       mesh.setMatrixAt(dst,clip)
-      mesh.geometry.attributes.travel.setX(dst,idle?0:meters[i])
-      mesh.geometry.attributes.movement.setXYZ(dst,idle?0:motion[2*i],idle?0:motion[2*i+1],i)
-      mesh.geometry.attributes.coat.setXYZW(dst,(paint>>16)/255,((paint>>8)&255)/255,(paint&255)/255,idle?.13:1)
+      mesh.geometry.attributes.travel.setX(dst,idle?car.loose?.travel??0:meters[i])
+      mesh.geometry.attributes.movement.setXYZ(dst,idle?0:motion[2*i],idle?0:motion[2*i+1],car.loose?.index??i)
+      mesh.geometry.attributes.coat.setXYZW(dst,(paint>>16)/255,((paint>>8)&255)/255,(paint&255)/255,car.burnt?.02:idle?.13:1)
     }
     spray.flush()
     shadows.instanceCount=contacts
@@ -756,7 +769,7 @@ function wheelShadows(ctx,capacity) {
         vec2 axle=size-vec2(span.x-.105,span.z);
         float pad=1.-smoothstep(.14,.83,length(d));
         float tire=1.-smoothstep(.11,.37,length(axle));
-        gl_FragColor=vec4(.042,.027,.098,max(.80*pad,.89*tire)*weight);
+        gl_FragColor=vec4(${ctx.photo ? '.024,.025,.030' : '.042,.027,.098'},max(.80*pad,.89*tire)*weight);
       }
     `
   })

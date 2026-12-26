@@ -126,6 +126,10 @@ const vertexShader=`
     }
     float fade=1.-smoothstep(35.,floorLight ? 152. : 303.,range);
     radiance=rgb*power*(.49+.51*fade)*fade*(1.+.51*night);
+    #ifdef CLEAR
+    // By day only the signals are seen lit.
+    if(!trafficSignal)radiance*=night*2.4;
+    #endif
     street=world.xz;
     uvLamp=corner;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);

@@ -6,6 +6,7 @@ import { Pattern, VertexArray, stride, attributes, shoulder, thigh, pelvis, ches
 import { pose } from './pose.js'
 import { printAtlas } from './print.js'
 import { frontage } from './shade.js'
+import { bodies } from './bodies.js'
 
 const dyes=/* glsl */`
 varying float pedestrian, dye, sleeve, eyeLine;
@@ -236,7 +237,7 @@ function figures(ctx,material,name,geometry,id,data,instanced){
   return mesh
 }
 
-function paletteRow(a,row,buffer,t){
+export function paletteRow(a,row,buffer,t){
   const base=row*256
   for(let i=0;i<a.dyes.length;i++){
     const n=a.dyes[i], at=base+192+i*4
@@ -359,7 +360,21 @@ export function company(ctx){
   const middle=close(ctx,material,false,first,second)
   const back=distance(ctx,material,first+second,third)
   const near=(ctx.low?9:14)**2,medium=(ctx.low?32:49)**2
+  // Detailed bodies, once they are here (render/kit.js).
+  let real=null
+  ctx.kit?.then(kit=>{if(kit)real=bodies(ctx,kit,texture,count)})
   function update(t,actors,shade){
+    if(real){
+      const c=Math.min(count,actors.length)
+      front(data,t,actors,0,0,shade)
+      middle(data,t,actors,0,0,shade)
+      back(data,t,actors,0,0,shade)
+      real.dress(actors,c)
+      for(let i=0;i<c;i++)shade(actors[i],paletteRow(actors[i],i,data,t),i)
+      real.draw(actors,c)
+      if(c)texture.needsUpdate=true
+      return c
+    }
     let a=0,b=0
     while(a<first&&a<actors.length&&actors[a].distance<near)a++
     b=a

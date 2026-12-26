@@ -203,6 +203,7 @@ export function islandPeople(ctx,plan) {
   // The island's busy places hold many more people than the city's
   // blocks: more of them drawn as the far figures (at most 256 in all).
   ctx.crowdTiers = low => low ? CROWD.low : CROWD.high
-  sidewalk(ctx)
+  // No one is about where the soldier fights (main.js).
+  if (!ctx.deserted) sidewalk(ctx)
   return map
 }

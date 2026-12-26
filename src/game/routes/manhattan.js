@@ -5,11 +5,11 @@
 // leaderboard both read it.
 //
 // The movement's own version, as in course.js.
-export const physics = '2.8'
+export const physics = '3.0'
 // The key of this course's leaderboard and of its best times kept in the
 // browser: its own, apart from the other city's course. Like the loop's it
 // never changes, so its board and stored bests are kept for good.
-export const version = 'manhattan-4-p2.6'
+export const version = 'manhattan-4-p3.0'
 export const title = 'Island Run'
 // North on the race map, a direction on the ground (x, z): up the island,
 // the way maps of it are drawn. True north is 28.95 degrees round from it

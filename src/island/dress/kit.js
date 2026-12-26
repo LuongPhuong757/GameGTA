@@ -10,9 +10,12 @@ import {form,overview,patterns,pavingAtlas} from '../../world/street/concrete.js
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {grove} from './grove.js'
 import {steam} from './steam.js'
+import {lens} from '../saigon/lens.js'
 import {fixture,mailbox,subway,shed} from './fixtures.js'
 import {Batch} from '../../world/batch.js'
 import {lodsFor} from './lods.js'
+import {saigon} from '../city.js'
+import {kinds as stalls,repaint,HEADS,PLATES} from '../saigon/stalls.js'
 import {lamp as homeLamp,bench as homeBench,bin as homeBin,picnic as homePicnic} from '../../world/borough/parks/furniture.js'
 import {stand as homeStand} from '../../world/downtown/park/features.js'
 import {bandstand as standAt} from '../../world/downtown/park/plan.js'
@@ -119,7 +122,11 @@ export function poolMaterial(ctx) {
         #else
         vTint=vec3(1.,.72,.42);
         #endif
-        vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+        vec3 at=position;
+        #ifdef CLEAR
+        at.xz*=1.6;
+        #endif
+        vec4 world=modelMatrix*instanceMatrix*vec4(at,1.);
         vFar=distance(world.xyz,cameraPosition);
         gl_Position=projectionMatrix*viewMatrix*world;
       }`,
@@ -128,7 +135,12 @@ export function poolMaterial(ctx) {
       varying float vFade, vFar;
       varying vec3 vTint;
       void main(){
-        float a=vFade*vFade*(.13+.17*night)*(1.-smoothstep(160.,320.,vFar));
+        #ifdef CLEAR
+        float lamp=.95*night;
+        #else
+        float lamp=.13+.17*night;
+        #endif
+        float a=vFade*vFade*lamp*(1.-smoothstep(160.,320.,vFar));
         gl_FragColor=vec4(vTint*a,1.);
       }`
   })
@@ -433,6 +445,12 @@ function cart() {
   return b.geometry()
 }
 
+function bags() {
+  const b = new Batch(), black = {color:0x1b1c1f,kind:'tar'}
+  for (const [x,z,r,h] of [[-.5,.1,.42,.38],[.15,-.15,.45,.42],[.6,.2,.36,.32]]) b.sphere(x,h,z,r,h,r,black,7,5)
+  return b.geometry()
+}
+
 // A shrub about a metre and a half high: a clump of leafy lobes.
 function shrub() {
   const b = new Batch()
@@ -624,6 +642,10 @@ export const kinds = {
   bollard:{geometry:bollard,material:'trim',reach:{high:140,low:80},shadow:false},
   cafe:{geometry:cafe,material:'trim',reach:{high:260,low:0},shadow:false},
   cart:{geometry:cart,material:'trim',reach:{high:320,low:160},shadow:true},
+  // Manhattan's own: a hot dog cart along z, and a heap of rubbish bags put
+  // out at the kerb (their detailed models: manhattan/props.js).
+  hotdog:{geometry:cart,material:'trim',reach:{high:300,low:150},shadow:false},
+  bags:{geometry:bags,material:'trim',reach:{high:140,low:70},shadow:false},
   scaffold:{geometry:scaffold,material:'trim',reach:{high:600,low:300},shadow:true},
   fountain:{geometry:fountain,material:'trim',reach:{high:700,low:360},shadow:true},
   'bow-bridge':{geometry:bowBridge,material:'trim',reach:{high:800,low:400},shadow:true},
@@ -661,6 +683,16 @@ for (const [name,geometry] of Object.entries(light)) kinds[name].lods = [{from:B
 
 // Each kind's lighter models for distance (lods.js).
 for (const [name,list] of Object.entries(lodsFor())) if (kinds[name]) kinds[name].lods = list
+// Saigon's own: what stands on its pavements, and its signals' and street
+// names' colours.
+if (saigon) {
+  Object.assign(kinds,stalls,{lens})
+  for (const [name,pairs] of [['signal',HEADS],['nameplate',PLATES]]) {
+    const kind = kinds[name], first = kind.geometry
+    kind.geometry = () => repaint(first(),pairs)
+    kind.lods &&= kind.lods.map(l => ({...l,geometry:() => repaint(l.geometry(),pairs)}))
+  }
+}
 // A build made with VITE_ISLAND_LOD=1 (or 2) draws every kind with its
 // first (or last) lighter model at all distances, to compare them with
 // the full ones in stills.

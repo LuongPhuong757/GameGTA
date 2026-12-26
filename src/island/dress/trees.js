@@ -5,6 +5,7 @@
 // is planted from one group of the city's tree studies and colours, as the
 // home map plants its avenues.
 import {inPlaza} from './plaza.js'
+import {saigon} from '../city.js'
 import {BAND} from './common.js'
 import {STREET,avenue,walkSide,onOtherStreet} from './streets.js'
 
@@ -41,7 +42,8 @@ export function plantPits(pits,band,y,rnd,out,shapes) {
 
 // A tree's tone packs its study, colour and light: study + hue/100 +
 // light step/10000 (see swatches.js).
-export const treeTone = (form,hue,light) => form+hue/100+Math.round((light-.9)*99)/10000
+// Saigon has no autumn: every tree is one of the two greens.
+export const treeTone = (form,hue,light) => form+(saigon ? hue%2 ? 5 : 8 : hue)/100+Math.round((light-.9)*99)/10000
 
 // streets: the tile's; band: its band; footprints: a Footprints of its
 // buildings; y: the street; rnd: the tile's generator. low thins them out.

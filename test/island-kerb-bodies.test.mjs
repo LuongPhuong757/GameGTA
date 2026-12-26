@@ -16,13 +16,15 @@ const parked = traffic(plan).parked
 
 // Every body at once, as the island kept them before: each car's in the
 // cars' order, filed under the tile its own centre is in.
-function atOnce(cars) {
+// models: the map's own makes among them.
+function atOnce(cars,models = {}) {
   const all = [], tiles = new Map()
   const ctx = {solid(x,y,z,w,h,d,options = {}) {
     assert.equal(options.tag,'parked')
     all.push(Object.assign([x,y,z,w,h,d,options.yaw ?? 0],{tag:'parked',grip:options.grip ?? false}))
   }}
-  for (const car of cars) kerbBody(ctx,car)
+  const own = k => Object.fromEntries(Object.entries(models).map(([type,m]) => [type,m[k]])), sizes = own('size'), cabins = own('cabin')
+  for (const car of cars) if (sizes[car.type]) kerbBody(ctx,car,sizes,cabins); else kerbBody(ctx,car)
   for (const c of all) {
     const key = Math.floor(c[0]/TILE)+','+Math.floor(c[2]/TILE)
     if (!tiles.has(key)) tiles.set(key,[])
@@ -43,7 +45,7 @@ function sameList(a,b,what) {
 
 test('a tile\'s parked bodies, made as the tile comes, are the ones once made for the whole island', () => {
   const {all,tiles} = atOnce(parked), {keys,at} = kerbBodies(parked)
-  assert.ok(parked.length > 100000 && all.length > parked.length)
+  assert.ok(parked.length > 60000 && all.length > parked.length)
   sameKeys(keys,[...tiles.keys()])
   let total = 0
   for (const [key,list] of tiles) {
@@ -139,7 +141,8 @@ test('the island lends its tiles the parked cars\' bodies once, and the fleet ma
   assert.equal(t.lent,true)
   assert.equal(solids.length,0)
   assert.equal(lends.length,1)
-  const {all,tiles} = atOnce(parked), {keys,at} = lends[0]
+  const {all,tiles} = atOnce(t.parked,t.models), {keys,at} = lends[0]
+  assert.ok(Object.keys(t.models).length > 0)
   assert.equal(t.parked.length,parked.length)
   sameKeys(keys,[...tiles.keys()])
   let total = 0
@@ -154,7 +157,7 @@ test('a map whose tiles do not come and go has its parked cars\' bodies made by 
   const {traffic:t,solids,lends} = made({streamed:false})
   assert.equal(t.lent,false)
   assert.equal(lends.length,0)
-  sameList(solids.filter(c => c.tag === 'parked'),atOnce(parked).all,'the bodies made')
+  sameList(solids.filter(c => c.tag === 'parked'),atOnce(t.parked,t.models).all,'the bodies made')
 })
 
 // The streets' colliders as the island kept them before they were lent:

@@ -16,6 +16,8 @@ import {edgesOf} from '../src/game/courses/place.js'
 import {DAILY,NAME,routeOf} from '../src/game/courses/net.js'
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
+import * as saigon from '../src/game/routes/saigon.js'
+import * as bay from '../src/game/routes/bay.js'
 import {database} from './d1.mjs'
 
 const origin='https://example.com'
@@ -77,8 +79,8 @@ test('the Worker reads a course with the game\'s own decoder and checks it as th
   assert.equal(refuse(decode(encode({city:'sunset',start:{x:94,y:460,z:294},orbs:[{x:5000,y:40,z:0}]})),'sunset'),'edge')
   // The edges written for the Worker are the ones each city sets as it is built.
   const index=JSON.parse(readFileSync(new URL('../data/island/index.json',import.meta.url),'utf8'))
-  const [x0,z0,x1,z1]=index.bounds
-  assert.deepEqual(stages.manhattan.edges,[['x',x0-500,1],['x',x1+500,-1],['z',z0-700,1],['z',z1+700,-1]])
+  const [,z0,,z1]=index.bounds
+  assert.deepEqual(stages.manhattan.edges,[['x',-9100,1],['x',11900,-1],['z',z0-700,1],['z',z1+700,-1]])
   const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8')
   for(const flag of Object.keys(stages.sunset))assert.match(world,new RegExp('ctx\\.'+flag+'=true'))
   const sunset=edgesOf(stages.sunset)
@@ -119,7 +121,9 @@ test('a course goes on the list with its maker\'s run, named, and the same cours
   assert.deepEqual(data.courses,[{...course,best:run.splits.at(-1)}])
   // Each city's own course comes first, under the city's name in the game.
   assert.deepEqual(data.mains,[{city:'sunset',route:loop.version,title:loop.title,finished:0,best:null},
-    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null}])
+    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null},
+    {city:'saigon',route:saigon.version,title:saigon.title,finished:0,best:null},
+    {city:'bay',route:bay.version,title:bay.title,finished:0,best:null}])
   assert.equal(JSON.stringify(data).includes(await digest(a)),false)
   // One list for everyone: a city or anything else asked for is no part of it.
   assert.equal((await call('/courses/list?city=manhattan')).status,200)
@@ -367,7 +371,7 @@ test('the city\'s own count rises once for each browser\'s first finish on show,
   assert.equal((await run(c,'Lark',loop.version,loop.fastest,time)).status,200)
   assert.equal(stat(),2)
   // Manhattan's count is its own.
-  assert.deepEqual((await list()).data.mains.map(m=>[m.route,m.finished]),[[loop.version,2],[island.version,0]])
+  assert.deepEqual((await list()).data.mains.map(m=>[m.route,m.finished]),[[loop.version,2],[island.version,0],[saigon.version,0],[bay.version,0]])
 })
 
 test('a change of name on the board shows on the courses its player published',async()=>{
@@ -398,7 +402,9 @@ test('without a database the list and publishing answer 204',async()=>{
   const {db}=database(':memory:',['play','race'])
   const r=await community(new Request(origin+'/courses/list'),{PLAY:db},noon)
   assert.deepEqual(await r.json(),{mains:[{city:'sunset',route:loop.version,title:loop.title,finished:0,best:null},
-    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null}],courses:[]})
+    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null},
+    {city:'saigon',route:saigon.version,title:saigon.title,finished:0,best:null},
+    {city:'bay',route:bay.version,title:bay.title,finished:0,best:null}],courses:[]})
 })
 
 test('an attempt at a published course is recorded as the city\'s are, under its key',async()=>{

@@ -10,17 +10,21 @@ const touch = (role, label) => `
     ${ring}${icon(role)}
   </button>`
 
+// What the soldier's keys do (src/soldier).
+const soldiering = [['WASD','Di chuyển'],['Shift','Giữ: chạy · Bấm: ngồi'],['Space','Nhảy'],['Z','Nằm'],['Q E','Nghiêng người'],['Chuột phải','Ngắm'],['Chuột trái','Bắn'],['R','Thay đạn'],['1 2 3','Đổi súng'],['4','Tên lửa'],['G T B V','Lựu đạn nổ, lửa, khói, choáng'],['5 6','Băng bó'],['F','Lên xe, nhặt súng'],['M','Bản đồ']]
+  .map(([k,what]) => `<span>${key(k)} ${what}</span>`).join('')
+
 function markup(options) {
   return `
     <div class="play">
       <div class="cue">
-        <div class="keys">
+        <div class="keys">${options.soldier ? soldiering : `
           <span>${key('WASD')} Move</span>
           <span>${key('Shift')} Sprint</span>
-          <span>${key('E')} Hold to swing</span>
+          <span>${key('Click')} a building to swing</span>
           <span>${key('Space')} Jump</span>
           <span>${key('Q')} Dive</span>
-          <span class="roomy">${key('F')} Face checkpoint</span>
+          <span class="roomy">${key('F')} Face checkpoint</span>`}
           <span class="menu-key">${key('Esc')} Menu</span>
         </div>
         <div class="gamepad">
@@ -48,7 +52,7 @@ function markup(options) {
     </dialog>`
 }
 
-export function overlay(on, state, invoke, canPulse=false) {
+export function overlay(on, state, invoke, canPulse=false, soldier=false) {
   const root = document.createElement('div')
   root.className = 'ink-controls'
   // What the settings show: the game's state, and whether the page is
@@ -60,7 +64,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   const device = {pulse:canPulse, fullscreen:!!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
     get rumble(){ return !!rumbles() }}
   const initial = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'
-  root.innerHTML = markup({signup:__SIGNUP__, state:looks(), device, mode:initial})
+  root.innerHTML = markup({soldier, signup:__SIGNUP__, state:looks(), device, mode:initial})
   const get = query => root.querySelector(query)
   const menu = get('dialog'), pad = get('.pad'), cue = get('.cue')
   // What the dialog holds over its backdrop while it is open, the radio's
@@ -103,6 +107,13 @@ export function overlay(on, state, invoke, canPulse=false) {
   }
   const showFull = paint
   const actions = get('.actions'), leaders = get('.actions [data-do="board"]')
+  // R loads the soldier's rifle: his Restart has no key but on the card.
+  if (soldier) {
+    const restart = get('.actions [data-do="reset"]')
+    restart.removeAttribute('aria-keyshortcuts')
+    restart.querySelector('kbd')?.remove()
+    get('.actions [data-panel="crowd"] span').textContent = 'Chơi chung'
+  }
   const pauseCard = get('article'), raceCard = get('article.race'), atlasCard = get('article.atlas')
   // The pages of the menu, each behind a tile of the main page: Account
   // ('entry'), Multiplayer ('crowd'), Map ('map') and Controls ('controls').
@@ -172,7 +183,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   // where the device can do it. They share one row, or two when there are
   // too many for one: the count sets the columns (controls.css).
   function arrange() {
-    leaders.hidden = !state.board
+    leaders.hidden = soldier || !state.board
     actions.dataset.n = [...actions.children].filter(b=>!b.hidden).length
     for (const [entry,button] of switches) button.hidden = !offered(entry,mode,device)
     const shown = switches.filter(([,button])=>!button.hidden).length
@@ -250,7 +261,7 @@ export function overlay(on, state, invoke, canPulse=false) {
         place()
       }
     }
-    if (leaders.hidden === state.board) arrange()
+    if (leaders.hidden === (state.board && !soldier)) arrange()
     if (state.paused) signup?.paint()
     const {sound} = state, score = lastMusic
     lastMusic = state.music

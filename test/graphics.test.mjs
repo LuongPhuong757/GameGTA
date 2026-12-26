@@ -86,6 +86,9 @@ test('a phone\'s High keeps to the light tier\'s pixels and samples, in every ci
     assert.equal(resolution(auto.quality,390,844,3).nominal,capped)
     // Changing the mode in the pause menu keeps the cap.
     auto.cycle()
+    assert.equal(auto.quality.mode,'smooth')
+    assert.equal(auto.quality.budget.most,budgets.low.most)
+    auto.cycle()
     assert.equal(auto.quality.mode,'high')
     assert.equal(auto.quality.samples,0)
     assert.equal(auto.quality.budget.most,budgets.low.most)
@@ -128,7 +131,7 @@ test('on the light tier the render scale waits for a streamed world; a desktop a
   assert.equal(desk.asked,240)
 })
 
-test('with climb, Auto keeps the step it settled on and starts there next time; without, as before',()=>{
+test('Auto keeps the step it settled on and starts there next time, unless climb is off',()=>{
   // A card that sets the frame (28 a second at full), nothing arriving:
   // the governor sheds to its goal, holds, and the held step is kept.
   const play=(g,seconds=60)=>{
@@ -144,23 +147,23 @@ test('with climb, Auto keeps the step it settled on and starts there next time; 
   // Each visit ends as a page closed.
   const visit=(b,query)=>{const g=open(query,false,{city:'manhattan'});b.fire('pagehide');return g}
   const b=browser()
-  const plain=play(visit(b,''))
+  const plain=play(visit(b,'climb=off'))
   assert.equal(b.saved()['swing-settled'],undefined,'nothing kept without climb')
-  assert.equal(visit(b,'').quality.scale,1)
+  assert.equal(visit(b,'climb=off').quality.scale,1)
   assert.ok(plain.scale<1)
 
   const c=browser()
-  const first=play(visit(c,'climb=kept'))
+  const first=play(visit(c,''))
   const k=JSON.parse(c.saved()['swing-settled'])['manhattan:high']
   assert.deepEqual([k.level,k.scale,k.effort],[first.level,Math.round(first.scale*1000)/1000,0])
-  const again=visit(c,'climb=kept').quality
+  const again=visit(c,'').quality
   assert.deepEqual([again.level,again.scale,again.effort],[k.level,k.scale,k.effort])
   // Another city, or Auto off, starts as before.
   c.fire('pagehide')
-  assert.equal(open('climb=kept',false,{city:'sunset'}).quality.scale,1)
+  assert.equal(open('',false,{city:'sunset'}).quality.scale,1)
   c.fire('pagehide')
-  assert.equal(visit(c,'climb=kept&quality=high').quality.scale,1)
-  assert.equal(visit(c,'').quality.scale,1)
+  assert.equal(visit(c,'quality=high').quality.scale,1)
+  assert.equal(visit(c,'climb=off').quality.scale,1)
 })
 
 // A first view that takes 40 ms to draw: far over a 50 fps budget. The
@@ -195,8 +198,8 @@ test('Auto chooses its own start on a phone or tablet, an iPad that calls itself
   }
 })
 
-test('a desktop, a touch-screen laptop with a mouse, a chosen level and climb=off start as before',()=>{
-  const cases=[[{},''],[{coarse:false,memory:16},''],[{coarse:true},'quality=high'],[{coarse:true},'quality=low'],[{coarse:true},'climb=off']]
+test('a desktop with climb=off, and a chosen level, start at the top and keep nothing',()=>{
+  const cases=[[{},'climb=off'],[{coarse:false,memory:16},'climb=off'],[{coarse:true},'quality=high'],[{coarse:true},'quality=low'],[{coarse:true},'climb=off']]
   for(const [shape,query] of cases){
     const b=browser(shape)
     const plain=open(query,false,{city:'manhattan'})

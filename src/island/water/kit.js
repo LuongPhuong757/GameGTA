@@ -10,6 +10,10 @@ import {Batch,rng} from '../../world/batch.js'
 
 export {Batch,rng}
 
+// The distant drawing of a place with photographed surfaces: each style's
+// plain colour (../real/layers.js, `far`).
+export class Far extends Batch { _reserve(n,i,style) { super._reserve(n,i,style?.far ?? style) } }
+
 // The street the game stands on and the water, as the island has them.
 export const STREET = -19.2, WATER = -22.2
 

@@ -1,0 +1,304 @@
+// The fight's read-outs: health, the wave, banners, where the shots come
+// from, an arrow to each enemy out of view, the bags, and the card at the end.
+import {Vector3} from 'three'
+import {place} from '../action/hud.js'
+import {HEALTH} from './battle.js'
+import {chapters} from './story/chapters.js'
+import {side} from './hunt.js'
+import './status.css'
+
+const ARCS = 4, BAGS = 4, SIGNS = 7
+
+export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, boss = null, guide = null, squad = null) {
+  const root = document.createElement('div')
+  root.className = 'war'
+  root.lang = 'vi'
+  root.innerHTML = `<div class="hurt"></div>
+    ${'<div class="arc" hidden></div>'.repeat(ARCS)}
+    ${'<div class="foe" hidden></div>'.repeat(12)}
+    ${'<div class="sense" hidden><i></i><b> </b></div>'.repeat(SIGNS)}
+    ${'<div class="bag" hidden><i></i><span> </span></div>'.repeat(BAGS)}
+    <div class="wave" hidden><b> </b><span> </span></div>
+    <div class="post" hidden><i> </i><span> </span></div>
+    <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
+    <div class="take" hidden><b> </b><div><u></u></div></div>
+    <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
+    <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
+    <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
+    <div class="aim" hidden><i><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M15 3h18v25h12L24 57 3 28h12z"/></svg></i><span> </span></div>
+    <div class="line" hidden role="log"><b> </b><span> </span></div>
+    <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
+    <div class="banner" hidden role="status"><b> </b><span> </span></div>
+    <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
+  document.body.append(root)
+  const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
+  const red = get('.hurt'), wave = get('.wave'), life = get('.life'), banner = get('.banner'), card = get('.card')
+  const arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
+  const text = (node,value) => { if (node.firstChild.data !== value) node.firstChild.data = value }
+  const hide = (node,value) => { if (node.hidden !== value) node.hidden = value }
+  const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on')
+  const p = new Vector3()
+  // The next chapter; after the last, the war for the posts by itself.
+  // Each is a page of its own.
+  const after = story && chapters.find(c => c.number === story.chapter.number+1)
+  const endless = () => {
+    const url = new URL(location.href)
+    if (after) url.searchParams.set('chapter',after.number)
+    else { url.searchParams.delete('chapter'); url.searchParams.set('endless','') }
+    // Together they all go; one who only follows asks the lead to.
+    const next = squad?.go((after ? String(after.number) : 'e')+(url.searchParams.has('thu') ? 't' : ''))
+    if (next !== false) location.href = next ?? url
+  }
+  if (squad) squad.ask = endless
+  if (after) get('.card .on').lastChild.data = 'Chương '+after.number
+  const post = get('.post'), take = get('.take'), star = get('.chief')
+  onward.tabIndex = -1
+  onward.onclick = endless
+  addEventListener('keydown',e => { if (e.code === 'Enter' && !onward.hidden && !card.hidden && !root.hidden) endless() })
+  if (story) {
+    text(veil.children[0],'Chương '+story.chapter.number)
+    text(veil.children[1],story.chapter.title)
+    text(veil.children[2],story.chapter.left+' · Máu '+Math.round(HEALTH*battle.tough)+' · Băng đạn '+size+' viên')
+  }
+  let gone = 0, shown = -1, health = -1, points = -1, late = HEALTH, carded = false, beat = 0
+  card.querySelector('button').tabIndex = -1
+  card.querySelector('button').onclick = () => again()
+
+  // The colonel's bar, a part at a time; and the squad's vote, by key or press.
+  const chief = get('.boss'), vote = get('.vote')
+  let worn = 1
+  function lead(down) {
+    const show = boss?.on && !down && story.beat?.kind === 'boss'
+    hide(chief,!show)
+    if (!show) { worn = 1; return }
+    const left = 1-boss.share
+    worn = left > worn ? left : Math.max(left,worn-.006)
+    text(chief.querySelector('b'),boss.name)
+    text(chief.querySelector('i'),'◆'.repeat(boss.parts-boss.phase+1)+'◇'.repeat(boss.phase-1))
+    chief.querySelector('u').style.transform = `scaleX(${left.toFixed(3)})`
+    chief.querySelector('em').style.transform = `scaleX(${worn.toFixed(3)})`
+  }
+  const cast = k => { const o = story?.beat?.options?.[k]; if (o && !vote.hidden) (squad ? squad.vote(o.id) : story.vote(0,o.id)) }
+  function ask() {
+    const {options} = story.beat ?? {}, show = !!options && !story.now.line
+    hide(vote,!show)
+    if (!show || vote.childElementCount) return
+    vote.replaceChildren(...options.map((o,k) => {
+      const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span')
+      key.textContent = k+1
+      b.textContent = o.title
+      span.textContent = o.text
+      button.tabIndex = -1
+      button.append(key,b,span)
+      button.onclick = () => cast(k)
+      return button
+    }))
+  }
+  // Before the game's own keys: 1 and 2 are the weapons at other times.
+  addEventListener('keydown',e => {
+    const k = ['Digit1','Digit2'].indexOf(e.code)
+    if (k < 0 || vote.hidden || root.hidden) return
+    e.stopImmediatePropagation()
+    cast(k)
+  },true)
+
+  // How a fight stands: which wave, or how long till the next; and at a post
+  // which team of its guards.
+  const fight = () => battle.state === 'gap' ? 'Tiếp viện sau '+Math.max(1,Math.ceil(battle.gap))+' giây' : battle.state === 'fight' ? (battle.parts > 1 ? 'Đợt '+battle.part+'/'+battle.parts+' · ' : '')+'Còn '+battle.left+' địch' : ' '
+  const guard = c => { const n = c.all; return 'Cụm '+(n-c.teams+1)+'/'+n+' · Còn '+c.few+' lính' }
+  // The team that is next, or those who came to win it back, and the task.
+  const siege = c => !c ? ' ' : (battle.state === 'fight' || battle.state === 'gap' ? fight()+' · ' : c.guards ? guard(c)+' · ' : '')+battle.camps.ask(c)
+  // `from`: where men come from, told by which side of the player it is.
+  function say({head, line, time, from}) {
+    if (from) head += ' từ '+side(motor.position,from,lens.yaw)
+    text(banner.children[0],head)
+    text(banner.children[1],line || ' ')
+    hide(banner.children[1],!line)
+    banner.hidden = true
+    void banner.offsetWidth
+    banner.hidden = false
+    gone = time
+  }
+  function locate(at, edge = 46) {
+    p.copy(at).applyMatrix4(camera.matrixWorldInverse)
+    const behind = p.z > 0
+    p.applyMatrix4(camera.projectionMatrix)
+    return place(p.x,p.y,behind,innerWidth,innerHeight,edge)
+  }
+  function result() {
+    if (story) {
+      const {now,chapter} = story, minutes = Math.floor(now.time/60), seconds = Math.floor(now.time%60)
+      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
+      text(card.querySelector('p'),now.done ? chapter.next : 'Trở lại: '+(chapter.beats[now.save?.at]?.goal ?? 'đầu chương'))
+      const end = now.done && chapter.endings?.[now.choice]
+      if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
+      card.classList.toggle('end',!!end)
+      card.querySelector('button').lastChild.data = now.done ? 'Chơi lại chương' : 'Thử lại'
+      hide(onward,!now.done)
+      return cells([['Hạ gục',tally.kills+battle.kills],['Trúng đầu',tally.heads+battle.heads],['Gục ngã',now.falls+(now.done ? 0 : 1)],['Thời gian',minutes+':'+String(seconds).padStart(2,'0')]])
+    }
+    const {camps,time} = battle, won = battle.state === 'won', ours = camps.list.length-camps.active().length
+    text(card.querySelector('h2'),won ? 'Chiến thắng' : 'Đã gục ngã')
+    card.querySelector('button').lastChild.data = won ? 'Vòng '+(battle.round+1)+' khó hơn' : 'Chơi tiếp'
+    cells([['Khu đã chiếm',ours+'/'+camps.list.length],['Hạ gục',battle.kills],won ? ['Thời gian',Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0')] : ['Trúng đầu',battle.heads],['Điểm',battle.score.toLocaleString('vi')]])
+    text(card.querySelector('p'),!won ? 'Khu đã chiếm và cụm lính đã hạ vẫn giữ nguyên'+' · mất 20% điểm' : battle.record ? 'Kỷ lục mới!' : 'Kỷ lục: '+battle.best.score.toLocaleString('vi')+' điểm · đợt '+battle.best.wave)
+  }
+  function cells(list) {
+    card.querySelector('dl').replaceChildren(...list.map(([name,value]) => {
+      const cell = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
+      dt.textContent = name
+      dd.textContent = value
+      cell.append(dt,dd)
+      return cell
+    }))
+  }
+  // The arrow over where to go, its point down on it; out of view it lies on
+  // the edge and points the way to turn. Small and faint while he aims.
+  function arrow(down) {
+    const at = down || story?.now.done || battle.state === 'won' ? null : guide?.goal, show = !!at?.arrow
+    hide(goal,!show)
+    if (!show) return false
+    // Far off it stands higher, clear of the middle of the picture.
+    const away = Math.hypot(at.x-motor.position.x,at.z-motor.position.z)
+    const spot = locate(p.set(at.x,at.y+Math.min(26,Math.max(0,away-12)*.11),at.z),36*Math.min(2,Math.max(1,innerHeight/640))+10)
+    goal.classList.toggle('dim',guide.dim)
+    goal.classList.toggle('out',spot.out)
+    goal.style.transform = `translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px)`
+    goal.style.setProperty('--turn',(spot.out ? spot.way+Math.PI : 0).toFixed(3)+'rad')
+    // Larger on a larger screen.
+    const k = Math.min(2,Math.max(1,innerHeight/640))
+    goal.style.setProperty('--k',k.toFixed(2))
+    // The metres stand behind the arrow, whichever way it points.
+    goal.style.setProperty('--bx',(spot.out ? -Math.sin(spot.way)*58*k : 0).toFixed(1)+'px')
+    goal.style.setProperty('--by',(spot.out ? Math.cos(spot.way)*48*k : -78*k).toFixed(1)+'px')
+    text(goal.children[1],away < 950 ? Math.round(away)+' m' : (away/1000).toFixed(1).replace('.',',')+' km')
+    return true
+  }
+  // The post to go for, and how the taking of one goes.
+  let led = false
+  function posts(down, sought) {
+    const {camp} = battle, there = sought && !down && camp && camp !== battle.camps.at && !led
+    hide(post,!there)
+    if (there) {
+      const at = locate(p.set(camp.x,-19.2+7.2,camp.z))
+      post.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      text(post.children[0],camp.letter)
+      text(post.children[1],Math.round(Math.hypot(camp.x-motor.position.x,camp.z-motor.position.z))+' m')
+    }
+    // In one of the enemy's: what he is at, and how far it is; in the war for
+    // the posts, where no line on top says so, also what there is to do.
+    const {camps} = battle, c = down ? null : camps?.at, act = c && camps.doing(c), told = act || c && !story && !camps.engaged
+    hide(take,!told)
+    if (told) {
+      text(take.children[0],act ? act.text : camps.ask(c))
+      hide(take.children[1],!act)
+      if (act) take.querySelector('u').style.transform = `scaleX(${act.share.toFixed(3)})`
+    }
+    // Over the commander, once he has been seen.
+    const man = down ? null : camps?.list.map(c => foes.men[c.chief]).find(m => m?.on && !m.dead && (m.known > .3 || m.seen && m.away < 70))
+    hide(star,!man)
+    if (man) {
+      const at = locate(p.copy(man.march.position).setY(man.march.position.y+2.25))
+      star.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+    }
+  }
+  // The chapter's name over black, who speaks, what to do and where.
+  function tell(down) {
+    const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(5.2-now.time)/1.6)) : 0
+    hide(veil,dark <= 0)
+    if (dark > 0) veil.style.opacity = dark.toFixed(2)
+    hide(line,!now.line || down || now.done)
+    if (now.line) { text(line.children[0],now.line.who); text(line.children[1],now.line.text) }
+    hide(wave,!beat?.goal || down)
+    if (beat?.goal) {
+      text(wave.children[0],beat.goal)
+      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
+        : beat.kind === 'post' ? siege(battle.camp)
+        : beat.kind === 'fight' || beat.kind === 'hold' || beat.kind === 'boss' && beat.force ? fight() : ' ')
+    }
+    lead(down)
+    ask()
+    posts(down,beat?.kind === 'post')
+  }
+  function draw(dt, off) {
+    hide(root,!!off)
+    if (off) return
+    if (battle.again) { battle.again = false; again() }
+    beat += dt
+    if (battle.news) { say(battle.news); battle.news = null }
+    if (gone > 0 && (gone -= dt) <= 0) hide(banner,true)
+    const {state,down} = battle
+    led = arrow(down)
+    if (story) tell(down)
+    else {
+    hide(wave,state === 'calm' || down)
+    const {camp,camps} = battle
+    text(wave.children[0],state === 'won' ? 'Chiến thắng' : state === 'quiet' ? 'Chiếm '+camp?.name : state === 'rest' && camps.engaged ? 'Dọn '+camp?.name : state === 'rest' ? 'Đợt '+(battle.wave+1)+' sau '+Math.max(1,Math.ceil(battle.clock))+' giây' : 'Đợt '+battle.wave)
+    text(wave.children[1],(state === 'fight' ? 'Còn '+battle.left+' địch · ' : camps.engaged ? guard(camp)+' · ' : '')+'Khu '+(camps.list.length-camps.active().length)+'/'+camps.list.length+' · '+battle.score.toLocaleString('vi')+' điểm')
+    posts(down,true)
+    }
+    const now = Math.ceil(battle.health)
+    hide(life,down)
+    const full = Math.ceil(battle.health*battle.tough)
+    if (now !== health || full !== points) {
+      health = now
+      points = full
+      text(life.querySelector('strong'),String(full))
+      life.classList.toggle('low',now < 35)
+      life.querySelector('u').style.transform = `scaleX(${now/HEALTH})`
+    }
+    // What was just lost stays a moment, lighter, behind the bar.
+    const was = late
+    late = Math.max(health,late-dt*55)
+    if (was !== late || late > health) life.querySelector('em').style.transform = `scaleX(${(late/HEALTH).toFixed(3)})`
+    const low = !down && battle.health < 35 ? .32+.12*Math.sin(beat*6) : down ? .55 : 0
+    const share = Math.max(battle.hurt*.5,low)
+    if (Math.abs(share-shown) > .004) red.style.opacity = shown = share
+    arcs.forEach((node,i) => {
+      const a = battle.arcs[i]
+      hide(node,!a || down)
+      if (!a || down) return
+      // From the middle of the picture towards who fired, up being ahead.
+      const way = Math.atan2(a.at.x-motor.position.x,-(a.at.z-motor.position.z))+lens.yaw
+      node.style.transform = `rotate(${way.toFixed(3)}rad)`
+      node.style.opacity = Math.max(0,1-a.t/1.6).toFixed(2)
+    })
+    // In the war for the posts only those who have been seen are pointed at.
+    const alive = down ? [] : foes.men.filter(m => m.on && !m.dead && (story && !m.home || m.known > .3))
+    marks.forEach((node,i) => {
+      const man = alive[i], at = man && locate(p.copy(man.march.position).setY(man.march.position.y+1.2))
+      // Those in the picture are for the player to find; the last one is shown.
+      const last = man && !man.home && battle.left <= 1 && !man.seen
+      hide(node,!man || !at.out && !last)
+      if (!man || !at.out && !last) return
+      node.classList.toggle('near',man.away < 18)
+      node.classList.toggle('dot',!at.out)
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${at.way.toFixed(2)}rad)`
+    })
+    // Over guards who wonder, or have just made sure (story/stealth.js).
+    senses.forEach((node,i) => {
+      const sign = down ? null : battle.signs?.[i]
+      hide(node,!sign)
+      if (!sign) return
+      const at = locate(p.copy(sign.at).setY(sign.at.y+2.15))
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      node.classList.toggle('sure',sign.sure)
+      node.children[0].style.transform = `scaleY(${sign.share.toFixed(2)})`
+      text(node.children[1],sign.sure ? '!' : '?')
+    })
+    bags.forEach((node,i) => {
+      const bag = down ? null : kits.list[i]
+      hide(node,!bag)
+      if (!bag) return
+      const at = locate(p.copy(bag.p).setY(bag.p.y+1.05))
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      text(node.querySelector('span'),Math.round(bag.p.distanceTo(motor.position))+' m')
+    })
+    const lost = state === 'lost', show = (lost || !!story?.now.done || state === 'won') && battle.clock > (lost ? 1.8 : 1)
+    if (show && !carded) result()
+    carded = show
+    hide(card,!show)
+    if (down) hide(banner,true)
+  }
+  return {draw,root}
+}

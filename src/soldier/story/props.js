@@ -1,0 +1,75 @@
+// What a chapter puts on the pavement: a gas meter, a radio case and a
+// transmitter mast, of boxes in the city's plain light, with a lamp on each.
+import * as T from 'three'
+
+// [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow paint, 2 grey, 3 lamp.
+const PARTS = {
+  meter:[[0,.04,0,.62,.08,.5,0],[0,.55,0,.1,.95,.1,2],[0,1.2,0,.56,.62,.26,1],[0,1.28,.135,.4,.26,.02,3],[0,1.03,.135,.4,.05,.02,0],
+    [0,1.55,0,.62,.06,.32,0],[.2,1.76,0,.035,.4,.035,2],[.2,1.97,0,.13,.05,.13,2],[-.18,.3,0,.16,.34,.16,0]],
+  case:[[0,.2,0,.92,.4,.56,0],[0,.41,0,.96,.04,.6,2],[0,.66,-.27,.92,.48,.06,0],[-.2,.47,.02,.4,.1,.34,2],[-.2,.53,.02,.3,.02,.2,3],
+    [.25,.47,.02,.3,.12,.3,0],[.4,1.05,-.2,.02,1.3,.02,2],[-.47,.2,0,.04,.12,.2,1],[.47,.2,0,.04,.12,.2,1]],
+  mast:[[0,.05,0,1.1,.1,1.1,0],[0,.55,0,.62,.9,.44,1],[0,.72,.23,.42,.22,.02,3],[0,2.6,0,.12,3.4,.12,2],[0,4.3,0,1.2,.06,.06,2],[0,3.8,0,.8,.06,.06,2],
+    [-.55,4.4,0,.05,.6,.05,0],[.55,4.4,0,.05,.6,.05,0],[0,4.75,0,.05,.9,.05,2],[0,5.25,0,.13,.13,.13,3],[.42,.25,.2,.2,.3,.26,0]],
+  // A lacquered chest, its lid up, and the open book on it.
+  ledger:[[0,.22,0,.9,.4,.5,0],[0,.43,0,.94,.03,.54,1],[0,.03,0,.96,.06,.56,1],[0,.7,-.27,.9,.5,.04,0],[0,.7,-.245,.7,.04,.02,1],
+    [-.15,.47,.04,.28,.05,.38,2],[.15,.47,.04,.28,.05,.38,2],[0,.455,.04,.62,.02,.42,0],[.36,.5,.04,.05,.1,.05,3]]
+}
+export const GIRTH = {meter:.55,case:.75,mast:.8,ledger:.7}
+
+export function shape(parts) {
+  const pos = [], nor = [], part = [], index = []
+  for (const [x,y,z,w,h,d,k] of parts) {
+    const box = new T.BoxGeometry(w,h,d).translate(x,y,z), at = pos.length/3
+    pos.push(...box.attributes.position.array)
+    nor.push(...box.attributes.normal.array)
+    for (let i = 0; i < box.attributes.position.count; i++) part.push(k)
+    for (const i of box.index.array) index.push(at+i)
+    box.dispose()
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('normal',new T.Float32BufferAttribute(nor,3))
+  g.setAttribute('part',new T.Float32BufferAttribute(part,1))
+  g.setIndex(index)
+  return g
+}
+
+export function createProps(ctx) {
+  const pulse = {value:0}
+  const paint = new T.ShaderMaterial({name:'Story prop',uniforms:{night:ctx.u.night,sun:ctx.u.sun,pulse},
+    vertexShader:`attribute float part; varying vec3 n_; varying float part_;
+void main(){ part_=part; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
+    fragmentShader:`uniform float night,pulse; uniform vec3 sun; varying vec3 n_; varying float part_;
+void main(){
+  vec3 n=normalize(n_);
+  if(part_>2.5){ gl_FragColor=vec4(mix(vec3(.12,.5,.3),vec3(.45,1.,.66),pulse),1.); return; }
+  vec3 base=part_<.5?vec3(.075,.08,.09):part_<1.5?vec3(.62,.40,.05):vec3(.33,.35,.37);
+  float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
+  gl_FragColor=vec4(base*light*mix(1.2,.5,night),1.);
+}`})
+  const meshes = Object.fromEntries(Object.entries(PARTS).map(([name,parts]) => {
+    const mesh = new T.Mesh(shape(parts),paint)
+    mesh.name = 'Story '+name
+    mesh.visible = false
+    // Drawn once while loading, with the rest of the city's programs.
+    mesh.userData.dynamic = true
+    ctx.scene.add(mesh)
+    return [name,mesh]
+  }))
+  let clock = 0
+  return {meshes,
+    // `now` is the director's; whoever walks into one is put beside it.
+    step(dt, beats, now, body) {
+      clock += dt
+      pulse.value = .5+.5*Math.sin(clock*5)
+      for (const b of beats) {
+        if (!b.prop) continue
+        const mesh = meshes[b.prop], at = now.places[b.place]
+        mesh.visible = !!at
+        if (!at) continue
+        mesh.position.set(at.x,at.y,at.z)
+        const dx = body.x-at.x, dz = body.z-at.z, l = Math.hypot(dx,dz), r = GIRTH[b.prop]
+        if (l < r && Math.abs(body.y-at.y) < 1.5) { body.x = at.x+(l > .01 ? dx/l : 1)*r; body.z = at.z+(l > .01 ? dz/l : 0)*r }
+      }
+    }}
+}

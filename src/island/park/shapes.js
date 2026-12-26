@@ -3,6 +3,9 @@
 // worker asks only which parks are ours (contains).
 import {Q,data} from './data.js'
 import {inside,area,centroid} from '../polygon.js'
+import {saigon,bay} from '../city.js'
+import {PARKS} from '../saigon/data.js'
+import {clearings} from '../clearings.js'
 
 const decode = list => {
   const out = new Float32Array(list.length)
@@ -65,6 +68,9 @@ function lawnLoop(central) {
 let cache = null
 export function parks() {
   if (cache) return cache
+  // Saigon's: plain lawns under trees, with no central park among them.
+  if (saigon || bay) return cache = {central:null,arch:null,list:(bay ? [] : PARKS).map(([name,ring],index) =>
+    ({index,name,acres:0,rings:[Float32Array.from(ring)],box:bounds(ring),area:Math.abs(area(ring)),water:[],paths:[],built:[]}))}
   const list = data.parks.map((p,k) => {
     const rings = p.rings.map(decode)
     return {index:k,name:p.name,acres:p.acres,rings,box:bounds(rings[0]),area:Math.abs(area(rings[0])),
@@ -76,6 +82,9 @@ export function parks() {
   }
   for (const [park,kind,width,points] of data.paths) list[park].paths.push({kind,width,points:decode(points)})
   for (const [park,ring] of data.built ?? []) list[park].built.push(decode(ring))
+  // The blocks cleared for air (../clearings.js), after the city's own.
+  for (const {kind,ring,box} of clearings) list.push({index:list.length,name:'Cleared '+kind,kind,acres:0,rings:[Float32Array.from(ring)],box,
+    area:Math.abs(area(ring)),water:[],paths:[],built:[]})
   const central = list.reduce((a,b) => b.area > a.area ? b : a)
   central.paths.push(lawnLoop(central))
   return cache = {list,central,arch:data.arch}

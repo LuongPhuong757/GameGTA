@@ -166,8 +166,11 @@ export function approaching(ctx,{low = false,build,bytes = 3e6,start = [0,0]}) {
     part.hold = mesh => {
       const g = mesh.geometry
       part.mesh = mesh
+      // Handed over empty (sights/, abroad/): asked for like any other,
+      // wherever the player starts.
+      const empty = g.index && !g.index.count
       const cut = g.index && g.index.count/3 >= CHUNK.triangles && mesh.userData.dynamic !== true
-      if (across(part,{x:start[0],z:start[1]}) <= edgeOf(part) || !g.index || cut) return mesh
+      if (!empty && (across(part,{x:start[0],z:start[1]}) <= edgeOf(part) || !g.index || cut)) return mesh
       mesh.geometry = outline(g,!!mesh.material.userData?.cutoutMap)
       Object.assign(part,{outline:true,state:'down',up:false})
       return mesh

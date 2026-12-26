@@ -4,7 +4,8 @@
 // island throws is kept, and the volume follows the player: when they go
 // far from its centre it is emptied, centred on them and painted again,
 // and glow from tiles that arrive later is sent as it comes.
-import {Vector2} from 'three'
+import {Data3DTexture,Vector2} from 'three'
+import {feed,feeds} from '../../render/feed.js'
 
 // How far the player goes from the centre before the volume follows
 // (metres), the least time between two sends of the volume (seconds), and
@@ -38,7 +39,7 @@ export function glowList() {
 }
 
 export function followGlow(ctx,{reach = FOLLOW.reach,every = FOLLOW.every,paint = FOLLOW.paint} = {}) {
-  const map = ctx.u?.boroughLight?.value
+  const slot = ctx.u?.boroughLight, map = slot?.value
   if (!ctx.glow || !ctx.glowCentre || !ctx.lightOrigin || !map) return null
   // The volume's data stays on the page to be painted again.
   map.userData.dynamic = true
@@ -77,11 +78,31 @@ export function followGlow(ctx,{reach = FOLLOW.reach,every = FOLLOW.every,paint 
       if (performance.now() >= until) return
     }
     painting = null
-    origin.value.set(centre.x,centre.z)
     moved = true
+  }
+  // The card holds two of it, both from the page's one copy: a new one is
+  // sent a few slices a frame to the one not shown, then they change places
+  // with the centre it was painted round.
+  let other = null, feeding = null
+  function twin() {
+    const {width,height,depth} = map.image, t = new Data3DTexture(map.image.data,width,height,depth)
+    t.name = map.name; t.magFilter = map.magFilter; t.minFilter = map.minFilter
+    t.userData.dynamic = true
+    return t
+  }
+  function send() {
+    if (!feeds(ctx.renderer)) { map.needsUpdate = true; origin.value.set(centre.x,centre.z); return }
+    feeding = feed(ctx.renderer,other ??= twin(),{most:2e6})
   }
   ctx.tick((t,dt,camera,p) => {
     if (!p) return
+    if (feeding) {
+      if (!feeding.step()) return
+      feeding = null
+      ;[slot.value,other] = [other,slot.value]
+      origin.value.set(centre.x,centre.z)
+      return
+    }
     if (!painting && Math.hypot(p.x-centre.x,p.z-centre.z) > reach) move(Math.round(p.x),Math.round(p.z))
     if (painting) more(paint)
     if (painting) return
@@ -89,7 +110,7 @@ export function followGlow(ctx,{reach = FOLLOW.reach,every = FOLLOW.every,paint 
     // (or every sixty frames, for a clock that stands still).
     frames++
     if (moved || dirty && (Math.abs(t-sent) >= every || frames >= 60)) {
-      map.needsUpdate = true
+      send()
       dirty = moved = false
       sent = t
       frames = 0

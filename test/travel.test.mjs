@@ -6,7 +6,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {free,ends,aim,landing,around,arrived} from '../src/game/routes/travel.js'
-import {door,goWords,howWords} from '../src/game/routes/plot.js'
+import {door,goWords,markWords,howWords,metres} from '../src/game/routes/plot.js'
+import {goals,ARRIVED} from '../src/game/routes/goal.js'
 import {rings,start} from '../src/game/routes/course.js'
 import {attempts as tracker} from '../src/game/attempts.js'
 import {gamepad} from '../src/game/input/gamepad.js'
@@ -31,14 +32,30 @@ test('teleport is offered any time in play, and ends a run only while its clock 
   for (const state of ['idle','ready','left','done']) assert.equal(ends({state}),false,state)
 })
 
-test('the map says when going ends the run',()=>{
-  assert.equal(goWords(false),'Go here')
-  assert.equal(goWords(true),'End run & go here')
-  assert.equal(howWords(true,false,'keyboard'),'Click a spot to go there · drag · scroll to zoom')
-  assert.equal(howWords(true,true,'keyboard'),'Click a spot to end the run and go there · drag · scroll to zoom')
-  assert.equal(howWords(true,true,'touch'),'Tap a spot to end the run and go there · drag · pinch to zoom')
-  assert.equal(howWords(true,true,'gamepad'),'B to close')
-  assert.equal(howWords(false,false,'keyboard'),'View only')
+test('the map says what a pick does, and when it ends the run',()=>{
+  assert.equal(goWords,'Tới ngay')
+  assert.equal(markWords,'Đánh dấu')
+  assert.match(howWords(true,false,'keyboard'),/^Bấm để chọn điểm/)
+  assert.doesNotMatch(howWords(true,false,'keyboard'),/kết thúc/)
+  assert.match(howWords(true,true,'keyboard'),/kết thúc lượt đua$/)
+  assert.match(howWords(true,true,'touch'),/^Chạm .*kết thúc lượt đua$/)
+  assert.equal(howWords(true,true,'gamepad'),'B để đóng')
+  assert.equal(howWords(false,false,'keyboard'),'Chỉ xem')
+  assert.deepEqual([0,42,944,1240,9949,12400].map(metres),['0 m','40 m','940 m','1,2 km','9,9 km','12 km'])
+})
+
+test('a spot marked stays until the player gets there, seen at their own height',()=>{
+  const goal=goals({})
+  assert.equal(goal.at,null)
+  goal.set(300,-40,'Bitexco')
+  assert.equal(goal.step({x:0,y:90,z:0}),null)
+  assert.equal(goal.at.point.y,91)
+  // High over it counts: it is reached along the ground.
+  assert.equal(goal.step({x:300-ARRIVED+1,y:250,z:-40}).name,'Bitexco')
+  assert.equal(goal.at,null)
+  goal.set(1,2)
+  goal.clear()
+  assert.equal(goal.step({x:1,y:0,z:2}),null)
 })
 
 // A small city: one tower and a thin wall on its street, and a river, in the old city's frame.

@@ -53,7 +53,7 @@ const local=()=>localStorage,session=()=>sessionStorage
 export function graphics(params,proof,{city=''}={}){
   const now=Date.now()
   const coarse=matchMedia('(pointer:coarse)').matches
-  // ?quality=auto|high|low overrides the saved pause-menu choice for one visit.
+  // ?quality=auto|smooth|high|low overrides the saved pause-menu choice for one visit.
   let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??'auto'
   // What this tab's earlier pages lost, to count and to say: it changes
   // nothing this page draws.
@@ -68,10 +68,10 @@ export function graphics(params,proof,{city=''}={}){
   const limit=!proof&&coarse?{most:light.budget.most,samples:light.samples}:undefined
   const quality=createQuality({tier:low?'low':'high',mode,pin,hold,limit})
   // Where Auto starts (start.js): on a phone or tablet from the step kept
-  // for this city, else from a measure of the first view; on a desktop as
-  // before. ?climb=on|kept asks for it anywhere, ?climb=off turns it off.
+  // for this city, else from a measure of the first view; on a desktop from
+  // the step kept, else at full. ?climb=on|kept asks for it anywhere, ?climb=off turns it off.
   const asked=params.get('climb')
-  const wanted=['on','kept','off'].includes(asked)?asked:coarse?'on':'off'
+  const wanted=['on','kept','off'].includes(asked)?asked:coarse?'on':'kept'
   const climb=!proof&&mode==='auto'&&wanted!=='off'?wanted:null
   const place=city+':'+quality.tier
   const known=climb?kept(local,place):null
@@ -114,7 +114,7 @@ export function graphics(params,proof,{city=''}={}){
     },
     // Whether the page draws as little as it may by now, whatever the mode.
     lowest(w,h){return quality.level===quality.range[1]&&quality.scale<=floor(w,h)+.01},
-    // The pause menu's Graphics button: Auto, High, Low, and round again.
+    // The pause menu's Graphics button: Auto, Smooth, High, Low, and round again.
     cycle(){
       const next=modes[(modes.indexOf(quality.mode)+1)%modes.length]
       quality.setMode(next)
@@ -213,7 +213,7 @@ export function graphics(params,proof,{city=''}={}){
           governor.fit(lowest)
           governor.reset()
           const f=nominal*quality.scale
-          return [w*f,h*f]
+          return [w*f,h*f,w*nominal,h*nominal]
         },
         reset:governor.reset,
         // Once per drawn frame: seconds since the last one, main-thread

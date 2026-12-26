@@ -2,7 +2,46 @@
 // blue fill while the upper stories dissolve into the rose sky.
 export const aerial = /* glsl */`
 uniform vec2 mist;
+#if defined(CLEAR) && !defined(CLEAR_SKY)
+#define CLEAR_SKY
+// The clear sky (render/clear.js) without its clouds: one colour for each
+// direction, so the haze, the windows and the water all meet the sky itself.
+vec3 clearSky(vec3 d){
+  float h=max(d.y,0.);
+  vec3 day=mix(vec3(.74,.83,.89),vec3(.20,.40,.68),1.-exp(-2.5*h));
+  day=mix(day,vec3(.90,.91,.89),.62*exp(-h*10.));
+  // Warmer and brighter toward the sun.
+  day+=vec3(.13,.09,.02)*pow(.5+.5*dot(d,sun),4.)*exp(-h*1.6);
+  vec3 dark=mix(vec3(.040,.050,.090),vec3(.005,.009,.026),1.-exp(-3.6*h));
+  // The lamps of a whole city on the haze over its roofs.
+  dark+=vec3(.085,.052,.030)*exp(-h*8.);
+  vec3 c=mix(day,dark,smoothstep(0.,1.,night));
+  // The few minutes between them: gold low toward the sun, rose opposite.
+  float turn=4.*night*(1.-night);
+  if(turn>.001){
+    float west=.5+.5*dot(normalize(d.xz+vec2(.00001)),normalize(sun.xz));
+    c+=turn*exp(-h*5.)*mix(vec3(.16,.04,.09),vec3(.52,.20,.01),west*west);
+  }
+  return c;
+}
+vec3 clearAir(vec3 rgb, vec3 p){
+  vec3 v=p-cameraPosition;
+  float r=length(v);
+  v/=max(r,.01);
+  // Thin air high up, a little thicker down among the streets.
+  float low=exp(-max(0.,.5*(p.y+cameraPosition.y)+20.)*.004);
+  float veil=1.-exp(-max(0.,r-40.)*mix(.00016,.00046,low));
+  vec3 far=clearSky(vec3(v.x,max(v.y,.015),v.z));
+  far+=(1.-night)*vec3(.10,.085,.05)*pow(max(0.,dot(v,sun)),6.);
+  // Lamps and lit windows carry through the night air.
+  veil*=1.-.72*night*smoothstep(.25,.9,max(rgb.r,max(rgb.g,rgb.b)));
+  return mix(rgb,far,veil);
+}
+#endif
 vec3 air(vec3 rgb, vec3 worldPoint){
+#ifdef CLEAR
+  return clearAir(rgb,worldPoint);
+#endif
   vec3 rayB = worldPoint - cameraPosition;
   float reachB = length(rayB);
   rayB *= 1./max(.025,reachB);

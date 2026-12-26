@@ -1,0 +1,81 @@
+@import '@fontsource/barlow/vietnamese-500.css';
+@import '@fontsource/barlow-condensed/vietnamese-800-italic.css';
+
+/* The action modes' read-outs, over the game and under its menu. Nothing
+   here takes a press but the buttons. */
+.act {
+  --paper:#ffedcf;--light:#ffbd75;--ink:#201b34;--plate:#161328eb;--red:#ff5367;--teal:#47d8c7;
+  position:fixed;inset:0;z-index:1;overflow:hidden;
+  color:var(--paper);font:500 14px/1.25 Barlow,sans-serif;
+  pointer-events:none;user-select:none;-webkit-user-select:none;
+}
+.act[hidden],.act [hidden] {display:none!important}
+.act b,.act h2,.act button {font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase}
+.act button {pointer-events:auto;cursor:pointer;border:0;color:var(--paper);background:var(--plate);touch-action:manipulation}
+.act kbd {font:500 12px/1 Barlow,sans-serif;background:var(--paper);color:var(--ink);padding:3px 6px;margin-right:7px}
+.act .modes {
+  position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy));transform:translateX(-50%);
+  display:flex;gap:8px;white-space:nowrap;
+}
+.act .modes button,.act .card button {font-size:18px;line-height:1;padding:9px 14px;clip-path:polygon(3% 6%,100% 0,97% 94%,0 100%)}
+.act .modes button:hover,.act .card button:hover {background:var(--red)}
+.act .top {
+  position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy));transform:translateX(-50%);
+  min-width:250px;box-sizing:border-box;padding:8px 20px 10px;text-align:center;
+  background:var(--plate);clip-path:polygon(2% 5%,100% 0,98% 95%,0 100%);
+}
+.act .top b {display:block;font-size:26px;line-height:1}
+.act .top span {color:var(--light)}
+.act .bar {height:7px;margin-top:7px;background:#ffffff26;overflow:hidden}
+.act .bar i {display:block;height:100%;transform-origin:0 50%;background:var(--red)}
+.act .bar.away i {background:var(--light)}
+.act .life {
+  position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);
+  width:min(300px,44vw);
+}
+.act .life .bar {height:12px;margin:0;background:var(--plate);border:2px solid var(--ink);clip-path:polygon(1% 0,100% 8%,99% 100%,0 92%)}
+.act .life .bar i {background:var(--teal)}
+.act .life.low .bar i {background:var(--red)}
+.act .combo {position:absolute;right:7vw;top:34%;text-align:right;transform:rotate(-5deg)}
+.act .combo b {display:block;font-size:clamp(44px,7vw,84px);line-height:.85;color:var(--light);text-shadow:-3px 2px 0 var(--red),3px 3px 0 var(--ink)}
+.act .combo span {display:block;margin-top:10px;font:italic 800 22px/1 'Barlow Condensed',sans-serif;text-shadow:0 2px 0 var(--ink)}
+.act .combo.pop b {animation:act-pop .22s ease-out}
+@keyframes act-pop {from{transform:scale(1.55)}}
+.act .banner {position:absolute;left:0;right:0;top:23%;text-align:center;animation:act-in .25s ease-out}
+.act .banner b {display:block;font-size:clamp(40px,7vw,86px);line-height:1.2;text-shadow:-3px 2px 0 var(--red),0 4px 0 var(--ink)}
+.act .banner span {display:inline-block;margin-top:6px;padding:5px 12px;background:var(--plate);font-size:16px}
+@keyframes act-in {from{transform:translateX(-7vw) skewX(-9deg);opacity:0}}
+.act .aim {position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;will-change:transform}
+.act .aim svg {width:100%;height:100%;overflow:visible;fill:none;stroke:var(--light);stroke-width:3.4;filter:drop-shadow(0 1px 0 #201b34)}
+.act .foe {position:absolute;left:0;top:0;will-change:transform}
+.act .foe i {position:absolute;left:-7px;top:-7px;width:14px;height:14px;background:var(--red);clip-path:polygon(50% 100%,0 25%,50% 0,100% 25%);filter:drop-shadow(0 1px 0 #201b34)}
+.act .foe.out i {left:-11px;top:-13px;width:22px;height:26px;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);transform:rotate(var(--way,0rad))}
+.act .foe.craft i {background:var(--light)}
+.act .foe span {position:absolute;top:13px;left:-30px;width:60px;text-align:center;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.act .hurt {position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,#ff2f45b0 100%)}
+.act .card {
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);min-width:min(400px,86vw);box-sizing:border-box;
+  padding:24px 34px 26px;text-align:center;background:var(--plate);clip-path:polygon(1.5% 2%,100% 0,98.5% 98%,0 100%);
+}
+.act .card h2 {margin:0 0 4px;font-size:46px;line-height:1;color:var(--light)}
+.act .card p {margin:0 0 12px;font-size:16px}
+.act .card dl {display:flex;justify-content:center;gap:26px;margin:0 0 18px}
+.act .card dt {font-size:13px;opacity:.8}
+.act .card dd {margin:0;font:italic 800 32px/1 'Barlow Condensed',sans-serif}
+.act .card div {display:flex;justify-content:center;gap:10px}
+.act .card .go {background:var(--red)}
+.act .thumbs {position:absolute;right:calc(env(safe-area-inset-right,0px) + 16px);top:36%;display:none;flex-direction:column;gap:12px}
+.act.touch .thumbs {display:flex}
+.act.touch kbd {display:none}
+.act .thumbs button {width:70px;height:70px;border-radius:50%;font-size:17px;border:2px solid var(--light)}
+.act.touch .combo {right:110px}
+@media (max-width:1100px) {
+  .act .modes {top:calc(env(safe-area-inset-top,0px) + var(--gy) + 56px)}
+  .act .top {top:calc(env(safe-area-inset-top,0px) + var(--gy) + 56px)}
+}
+@media (max-width:700px) {
+  .act .modes {top:calc(env(safe-area-inset-top,0px) + var(--gy) + var(--map) + 76px)}
+  .act .top {top:calc(env(safe-area-inset-top,0px) + var(--gy) + var(--map) + 76px)}
+  .act .banner {top:38%}
+}
+@media (prefers-reduced-motion:reduce) {.act .combo.pop b,.act .banner {animation:none}}

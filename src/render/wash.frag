@@ -19,6 +19,11 @@ varying vec2 vCard;
 /* shadows */
 
 const float tileSize[16]=float[16](2.,2.4,2.,1.6,1.5,1.5,1.5,2.,3.,.6,1.,1.,3.,2.,1.,1.);
+#ifdef PHOTO
+// Metres across a photographed plate (render/photo.js), and how deep it is.
+const float photoSize[23]=float[23](4.,3.,2.7,2.,1.5,1.5,1.5,2.,3.,.6,1.,1.,4.,2.,1.,1.,3.,2.1,3.,2.7,20.,9.,5.);
+const float photoDepth[23]=float[23](.006,.012,.008,.004,0.,0.,.005,0.,0.,0.,0.,0.,.007,0.,0.,0.,.005,.008,.009,.045,.45,.05,.01);
+#endif
 const float finish[16]=float[16](.11,.04,.098,.24,.36,.65,.135,.16,.69,.055,.152,.069,.105,.048,.43,0.);
 
 vec3 lamplight(vec3 p,vec3 n,vec3 eye,vec3 base,float rough){
@@ -82,6 +87,75 @@ void main(){
 #ifdef SURFACES
   w=texture(weave,vec3(page/tileSize[k],float(k)));
 #endif
+#ifdef PHOTO
+  // A photographed surface. What moves is enamel, leather and rubber: it
+  // keeps its painted plate, and its bodywork none.
+  int plate=k;
+#ifdef IN_MOTION
+  if(k<=3||k==6||k==12)w=vec4(.5);
+  bool real=false;
+#else
+  if(k==2&&N.y>.9&&p.y<-18.9)plate=17;
+  if(k==5&&N.y>.5)plate=19;
+  if(k==13&&N.y>.4&&p.y<-18.9)plate=22;
+  bool real=photoDepth[plate]>0.;
+  if(real){
+    vec2 across=dFdx(page),down=dFdy(page);
+    float size=photoSize[plate];
+    vec4 broad=texture2D(strokeSheet,page*vec2(.0131,.0117)+.31);
+    float old=broad.r*.6+broad.g*.4+(texture2D(strokeSheet,page*.043).b-.5)*.35;
+    // Old paint and patched road, in places.
+    float worn=0.;
+    int second=plate;
+    if((plate==3||plate==0)&&an.y<.5){
+      second=16;
+      worn=.85*smoothstep(.50,.66,old+.10*smoothstep(-13.,-19.,p.y));
+    }
+    if(plate==12){second=18;worn=smoothstep(.46,.56,old);}
+    w=textureGrad(weave,vec3(page/size,float(plate)),across/size,down/size);
+    if(worn>.02){
+      float s2=photoSize[second];
+      w=mix(w,textureGrad(weave,vec3(page/s2,float(second)),across/s2,down/s2),worn);
+      if(worn>.5){plate=second;size=s2;}
+    }
+    if(dist<60.){
+      // Its relief turns the light.
+      float e=.0028;
+      vec3 q=vec3(page/size,float(plate));
+      float here=textureGrad(weave,q,across/size,down/size).b;
+      float du=textureGrad(weave,q+vec3(e,0.,0.),across/size,down/size).b-here;
+      float dv=textureGrad(weave,q+vec3(0.,e,0.),across/size,down/size).b-here;
+      vec2 slope=clamp(vec2(du,dv)*photoDepth[plate]/(e*size),-1.2,1.2)*(1.-smoothstep(30.,60.,dist));
+      bool flatB=an.y>max(an.x,an.z);
+      vec3 along=flatB||an.z>an.x?vec3(1.,0.,0.):vec3(0.,0.,1.),up=flatB?vec3(0.,0.,1.):vec3(0.,1.,0.);
+      N=normalize(N-along*slope.x-up*slope.y);
+    }
+    base*=mix(1.,2.*w.r,.92)*(1.+(broad.r-.5)*.34);
+    base*=1.+(w.g-.5)*vec3(1.1,.1,-1.1);
+    base*=mix(.80,1.,smoothstep(.0,.45,w.b));
+    w.rgb=vec3(.5);
+  }
+#endif
+#endif
+#if defined(MUTED) && !defined(IN_MOTION)
+  // Colours mixed for a sunset, brought back to what each stuff is in plain
+  // light: masonry to brick and stone, metal and roofs to greys, leaves to
+  // green for the most part. What shines keeps its colour after dark.
+  {
+    float top=max(base.r,max(base.g,base.b)),low=min(base.r,min(base.g,base.b));
+    float rich=(top-low)/max(top,.001);
+    float most=k==0?.42:k==1||k==2||k==7?.34:k==3||k==11?.40:k==13&&N.y>.4?.42:k==5||k==9||k==12||k==13?.14:k==4||k==14?.50:k==8?.30:k==10?.72:k==15?mix(.55,.85,night):.60;
+    float keep=min(1.,most/max(rich,.001));
+    base=mix(vec3(gray(base)),base,keep);
+    // Cream stone in daylight is only a little yellow.
+    if(k!=8&&k!=10&&k!=15){
+      float creamB=clamp(1.6-5.*abs(base.r-base.g)/max(base.r,.001),0.,1.);
+      base.b=max(base.b,mix(base.b,.86*min(base.r,base.g),creamB));
+    }
+    // Nothing built is violet, and its metal is not blue.
+    if(k!=8&&k!=15&&k!=3)base=mix(base,vec3(gray(base))*vec3(1.03,1.,.95),step(base.g,base.b)*.75);
+  }
+#endif
   vec4 b=texture2D(strokeSheet,page*vec2(.203,.174));
   vec4 s=texture2D(strokeSheet,page*vec2(.051,.067)+.52);
   float wash = ((b.r-.49)*.39+(s.g-.49)*.35+(b.g-.49)*.135);
@@ -99,6 +173,10 @@ void main(){
   if(glow<0.)glow=-glow*mix(.35,1.,night);
   float spec=finish[k]*(w.a*1.58+.21);
   float glass=k==8?1.:0.;
+#ifdef CLEAR
+  // By day a lit room is only a little lighter than its window.
+  if(k==8)glow*=mix(.10,1.25,night);
+#endif
 #ifdef CARD
   if(k==8&&glow>.3&&tone.w>.001){
     // The same few rooms repeat along a block. Give each its own lamp:
@@ -291,10 +369,112 @@ void main(){
   }
   lit+=lampPool;
   vec3 raw = base*(vec3(.52,.51,.53)*(.6+.64*openSky)+bright*facing*vec3(.85,.76,.65))+.012+glints*.57;
+#ifdef CLEAR
+  // Clear daylight, or a dark night lit by its lamps. The light is summed
+  // as light and only then turned into the picture's own scale, so a wall
+  // in shade keeps its colour and one in the sun is truly brighter.
+  vec3 key=mix(vec3(1.06,.98,.86),vec3(1.05,.52,.22),smoothstep(0.,.55,night))*bright;
+  vec3 fill=mix(vec3(.150,.140,.125),vec3(.215,.285,.400),openSky)*mix(.72,1.,above);
+#ifdef PHOTO
+  // Light walls and pavements throw the day on into the shade of a street.
+  fill*=mix(1.38,1.06,above);
+#ifdef MUTED
+  // Deep between towers it is still broad day.
+  fill*=mix(1.55,1.12,above);
+#endif
+#endif
+  // At night the moon and the sky leave a floor to see a hold by, and the
+  // lamps of the street warm the first floors.
+  float streetB=exp(-max(0.,p.y+19.)*.05);
+  vec3 dim=vec3(.0125,.0165,.0290)*(.55+.75*openSky)+vec3(.0040,.0060,.0110)*max(0.,dot(n,vec3(-.42,.72,.55)));
+  dim+=vec3(.165,.100,.046)*streetB;
+  if(k==12)dim+=vec3(.150,.088,.038);
+  // Sun through the leaves.
+  fill+=(1.-night)*silk*.42*shadow*smoothstep(.05,.6,-sunDot)*vec3(1.,1.,.55);
+#ifdef OPEN_AIR
+  // The sky this place truly sees, and the sun the ground and the walls
+  // round it throw back (openair.js).
+  vec4 skyB,backB;
+  airAt(p+normalize(vForm)*(gl_FrontFacing?1.:-1.)*1.7,skyB,backB);
+  float seenB=skyOn(skyB,n);
+  vec3 fromB=vec3(-backB.z,0.,-backB.w);
+  fill=vec3(.078,.077,.080)+vec3(.420,.490,.585)*seenB
+    +vec3(.420,.360,.270)*backB.x*(.55-.45*n.y)
+    +vec3(.520,.425,.300)*backB.y*max(0.,.5-.5*dot(n,fromB));
+#ifdef MUTED
+  // Deep in a canyon the eye opens: shade there is shade, not dusk.
+  fill+=vec3(.760,.735,.700)*(1.-seenB);
+#endif
+  key*=vec3(1.30,1.20,1.06);
+  dim*=mix(.55,1.,sqrt(seenB));
+#ifdef MUTED
+  // A great city's own light at night: up from the avenues, down off the haze.
+  dim+=vec3(.052,.036,.024)*exp(-max(0.,p.y+19.)*.016)*(.65+.35*(1.-abs(n.y)))+vec3(.0085,.0090,.0135)*(.4+.6*seenB);
+#endif
+#endif
+  vec3 sum=fill*(1.-night)+dim*night+key*facing;
+  vec3 body=mix(base,base*.30,glass);
+  // Leaves are an olive green, lighter where the sun comes through them.
+  if(k==10&&dist>60.&&body.r>body.g*.8)body=mix(body,vec3(.62*body.g+.05,.55*body.r+.35*body.g,.6*body.b),.8);
+  if(k==10)body=mix(vec3(gray(body)),body,.80)*vec3(1.18,1.,.80);
+  lit=body*pow(sum,vec3(.4545));
+  lit+=key*spec*(1.1*specular+.25*rim*rim);
+  float mirrored=max(glass,k==5||k==14?.22:0.);
+  if(mirrored>.01){
+    vec3 back=reflect(-eye,N);
+    back.xy+=(w.rg-.5)*.03;
+    vec3 seen=clearSky(back);
+    // Across the street stands another row of buildings.
+    float across=floor(atan(back.x,back.z)*7.+floor(p.y*.035)*1.7);
+    float row=.02+.26*fract(sin(across*12.9898)*43758.5453);
+    vec3 block=mix(vec3(.30,.34,.38),vec3(.030,.030,.042),night);
+    seen=mix(block,seen,smoothstep(row-.02,row+.02,back.y));
+#ifdef MUTED
+    seen=mix(vec3(gray(seen)),seen,.50);
+#endif
+    float turnB=1.-clamp(dot(eye,N),0.,1.);
+    lit=mix(lit,seen,mirrored*(.30+.62*turnB*turnB*turnB));
+    lit+=key*glass*pow(max(0.,dot(back,sun)),180.)*1.4;
+  }
+#ifdef OPEN_AIR
+  if(mirrored<=.01&&glow<.3&&k!=10){
+    // Everything mirrors a little of what stands round it: polished stone
+    // and wet tiles much, old plaster hardly any.
+    float roughB=clamp(1.02-w.a*.95,.16,1.);
+    if(k==9||k==4)roughB=.42;
+    float turnC=1.-clamp(dot(eye,n),0.,1.),t2=turnC*turnC;
+    float even=(1.-roughB)*(1.-roughB*.5);
+    vec3 r=reflect(-eye,n);
+    vec3 above1=clearSky(vec3(r.x,max(r.y,.02),r.z))*mix(1.,.5,night);
+    vec3 below1=mix(vec3(.30,.28,.25),vec3(.03,.03,.04),night);
+    vec3 round1=mix(below1,above1,smoothstep(-.12,.22,r.y)*smoothstep(.04,.62,skyOn(skyB,normalize(r+n*roughB))));
+    lit=mix(lit,round1,(.05+.62*t2*t2*turnC)*even*grip);
+    // The sun on it, as wide as it is rough.
+    float a2=roughB*roughB;a2*=a2;
+    float nh=max(0.,dot(n,normalize(eye+sun))),q1=nh*nh*(a2-1.)+1.;
+    lit+=key*facing*min(6.,a2/(q1*q1)*.32)*(.04+.5*t2*t2)*(1.-.5*roughB);
+  }
+#endif
+  solar=vec3(1.05,.97,.84)*bright*solid;
+  // Finishes that give up a share of the sun have none to give up here.
+  direct=glints=fresnel=vec3(0.);
+  lit+=lampPool*1.35;
+#else
   lit=mix(raw,lit,paint);
+#endif
   lit*=grip;
   lit=mix(lit,base*max(1.,glow),clamp(glow,0.,1.));
   /* finish */
+#ifdef CLEAR
+#ifdef MUTED
+  // By day a pane shows the street and a dim room, not a sunset.
+  if(k==8)lit=mix(vec3(gray(lit))*vec3(.96,1.,1.05),lit,mix(.25,1.,night));
+#endif
+  // The painted city's violets (its shade, its lavender stone) read as grey
+  // stone in plain light. What shines by itself keeps its colour.
+  float violet=max(0.,min(lit.r,lit.b)-lit.g)*.85*(1.-step(.3,glow)*(1.-glass));
+  lit=max(vec3(0.),lit+violet*vec3(-.8,.25,-.8));
+#endif
   // A cool shadow on the masonry picks up the same copper as the
   // high windows on the opposite side of the avenue.
   vec3 rooftops=air(max(lit,vec3(.002)),p);

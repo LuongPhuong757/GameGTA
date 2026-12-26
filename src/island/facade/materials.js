@@ -1,7 +1,10 @@
 // Materials for a tile's extra layers, made once on the page: name ->
 // Material. A tile's layer whose name is not here is drawn as trim.
 // base: {air, low, walls, decks, solid}.
-import {FrontSide,Vector4} from 'three'
+import {CanvasTexture,FrontSide,Vector4} from 'three'
+import {saigon} from '../city.js'
+import {sheet as boards} from '../saigon/signs.js'
+import {frontSheet,withRooms} from '../saigon/fronts.js'
 import {aerial} from '../../render/aerial.js'
 import {atlas} from '../../world/uptown/market/atlas.js'
 import {glaze} from '../../world/uptown/market/glass.js'
@@ -55,8 +58,15 @@ function deepRows() {
 // Give the island's lit-window walls the wash (the material is the page's
 // 'Island walls', made in ../index.js; its shader text is edited before it
 // is first built, as the city's own builders do).
-function washWalls(walls,low) {
-  if (!walls?.fragmentShader?.includes(glazing)) return
+function washWalls(walls,low,photo) {
+  // Saigon's walls are painted plaster, not brick.
+  if (saigon || !walls?.fragmentShader?.includes(glazing)) return
+  // Photographed brick (render/photo.js) needs no painted study over it.
+  if (photo) {
+    walls.fragmentShader = walls.fragmentShader.replace(glazing,glazing.replace(late,late+deepRows()))
+    walls.needsUpdate = true
+    return
+  }
   const sheet = washes(!!low)
   walls.uniforms.washCard = {value:sheet.map}
   walls.uniforms.washTiles = {value:sheet.tiles.slice(0,6).map(([a,,c]) => new Vector4(a[0],a[1],c[0],c[1]))}
@@ -67,7 +77,7 @@ function washWalls(walls,low) {
 }
 
 export function facadeMaterials(ctx,{air,low,walls} = {}) {
-  washWalls(walls,low)
+  washWalls(walls,low,ctx.photo)
   // The shopfronts: the same painted sheet of lit rooms, signs and doors as
   // the city's market streets (the tiles lay their pictures out on it).
   const shops = atlas(!!low)
@@ -82,8 +92,23 @@ export function facadeMaterials(ctx,{air,low,walls} = {}) {
     // The street floors' own sheets, as the block engine's decorators draw
     // them (facade/blocks.js SHEETS), each made by today's program, in the
     // island's air.
-    ...sheets(ctx,air)
+    ...sheets(ctx,air),
+    ...saigon ? {signboards:signboards(ctx,air,low)} : {}
   }
+}
+
+// Saigon's shop signs, painted once (saigon/signs.js).
+function signboards(ctx,air,low) {
+  const map = new CanvasTexture(boards(low))
+  map.anisotropy = low ? 4 : 8
+  return withRooms(ctx.material({name:'Saigon signboards',map,side:FrontSide,aerial:air,
+    uniforms:{fronts:{value:frontSheet(low)}},
+    // After dark each board is lit from within.
+    finish:`#ifdef CLEAR
+  if(behind<0.)lit=mix(lit,base*1.30,.88*night);
+  else if(behind<11.5)lit=base*mix(.96,1.22,night);
+#endif
+`}))
 }
 
 // Each program's own shader source, its own air included, with the

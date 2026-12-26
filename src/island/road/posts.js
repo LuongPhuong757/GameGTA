@@ -16,7 +16,11 @@ export const ARM = 3.92
 // how far inside the kerb a post stands.
 const INSIDE = .55
 // The city's lamp and signal as drawn at scale 1 (lamps.js hook, span).
-const HOOK = {reach:3.92,y:8.53}, SPAN = {reach:7.12,y:5.59}
+const HOOK = {reach:3.92,y:8.53}
+export const SPAN = {reach:7.12,y:5.59}
+// A flat disc has no depth to scale, so a lit lens's third scale carries its
+// phase (saigon/lens.js), lifted to stay above nought.
+export const LIFTED = 64
 const none = () => null
 
 // A face's own pavement, front to kerb: to its street's kerb, a pavement
@@ -115,6 +119,8 @@ export function signalJunctions(nodes,y,rnd,out,{clear = () => true,shapes = nul
   for (const q of signalPosts(list)) {
     if (!clear(q.x,q.z,.4)) continue
     out.signal.push(q.x,y,q.z,q.yaw,q.reach/SPAN.reach,q.y/SPAN.y,1,q.wear)
+    // Its lit lens, where the map has one (saigon/lens.js): the phase it keeps.
+    out.lens?.push(q.x,y,q.z,q.yaw,q.reach/SPAN.reach,q.y/SPAN.y,LIFTED+q.offset,0)
     // The street-name blades on its post, one along each street.
     out.nameplate?.push(q.x,y,q.z,q.yaw,1,1,1,0)
     if (shapes) {

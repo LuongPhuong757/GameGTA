@@ -13,7 +13,7 @@
 export const slots = ['jacket','lining','trousers','shoes']
 
 // `unlock` names what the race asks for: 'finish', any finish of the race;
-// 'gold', a finish under 1:30.00. A set without one is always there.
+// 'gold', a finish under 2:00.00. A set without one is always there.
 export const outfits = [
   {id:'dusk', name:'Dusk', jacket:0x21213f, lining:0xed3523, trousers:0x333359, shoes:0xf44828},
   {id:'tide', name:'Tide', jacket:0x1f6478, lining:0xffc48e, trousers:0x28304a, shoes:0xffb27a},

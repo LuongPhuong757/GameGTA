@@ -1,7 +1,8 @@
 // The island's workers: count of them, of which start begin at once (grow()
 // starts the rest), and the queue of jobs they take, the most pressing
 // (lowest priority) first. make: a new worker (tests hand in their own).
-export function pool(count,start = count,make = () => new Worker(new URL('./worker.js',import.meta.url),{type:'module'})) {
+import {city} from './city.js'
+export function pool(count,start = count,make = () => new Worker(new URL('./worker.js',import.meta.url),{type:'module',name:city})) {
   const workers = [], queue = [], waiting = new Map()
   // Jobs asked with a gate (gate.js) are counted in it from when a worker
   // takes them until whoever asked has let their answer go, so a gate

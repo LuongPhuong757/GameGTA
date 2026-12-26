@@ -252,3 +252,44 @@ test('with the assist off the view is the one the game always had',()=>{
   for(const [i,row] of was.entries())for(const [k,n] of row.entries())
     assert(Math.abs(seen[i][k]-n)<1e-4,`after ${(i+1)*2.5} s, ${seen[i][k]} was ${n}`)
 })
+
+// The view a mouse aims with (lens.still).
+function held(options){
+  const s=stage(options),step=s.step
+  s.step=(input,look)=>{s.lens.still=true;step(input,look)}
+  s.run=(seconds,input,look)=>{for(let i=0;i<Math.round(seconds/tick);i++)s.step(input,look);return s}
+  return s
+}
+test('with a mouse nothing but the hand turns, tips or banks the view',()=>{
+  for(const scene of [{},{speed:45,height:900},{speed:20,height:900,walls:[{x:4,z:-60,w:3,d:200,h:1600}]}]){
+    const s=held({...scene,assist:false})
+    s.v.x=scene.speed?12:0
+    s.mark={x:80,y:20,z:-300}
+    s.step({},{dx:.3,dy:.1})
+    const yaw=s.lens.yaw,pitch=s.lens.pitch
+    for(let i=0;i<300;i++){
+      s.step({y:1})
+      assert.equal(s.lens.yaw,yaw);assert.equal(s.lens.pitch,pitch)
+      assert(Math.abs(wrap(s.camera.rotation.y-yaw))<1e-9)
+      assert(Math.abs(s.camera.rotation.z)<1e-9)
+      assert(Math.abs(s.camera.rotation.x+pitch)<1e-6,`${s.camera.rotation.x} ${pitch}`)
+    }
+  }
+})
+test('left to itself two seconds in flight, the mouse\'s view eases round behind; a hand has it back at once',()=>{
+  const s=held({speed:40,height:3000})
+  s.step({},{dx:.9})
+  const yaw=s.lens.yaw
+  s.run(1.9,{})
+  assert(Math.abs(s.lens.yaw-yaw)<1e-3,'It turned before the hand had rested')
+  s.top=0
+  s.run(5,{})
+  assert(Math.abs(s.off)<15,`${s.off}`)
+  assert(s.top<=.71,`${s.top}`)
+  const far=held({speed:40,height:3000})
+  far.step({},{dx:1.2});far.run(3.5,{})
+  far.step({},{dx:.01})
+  const now=far.lens.yaw
+  far.run(1.5,{})
+  assert(Math.abs(far.lens.yaw-now)<1e-3,'It went on turning against the hand')
+})

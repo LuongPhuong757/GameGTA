@@ -10,12 +10,21 @@ import * as T from 'three'
 import {ripples,strokes} from '../../world/river/water.js'
 import {WATER} from './kit.js'
 import {WAKES} from './boats.js'
+import {DECLARE,TINT,SURFACE,holed,sheet,chart,SWELL} from '../../coast/isle/sea.js'
 
 const vertexShader = /* glsl */`
 varying vec3 water;
 varying vec4 lens;
+#ifdef LAGOON
+attribute float calm;
+uniform float time;
+${SWELL}
+#endif
 void main() {
   water = (modelMatrix*vec4(position,1.)).xyz;
+  #ifdef LAGOON
+  water.y += calm*isleSwell(water.xz,time);
+  #endif
   gl_Position = lens = projectionMatrix*viewMatrix*vec4(water,1.);
 }
 `
@@ -28,8 +37,12 @@ uniform vec3 sun;
 uniform float time, night, paint;
 uniform sampler2D tide, shore;
 uniform vec4 field;
+uniform float bay;
 uniform vec4 wakes[${WAKES}];
 ${air}
+#ifdef ISLE
+${DECLARE}
+#endif
 float soft(float x) { return exp2(-x*x); }
 float hash(float n) { return fract(sin(n*12.9898)*43758.5453); }
 void main() {
@@ -138,6 +151,38 @@ void main() {
     vec3 sky = air(c,water)+vec3(.121,.071,.014)*(1.-night);
     c = mix(c,sky,.8*haze);
   }
+  #ifdef CLEAR
+  // Clear water: the sky in it, more the flatter it is seen, over its own
+  // green, the shore's dark image, glitter toward the sun, lamps at night.
+  vec3 look = normalize(water-cameraPosition);
+  float calm = 1./(1.+dist*.004);
+  vec3 face_ = normalize(vec3((r.x+.6*vein.x+.5*quill.x*close0)*.34*calm,1.,(r.y+.6*vein.y+.5*quill.y*close0)*.34*calm));
+  vec3 back = reflect(look,face_);
+  back.y = abs(back.y);
+  float turn = 1.-max(0.,dot(-look,face_));
+  float fresnel = .03+.80*turn*turn*turn*turn;
+  vec3 deep = mix(vec3(.115,.245,.235),vec3(.010,.018,.028),night);
+  // Past the city's northern quay the sea runs jade over pale rock.
+  float jade = smoothstep(bay,bay+700.,water.x)*(1.-smoothstep(10300.,10650.,water.x));
+  deep = mix(deep,mix(vec3(.105,.330,.285),vec3(.008,.026,.028),night),jade);
+  // Past the bay: a cold mountain lake to the west, the Aegean to the east.
+  float abroad = smoothstep(10300.,10650.,water.x)*step(1.,bay-1000.);
+  deep = mix(deep,mix(mix(vec3(.050,.135,.140),vec3(.020,.120,.270),smoothstep(0.,500.,water.z)),vec3(.006,.014,.030),night),abroad);
+  #ifdef ISLE
+  ${TINT}
+  #endif
+  c = mix(deep,clearSky(back),fresnel);
+  c = mix(c,c*vec3(.55,.58,.56),.6*near*(1.-close0));
+  c = c*(1.-.65*ink.a*strength)+ink.rgb*strength*mix(.55,2.4,night);
+  float shine_ = max(0.,dot(back,sun));
+  c += (1.-night)*vec3(1.,.93,.80)*(.9*pow(shine_,260.)+.12*pow(shine_,18.));
+  c += smoothstep(90.,320.,dist)*tint*lamp*near*(1.-jade)*(1.-smoothstep(20.,120.,bank))*1.1*night*max(.1,.8+1.6*stroke);
+  c = mix(c,mix(vec3(.74,.80,.80),vec3(.10,.12,.15),night),.35*lip*(1.-smoothstep(300.,900.,dist)));
+  c = mix(c,mix(vec3(.88,.92,.93),vec3(.16,.18,.21),night),clamp(foam,0.,.75)*(1.-smoothstep(900.,2600.,dist)));
+  c += deck*night*(1.-smoothstep(1500.,3000.,dist));
+  ${SURFACE}
+  c = air(c,water);
+  #endif
   gl_FragColor = vec4(max(c,vec3(.002)),1.);
 }
 `
@@ -181,8 +226,12 @@ export function shoreField(waterAt,[x0,z0,w,d],cell=16) {
 // metres past it. add: false leaves it to the caller (the island takes it
 // as its sea, in place of its own water).
 // wakes: the boats' uniform (boats.js), or none; glass: the mirror's
-// texture (mirror.js), or none.
-export function river(ctx,air,bounds,{margin=7000,cell=16,add=true,wakes,glass} = {}) {
+// texture (mirror.js), or none. bay: the x past which the water is jade.
+// ctx.shoal(x, z), if any: rock that stands in the water, for the tide to
+// break on.
+// isle: round the coral island the sheet is cut out and hung on the surface
+// as clear water, `lagoon` (../../coast/isle/sea.js).
+export function river(ctx,air,bounds,{margin=7000,cell=16,add=true,wakes,glass,bay=1e6,isle=false} = {}) {
   const [x0,z0,x1,z1] = bounds
   const fx = x0-1200, fz = z0-1200, fw = x1-x0+2400, fd = z1-z0+2400
   const blank = new T.DataTexture(new Uint8Array([255]),1,1,T.RedFormat)
@@ -192,26 +241,40 @@ export function river(ctx,air,bounds,{margin=7000,cell=16,add=true,wakes,glass} 
   clear.needsUpdate = true
   const u = ctx.u
   const material = new T.ShaderMaterial({
-    name:'Island rivers',vertexShader,fragmentShader:fragment(air),
+    name:'Island rivers',vertexShader,fragmentShader:fragment(air),defines:isle ? {ISLE:1} : {},
     uniforms:{sun:u.sun,night:u.night,paint:u.paint,time:u.time,...u.mist ? {mist:u.mist} : {},
-      tide:{value:ripples()},shore:{value:blank},field:{value:field},
+      tide:{value:ripples()},shore:{value:blank},field:{value:field},bay:{value:bay},
       mirror:{value:glass ?? clear},
       wakes:wakes ?? {value:Array.from({length:WAKES},() => new T.Vector4())}}
   })
   const w = x1-x0+2*margin, d = z1-z0+2*margin
-  const surface = new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),material)
+  const surface = new T.Mesh(isle ? holed(w,d,(x0+x1)/2,(z0+z1)/2) : new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),material)
   surface.name = 'Island · rivers'
   surface.position.set((x0+x1)/2,WATER+.04,(z0+z1)/2)
   surface.updateMatrix()
   surface.matrixAutoUpdate = false
   surface.userData.dynamic = false
   if (add) ctx.scene.add(surface)
+  if (isle) {
+    // The same numbers, by reference: what the river learns later, it knows.
+    const clear_ = new T.ShaderMaterial({name:'Lagoon',vertexShader,fragmentShader:material.fragmentShader,defines:{ISLE:1,LAGOON:1},
+      uniforms:{...material.uniforms,isleChart:{value:chart()}},transparent:true,
+      blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
+    const lagoon = surface.userData.lagoon = new T.Mesh(sheet((x0+x1)/2,(z0+z1)/2),clear_)
+    lagoon.name = 'Lagoon'
+    lagoon.position.copy(surface.position)
+    lagoon.updateMatrix()
+    lagoon.matrixAutoUpdate = false
+    lagoon.userData.dynamic = true
+    // Before all else that is seen through: what floats on it covers it.
+    lagoon.renderOrder = -2
+  }
   // The shore field once the game knows where the water is.
   let done = false
   ctx.tick(() => {
     if (done || !ctx.waterAt) return
     done = true
-    const {bytes,cols,rows} = shoreField(ctx.waterAt,[fx,fz,fw,fd],cell)
+    const {bytes,cols,rows} = shoreField(ctx.shoal ? (x,z) => ctx.waterAt(x,z) && !ctx.shoal(x,z) : ctx.waterAt,[fx,fz,fw,fd],cell)
     const tex = new T.DataTexture(bytes,cols,rows,T.RedFormat)
     tex.magFilter = tex.minFilter = T.LinearFilter
     tex.needsUpdate = true

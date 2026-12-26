@@ -74,17 +74,17 @@ test('an outfit moves the garments and leaves skin, ink, metal and the small det
   }
 })
 
-test('a finish opens one set, and a finish under 1:30.00 the gold one',()=>{
-  assert.equal(goldTime,9000)
+test('a finish opens one set, and a finish under 2:00.00 the gold one',()=>{
+  assert.equal(goldTime,12000)
   assert.deepEqual([...earned(null)],[])
   assert.deepEqual([...earned(undefined)],[])
   assert.deepEqual([...earned(NaN)],[])
   assert.deepEqual([...earned(0)],[])
   assert.deepEqual([...earned(12345)],['finish'])
-  assert.deepEqual([...earned(9000)],['finish'])
-  assert.deepEqual([...earned(8999)].sort(),['finish','gold'])
+  assert.deepEqual([...earned(12000)],['finish'])
+  assert.deepEqual([...earned(11999)].sort(),['finish','gold'])
   assert.equal(asks.finish,'Finish the race')
-  assert.equal(asks.gold,'Finish under 1:30')
+  assert.equal(asks.gold,'Finish under 2:00')
 })
 
 // A stand-in for localStorage.
@@ -101,8 +101,8 @@ test('without a finish, the locked sets stay locked and say what they ask',()=>{
   const store=storage()
   const c=closet({store})
   assert.equal(c.worn,start)
-  assert.deepEqual(c.list.filter(o=>!o.open).map(o=>o.ask).sort(),['Finish the race','Finish under 1:30'])
-  assert.deepEqual(c.choose(goldSet.id),{set:start,locked:'Finish under 1:30'})
+  assert.deepEqual(c.list.filter(o=>!o.open).map(o=>o.ask).sort(),['Finish the race','Finish under 2:00'])
+  assert.deepEqual(c.choose(goldSet.id),{set:start,locked:'Finish under 2:00'})
   assert.deepEqual(c.choose(finishSet.id),{set:start,locked:'Finish the race'})
   assert.equal(c.worn,start)
   // A player who neither chooses nor earns leaves nothing behind.
@@ -112,32 +112,32 @@ test('without a finish, the locked sets stay locked and say what they ask',()=>{
   assert.deepEqual(c.choose('nothing'),{set:free})
 })
 
-test('one finish opens its set at once, once; a sub-1:30 best the gold one',()=>{
+test('one finish opens its set at once, once; a sub-2:00 best the gold one',()=>{
   const store=storage()
   const c=closet({store})
-  assert.deepEqual(c.finish(9000),[finishSet])
-  assert.deepEqual(c.finish(9500),[])
+  assert.deepEqual(c.finish(12000),[finishSet])
+  assert.deepEqual(c.finish(12500),[])
   assert.deepEqual(c.choose(finishSet.id),{set:finishSet})
-  assert.equal(c.choose(goldSet.id).locked,'Finish under 1:30')
-  assert.deepEqual(c.finish(8999),[goldSet])
+  assert.equal(c.choose(goldSet.id).locked,'Finish under 2:00')
+  assert.deepEqual(c.finish(11999),[goldSet])
   assert.deepEqual(c.finish(8000),[])
   assert.deepEqual(c.choose(goldSet.id),{set:goldSet})
   assert.deepEqual(JSON.parse(store.data[closetKey]),{outfit:goldSet.id,won:['finish','gold']})
   // Both at once on a first finish that fast.
-  assert.deepEqual(closet({store:storage()}).finish(8999),[finishSet,goldSet])
+  assert.deepEqual(closet({store:storage()}).finish(11999),[finishSet,goldSet])
 })
 
 test('a best this browser already has opens the sets on load',()=>{
   assert.deepEqual([...closet({store:storage(),best:()=>12000}).won],['finish'])
-  assert.deepEqual([...closet({store:storage(),best:()=>8999}).won].sort(),['finish','gold'])
-  assert.deepEqual([...closet({store:storage(),best:()=>9000}).won],['finish'])
+  assert.deepEqual([...closet({store:storage(),best:()=>11999}).won].sort(),['finish','gold'])
+  assert.deepEqual([...closet({store:storage(),best:()=>12000}).won],['finish'])
   assert.deepEqual([...closet({store:storage(),best:()=>null}).won],[])
-  // The gold set chosen with a stored sub-1:30 best is worn on load.
-  const c=closet({store:storage({[closetKey]:JSON.stringify({outfit:goldSet.id})}),best:()=>8999})
+  // The gold set chosen with a stored sub-2:00 best is worn on load.
+  const c=closet({store:storage({[closetKey]:JSON.stringify({outfit:goldSet.id})}),best:()=>11999})
   assert.equal(c.worn,goldSet)
   // And unlocks once earned are kept, even when the best is gone (a new course).
   const store=storage()
-  closet({store,best:()=>8999})
+  closet({store,best:()=>11999})
   assert.deepEqual(JSON.parse(store.data[closetKey]).won.sort(),['finish','gold'])
   assert.equal(closet({store}).choose(goldSet.id).set,goldSet)
 })
@@ -159,7 +159,7 @@ test('storage: a round trip, garbage, blocked, and a stored set that is locked o
   assert.equal(closet({store:storage({[closetKey]:'{"outfit":"nothing"}'})}).worn,start)
   // A locked set stored without its unlock falls back to the default.
   assert.equal(closet({store:storage({[closetKey]:JSON.stringify({outfit:goldSet.id})})}).worn,start)
-  assert.equal(closet({store:storage({[closetKey]:JSON.stringify({outfit:goldSet.id})}),best:()=>9000}).worn,start)
+  assert.equal(closet({store:storage({[closetKey]:JSON.stringify({outfit:goldSet.id})}),best:()=>12000}).worn,start)
   // Storage that throws, as in some private windows: the defaults, and choosing still works for the page.
   const blocked={get(){throw new Error('blocked')},set(){throw new Error('blocked')}}
   const c=closet({store:blocked,best:()=>{throw new Error('blocked')}})
@@ -188,7 +188,7 @@ test('the Outfit swatches: one a set, named, locks showing their requirement, th
   })
   // The name under every swatch, and the requirement in words under a locked one.
   assert.deepEqual([...html.matchAll(/<b>([^<]+)<\/b>/g)].map(m=>m[1]),outfits.map(o=>o.name))
-  assert.deepEqual([...html.matchAll(/<small>([^<]+)<\/small>/g)].map(m=>m[1]),['Finish the race','Finish under 1:30'])
+  assert.deepEqual([...html.matchAll(/<small>([^<]+)<\/small>/g)].map(m=>m[1]),['Finish the race','Finish under 2:00'])
   assert.equal((html.match(/class="lock"/g)||[]).length,2)
   // Earned, the locks go.
   c.finish(8000)

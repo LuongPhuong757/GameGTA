@@ -136,18 +136,22 @@ export function measureBar(s,pixels=90) {
 export const MAP_KEY = 'KeyN'
 export const mapKey = MAP_KEY.replace(/^Key/,'')
 
-// The words on the map's button for going to the spot picked: during a
-// run, that going ends it.
-export const goWords = ending => ending ? 'End run & go here' : 'Go here'
+// The words on the map's buttons for the spot picked: marking it to swing
+// to, and going there at once.
+export const goWords = 'Tới ngay'
+export const markWords = 'Đánh dấu'
 
-// The line under the map on how to use it, for the device played with,
-// and whether a pick goes anywhere (`roam`) and ends a run (`ending`).
+// The line under the map on how to use it, for the device played with, and
+// whether a pick goes anywhere (`roam`) and ends a run (`ending`).
 export function howWords(roam,ending,kind) {
-  if (!roam) return 'View only'
-  const pick = ending ? 'a spot to end the run and go there' : 'a spot to go there'
-  return kind === 'touch' ? 'Tap '+pick+' · drag · pinch to zoom' :
-    kind === 'gamepad' ? 'B to close' : 'Click '+pick+' · drag · scroll to zoom'
+  if (!roam) return 'Chỉ xem'
+  const end = ending ? ' · chọn điểm sẽ kết thúc lượt đua' : ''
+  return kind === 'touch' ? 'Chạm để chọn điểm · kéo để di chuyển · chụm hai ngón để phóng to'+end :
+    kind === 'gamepad' ? 'B để đóng' : 'Bấm để chọn điểm · kéo để di chuyển · lăn chuột để phóng to'+end
 }
+
+// How far, as the map's list and its pin say it.
+export const metres = d => d < 950 ? Math.round(d/10)*10+' m' : (d/1000).toFixed(d < 9950 ? 1 : 0).replace('.',',')+' km'
 
 // What the map's key, a click or tap on the corner map, Y on a gamepad, or
 // the map's Close does: close the map, back to play or to the page of the
@@ -161,9 +165,6 @@ export function door({showing=false,from=null,paused=false,viewing=null,finished
   if (!able || finished || paused && viewing !== 'menu') return null
   return {open:paused ? 'menu' : 'play'}
 }
-
-// The city in squares this many metres wide.
-export const CELL = 250
 
 // The water as rectangles [x0, z0, x1, z1, ...]: runs along rows of
 // `cell` metres, a run that repeats from the row before grown down into it.
@@ -195,22 +196,4 @@ export function runs(water,[x0,z0,x1,z1],cell) {
 export function onward(wet,[x0,z0,x1,z1],far=1e5) {
   return wet.map((n,i) => i%4 === 0 && n <= x0+1 ? x0-far : i%4 === 1 && n <= z0+1 ? z0-far :
     i%4 === 2 && n >= x1-1 ? x1+far : i%4 === 3 && n >= z1-1 ? z1+far : n)
-}
-
-// The buildings sorted into squares of CELL metres, for drawing those in
-// sight, keeping their order (lowest first) within each: `order` lists them
-// square by square, from `start[square]`.
-export function squares(blocks,[x0,z0,x1,z1]) {
-  const cols = Math.max(1,Math.ceil((x1-x0)/CELL)), rows = Math.max(1,Math.ceil((z1-z0)/CELL))
-  const n = blocks.length/6, cellOf = new Int32Array(n), start = new Int32Array(cols*rows+1)
-  for (let b = 0; b < n; b++) {
-    const i = Math.min(cols-1,Math.max(0,Math.floor((blocks[b*6]-x0)/CELL)))
-    const j = Math.min(rows-1,Math.max(0,Math.floor((blocks[b*6+1]-z0)/CELL)))
-    cellOf[b] = j*cols+i
-    start[cellOf[b]+1]++
-  }
-  for (let k = 1; k < start.length; k++) start[k] += start[k-1]
-  const order = new Int32Array(n), fill = start.slice(0,-1)
-  for (let b = 0; b < n; b++) order[fill[cellOf[b]]++] = b
-  return {x0,z0,cols,rows,start,order,paths:[]}
 }

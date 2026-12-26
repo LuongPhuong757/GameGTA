@@ -45,7 +45,11 @@ export const pavingGlaze = /* glsl */`
     float g=gray(lit);
     vec3 sunny=mix(lit,vec3(g)*vec3(1.+.12*PAVE_WARM,1.,1.-.14*PAVE_WARM),.4);
     vec3 shaded=lit*vec3(.74,.86,1.06)*PAVE_SHADE;
+    #ifdef CLEAR
+    lit*=grey;
+    #else
     lit=mix(shaded,sunny,sunlight)*grey*PAVE_LIFT;
+    #endif
     // Joints and lips, drawn only while a joint is wider than a pixel.
     vec2 fw=fwidth(q);
     float wide=1.-smoothstep(.02,.06,max(fw.x,fw.y));

@@ -4,6 +4,7 @@ import { columns } from './routes/columns.js'
 import { spheres } from './routes/spheres.js'
 import { hud } from './routes/hud.js'
 import { footprints } from './routes/minimap.js'
+import { survey } from './routes/ground.js'
 import { snapshot } from './routes/share.js'
 import { startOrb, inside as inOrb } from './courses/start.js'
 
@@ -28,15 +29,6 @@ export function savedBest(key = keyOf(chosen), length = chosen.rings.length) {
         splits.every((n,i)=>Number.isSafeInteger(n) && n > (splits[i-1] || 0))) return splits
   } catch { /* No record yet. */ }
   return null
-}
-
-// A city too big to keep whole (the island) holds only its towers for the
-// map: those near the course, so the map's plan stays small.
-function around(towers=[],plan,start) {
-  const room = 600
-  let x0 = start.x, x1 = start.x, z0 = start.z, z1 = start.z
-  for (const [x,,z] of plan) { x0 = Math.min(x0,x); x1 = Math.max(x1,x); z0 = Math.min(z0,z); z1 = Math.max(z1,z) }
-  return towers.filter(s=>s.x > x0-room && s.x < x1+room && s.z > z0-room && s.z < z1+room)
 }
 
 const keyOf = course => 'rook-race-'+course.version
@@ -66,8 +58,9 @@ export function createRoutes(ctx, own = chosen) {
   const run = {course,legs,state:'idle',hint:own.titled !== false,named:own.named ?? null,roaming:false}
   // The city's footprints for the map, while its shapes are still here,
   // and where its water is. A city kept whole keeps them for a later course.
-  const blocks = ctx.towers ? footprints(around(ctx.towers,plan,start)) : (ctx.footprints ??= footprints(ctx.shapes))
-  const water = ctx.waterAt
+  if (!ctx.towers) ctx.footprints ??= footprints(ctx.shapes)
+  // The ground both maps draw (routes/ground.js), made once, by whichever asks first.
+  const ground = () => ctx.survey ??= survey(ctx,() => ctx.footprints ??= footprints(ctx.towers))
   const last = new Vector3()
   // The checkpoints are made now, hidden, so their programs build under the
   // loading screen with the city's rather than in the first frame of play.
@@ -92,6 +85,7 @@ export function createRoutes(ctx, own = chosen) {
   // Free roam after a finish: the course is off, and only a reset brings it back.
   function roam() {
     clear()
+    run.hint = false
     run.roaming = true
   }
 
@@ -237,11 +231,13 @@ export function createRoutes(ctx, own = chosen) {
       trail?.hide()
       panel?.hide()
       orb?.show(null)
+      ctx.goal?.draw(run.t,run.motor?.position,true)
       return
     }
     trail ??= marks()
-    panel ??= hud(blocks,water,north)
+    panel ??= hud(ground,north,ctx.low)
     trail.draw(camera,run)
+    ctx.goal?.draw(run.t,run.motor?.position,false)
     // A player's start orb, in gold, from outside it (courses/start.js),
     // once the body has been placed. The cities' summit roofs need no mark.
     if (start.orb) {
@@ -250,7 +246,7 @@ export function createRoutes(ctx, own = chosen) {
     }
     // Paused, the map and the clock stay where they were under the card;
     // the title card and the pointer give way to it (routes/hud.js).
-    panel.draw(camera,run,ctx.others)
+    panel.draw(camera,run,ctx.others,ctx.goal?.at)
   }
 
   // After each painted frame. Keep the picture of the finish for the share
@@ -267,13 +263,8 @@ export function createRoutes(ctx, own = chosen) {
 
   const poll = ()=>news.shift()
 
-  // What the big map draws, made when it first opens: every footprint of
-  // the city (on the island every tower, where the corner map keeps those
-  // near the course), the water, north and the course. `land`, on the
-  // island: its outline and parks, fetched then.
-  let charted = null
-  const chart = ()=>charted ??= {blocks:ctx.towers ? footprints(ctx.towers) : blocks,water,north,start,course,
-    land:ctx.basemap ?? null}
+  // What the big map draws: the ground, north and the course.
+  const chart = ()=>({ground,north,start,course})
 
   reset()
   // A course a player made is let go of when done with: its spheres and

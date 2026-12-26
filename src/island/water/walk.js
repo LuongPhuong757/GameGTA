@@ -16,6 +16,7 @@ import {Batch,rng} from '../../world/batch.js'
 import {inside} from '../polygon.js'
 import {STREET as ROAD,widthOf} from '../dress/streets.js'
 import {TILE} from '../format.js'
+import {kept} from '../../coast/shore/layout.js'
 
 // A run is cut into pieces this long (a multiple of the walk's 8 m pours
 // and twice the lanterns' pitch), each built by the tile holding its middle.
@@ -104,8 +105,9 @@ export function waterfront(plan) {
   }
   runs.forEach(([ax,az,bx,bz],k) => {
     const len = Math.hypot(bx-ax,bz-az), dx = (bx-ax)/len, dz = (bz-az)/len
-    for (let left = 0; left < len; left += PIECE) {
-      const right = Math.min(left+PIECE,len), mid = (left+right)/2
+    // The beaches on the river take their own stretch of it.
+    for (const [from,to] of kept(ax,az,bx,bz)) for (let left = from; left < to; left += PIECE) {
+      const right = Math.min(left+PIECE,to), mid = (left+right)/2
       if (right-left < 4) continue
       add(ax+dx*mid,az+dz*mid,{run:[ax,az,bx,bz],k,left,right})
     }

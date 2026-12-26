@@ -1,32 +1,39 @@
-// A small map of the course in the top left corner during a race, and of
-// the city alone in free roam, with no marks of the race on it. It turns
-// with the camera, so the next checkpoint sits left or right of where you
-// are looking, as the stick steers. A checkpoint beyond the edge waits on
-// the rim, never hidden behind the player's marker. The other players in
-// the city are small pale dots, under the checkpoints and the marker. A 2D
-// canvas, redrawn a dozen times a second; nothing is allocated per redraw.
-const paper = '#ffedcf', ink = '#201b34', cool = '#47d8c7'
-const ground = '#2e2c3a', river = '#26548c', arrow = '#ff7a4a'
-// The roofs, in bands of height above the street: low and dusky, the
-// towers warm, the tallest gold.
-const tiers = [30,80,150,250]
-const roofs = ['#5c5678','#8070a8','#b082be','#e896aa','#ffce78']
+// A small map of the city in the top left corner: its streets, blocks and
+// parks (ground.js), with you in the middle. It turns with the camera, so
+// what is up on it is ahead, as the stick steers, and draws back a little
+// as you go faster. In a race it shows the next checkpoints, and at any
+// time the spot marked on the big map (goal.js): beyond the edge either
+// waits on the rim, never hidden behind the player's marker. The sights
+// near you are gold dots, the nearest with its name, and the other players
+// small pale ones. The street and the district you are over are written
+// under it (hud.js), from `here`.
+//
+// The ground is painted once into tiles as they come into reach, one at a
+// time, so nothing is held for the parts of the city you are nowhere near.
+import { tone, paint, CELL } from './ground.js'
+import { pink } from './goal.js'
+
+// Where the soldier is sent (src/soldier/guide.js): its pin and its line.
+export const quest = '#ffd21f'
+const paper = '#ffedcf', ink = '#201b34', cool = '#47d8c7', arrow = '#ff6a32', sun = '#ffc35c'
 // The same colours on the big map (atlas.js), so it reads as this map grown.
-export const colours = {paper,ink,cool,ground,river,arrow,roofs}
-const reach = 420
-// Metres to a pixel of the plan of the city drawn under the map.
-const plan = 2
+export const colours = {paper,ink,cool,arrow,sun}
+// Metres from the middle to the rim: standing or slow, and at full speed.
+export const REACH = [300,470]
+const SLOW = 18, FAST = 62
+// More to show, set by who has it (src/soldier/camps.js): read() gives
+// {kind:'post', x, z, letter, mine, share}, {kind:'foe', x, z, alpha} and
+// {kind:'house', x, z, done}: one that can be walked into, and {kind:'goal',
+// x, z, name, way}: where to go, with the way there, [x, z, ...], if there
+// is one, and {kind:'raid', x, z, left}: where a team is to come from, in so
+// many seconds. `key`: the key that opens the big map, told on this one.
+export const radar = {read:null,key:null}
 // Most other players dotted on the map: as many as a page ever holds.
 const crowd = 320
+// Tiles kept at most, those longest out of sight let go first.
+const KEPT = 40
 // The street, in metres: heights on the map count from here.
 const street = -19.2
-
-// Which band of the roofs a height above the street falls in.
-export function band(height) {
-  let i = 0
-  while (i < tiers.length && height >= tiers[i]) i++
-  return i
-}
 
 // The buildings' footprints, taken once from the collision shapes while the
 // city still holds them: x, z, half width, half depth, the turn of each and
@@ -46,58 +53,66 @@ export function footprints(shapes=[]) {
   return new Float32Array(out.flat())
 }
 
-// Paint the water and the footprints once onto a canvas in world units,
-// x across and z down. Flat colour and no outlines: at the map's size the
-// bands read as the shape of the city.
-function paint(blocks,water) {
-  if (!blocks?.length || typeof document === 'undefined') return null
-  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
-  for (let i = 0; i < blocks.length; i += 6) {
-    const r = Math.hypot(blocks[i+2],blocks[i+3])
-    x0 = Math.min(x0,blocks[i]-r); x1 = Math.max(x1,blocks[i]+r)
-    z0 = Math.min(z0,blocks[i+1]-r); z1 = Math.max(z1,blocks[i+1]+r)
-  }
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.ceil((x1-x0)/plan)+2
-  canvas.height = Math.ceil((z1-z0)/plan)+2
-  const c = canvas.getContext('2d')
-  if (!c) return null
-  // The water, asked of the world itself in runs along each row of cells.
-  if (water) {
-    const cell = 2
-    c.fillStyle = river
-    for (let y = 0; y < canvas.height; y += cell) {
-      const z = z0+(y+cell/2-1)*plan
-      let from = -1
-      for (let x = 0; x <= canvas.width; x += cell) {
-        const wet = x < canvas.width && water(x0+(x+cell/2-1)*plan,z)
-        if (wet && from < 0) from = x
-        else if (!wet && from >= 0) { c.fillRect(from,y,x-from,cell); from = -1 }
+// One square of the ground as a picture, `res` pixels to a metre.
+function tile(city,i,j,res) {
+  const canvas = document.createElement('canvas'), size = CELL*res
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d')
+  const x0 = i*CELL, z0 = j*CELL
+  g.fillStyle = city.land ? tone.water : tone.land
+  g.fillRect(0,0,size,size)
+  g.setTransform(res,0,0,res,-x0*res,-z0*res)
+  if (city.land) {
+    g.fillStyle = tone.land
+    g.fill(city.outline,'evenodd')
+  } else if (city.water) {
+    // No outline of the land: the water asked of the world itself, in runs
+    // along rows of cells.
+    const cell = 5
+    g.fillStyle = tone.water
+    for (let z = z0; z < z0+CELL; z += cell) {
+      let from = null
+      for (let x = x0; x <= x0+CELL; x += cell) {
+        const wet = x < x0+CELL && city.water(x+cell/2,z+cell/2)
+        if (wet && from === null) from = x
+        else if (!wet && from !== null) { g.fillRect(from,z,x-from,cell); from = null }
       }
     }
   }
-  for (let i = 0; i < blocks.length; i += 6) {
-    const [x,z,w,d,yaw,height] = blocks.subarray(i,i+6)
-    const cos = Math.cos(yaw), sin = Math.sin(yaw)
-    c.fillStyle = roofs[band(height)]
-    // Local +Z turns towards +X with positive yaw.
-    c.setTransform(cos,-sin,sin,cos,(x-x0)/plan+1,(z-z0)/plan+1)
-    c.fillRect(-w/plan,-d/plan,2*w/plan,2*d/plan)
-  }
-  return {canvas,x0:x0-plan,z0:z0-plan}
+  paint(g,city.within(x0,z0,x0+CELL-1,z0+CELL-1).map(city.paths),res)
+  return canvas
 }
 
-// `north`: the city's north as a direction on the ground, [x, z].
-export function minimap(parent,blocks,water,north=[0,1]) {
-  let city = null, painted = false
+// A pin's outline, its point at the origin and its head up, `s` across half.
+export function stem(c, s) {
+  c.beginPath()
+  c.moveTo(0,0)
+  c.bezierCurveTo(-.3*s,-.75*s,-s,-1.1*s,-s,-1.75*s)
+  c.arc(0,-1.75*s,s,Math.PI,0)
+  c.bezierCurveTo(s,-1.1*s,.3*s,-.75*s,0,0)
+  c.closePath()
+}
+
+// `source`: gives the promise of the ground (ground.js), asked for at the
+// first draw. `north`: the city's north as a direction on the ground, [x, z].
+// `sights`: the places to dot, {name, x, z}, filled in as they arrive.
+export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={}) {
+  let city = null, asked = false
   const canvas = document.createElement('canvas')
   canvas.className = 'map'
   canvas.setAttribute('aria-hidden','true')
   parent.append(canvas)
   const c = canvas.getContext('2d')
-  let size = 0, scale = 1, last = -1, kept = true
+  const res = low ? 1 : 1.6, wait = low ? .08 : .04
+  const tiles = new Map()
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches
+  let size = 0, scale = 1, looked = -1, last = -1, kept = true, reach = REACH[0], turn = 0
 
-  function fit() {
+  // Asking how wide it is makes the browser lay the whole page out, so once a
+  // second is enough after the first.
+  function fit(now) {
+    if (size && now >= looked && now-looked < 1) return
+    looked = now
     const css = canvas.clientWidth
     const ratio = Math.min(2,devicePixelRatio||1)
     if (!css || Math.round(css*ratio) === size) return
@@ -106,18 +121,46 @@ export function minimap(parent,blocks,water,north=[0,1]) {
     scale = ratio
   }
 
+  // The tiles in reach of (px, pz), drawn in the ground's own metres; the
+  // nearest one missing is painted, one a redraw.
+  function floor(px,pz) {
+    turn++
+    let missing = null, nearest = Infinity
+    const far = reach+CELL*.71
+    for (let i = Math.floor((px-reach)/CELL); i <= Math.floor((px+reach)/CELL); i++)
+      for (let j = Math.floor((pz-reach)/CELL); j <= Math.floor((pz+reach)/CELL); j++) {
+        const d = Math.hypot((i+.5)*CELL-px,(j+.5)*CELL-pz)
+        if (d > far) continue
+        const id = i+','+j, t = tiles.get(id)
+        if (t) {
+          t.turn = turn
+          // A hair over its square, so no seam shows between two.
+          c.drawImage(t.canvas,i*CELL-.4,j*CELL-.4,CELL+.8,CELL+.8)
+        } else if (d < nearest) { nearest = d; missing = [i,j,id] }
+      }
+    if (!missing) return
+    if (tiles.size >= KEPT) {
+      let old = null
+      for (const [id,t] of tiles) if (t.turn !== turn && (!old || t.turn < tiles.get(old).turn)) old = id
+      if (old) tiles.delete(old)
+    }
+    tiles.set(missing[2],{canvas:tile(city,missing[0],missing[1],res),turn})
+  }
+
   // Where the others are, x and z of each, read anew at each redraw.
   const spots = new Float32Array(crowd*2)
 
-  // Without marks, only the plan, the player and north: no checkpoints.
-  // `others`, if any, is the crowd: `spots(into)` writes x and z of every
-  // other player into the array and returns how many (crowd/index.js).
-  function draw(run,camera,now,marks=true,others=null) {
-    // A dozen times a second, and at once when the marks come or go.
-    if (now-last < .08 && now >= last && marks === kept) return
+  // Without marks, no checkpoints. `others`, if any, is the crowd:
+  // `spots(into)` writes x and z of every other player into the array and
+  // returns how many (crowd/index.js). `goal`: the spot marked, or null.
+  function draw(run,camera,now,marks=true,others=null,goal=null) {
+    // Two dozen times a second, a phone half that, and at once when the
+    // marks come or go.
+    if (now-last < wait && now >= last && marks === kept) return
+    const dt = last < 0 || now < last ? 1 : Math.min(1,now-last)
     last = now
     kept = marks
-    fit()
+    fit(now)
     if (!size) return
     const {course,mark,state} = run
     const e = camera.matrixWorld.elements
@@ -125,7 +168,10 @@ export function minimap(parent,blocks,water,north=[0,1]) {
     let fx = -e[8], fz = -e[10]
     const fl = Math.hypot(fx,fz) || 1
     fx /= fl; fz /= fl
-    const p = run.motor?.position || camera.position
+    const p = run.motor?.position || camera.position, v = run.motor?.velocity
+    // Faster sees further, easing in and out so it never jumps.
+    const pace = v ? Math.min(1,Math.max(0,(Math.hypot(v.x,v.z)-SLOW)/(FAST-SLOW))) : 0
+    reach += (REACH[0]+(REACH[1]-REACH[0])*pace-reach)*(1-Math.exp(-dt*1.4))
     const r = size/2, edge = r-5*scale, k = edge/reach
     // Ground offsets to the canvas: forward is up, right is right.
     const sx = (x,z)=>r+((x-p.x)*-fz+(z-p.z)*fx)*k
@@ -134,23 +180,39 @@ export function minimap(parent,blocks,water,north=[0,1]) {
     c.save()
     c.beginPath()
     c.arc(r,r,r-1.5*scale,0,2*Math.PI)
-    c.fillStyle = ground
+    c.fillStyle = tone.land
     c.fill()
-    if (!painted) { painted = true; city = paint(blocks,water) }
+    if (!asked && source) { asked = true; source().then(g=>{ city = g }).catch(error=>console.warn('Map:',error)) }
     if (city) {
-      // The plan under the map, turned with the view: world to canvas is
-      // the same turn and scale as the dots below.
+      // The ground turned with the view: world to canvas is the same turn
+      // and scale as the dots below.
       c.save()
       c.clip()
-      const m = k*plan, ox = city.x0-p.x, oz = city.z0-p.z
-      c.setTransform(-fz*m,-fx*m,fx*m,-fz*m,r+k*(-fz*ox+fx*oz),r-k*(fx*ox+fz*oz))
-      c.drawImage(city.canvas,0,0)
+      c.setTransform(-fz*k,-fx*k,fx*k,-fz*k,r+k*(fz*p.x-fx*p.z),r+k*(fx*p.x+fz*p.z))
+      floor(p.x,p.z)
       c.restore()
     }
-    c.lineWidth = 2*scale
+    c.lineWidth = 3*scale
     c.strokeStyle = ink
     c.stroke()
     c.restore()
+    const seen = radar.read?.() ?? []
+    for (const m of seen) if (m.kind === 'goal' && m.way) way(m.way)
+    // The sights in reach, the nearest of them named.
+    // The one you stand at needs no name: it is under the arrow.
+    let named = null, nearest = .72*edge
+    for (const s of sights) {
+      const x = sx(s.x,s.z), y = sy(s.x,s.z), d = Math.hypot(x-r,y-r)
+      if (d > edge-5*scale) continue
+      c.beginPath()
+      c.arc(x,y,3.6*scale,0,2*Math.PI)
+      c.fillStyle = sun
+      c.fill()
+      c.lineWidth = 1.8*scale
+      c.strokeStyle = ink
+      c.stroke()
+      if (d < nearest && d > 24*scale) { nearest = d; named = [s.name,x,y] }
+    }
     // Everyone else in the city within the map's reach: one path of small
     // dots, pale with a dark ring, where the player's own marker is a
     // large orange arrow. A dot is the same share of a small map as of a
@@ -176,58 +238,248 @@ export function minimap(parent,blocks,water,north=[0,1]) {
       }
     }
     // The checkpoint to reach, bright, and once one is passed the one after
-    // it, small and faint. Held on the rim when far. No line of the course.
+    // it, small and faint. No line of the course.
     if (marks && state !== 'idle') for (let j=mark>0?1:0;j>=0;j--) {
       const ring = course[mark+j]
-      if (!ring) continue
-      const dot = j ? 3 : 5.5
-      let x = sx(ring.x,ring.z)-r, y = sy(ring.x,ring.z)-r
+      if (ring) spot(ring,j ? 3 : 5.5,cool,j ? .45 : 1,j ? .8 : 1)
+    }
+    if (goal) spot(goal,6.5,pink,1,1)
+
+    // Men over the posts, to be seen from the moment they set out.
+    for (const m of seen) if (m.kind === 'house') house(m)
+    for (const m of seen) if (m.kind === 'post') post(m)
+    // A house that stands open: a small roof over a door, dimmer once cleared.
+    function house(m) {
+      const x = sx(m.x,m.z), y = sy(m.x,m.z), s = Math.max(4.6*scale,size/36)
+      if (Math.hypot(x-r,y-r) > edge-s) return
+      c.globalAlpha = m.done ? .5 : 1
+      c.beginPath()
+      c.moveTo(x-s*1.15,y-s*.05); c.lineTo(x,y-s*1.1); c.lineTo(x+s*1.15,y-s*.05); c.lineTo(x+s*.8,y-s*.05); c.lineTo(x+s*.8,y+s*.95)
+      c.lineTo(x+s*.28,y+s*.95); c.lineTo(x+s*.28,y+s*.25); c.lineTo(x-s*.28,y+s*.25); c.lineTo(x-s*.28,y+s*.95); c.lineTo(x-s*.8,y+s*.95); c.lineTo(x-s*.8,y-s*.05)
+      c.closePath()
+      c.lineJoin = 'round'
+      c.lineWidth = 2*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = sun
+      c.fill()
+      c.globalAlpha = 1
+    }
+    for (const m of seen) if (m.kind === 'foe') foe(m)
+    for (const m of seen) if (m.kind === 'raid') raid(m)
+    for (const m of seen) if (m.kind === 'mate') mate(m)
+    // A teammate: a green dot, or a ring while he is down.
+    function mate(m) {
+      const dot = Math.max(3.2*scale,size/48)
+      let x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r
+      // Past the edge he is shown on it.
+      const l = Math.hypot(x,y), most = edge-dot-scale
+      if (l > most) { x *= most/l; y *= most/l }
+      c.beginPath()
+      c.arc(x+r,y+r,dot,0,2*Math.PI)
+      c.lineWidth = 1.8*scale
+      c.strokeStyle = m.down ? '#ff5444' : ink
+      c.stroke()
+      c.fillStyle = m.down ? ink : '#5fe39a'
+      c.fill()
+    }
+    for (const m of seen) if (m.kind === 'goal') pin(m)
+    // One of the enemy: a red dot, fainter the longer ago he was seen.
+    function foe(m) {
+      const x = sx(m.x,m.z), y = sy(m.x,m.z), dot = Math.max(2.6*scale,size/58)
+      if (Math.hypot(x-r,y-r) > edge-dot) return
+      c.globalAlpha = Math.min(1,m.alpha*1.2)
+      c.beginPath()
+      c.arc(x,y,dot,0,2*Math.PI)
+      c.lineWidth = 1.6*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = '#ff3b30'
+      c.fill()
+      c.globalAlpha = 1
+    }
+    // A team on its way: the side it comes from as a red beam out from the
+    // player, with a big arrow at him and the seconds left.
+    function raid(m) {
+      const x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r, a = Math.atan2(y,x), beat = .5+.5*Math.sin(now*7), far = edge*.70, s = Math.max(9*scale,size/15)
+      c.save()
+      c.translate(r,r)
+      c.rotate(a)
+      c.globalAlpha = .26+.22*beat
+      c.beginPath()
+      c.moveTo(0,0)
+      c.arc(0,0,edge,-.36,.36)
+      c.closePath()
+      c.fillStyle = '#ff3b30'
+      c.fill()
+      c.globalAlpha = 1
+      c.translate(far-s*.5*beat,0)
+      c.beginPath()
+      c.moveTo(-s,0); c.lineTo(s*.5,-s); c.lineTo(s*.15,0); c.lineTo(s*.5,s)
+      c.closePath()
+      c.lineJoin = 'round'
+      c.lineWidth = 3*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = '#ff3b30'
+      c.fill()
+      c.restore()
+      if (!(m.left > 0)) return
+      const tx = r+Math.cos(a)*edge*.88, ty = r+Math.sin(a)*edge*.88
+      c.font = `800 ${Math.max(13*scale,size/13)}px Barlow,sans-serif`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.lineWidth = 4*scale
+      c.strokeStyle = ink
+      c.strokeText(String(m.left),tx,ty)
+      c.fillStyle = '#ffffff'
+      c.fillText(String(m.left),tx,ty)
+    }
+    // A post: its letter on a shield, red or, once taken, green; on the rim
+    // when it is beyond it.
+    function post(m) {
+      const s = Math.max(7.5*scale,size/21)
+      let x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r
+      const d = Math.hypot(x,y), far = edge-s*.9
+      if (d > far) { x *= far/d; y *= far/d }
+      x += r; y += r
+      c.beginPath()
+      c.moveTo(x-s*.8,y-s*.85); c.lineTo(x+s*.8,y-s*.85); c.lineTo(x+s*.8,y+s*.3); c.lineTo(x,y+s*1.05); c.lineTo(x-s*.8,y+s*.3)
+      c.closePath()
+      c.lineJoin = 'round'
+      c.lineWidth = 2.6*scale
+      c.strokeStyle = m.share > 0 && !m.mine ? '#ffffff' : ink
+      c.stroke()
+      c.fillStyle = m.mine ? '#2f9e62' : '#c92f28'
+      c.fill()
+      c.font = `800 ${s*1.35}px Barlow,sans-serif`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillStyle = '#ffffff'
+      c.fillText(m.letter,x,y-s*.08)
+    }
+
+    // The way to go, along the streets.
+    function way(points) {
+      c.save()
+      c.beginPath()
+      c.arc(r,r,edge+2*scale,0,2*Math.PI)
+      c.clip()
+      c.beginPath()
+      for (let i = 0; i < points.length; i += 2) c[i ? 'lineTo' : 'moveTo'](sx(points[i],points[i+1]),sy(points[i],points[i+1]))
+      c.lineJoin = c.lineCap = 'round'
+      c.lineWidth = 7*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.lineWidth = 4*scale
+      c.strokeStyle = quest
+      c.stroke()
+      c.restore()
+    }
+    // Where to go: a pin, its point on the spot; beyond the rim it lies on
+    // it, its point the way to go.
+    function pin(m) {
+      let x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r
+      const s = Math.max(8*scale,size/19), d = Math.hypot(x,y), far = edge-s*.2, out = d > far
+      if (out) { x *= far/d; y *= far/d }
+      c.save()
+      c.translate(r+x,r+y)
+      if (out) c.rotate(Math.atan2(y,x)-Math.PI/2)
+      stem(c,s)
+      c.lineWidth = 2.6*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = quest
+      c.fill()
+      c.beginPath()
+      c.arc(0,-1.75*s,.36*s,0,2*Math.PI)
+      c.fillStyle = ink
+      c.fill()
+      c.restore()
+    }
+
+    // A spot to reach, held on the rim when far, as a wedge pointing on.
+    function spot(at,dot,colour,alpha,rim) {
+      let x = sx(at.x,at.z)-r, y = sy(at.x,at.z)-r
       const d = Math.hypot(x,y), out = d > edge-dot*scale
       if (out) { x *= (edge-dot*scale)/d; y *= (edge-dot*scale)/d }
-      c.globalAlpha = j ? .45 : 1
+      c.globalAlpha = alpha
       c.beginPath()
       if (out) {
-        // A wedge pointing on, out past the rim.
         const a = Math.atan2(y,x), w = dot*1.5*scale
         c.moveTo(r+x+Math.cos(a)*w,r+y+Math.sin(a)*w)
         c.lineTo(r+x+Math.cos(a+2.3)*w,r+y+Math.sin(a+2.3)*w)
         c.lineTo(r+x+Math.cos(a-2.3)*w,r+y+Math.sin(a-2.3)*w)
         c.closePath()
-      } else c.arc(r+x,r+y,Math.max(dot,ring.r*k/scale)*scale,0,2*Math.PI)
-      c.fillStyle = cool
+      } else c.arc(r+x,r+y,Math.max(dot,Math.min(12,at.r*k/scale))*scale,0,2*Math.PI)
+      c.fillStyle = colour
       c.fill()
-      // A dark ring keeps it apart from the gold towers and the water.
-      c.globalAlpha = j ? .8 : 1
+      // A dark ring keeps it apart from the streets and the water.
+      c.globalAlpha = rim
       c.lineWidth = 2*scale
       c.strokeStyle = ink
       c.stroke()
       c.globalAlpha = 1
     }
-    // You, always pointing up.
-    const s = 6*scale
+    // You, always pointing up: a large arrow edged in white, and dark past
+    // that, so it stands out of streets and blocks alike.
+    const s = 8*scale
     c.beginPath()
     c.moveTo(r,r-s*1.3)
     c.lineTo(r+s*.85,r+s)
     c.lineTo(r,r+s*.45)
     c.lineTo(r-s*.85,r+s)
     c.closePath()
-    c.fillStyle = arrow
-    c.fill()
     c.lineJoin = 'round'
-    c.lineWidth = 2*scale
+    c.lineWidth = 6.5*scale
     c.strokeStyle = ink
     c.stroke()
+    c.lineWidth = 3.5*scale
+    c.strokeStyle = '#ffffff'
+    c.stroke()
+    c.fillStyle = arrow
+    c.fill()
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    // The nearest sight's name under its dot, or over it when that would
+    // cover the arrow, whole inside the rim.
+    if (named) {
+      const [name,x,y] = named, px = Math.min(12,Math.max(9,size/scale/15))*scale
+      c.font = `700 ${px}px Barlow,sans-serif`
+      const half = (c.measureText(name)?.width ?? 0)/2
+      const up = y < r && y > r-34*scale, ty = y+(up ? -1 : 1)*(px*.6+6*scale)
+      const room = Math.sqrt(Math.max(0,(edge-3*scale)**2-(Math.abs(ty-r)+px/2)**2))-half
+      if (room > 0) {
+        const tx = Math.min(r+room,Math.max(r-room,x))
+        c.lineWidth = 3.4*scale
+        c.strokeStyle = ink
+        c.strokeText(name,tx,ty)
+        c.fillStyle = '#ffffff'
+        c.fillText(name,tx,ty)
+      }
+    }
+    if (radar.key && !touch) {
+      const kx = r+edge*.72, ky = r+edge*.72, b = 9*scale
+      c.beginPath()
+      c.arc(kx,ky,b,0,2*Math.PI)
+      c.fillStyle = paper
+      c.fill()
+      c.lineWidth = 2*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.font = `800 ${12*scale}px Barlow,sans-serif`
+      c.fillStyle = ink
+      c.fillText(radar.key,kx,ky+.5*scale)
+    }
     // North, on the rim.
     const ax = p.x+north[0], az = p.z+north[1]
     const nx = sx(ax,az)-r, ny = sy(ax,az)-r, nl = Math.hypot(nx,ny) || 1
-    c.font = `800 ${9*scale}px Barlow,sans-serif`
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.lineWidth = 3*scale
+    c.font = `800 ${11*scale}px Barlow,sans-serif`
+    c.lineWidth = 3.4*scale
     c.strokeStyle = ink
     c.strokeText('N',r+nx/nl*(edge-3*scale),r+ny/nl*(edge-3*scale))
     c.fillStyle = paper
     c.fillText('N',r+nx/nl*(edge-3*scale),r+ny/nl*(edge-3*scale))
   }
-  return {draw,canvas}
+  return {draw,canvas,get ground(){ return city }}
 }

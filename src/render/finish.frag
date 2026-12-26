@@ -159,6 +159,113 @@ vec3 flourishes(vec3 col,vec2 p,float grain){
   return col;
 }
 /* actor */
+#ifdef OPEN_AIR
+// Still water mirrors what stands over it: the ray thrown back from it is
+// followed through the picture itself. What it misses keeps the sky the
+// water already shows (island/water/river.js).
+vec3 mirrored(vec3 color,vec2 p,float z){
+  vec3 q=(invProj*vec4(p*2.-1.,0.,1.)).xyz*z;
+  if(z>900.||actorMask>.03||world[3].y<-22.)return color;
+  vec3 wp=(world*vec4(q,1.)).xyz;
+  // Round the coral island (src/coast/isle) a slow swell lifts the water, and
+  // it is clear: seen from above it mirrors little.
+  float isle=step(abs(wp.x+3890.),430.)*step(abs(wp.z+1575.),380.);
+  float lift=isle*(.030*sin(time*.62+wp.x*.021)+.020*sin(time*.97-wp.z*.034+1.3))/(1.+z*.004);
+  if(abs(wp.y+22.16-lift)>.03*(1.-.6*isle)+z*.0006)return color;
+  vec3 up=vec3(world[0].y,world[1].y,world[2].y),in1=normalize(q);
+  float calm=1./(1.+z*.012);
+  vec2 a=textureLod(strokeSheet,wp.xz*.071+vec2(time*.010,-time*.007),0.).rg
+    +textureLod(strokeSheet,wp.zx*.193-vec2(time*.016,time*.011),0.).gb-1.;
+  mat3 turned=transpose(mat3(world));
+  vec3 n=normalize(turned*vec3(a.x*.055*calm,1.,a.y*.055*calm)*vec3(1.+isle,1.,1.+isle));
+  vec3 ray=reflect(in1,n);
+  if(dot(ray,up)<.004)ray=normalize(ray+up*(.004-dot(ray,up)));
+  vec2 scale=.5/vec2(invProj[0].x,invProj[1].y);
+  float graze=1.-max(0.,-dot(in1,n)),strong=.16+.78*graze*graze*graze;
+  strong=mix(strong,.03+.62*graze*graze*graze*graze*graze,isle);
+  float jitter=hash(gl_FragCoord.xy),before=.05,step_=.35+.012*z,travel=step_*(.6+.4*jitter);
+  for(int i=0;i<26;i++){
+    vec3 w=q+ray*travel;
+    vec2 s=projectDrop(w,scale);
+    vec2 away=abs(s-.5);
+    if(w.z>-.1||max(away.x,away.y)>.498)break;
+    float gap=-w.z-meters(s);
+    if(gap>.04){
+      float lo=before,hi=travel;
+      for(int l=0;l<5;l++){
+        float m=(lo+hi)*.5;
+        vec3 c=q+ray*m;
+        if(-c.z-meters(projectDrop(c,scale))>.02)hi=m;else lo=m;
+      }
+      w=q+ray*hi;s=projectDrop(w,scale);
+      float error=-w.z-meters(s);
+      vec3 there=(world*vec4(w,1.)).xyz;
+      float good=(1.-smoothstep(.25+.05*hi,.8+.16*hi,error))*(1.-smoothstep(.42,.495,max(away.x,away.y)))*smoothstep(-22.2,-21.9,there.y);
+      if(good>.01){
+        vec2 o=vec2(0.,1.6*stepSize.y*(1.+hi*.05));
+        vec3 seen=(texture2D(film,s).rgb*2.+texture2D(film,s+o).rgb+texture2D(film,s-o).rgb)*.25;
+        return mix(color,min(seen,vec3(1.6))*vec3(.90,.96,.95),good*strong);
+      }
+    }
+    before=travel;step_*=1.24;travel+=step_;
+  }
+  return color;
+}
+#endif
+#ifdef CLEAR
+// Plain light through a plain lens: soft shade in the corners, the glow of
+// lamps, and a gentle shoulder where a white wall meets the sun.
+void main(){
+  vec2 p=point;
+  float z=meters(p);
+  vec4 center=texture2D(film,p);
+  actorMask=clamp(1.-center.a,0.,1.);
+  vec3 col=center.rgb;
+#ifdef OPEN_AIR
+  col=mirrored(col,p,z);
+#endif
+  if(z<3200.){
+    vec2 w=shaftPx*.691;
+    float d=z/(z+66.);
+    vec4 s=litAir(p+w,d)+litAir(p-w,d)+litAir(p+vec2(w.x,-w.y),d)+litAir(p+vec2(-w.x,w.y),d);
+    vec3 spans=s.xyw/max(1.05,s.z);
+    float bright=smoothstep(.75,1.2,gray(col));
+    col*=1.-.62*spans.z*(1.-.6*actorMask)*(1.-bright);
+    // The air round the lamps, and what they throw on the walls near them.
+    vec3 lamps=texture2D(reflected,p).rgb;
+    col+=lamps*night*(.05+1.15*col)*(1.-.5*actorMask)*(1.-clamp(col*.6,0.,1.));
+  }
+  vec3 veil=texture2D(aura1,p).rgb*.30+texture2D(aura2,p).rgb*.28+
+    texture2D(aura3,p).rgb*.24+texture2D(aura4,p).rgb*.18;
+  col+=veil*mix(.045,.78,night)*(1.-.5*clamp(col,0.,1.));
+  // Looking toward the sun lifts the whole picture a little.
+  vec3 ray=normalize((invProj*vec4(p*2.-1.,0.,1.)).xyz);
+  col+=vec3(.10,.09,.065)*pow(max(0.,dot(ray,sunRay)),5.)*(1.-night);
+#ifdef OPEN_AIR
+  // The sunlit air itself, seen where shade stands behind it.
+  if(z<3200.){
+    vec2 w=shaftPx*.691;
+    float d=z/(z+66.);
+    vec4 s=litAir(p+w,d)+litAir(p-w,d)+litAir(p+vec2(w.x,-w.y),d)+litAir(p+vec2(-w.x,w.y),d);
+    float beam=s.x/max(1.05,s.z),toSun=max(0.,dot(ray,sunRay));
+    col+=vec3(1.,.90,.70)*beam*(.030+.20*toSun*toSun*toSun)*(1.-night)*(1.-.7*actorMask)*(1.-clamp(gray(col),0.,1.));
+  }
+  // Light a touch warm, shade a touch cool.
+  float grayB=gray(col);
+  col*=mix(vec3(.955,.995,1.05),vec3(1.035,1.005,.945),smoothstep(.12,.80,grayB))*(1.-night)+night;
+#endif
+  float tone=gray(col);
+  col=mix(vec3(tone),col,mix(1.12,1.10,night));
+  // A slight curve: deeper shade, the middle kept.
+  col=max(col,0.);
+  vec3 curved=col*col*(3.-2.*min(col,1.));
+  col=mix(col,curved,.22*step(col,vec3(1.)));
+  vec2 v=p*(1.-p)*4.;
+  col*=1.-.10*(1.-pow(max(0.,v.x*v.y),.3));
+  col+=(hash(gl_FragCoord.xy)-.5)/255.;
+  gl_FragColor=vec4(filmic(col),1.);
+}
+#else
 void main(){
   vec2 p=point;
   float z=meters(p);
@@ -276,3 +383,4 @@ void main(){
   col=mix(col,work,paint);
   gl_FragColor=vec4(filmic(max(col,vec3(0.))),1.);
 }
+#endif

@@ -108,7 +108,7 @@ export function plantPark(park,{central = false,low = false,box = null,thin = 1}
   const paths = k.paths
   // The big park's woods as close as the home map's park groves (five to
   // seven metres between trees), thinned below in patches for clearings.
-  const spacing = (central ? 7 : park.area > 40000 ? 12 : 10)*(low ? 1.5 : 1)*thin
+  const spacing = (central ? 7 : park.kind === 'park' ? 8.5 : park.area > 40000 ? 12 : 10)*(low ? 1.5 : 1)*thin
   const [x0,z0,x1,z1] = box ? [Math.max(box[0],park.box[0]),Math.max(box[1],park.box[1]),
     Math.min(box[2],park.box[2]),Math.min(box[3],park.box[3])] : park.box
   const within = (x,z) => !box || (x >= box[0] && x < box[2] && z >= box[1] && z < box[3])
@@ -154,7 +154,8 @@ export function plantPark(park,{central = false,low = false,box = null,thin = 1}
     // a meadow (its ball fields) is planted all round.
     const patch = Math.sin(px*.013+park.index)*Math.cos(pz*.017)+Math.sin(px*.004-pz*.006)
     const rim = central && !meadowAt(park,px,pz,true) && [0,1,2,3].some(k => meadowAt(park,px+16*Math.cos(k*1.571),pz+16*Math.sin(k*1.571),true))
-    if (rnd() < .25-.3*patch && !rim) continue
+    // (a cleared block's park is planted evenly)
+    if (rnd() < (park.kind ? .15 : .25-.3*patch) && !rim) continue
     // Glades: open lawn in the big park's woods where the slow wave is
     // lowest (about one part in five), so from above it reads as wood,
     // clearing and path, as the home map's park does.

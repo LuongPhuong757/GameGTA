@@ -18,6 +18,7 @@ import {heightAt} from './scale.js'
 import {dressers} from './dress/index.js'
 import {landmarks} from './landmarks/index.js'
 import {suppressor} from './seams.js'
+import {clearings,cleared} from './clearings.js'
 import {grounds} from './ground/index.js'
 import {area,reverse} from './polygon.js'
 import {planFile} from './planFile.js'
@@ -54,7 +55,7 @@ async function planOf(base) {
 // The parks, with their bounds, for the dressers: fetched once a worker.
 async function parksNear(url,i,j) {
   if (!dressers.length || !url) return []
-  parks ??= decodeBase(await bytes(url)).filter(s => s.kind === 1).map(s => {
+  parks ??= [...decodeBase(await bytes(url)).filter(s => s.kind === 1),...clearings.map(c => ({rings:[c.ring]}))].map(s => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
     const r = s.rings[0]
     for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0,r[k]); x1 = Math.max(x1,r[k]); z0 = Math.min(z0,r[k+1]); z1 = Math.max(z1,r[k+1]) }
@@ -68,7 +69,7 @@ const towers = f => {
   const out = []
   for (let b = 0; b < f.count; b++) {
     const r = f.ring(b), h = heightAt(f.height[b]/10,r[0],r[1],f.id[b])
-    if (h < 63) continue
+    if (h < 63 || cleared(r[0],r[1])) continue
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
     for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0,r[i]); x1 = Math.max(x1,r[i]); z0 = Math.min(z0,r[i+1]); z1 = Math.max(z1,r[i+1]) }
     if ((x1-x0)*(z1-z0) < 180) continue
@@ -100,7 +101,7 @@ self.onmessage = async ({data}) => {
       const fetched = performance.now()
       // The plan on every part: the block engine draws each part of the
       // same blocks (the roadway is laid only with the base).
-      const result = buildTile(tile,data.bands,{parks:data.detail === 'fine' ? [] : await parksNear(data.base,tile.i,tile.j),low:!!data.low,detail:data.detail,
+      const result = buildTile(tile,data.bands,{parks:data.detail === 'fine' ? [] : await parksNear(data.base,tile.i,tile.j),low:!!data.low,detail:data.detail,shut:!!data.shut,
         plan:(await planOf(data.base))?.near(tile.i,tile.j) ?? null,water:data.detail === 'mid' || data.detail === 'fine' ? null : (await shoreOf(data.base))?.near(tile.i,tile.j) ?? null})
       // The walls, roofs and roadway join one buffer for all tiles on the
       // page (perf/merged.js), which is written as they come: left as they are.

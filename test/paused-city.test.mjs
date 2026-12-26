@@ -146,7 +146,7 @@ test('paused, the HUD steps back: the menu has a way to all it offered',()=>{
   assert.match(overlay,/corner\.hidden = state\.hide\n/)
   // Both pills are asked each frame, before a paused frame returns.
   const paint = main.indexOf('if((state.paused||!elapsed)&&!refresh&&!resize)return')
-  for (const call of ['playing.show(!ui.hide)','course.show(!ui.hide)']) {
+  for (const call of ['playing.show(!ui.hide&&!soldier)','course.show(!ui.hide&&!soldier)']) {
     assert(main.includes(call),call)
     assert(main.indexOf(call) < paint,call)
   }

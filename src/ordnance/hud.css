@@ -1,0 +1,72 @@
+/* What is carried. On a touch screen its rows are the buttons for it. */
+.gear{position:fixed;right:max(26px,env(safe-area-inset-right));bottom:160px;z-index:1;display:grid;gap:3px;justify-items:end;pointer-events:none;color:#f4f3ee;
+  font:500 14px/1 Barlow,sans-serif;text-shadow:0 1px 2px rgba(8,9,12,.8),0 0 10px rgba(8,9,12,.45);user-select:none;-webkit-user-select:none}
+.gear button{all:unset;display:flex;align-items:center;gap:8px;padding:4px 8px;border-right:3px solid transparent}
+.gear[hidden],.gear [hidden]{display:none!important}
+.gear button.none{opacity:.42}
+.gear .pair{display:flex;gap:4px;justify-content:flex-end}
+.gear .gun{min-width:112px;justify-content:flex-end}
+.gear .gun small{font:700 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;opacity:.95}
+.gear .out strong{color:#ff6a5c}
+.gear .nades{display:flex;gap:2px;justify-content:flex-end}
+.gear .nade{display:grid!important;grid-template-columns:auto auto;gap:3px 5px!important;padding:5px 7px!important;border-right:0!important;border-bottom:3px solid transparent;justify-items:end}
+.gear .nade small{grid-column:1/3;grid-row:2;font-size:12px}
+.gear .nade.fire strong{color:#ff9a3d}.gear .nade.smoke strong{color:#bcd6e6}.gear .nade.flash strong{color:#ffe98a}
+.gear .nade.on.held{background:#ffc83d!important;color:#101216;text-shadow:none}.gear .nade.on.held strong{color:#101216}
+/* What he wears, beside the health bar. */
+.gear .worn{position:fixed;left:calc(50% + min(230px,34vw)/2 + 62px);bottom:calc(env(safe-area-inset-bottom,0px) + 27px);display:flex;gap:7px}
+.gear .worn i{position:relative;width:34px;height:36px;font-style:normal;--tone:#d8d5cb}
+.gear .worn i[data-level="2"]{--tone:#5db4ff}.gear .worn i[data-level="3"]{--tone:#ffc83d}
+.gear .worn i[data-level="0"]{opacity:.38}
+.gear .worn svg{position:absolute;inset:0;width:34px;height:34px;filter:drop-shadow(0 1px 2px rgba(8,9,12,.7))}
+.gear .worn .all{fill:rgba(16,18,22,.6);stroke:#f4f3ee;stroke-width:1.3}.gear .worn .left{fill:var(--tone);transform-box:fill-box}
+.gear .worn b{position:absolute;left:0;width:34px;top:10px;text-align:center;font:italic 800 17px/1 'Barlow Condensed',sans-serif;color:#101216;text-shadow:0 0 3px rgba(255,255,255,.75)}
+.gear .worn.hit svg{filter:drop-shadow(0 0 5px #ff6a5c)}
+.gear .dazed{position:fixed;left:0;top:0}
+.gear .dazed::before{content:"";position:absolute;left:-13px;top:-26px;width:26px;height:26px;background:#ffe98a;clip-path:polygon(50% 0,61% 32%,95% 22%,72% 50%,95% 78%,61% 68%,50% 100%,39% 68%,5% 78%,28% 50%,5% 22%,39% 32%)}
+.gear .dazed s{position:absolute;left:-17px;top:5px;width:34px;height:4px;background:linear-gradient(90deg,#ffe98a calc(var(--left)*100%),rgba(16,18,22,.6) 0)}
+.gear-blind{position:fixed;inset:0;z-index:2;pointer-events:none;background:#f1f0ea}
+.gear-blind[hidden]{display:none}
+.gear button.on{border-color:#ffc83d;background:linear-gradient(90deg,transparent,rgba(16,18,22,.55))}
+.gear kbd{font:500 13px/1 Barlow,sans-serif;background:#f4f3ee;color:#101216;padding:3px 7px;text-shadow:none}
+.gear strong{font:italic 800 22px/1 'Barlow Condensed',sans-serif;min-width:16px;text-align:right;font-variant-numeric:tabular-nums}
+.gear small{font-size:13px;opacity:.75}
+.gear .item{position:fixed;left:0;top:0;will-change:transform}
+.gear .item[hidden]{display:none}
+.gear .item i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;background:#ffc83d;clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%);opacity:.95}
+.gear .item span{position:absolute;top:13px;left:-60px;width:120px;text-align:center;font-size:12px}
+.gear .item.arm i{background:#f4f3ee;clip-path:polygon(0 35%,100% 35%,100% 58%,46% 58%,38% 100%,18% 100%,26% 58%,0 58%)}
+.gear .item.guard i{background:#d8d5cb;clip-path:polygon(10% 0,34% 12%,66% 12%,90% 0,100% 32%,84% 44%,84% 100%,16% 100%,16% 44%,0 32%)}.gear .item.top i{background:#ff7a2f}
+.gear .item.rare i{background:#ff7a2f;clip-path:polygon(50% 0,63% 36%,100% 38%,71% 61%,81% 100%,50% 77%,19% 100%,29% 61%,0 38%,37% 36%);left:-12px;top:-12px;width:24px;height:24px}
+.gear .offer{position:fixed;left:50%;bottom:27%;transform:translateX(-50%);padding:9px 16px;border:0;background:rgba(16,18,22,.72);gap:10px}
+.gear .offer b{font:700 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.gear .offer.rare b{color:#ff9a5c}
+.gear .offer small{font-size:13px}
+.gear .aiding{position:fixed;left:50%;bottom:20%;transform:translateX(-50%);width:240px;text-align:center}
+.gear .aiding b{font:700 17px/1.3 'Barlow Condensed',sans-serif}
+.gear .aiding div{height:6px;margin:6px 0;background:rgba(244,243,238,.25);box-shadow:0 0 0 1px rgba(12,13,16,.4)}
+.gear .aiding u{display:block;height:100%;background:#5fd08a;transform-origin:0 0;transform:scaleX(0)}
+@media (max-height:640px) and (pointer:fine){.gear{gap:0}.gear strong{font-size:18px}}
+.gear.touch{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 74px);right:max(14px,env(safe-area-inset-right));gap:8px;grid-template-columns:repeat(2,58px)}
+.gear.touch .gun{min-width:0}.gear.touch .gun small{font-size:12px;text-align:center}
+.gear.touch .offer{pointer-events:auto;touch-action:none}
+.gear.touch .pair,.gear.touch .nades{display:contents}
+.gear.touch .nade{display:flex!important;border-bottom:2px solid rgba(244,243,238,.55)!important;border-right:2px solid rgba(244,243,238,.55)!important}
+.gear.touch button:not(.offer){pointer-events:auto;touch-action:none;box-sizing:border-box;width:58px;height:58px;padding:0;border:2px solid rgba(244,243,238,.55);border-radius:50%;flex-direction:column;justify-content:center;gap:2px;background:rgba(16,18,22,.45)}
+.gear.touch button.on:not(.offer){border-color:#ffc83d}
+.gear.touch kbd{display:none}
+.gear.touch small{order:2;font-size:10px;opacity:.9}
+/* A phone held sideways: a row beside Pause, clear of Jump. */
+@media (max-height:500px){.gear.touch{grid-template-columns:none;grid-auto-flow:column;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(max(14px,env(safe-area-inset-right)) + 62px);gap:4px}
+  .gear.touch button:not(.offer){width:46px;height:46px}.gear.touch strong{font-size:17px}.gear.touch .gun small{font-size:10px}
+  .gear.touch .offer{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 82px)}}
+/* How he stands, beside his health; on a touch screen its buttons too. */
+.gear .stands{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 27px);margin-left:calc(min(230px,34vw)/-2 - 88px)}
+.gear .stands svg{width:40px;height:43px;margin:0 0 -4px -6px;transform-origin:50% 90%;filter:drop-shadow(0 1px 2px rgba(8,9,12,.8))}
+.gear .stands path{fill:#f4f3ee}
+.gear .stands button{display:none}
+.gear.touch .stands button{display:flex;position:fixed;width:48px;height:48px;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);left:calc(env(safe-area-inset-left,0px) + 14px)}
+.gear.touch .stands button:nth-of-type(2){margin-left:54px}.gear.touch .stands button:nth-of-type(3){margin-left:108px}.gear.touch .stands button:nth-of-type(4){margin-left:162px}
+.gear.touch .stands b{font:600 12px/1 Barlow,sans-serif}
+/* Little room to the right of it there: over his health. */
+.gear.touch .worn{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}

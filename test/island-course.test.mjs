@@ -12,9 +12,9 @@ import {groundAt} from '../src/island/landmarks/kit.js'
 
 test('the loop is the course off the island, unchanged',()=>{
   assert.equal(course,loop)
-  assert.equal(loop.version,'loop-15-p2.5')
+  assert.equal(loop.version,'loop-15-p3.0')
   assert.equal(loop.rings.length,17)
-  assert.equal(loop.physics,'2.8')
+  assert.equal(loop.physics,'3.0')
 })
 
 test('the island course has the loop\'s shape and its own key',()=>{
@@ -67,12 +67,12 @@ test('the island start faces the first sphere',()=>{
 test('only the island turns the course on, and only the island hands over its course',()=>{
   const source=readFileSync(new URL('../src/island/index.js',import.meta.url),'utf8')
   assert.doesNotMatch(source,/ctx\.course\s*=\s*false/)
-  assert.match(source,/import \* as course from '\.\.\/game\/routes\/manhattan\.js'/)
-  assert.match(source,/choose\(course\)/)
+  assert.match(source,/import \* as manhattanCourse from '\.\.\/game\/routes\/manhattan\.js'/)
+  assert.match(source,/choose\(saigon \? saigonCourse : bay \? bayCourse : manhattanCourse\)/)
   // The other city's page never carries the island's course: nothing it
   // loads names it, only the island's own module does.
   const chosen=readFileSync(new URL('../src/game/routes/chosen.js',import.meta.url),'utf8')
-  assert.doesNotMatch(chosen,/manhattan/)
+  assert.doesNotMatch(chosen,/manhattan|saigon|bay/)
 })
 
 test('the island starts on the plate at the very top of the summit tower',()=>{

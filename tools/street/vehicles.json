@@ -1,0 +1,309 @@
+{
+ "cub": {
+  "name": "cub",
+  "wheel_parts": [
+   "phongE3"
+  ],
+  "axles": [
+   [
+    -0.685,
+    0.245
+   ],
+   [
+    0.575,
+    0.245
+   ]
+  ],
+  "file": "super-cub.glb",
+  "length": 1.86,
+  "turn": 180,
+  "tris": [
+   9000,
+   2200
+  ],
+  "roles": {
+   "phongE2": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE22": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE23": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE24": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE4": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE5": [
+    "paint",
+    1,
+    0
+   ],
+   "phongE8": [
+    "paint",
+    1,
+    0
+   ]
+  },
+  "other": [
+   "zinc",
+   0,
+   0
+  ],
+  "ao": 0.12
+ },
+ "hatch": {
+  "name": "hatch",
+  "file": "car-pack.glb",
+  "root": "Hatchback Body",
+  "gather": "Whe",
+  "stand": -90,
+  "full": 90,
+  "lift": 0.62,
+  "wheel_parts": [
+   "Whe"
+  ],
+  "length": 3.95,
+  "tris": [
+   7000,
+   1900
+  ],
+  "roles": {
+   "Body": [
+    "paint",
+    1,
+    0
+   ],
+   "Glass": [
+    "glass",
+    0,
+    0
+   ],
+   "Optics": [
+    "light",
+    0,
+    1
+   ],
+   "Whee": [
+    "tar",
+    0,
+    0
+   ]
+  }
+ },
+ "mpv": {
+  "name": "mpv",
+  "file": "car-pack.glb",
+  "root": "minivan body",
+  "gather": "Whe",
+  "stand": -90,
+  "full": 90,
+  "lift": 0.62,
+  "wheel_parts": [
+   "Whe"
+  ],
+  "length": 4.6,
+  "tris": [
+   7000,
+   1900
+  ],
+  "roles": {
+   "Body": [
+    "paint",
+    1,
+    0
+   ],
+   "Glass": [
+    "glass",
+    0,
+    0
+   ],
+   "Optics": [
+    "light",
+    0,
+    1
+   ],
+   "Whee": [
+    "tar",
+    0,
+    0
+   ]
+  }
+ },
+ "sedan": {
+  "name": "sedan",
+  "file": "car-pack.glb",
+  "root": "Sedan Body",
+  "gather": "Whe",
+  "stand": -90,
+  "full": 90,
+  "lift": 0.62,
+  "wheel_parts": [
+   "Whe"
+  ],
+  "length": 4.6,
+  "tris": [
+   7000,
+   1900
+  ],
+  "roles": {
+   "Body": [
+    "paint",
+    1,
+    0
+   ],
+   "Glass": [
+    "glass",
+    0,
+    0
+   ],
+   "Optics": [
+    "light",
+    0,
+    1
+   ],
+   "Whee": [
+    "tar",
+    0,
+    0
+   ]
+  }
+ },
+ "suv": {
+  "name": "suv",
+  "file": "car-pack.glb",
+  "root": "SUV Body",
+  "gather": "Whe",
+  "stand": -90,
+  "full": 90,
+  "lift": 0.62,
+  "wheel_parts": [
+   "Whe"
+  ],
+  "length": 4.75,
+  "tris": [
+   7000,
+   1900
+  ],
+  "roles": {
+   "Body": [
+    "paint",
+    1,
+    0
+   ],
+   "Glass": [
+    "glass",
+    0,
+    0
+   ],
+   "Optics": [
+    "light",
+    0,
+    1
+   ],
+   "Whee": [
+    "tar",
+    0,
+    0
+   ]
+  }
+ },
+ "vespa": {
+  "name": "vespa",
+  "wheel_parts": [
+   "blinn5"
+  ],
+  "axles": [
+   [
+    -0.705,
+    0.235
+   ],
+   [
+    0.63,
+    0.235
+   ]
+  ],
+  "file": "vespa.glb",
+  "length": 1.85,
+  "turn": 180,
+  "tris": [
+   9000,
+   2200
+  ],
+  "roles": {
+   "blinn4": [
+    "paint",
+    1,
+    0
+   ],
+   "blinn5": [
+    "tar",
+    0,
+    0
+   ]
+  },
+  "other": [
+   "zinc",
+   0,
+   0
+  ],
+  "ao": 0.12
+ },
+ "vino": {
+  "name": "vino",
+  "hue": 1,
+  "wheel_parts": [
+   "Tire"
+  ],
+  "file": "vino.glb",
+  "length": 1.68,
+  "tris": [
+   9000,
+   2200
+  ],
+  "drop": [
+   "Sticker"
+  ],
+  "roles": {
+   "Main_Body": [
+    "paint",
+    1,
+    0
+   ],
+   "Tire": [
+    "tar",
+    0,
+    0
+   ],
+   "Lamp": [
+    "ceramic",
+    0,
+    0
+   ],
+   "Glass": [
+    "ceramic",
+    0,
+    0
+   ]
+  },
+  "other": [
+   "zinc",
+   0,
+   0
+  ],
+  "ao": 0.12
+ }
+}

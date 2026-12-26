@@ -15,7 +15,7 @@ import { wallRun } from './motion/wallrun.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
-export const PHYSICS_VERSION = '2.8'
+export const PHYSICS_VERSION = '3.0'
 
 export const G = 23.5
 const { clamp } = MathUtils
@@ -28,7 +28,9 @@ const pace = input => input.walk ? 2.55 : input.run ? 17.4 : 7.6
 // and never faster than AIR_TURN rad/s.
 // A swing chain cruises at SWING_PACE m/s and earns up to SWING_FLOW more
 // from well-timed releases.
-const SWING_PACE = 35, SWING_FLOW = 25
+const SWING_PACE = 35, SWING_FLOW = 25, SWUNG = 34
+// `motor.brisk` is the game's share of those, and of the pull behind them:
+// slower, there is more city to see on the way through it.
 // Landing faster than SKID m/s skids, faster than ROLL rolls. The slide
 // lasts about a fixed time, a little longer for the fastest landings, so
 // its length grows with the speed.
@@ -44,6 +46,23 @@ const FLICK = {wait:.3, most:1.5, every:.05, settle:.6}
 const HIDDEN = .2
 const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
 
+// The aimed swing (`motor.easy`, the game's own way to play; without it the
+// line picks its grip by the flight alone, one line to a press): how often
+// the grip is looked for, in seconds, and how far above the line of sight.
+const SEEK = .09, ABOVE = .56, RESTED = .32
+// A line shot at a point (motor.shoot). Let go within TAP seconds of taking
+// hold it was a click, and the swing lets go by itself at the right moment;
+// held longer, it lets go with the hand. CATCH is the longest it waits to
+// take hold, RIDE the longest a click's swing lasts. The line can
+// only pull, and the body keeps its weight all the while: at a point below it
+// is one short tug, TUG.time long, and a fall from there on; to a wall about
+// level it hauls until the wall is met, sagging on the way. Neither gives
+// more than its pace along the line, in m/s, at its force, in m/s², and only
+// once the line has got there, REACHED seconds after it was shot.
+const TAP = .28, CATCH = .9, RIDE = 6
+const REACHED = .1
+const TUG = {time:.4, pace:32, force:110}, HAUL = {pace:38, force:72}
+
 export function createMotor(ctx) {
   const geo = geometry(ctx,home)
   const waterAt = ctx.crossing ? ctx.waterAt || ((x,z) => z < -135 && z > -662) : null
@@ -57,10 +76,10 @@ export function createMotor(ctx) {
     wall:null, support:null, grade:null, sample:null, impact:0, tension:0, dive:false, touchdown:Infinity, rise:0, crest:0,
     boundary:false, ascent:null, hoist:null, holdDist:0, releaseRise:0,
     move:null, moveAge:0, flow:0, slack:0, releaseQuality:0, releaseAge:Infinity, hang:0, speed:0, swivel:0,
-    cornerLeft:null, cornerRight:null, runWall:null}
+    cornerLeft:null, cornerRight:null, runWall:null, mark:null}
   // `geo` answers what stands where, for whatever asks without moving (courses/place.js).
-  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, cast:geo.cast, geo, street:feet.street,
-    limits:limits(geo)}
+  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, cast:geo.cast, geo, easy:false, brisk:1, street:feet.street,
+    limits:limits(geo), shoot, loose, drop}
   const river = waterAt && water(waterAt,feet,p,v,action,ctx.pond)
   const canopy = awning(geo,p,v)
   const rope = strand(geo,feet,p,v,action)
@@ -86,6 +105,190 @@ export function createMotor(ctx) {
   // a line was lost, in a dive.
   let hidden, hiddenInDive, lostInDive
 
+  // Where the view asks the next line to go, and the grip it would take:
+  // `action.mark`, null when there is none within reach. The game shows it
+  // (input/webmark.js), and a cast goes there.
+  const wish = {dir:new Vector3(),turn:0,keep:null}
+  let seek = 0, rested = 0
+  function scout(dt,run,pitch) {
+    if ((seek -= dt) > 0) return
+    seek = SEEK
+    if (action.anchor || action.ascent || line || action.mode === 'swim') {
+      if (!action.anchor) action.mark = null
+      return
+    }
+    // The eye is above and behind, looking a little down, when the line
+    // wanted is up ahead: the look is raised by as much.
+    const rise = clamp(ABOVE-pitch*.9,.3,1.25)
+    wish.dir.copy(heading).multiplyScalar(Math.cos(rise)).y = Math.sin(rise)
+    const pace = flat(v)
+    wish.turn = pace < 6 ? 0 : clamp(Math.atan2(heading.x*v.z-heading.z*v.x,heading.x*v.x+heading.z*v.z)/.5,-1,1)
+    wish.keep = action.mark
+    action.mark = rope.preview(heading,pitch,run,wish)
+  }
+
+  // A line shot at a point the player chose (input/aim.js): `asked`, one to
+  // begin on the next step; `shot`, a swing on it; `reel`, a pull toward it.
+  let asked = null, shot = null, reel = null
+  // {point, id: the solid there, pull: be drawn to it instead of swinging,
+  // floor: whether it can be stood on}.
+  function shoot(target) { asked = target }
+  // The hand lets go of the button.
+  function loose() {
+    if (asked) asked.tap = true
+    if (!shot || shot.tap) return
+    if (shot.on < TAP) shot.tap = true
+    else shot = null
+  }
+  // Whatever was shot is let go at once.
+  function drop() {
+    asked = shot = null
+    if (line === 'reel') { endLine(); mode('air') }
+  }
+
+  function begin(target) {
+    // The line in hand is let go for the new one, and pays what it earned.
+    if (line) endLine()
+    else if (action.anchor && !action.ascent) rope.launch(heading,false)
+    if (runner.on) runner.leave('away')
+    const {point,id = -1,floor = false,tap = false} = target
+    if (!target.pull) {
+      if (action.mode === 'swing') mode('air')
+      shot = {point,id,tap,age:0,on:0,fresh:true,course:new Vector3().copy(heading)}
+      return
+    }
+    shot = null
+    ascent.clear()
+    rope.release()
+    pushOff = shoulder = null
+    dropping = coast = false
+    if (support || action.wall || action.mode === 'swim') {
+      if (action.wall) wallWait = .3
+      takeOff(Math.max(v.y,7))
+    }
+    delta.subVectors(point,p).y -= 1.28
+    const far = delta.length()
+    reel = {to:point.clone(),age:0,tug:floor || delta.y < -.2*far,most:1+far/22,
+      way:new Vector3(delta.x,0,delta.z).normalize()}
+    reel.to.y -= 1.28
+    line = 'reel'
+    action.pulled = true
+    action.anchor = point.clone()
+    action.hand = heading.x*(point.z-p.z)-heading.z*(point.x-p.x) > 0 ? -1 : 1
+    move('zip')
+  }
+
+  // Swinging on a shot line the way goes under the grip, whatever the view
+  // does, unless the stick asks for a side.
+  const idle = input => Math.abs(input.x || 0) < .1 && (input.y || 0) > -.1
+  function hold(dt,input) {
+    shot.age += dt
+    if (input.dive || input.gripDown || input.jumpDown || input.jump && !lastJump) {
+      shot = null
+      return input
+    }
+    if (!shot.on) {
+      delta.subVectors(shot.point,p).setY(0)
+      if (delta.length() > 4) plan(shot.course)
+      else if (flat(v) > 4) shot.course.set(v.x,0,v.z).normalize()
+    }
+    if (idle(input)) heading.copy(shot.course)
+    const fresh = shot.fresh
+    shot.fresh = false
+    return {...input, grip:true, gripDown:fresh, gripUp:false}
+  }
+  // The way to swing on a line to a point `delta` off, over the ground: at it,
+  // or, as a point on a wall has the wall behind it, by the least turn that
+  // passes the building, the view's own side of it first.
+  const PASS = [0,.18,.36,.55,.75,1,1.25]
+  function plan(out) {
+    const far = Math.min(110,delta.length()*1.25+28)
+    const base = Math.atan2(delta.x,delta.z)
+    const side = wrap(Math.atan2(heading.x,heading.z)-base) < 0 ? -1 : 1
+    probe.copy(p).setY(p.y+2)
+    let best = base, most = 0
+    for (const turn of PASS) for (const s of turn ? [side,-side] : [1]) {
+      const angle = base+turn*s
+      past.set(probe.x+Math.sin(angle)*far,probe.y,probe.z+Math.cos(angle)*far)
+      const free = geo.cast(probe,past,1,false)/far
+      if (free > most+.12) { most = free; best = angle }
+      if (free > .99) { out.set(Math.sin(angle),0,Math.cos(angle)); return }
+    }
+    out.set(Math.sin(best),0,Math.cos(best))
+  }
+  function held(dt) {
+    if (action.anchor && !line) shot.on += dt
+    else if (shot.on ? !action.ascent : shot.age > CATCH) shot = null
+    if (shot?.tap && shot.on && (rope.done() || support || shot.on > RIDE)) shot = null
+  }
+
+  // Drawn toward a point on a line, by the line alone.
+  function reelFly(dt) {
+    const {to,tug,most} = reel, {pace,force} = tug ? TUG : HAUL
+    reel.age += dt
+    delta.subVectors(to,p)
+    const d = delta.length()
+    delta.multiplyScalar(1/Math.max(d,.01))
+    // It turns what speed there is, and adds to it only up to its own pace.
+    const had = Math.max(pace*motor.brisk,v.length())
+    if (reel.age > REACHED) v.addScaledVector(delta,clamp(pace*motor.brisk-v.dot(delta),0,force*dt)).clampLength(0,had)
+    v.y -= G*dt
+    wind(p,v,dt,true,heading)
+    const speedIn = flat(v)
+    const {support:under,side,impact,head} = feet.move(p,v,dt,false,null,false)
+    action.touchdown = eta = Infinity
+    if (river?.contact() && reel.age > .5) {
+      endLine()
+      return mode('air')
+    }
+    if (under && v.y <= 0) return land(under,impact)
+    if (side && !tug) {
+      endLine()
+      mode('air')
+      // The wall is met with the hands, which hold it until told otherwise.
+      into.set(-side.nx,0,-side.nz)
+      launch.copy(v)
+      v.set(0,0,0)
+      if (catchWall({...side,speed:1},false,false,into)) cling = Infinity
+      else {
+        v.copy(launch)
+        scramble(side,speedIn)
+      }
+      return
+    }
+    // Come by the point, there is no more to pull on.
+    if (side || head || d < 2 || delta.dot(reel.way) <= 0 || reel.age > (tug ? TUG.time : most)) {
+      endLine()
+      mode('air')
+    }
+  }
+
+  // Swinging at a wall that the flight would meet at a glance, bend round
+  // it toward the nearest clear way. Flown at square on, with no way past,
+  // it is left be: the hands take it, or the feet run up it.
+  const probe = new Vector3(), past = new Vector3()
+  function skirt(dt) {
+    const pace = flat(v)
+    if (pace < 13) return
+    const reach = pace*1.15+4
+    const from = probe.copy(p).setY(p.y+1), to = past
+    const free = angle => {
+      const c = Math.cos(angle), q = Math.sin(angle)
+      to.set(from.x+(v.x*c+v.z*q)/pace*reach,from.y+clamp(v.y*.5,-8,8),from.z+(v.z*c-v.x*q)/pace*reach)
+      return geo.cast(from,to,.7,false)/from.distanceTo(to)
+    }
+    const ahead = free(0)
+    if (ahead > .99) return
+    const side = heading.x*v.z-heading.z*v.x < 0 ? -1 : 1
+    for (const angle of [.22,-.22,.45,-.45,.75,-.75]) {
+      if (free(angle*side) < .99) continue
+      const most = (1.2+3.6*(1-ahead))*dt
+      const turn = clamp(angle*side,-most,most), c = Math.cos(turn), q = Math.sin(turn)
+      v.set(v.x*c+v.z*q,v.y,v.z*c-v.x*q)
+      return
+    }
+  }
+
   // A move is the finer state within a mode: zip, point, launch, corner,
   // skid or roll. The mode itself stays one the rig already knows.
   function move(name) {
@@ -102,7 +305,8 @@ export function createMotor(ctx) {
   // Drop a line that belongs to a move rather than to the swing.
   function endLine() {
     if (!line) return
-    line = null
+    line = reel = null
+    action.pulled = false
     action.anchor = null
     action.hand = 0
     action.tension = 0
@@ -140,7 +344,7 @@ export function createMotor(ctx) {
     cling = snag = crest = shove = 0
     flick = flickAge = flickTry = settle = action.swivel = drift = 0
     viewHold = lastView = null
-    line = null
+    line = asked = shot = reel = null
     eta = Infinity
     slide = stalled = 0
     level = p.y
@@ -149,7 +353,8 @@ export function createMotor(ctx) {
     action.move = null
     action.moveAge = 0
     action.impactSpeed = action.landSpeed = 0
-    action.cornerLeft = action.cornerRight = null
+    action.cornerLeft = action.cornerRight = action.mark = null
+    seek = rested = 0
     feet.reset()
     geo.update(start,p)
     river?.reset()
@@ -208,7 +413,7 @@ export function createMotor(ctx) {
     const x = support?.vx || 0, z = support?.vz || 0
     const speed = Math.hypot(v.x-x,v.z-z)
     const go = flat(intent) > .05
-    const kick = grip ? (run ? 25 : 19) : go ? (run ? 19 : 12.5) : speed
+    const kick = grip ? (run ? 25 : 19)*motor.brisk : go ? (run ? 19 : 12.5) : speed
     if (grip || go) {
       const carry = Math.max(speed,kick)
       // During a quick touchdown, continue the arc through the next step.
@@ -552,8 +757,9 @@ export function createMotor(ctx) {
         const yaw = clamp(angle*6,-cap,cap)*amount*dt
         const c = Math.cos(yaw), q = Math.sin(yaw)
         v.set(v.x*c+v.z*q,v.y,v.z*c-v.x*q)
-        if (speed < (power ? 28 : 22)) {
-          const drive = Math.min((power ? 28 : 22)-speed,dt*14*amount)
+        const enough = (power ? 28 : 22)*motor.brisk
+        if (speed < enough) {
+          const drive = Math.min(enough-speed,dt*14*amount)
           v.x += drive*v.x/speed
           v.z += drive*v.z/speed
         }
@@ -598,6 +804,13 @@ export function createMotor(ctx) {
   function fly(dt,input,grip,pitch) {
     if (runner.on) return wallFly(dt,input,grip)
     if (line === 'corner') return cornerFly(dt,input,grip)
+    if (line === 'reel') {
+      if (!grip && !input.dive && buffer <= 0) return reelFly(dt)
+      endLine()
+      mode('air')
+      if (buffer > 0) v.y = Math.max(8,v.y+6)
+      buffer = 0
+    }
     if (line) return zipFly(dt,grip)
     const {dive} = input
     cling = 0
@@ -621,7 +834,7 @@ export function createMotor(ctx) {
     // A button held after its line has gone still steers the flight as a
     // held one does: only a new line waits for the next press.
     const hand = grip || spent
-    const steering = hand && (input.locked || input.aim) ? 1 : amount
+    const steering = hand && (input.locked || input.aim || shot && idle(input)) ? 1 : amount
     // The toes can still touch a low parapet during the first few ticks
     // after takeoff. Finish the push-off once they have cleared its cap.
     if (toe && leapTime < .155 && v.y > 0 && launch.dot(heading) > 0) {
@@ -669,14 +882,14 @@ export function createMotor(ctx) {
       // hands take that one if the body comes up against it.
       crest = .3
     }
-    if (!rising && grip) ascent.align(heading)
+    if (!rising && grip && !shot) ascent.align(heading)
     if (rising && action.anchor && action.mode !== 'swing') mode('swing')
     if (!action.anchor && action.mode === 'swing') mode('air')
     // A hard turn asked for on the line goes round the nearest corner.
     // So does a throw of the swing button, without waiting to be held.
     // A line in hand is traded for the corner only when the stick or the
     // keys ask for the turn, never by a turn of the view alone.
-    const able = grip && !rising && !action.ascent && !ascent.aiming() && !pushOff && leapTime > .2 && recast <= 0 &&
+    const able = grip && !shot && !rising && !action.ascent && !ascent.aiming() && !pushOff && leapTime > .2 && recast <= 0 &&
       !rope.returning(heading)
     let whip = able ? corner.wants(dt,heading) : (corner.reset(),0)
     if ((action.anchor || caught) && Math.abs(input.x || 0) < .5) whip = 0
@@ -707,13 +920,21 @@ export function createMotor(ctx) {
       pushOff = action.ironCast = null
     if (pushOff && leapTime > pushOff.span+.0001) pushOff = null
     const ready = grip && recast <= 0 && !rising && !pushOff && leapTime >= .1
-    if (ready && ascent.approach(heading,input.run,steering)) mode('swing')
+    if (ready && !shot && ascent.approach(heading,input.run,steering)) mode('swing')
     // A press casts one line: one that has had its line keeps it.
-    if (ready && !action.anchor && !caught) {
+    if (shot) {
+      if (ready && !action.anchor && !shot.on && rope.latch(shot.point,shot.id,shot.course)) {
+        hidden = 0
+        mode('swing')
+        zip.restore()
+      }
+    } else if (ready && !action.anchor && !caught) {
       course.set(v.x,0,v.z).normalize()
       if (steering > .05 || flat(v) < 3) course.copy(heading)
       else course.lerp(heading,.28).normalize()
-      if (rope.attach(dt,course,pitch,input.run)) {
+      if (motor.easy && !action.mark) { seek = 0; scout(0,input.run,pitch) }
+      if (rope.attach(dt,course,pitch,input.run,motor.easy)) {
+        action.mark = null
         hidden = 0
         mode('swing')
         zip.restore()
@@ -733,6 +954,11 @@ export function createMotor(ctx) {
     // Leaving a low pipe on foot should not launch a jog into a sprint.
     // Restore free flight immediately at a roof edge or on a fresh cast.
     if (stepDown && (grip || dive || !feet.below(p.x,p.y,p.z,1.5,.02))) stepDown = false
+    // Held, one swing leads to the next: let go for them at the right moment.
+    if (motor.easy && grip && !shot && action.anchor && !rising && !ascent.aiming() && rope.done()) {
+      rope.launch(heading,false)
+      mode('air')
+    }
     if (!rising) steer(dt,steering,dive,hand,input.run,stepDown ? pace(input) : 12)
     if (action.anchor && !rope.swing(dt,heading,steering,input.run,pitch,rising,ascent.aiming())) {
       if (rising || ascent.aiming()) rope.release(.12)
@@ -755,9 +981,12 @@ export function createMotor(ctx) {
     // Only travel over the ground is capped: a swing chain's pace, plus
     // whatever a fast catch or a good release has banked, bleeding away.
     // The fall itself is left to gravity and its own terminal speed.
-    const limit = dive ? 57 : SWING_PACE+SWING_FLOW*action.flow+(hand && input.run ? 4 : 0)
-    const retention = action.catchAge < 5 && before > 55 ? 2.4 : 8
-    const across = flat(v), most = Math.max(limit,(action.anchor ? before : level)-retention*dt)+paid
+    const limit = motor.brisk*(dive ? 57 : SWING_PACE+SWING_FLOW*action.flow+(hand && input.run ? 4 : 0))
+    const retention = action.catchAge < 5 && before > 55*motor.brisk ? 2.4 : 8/motor.brisk**2
+    // On the line a fall may become travel, but at the game's own pace only so
+    // much of it: the rest goes into the line.
+    const swung = action.anchor ? motor.brisk < 1 ? Math.min(before,Math.max(SWUNG,level-retention*dt)) : before-retention*dt : level-retention*dt
+    const across = flat(v), most = Math.max(limit,swung)+paid
     if (across > most) {
       v.x *= most/across
       v.z *= most/across
@@ -776,6 +1005,7 @@ export function createMotor(ctx) {
         v.z = delta.z
       }
     }
+    if (motor.easy && grip && !dive && !rising && !ascent.aiming()) skirt(dt)
     // A shallow outward arc lets the line take up on the next real
     // wall contact. Sweep every tick and leave the height to gravity.
     if (pushOff) {
@@ -797,7 +1027,16 @@ export function createMotor(ctx) {
       rope.release()
       mode('air')
     }
-    if (grip && recast <= 0 && !head && !floor && !rising) {
+    if (shot) {
+      // Swung square into a wall, the line is dropped and the speed goes
+      // up the face; no other line is thrown for the player.
+      if (side && !head && !floor && !rising && side.speed > 12 && side.speed > .7*speedIn) {
+        shot = null
+        rope.release()
+        mode('air')
+        scramble(side,speedIn)
+      }
+    } else if (grip && recast <= 0 && !head && !floor && !rising) {
       const prior = action.anchor
       if (ascent.enter(side,heading,input.run) && (prior !== action.anchor || !prior))
         mode(action.anchor ? 'swing' : 'air')
@@ -1103,6 +1342,7 @@ export function createMotor(ctx) {
 
   function step(t,dt,input={},viewYaw=0,viewPitch=0) {
     if (!(dt > 0)) return
+    action.brisk = motor.brisk
     if (river) {
       action.splashAge += dt
       action.wetTouch = false
@@ -1110,17 +1350,19 @@ export function createMotor(ctx) {
     action.catchAge += dt
     action.releaseAge += dt
     advance(t,dt,input,viewYaw,viewPitch)
+    if (shot) held(dt)
     if (holding) {
       if (action.anchor && (!line || line === 'corner')) caught = true
       // A line lost in a dive, with the body still falling at diving speed
       // or cut by something met while it was, never held it: the button
       // may catch one more.
       else if (caught && !action.anchor && !line && !action.ascent) {
-        if (v.y < -29 || lostInDive) caught = false
+        if (v.y < -29 || lostInDive || motor.easy && !support && !action.wall && action.mode !== 'swim') caught = false
         else spent = true
       }
     }
     lostInDive = false
+    if (motor.easy) scout(dt,input.run,viewPitch)
     corner.scout(dt,!support && !action.wall && !line && action.mode !== 'swim')
     // The chain is spent by standing around, climbing or a long fall
     // without a line. It survives the gap between two swings.
@@ -1202,34 +1444,45 @@ export function createMotor(ctx) {
     intent.set(-forward.z*x+forward.x*y,0,forward.x*x+forward.z*y).clampLength(0,1)
     heading.copy(intent.lengthSq() > .0025 ? intent : forward).normalize()
 
+    if (asked) {
+      begin(asked)
+      asked = null
+    }
+    if (shot) input = hold(dt,input)
+
     action.boundary = boundary(p,heading)
     const pressed = !!(input.grip || input.gripDown) && !input.gripUp && !input.dive && !action.boundary
-    const cast = input.gripDown || (pressed && !lastGrip)
+    // Aimed, a button held through a landing or a catch on a wall is as good
+    // as pressed again after a moment there, for as long as a way is asked for.
+    rested = motor.easy && !shot && pressed && (support || action.wall) && !action.ascent && flat(intent) > .3 ? rested+dt : 0
+    const renew = rested > RESTED
+    if (renew) rested = 0
+    const cast = input.gripDown || renew || (pressed && !lastGrip)
     // A line that ends with the button still down, at a landing, in water,
     // under a ceiling, at the end of a corner swing or a climb, or where it
     // can no longer hold, is not followed by another: the button counts as
     // up until it is let go and pressed again.
     if (!pressed || cast) caught = spent = false
     if (spent) input = {...input, grip:false, gripDown:false}
-    const held = holding = pressed && !spent
+    const down = holding = pressed && !spent
     // Under a reachable platform, let a forward press climb clear
     // before the held line launches. Keep explicit jumps available.
-    const sheltered = held && !support?.s?.dynamic && walls.shelter(intent,!!support)
+    const sheltered = down && !support?.s?.dynamic && walls.shelter(intent,!!support)
     // Once a cast hits a solid ceiling, keep walking and steering available.
     // Resume pulling when the player turns, moves clear or casts again.
     // Left standing there with the line still held, try it again.
     stalled = blocked && support && flat(v) < .5 ? stalled+dt : 0
-    if (blocked && (!held || cast || sheltered || stalled > .7 || heading.dot(blockedCourse) < .95 ||
+    if (blocked && (!down || cast || sheltered || stalled > .7 || heading.dot(blockedCourse) < .95 ||
         Math.hypot(p.x-overhead.x,p.z-overhead.z) > 1.1)) {
       blocked = false
       recast = 0
     }
     // Keep a held line clear of the canvas until the feet have landed.
     // A new cast still interrupts the pull immediately.
-    const grip = held && !blocked && !sheltered && (cast || !walls.covering())
+    const grip = down && !blocked && !sheltered && (cast || !walls.covering())
     if (cast && !action.anchor) {
       recast = 0
-      rope.release()
+      if (!shot) rope.release()
     }
     tapped = !!(input.jumpDown || (input.jump && !lastJump))
     if (tapped) buffer = .14
@@ -1309,9 +1562,11 @@ export function createMotor(ctx) {
       ascent.clear()
       rope.release()
       pushOff = shoulder = null
-      const kind = zip.start(heading)
-      line = kind
-      move(kind)
+      const kind = zip.start(heading,motor.easy,motor.brisk)
+      if (kind) {
+        line = kind
+        move(kind)
+      }
     }
     if (onFoot(action.mode)) {
       walk(dt,input,grip)

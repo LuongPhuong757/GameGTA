@@ -75,5 +75,5 @@ test('the island\'s walls find their streets as the plain way finds them',() => 
     walls += same(decodeTile(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)),'tile '+tiles[k][0]+','+tiles[k][1])
     read++
   }
-  assert.ok(read > 100 && walls > 10000,`${walls} walls on a street in ${read} tiles`)
+  assert.ok(read > 80 && walls > 10000,`${walls} walls on a street in ${read} tiles`)
 })

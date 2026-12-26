@@ -1,5 +1,6 @@
 import { minimap } from './minimap.js'
-import { cityName } from '../../map.js'
+import { placesOf } from './ground.js'
+import { cityName, mapName } from '../../map.js'
 import { Vector3 } from 'three'
 
 const style = `
@@ -36,6 +37,23 @@ const style = `
   border-radius:50%;
   filter:drop-shadow(0 3px 0 #161328a0);
 }
+/* Where you are, under the map: the street, and the district it is in. */
+.ink-route .here {
+  position:absolute;
+  top:calc(var(--y0) + var(--map) + 5px);
+  left:var(--x0);
+  width:var(--map);
+  height:calc(var(--place) - 5px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  text-align:center;
+  text-shadow:0 0 3px var(--ink),0 0 3px var(--ink),0 1px 5px var(--ink);
+}
+.ink-route .here b, .ink-route .here span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ink-route .here b {font:700 15px/1.2 Barlow,sans-serif;color:#fff}
+.ink-route .here span {font:600 13px/1.2 Barlow,sans-serif;color:var(--light)}
+@media (max-width:700px), (max-height:480px) {.ink-route .here {display:none}}
 /* The clock: the time, large, and the bird that marks it; under them the
    leg and the count of checkpoints. The split against the best run and
    the note sit to its right, the split level with the time. */
@@ -229,7 +247,7 @@ body:has(.ink-controls dialog[open]) .ink-route :is(.hint,.tip) {visibility:hidd
   --t:87px;
 }
 /* By the map and the clock, below them; by the row, below it. */
-.ink-route .tip.by-watch {--t:calc(var(--gy) + var(--map) + 30px)}
+.ink-route .tip.by-watch {--t:calc(var(--gy) + var(--map) + var(--place) + 84px)}
 .ink-route .tip.by-clock {--t:84px}
 @media (max-width:599px) and (min-height:480px) {
   .ink-route .tip.by-watch {--t:calc(var(--gy) + var(--map) + 128px)}
@@ -242,6 +260,7 @@ body:has(.ink-controls dialog[open]) .ink-route :is(.hint,.tip) {visibility:hidd
 @keyframes ink-pulse {50% {scale:1.12}}
 @media(prefers-reduced-motion:reduce){.ink-route .tip .pulse {animation:none}}
 .ink-route .tip.past svg {filter:drop-shadow(0 1px 2px #130c24)}
+.ink-route .tip.goal svg {filter:hue-rotate(158deg) saturate(1.5)}
 .ink-route .tip .chevron {display:none;width:44px;height:30px;margin:2px auto 0}
 .ink-route .tip.mark {translate:0 -100%;margin-top:-6px}
 .ink-route .tip.mark .chevron {display:block}
@@ -261,6 +280,7 @@ body:has(.ink-controls dialog[open]) .ink-route :is(.hint,.tip) {visibility:hidd
 `
 
 const markup = `<style>${style}</style>
+  <div class="here" aria-hidden="true"><b></b><span></span></div>
   <div class="watch">
     <div class="face">
       <span class="leg"></span>
@@ -321,7 +341,19 @@ function note(run) {
   return ''
 }
 
-export function hud(blocks,water,north) {
+// Where a point is, for the line under the map: the river it is over, or
+// the district whose name stands nearest.
+export function district(places,x,z,wet=false) {
+  let best = 2600, name = ''
+  for (const [label,px,pz,kind] of places) {
+    if (kind !== (wet ? 'water' : 'area')) continue
+    const d = Math.hypot(px-x,pz-z)
+    if (d < best || wet && !name) { best = d; name = label }
+  }
+  return name
+}
+
+export function hud(ground,north,low=false) {
   const root = document.createElement('aside')
   let controls = null
   root.className='ink-route'
@@ -337,7 +369,22 @@ export function hud(blocks,water,north) {
   const ghost=get('.quill').cloneNode(true)
   tip.insertBefore(ghost,range)
   const local = new Vector3(), head = new Vector3(), feet = new Vector3()
-  const map = minimap(root,blocks,water,north)
+  const sights = []
+  const map = minimap(root,ground,north,{low,sights})
+  // The street and the district under the map, looked up twice a second.
+  const here = get('.here'), street = get('.here b'), quarter = get('.here span')
+  let places = [], looked = -1
+  placesOf(mapName).then(list=>{
+    places = list.places
+    for (const [name,x,z,kind] of places) if (kind === 'sight') sights.push({name,x,z})
+  })
+  function whereabouts(p,t) {
+    if (!p || t-looked < .5 && t >= looked) return
+    looked = t
+    const wet = !!map.ground?.water?.(p.x,p.z)
+    text(street,wet ? '' : map.ground?.street(p.x,p.z,street.textContent) ?? '')
+    text(quarter,district(places,p.x,p.z,wet))
+  }
   document.body.append(root)
 
   // On a touch screen keep the pointer and its distance off the controls
@@ -436,7 +483,8 @@ export function hud(blocks,water,north) {
   }
 
   // `others`: the crowd, if there is one, for the map (minimap.js).
-  function draw(camera,run,others) {
+  // `goal`: the spot marked on the big map, or null (goal.js).
+  function draw(camera,run,others,goal=null) {
     root.hidden=false
     const {state,mark,elapsed,course,best,legs,splits,t,passed}=run
     const racing=timed(run)
@@ -460,8 +508,12 @@ export function hud(blocks,water,north) {
     const shows=mapped(run)
     map.canvas.hidden=!shows
     root.classList.toggle('mapped',shows)
-    if (shows) map.draw(run,camera,t,!run.roaming && (state==='ready' || state==='run'),others)
-    if (!racing) { guide(camera,state==='ready' ? course[mark] : null,run.motor,state==='ready'); return }
+    if (shows) map.draw(run,camera,t,!run.roaming && (state==='ready' || state==='run'),others,goal)
+    here.hidden=!shows
+    if (shows) whereabouts(run.motor?.position,t)
+    // The spot marked comes before the course's: it was asked for.
+    tip.classList.toggle('goal',!!goal)
+    if (!racing) { guide(camera,goal || (state==='ready' ? course[mark] : null),run.motor,!goal && state==='ready'); return }
     const done=state==='done'
     text(leg,done ? (run.record?'New best':'Finish') : (legs.find(l=>l.end>=mark)||legs.at(-1)).name)
     text(total,mark+' / '+course.length)
@@ -480,7 +532,7 @@ export function hud(blocks,water,north) {
       text(split,gap(delta))
     }
     text(caption,note(run))
-    guide(camera,state==='run' ? course[mark] : null,run.motor)
+    guide(camera,goal || (state==='run' ? course[mark] : null),run.motor)
   }
   return {draw,hide(){root.hidden=true},dispose(){root.remove()}}
 }

@@ -253,7 +253,7 @@ export function fit(lo,hi,u) {
 }
 
 export function makeShadows(ctx) {
-  const {u,scene}=ctx
+  const {u,scene,renderer}=ctx
   // Align the two busiest city directions with the texture grid. A slight
   // shear keeps the long horizontal eaves on a single row while vertical
   // lines stay on a single column. This removes the visible sawtooth along
@@ -363,5 +363,19 @@ export function makeShadows(ctx) {
     for (const depth of cutouts.values()) depth.dispose()
     plain.dispose()
   }
-  return {bake,update,dispose}
+  // Everything that casts, seen by another camera into a target's depth.
+  function plan(target,camera) {
+    const pass=casters(scene,material,true,ctx.portions ? inPortions() : null)
+    const active=renderer.getRenderTarget(),clear=renderer.autoClear
+    try {
+      renderer.autoClear=false
+      renderer.setRenderTarget(target)
+      renderer.clearDepth()
+      renderer.render(pass,camera)
+    } finally {
+      renderer.setRenderTarget(active)
+      renderer.autoClear=clear
+    }
+  }
+  return {bake,update,dispose,plan}
 }

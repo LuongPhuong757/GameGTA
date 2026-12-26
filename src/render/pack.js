@@ -36,7 +36,7 @@ function packColor(g, values) {
 function packSurface(g, values) {
   for (let i = 0; i < values.length; i += 3) {
     const kind = values[i], glow = values[i + 1], ao = values[i + 2]
-    if (!(Number.isInteger(kind) && kind >= 0 && kind <= 15 && Math.abs(glow) <= 8 && ao >= 0 && ao <= 2)) return
+    if (!(Number.isInteger(kind) && kind >= 0 && kind <= 255 && Math.abs(glow) <= 8 && ao >= 0 && ao <= 2)) return
     // For a light, zero means full brightness. Avoid rounding a dim light down to zero.
     if (kind === 15 && glow !== 0 && Math.abs(glow) < 2 ** -14) return
   }

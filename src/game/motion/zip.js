@@ -109,8 +109,10 @@ export function zipline(geo,body,p,v,action) {
     return target
   }
 
-  // Begin a zip. Returns the kind: 'point' for a perch, else 'zip'.
-  function start(heading) {
+  // Begin a zip. Returns the kind: 'point' for a perch, else 'zip', or with
+  // `held` nothing: then no line goes where there is nothing to hold.
+  function start(heading,held=false,brisk=1) {
+    if (held && !find(dir.set(heading.x,0,heading.z).normalize(),Math.hypot(v.x,v.z) > ZIP.brisk)) return null
     --charges
     wait = ZIP.wait
     age = 0
@@ -123,7 +125,7 @@ export function zipline(geo,body,p,v,action) {
     if (find(dir,speed > ZIP.brisk)) {
       to.subVectors(perch,p)
       span = to.length()
-      pace = clamp(Math.max(v.length(),40)+8,48,78)
+      pace = clamp(Math.max(v.length(),40)+8,48,78)*brisk
       arrival = span/pace
       action.anchor = perch.clone()
       action.hand = hand

@@ -238,7 +238,11 @@ function greenhouse(b,type,body,close,parked,sill,crown,roof,steps,light,camber,
 }
 
 // Keep the same axle centres, cabin and hood across changes of detail.
+// variant: one of the four makes, or a make of a map's own: {base: one of
+// the four, and any of the measures below in place of that one's}.
+export const makeOf=variant=>variant?.base??variant
 export function carShape(type,variant) {
+  if(typeof variant==='object')return {...carShape(type,variant.base),...variant}
   const van=type==='van', wagon=type==='wagon'
   const square=variant===0, sleek=variant===1, classic=variant===3
   const w=van ? 1.05 : .932, length=van ? 2.75 : 2.30
@@ -254,11 +258,12 @@ export function carShape(type,variant) {
   return {w,length,axle,radius,waist,pitch,roofY,wind,back,reach,trail,crownW}
 }
 
-export function car(b,type,paint,lod,light,parked,variant) {
+export function car(b,type,paint,lod,light,parked,make) {
+  const variant=makeOf(make)
   const close=lod===0, van=type==='van', wagon=type==='wagon', cab=type==='taxi'
   const square=variant===0, sleek=variant===1, classic=variant===3
   const body=enamel(paint)
-  const {w,length,axle,radius,waist,pitch,roofY,wind,back,reach,trail,crownW}=carShape(type,variant)
+  const {w,length,axle,radius,waist,pitch,roofY,wind,back,reach,trail,crownW}=carShape(type,make)
   const front=length-(van ? .493 : .442),rear=length-.417
   const corner=van ? .22 : square||classic ? .167 : .195
   // The hood drops between the two wheel houses. Press the shoulders

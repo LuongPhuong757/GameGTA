@@ -1,3 +1,4 @@
+import '../tools/island/as-built.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -12,7 +13,7 @@ test('the island plan is built from the current tiles and centreline', () => {
 
 test('the island plan reads into streets, junctions and blocks that agree', () => {
   const p = readPlan(JSON.parse(readFileSync(file,'utf8')))
-  assert.ok(p.streets.length > 8000 && p.blocks.length > 2500)
+  assert.ok(p.streets.length > 6500 && p.blocks.length > 2000)
   for (const s of p.streets) {
     assert.ok(p.junctions[s.a] && p.junctions[s.b])
     assert.ok([0,1,-1,2].includes(s.oneway))

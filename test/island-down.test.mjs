@@ -217,7 +217,10 @@ test('the Statue of Liberty stands on her island, torch 93 m up',async () => {
   assert.ok(inside(ISLES.liberty,...STATUE.at))
   const p = liberty()
   near(p.top-STREET,92,1.5)
-  assert.ok(triangles(p.near) <= 25000 && triangles(p.far) <= 300,`${triangles(p.near)} ${triangles(p.far)}`)
+  assert.ok(triangles(p.near) <= 90000 && triangles(p.far) <= 5000,`${triangles(p.near)} ${triangles(p.far)}`)
+  // Her right hand holds the torch, her left arm the tablet.
+  const torch = p.solids.reduce((a,b) => b.y+b.h/2 > a.y+a.h/2 ? b : a), [fx,fz] = STATUE.facing
+  assert.ok((torch.x-STATUE.at[0])*-fz+(torch.z-STATUE.at[1])*fx > 4)
   const high = Math.max(...p.solids.map(s => s.y+s.h/2))
   assert.ok(high-STREET > 85)
 })
@@ -299,7 +302,7 @@ test('the far shores stand across the rivers, cheap, and the bridges land on the
   }
   for (const b of list) assert.ok(tops.has(Math.round(STREET+(b.base ?? 0)+b.height)),`block ${b.id}`)
   assert.equal(rimAt(-2600,-3500),0)
-  assert.ok(rimAt(9500,-3600) > 80)
+  assert.ok(rimAt(6000,-3600) > 60)
 })
 
 test('the piers stand on the land and the boats keep to open water',async () => {
@@ -342,7 +345,7 @@ test('more harbour craft, wakes and the park piers across the river', async () =
   const {topAt} = await import('../src/island/water/kit.js')
   const kinds = new Set(FLEET.map(f => f[0]))
   for (const k of ['sloop','barge','party']) assert.ok(kinds.has(k),k)
-  for (const k of kinds) { const b = new Batch(); draws[k](b); assert.ok(triangles(b) > 50 && triangles(b) < 4000,k) }
+  for (const k of kinds) { const b = new Batch(); draws[k](b); assert.ok(triangles(b) > 50 && triangles(b) < 4500,k) }
   assert.ok(FLEET.length <= WAKES*2)
   // Every barge follows a tug on its lane.
   for (const [k,lane,,phase,,tow] of FLEET) if (k === 'barge') {

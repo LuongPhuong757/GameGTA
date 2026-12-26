@@ -93,7 +93,7 @@ export function grounds(ctx, motor) {
   return {
     within:here.within,
     clear:here.clear,
-    wet:water ? (x,z) => water(x,z) : null,
+    wet:water ? (x,z) => water(x,z) && !ctx.perch?.(x,z) : null,
     ground(x,z) {
       const floor = here.under(x,TOP,z)
       if (floor && pond?.at?.(x,z) && floor.y < pond.level) return {...floor,water:true}

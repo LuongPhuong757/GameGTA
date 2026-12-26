@@ -1,5 +1,5 @@
 // Bits follow the browser's standard gamepad button order.
-const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, VIEW=1<<8, MENU=1<<9, RS=1<<11
+const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, VIEW=1<<8, MENU=1<<9, LS=1<<10, RS=1<<11
 const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 
 // There is no polling until the browser reports a recognised standard pad.
@@ -7,7 +7,7 @@ const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 export function gamepad(on, state, held, ui, invoke) {
   let index, frame, previous = 0, blocked = 0
   let lastMode = '', lastMove = null
-  const pad = {x:0,y:0,run:false,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
+  const pad = {x:0,y:0,run:false,use:false,seat:false,lean:0,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
 
   // The pad in use, if it can rumble.
   function actuator() {
@@ -57,7 +57,8 @@ export function gamepad(on, state, held, ui, invoke) {
     blocked |= previous
     previous = 0
     pad.x = pad.y = pad.dx = pad.dy = pad.zoom = 0
-    pad.run = false
+    pad.run = pad.use = pad.seat = false
+    pad.lean = 0
     lastMode = ''
     lastMove = null
   }
@@ -114,6 +115,13 @@ export function gamepad(on, state, held, ui, invoke) {
     pad.dy = v*aim*1.6
     pad.zoom = (!!(bits & LB) - !!(bits & RB))*4
     pad.run = !!(bits & LT)
+    // The soldier's: into a car or a boat and out, and another seat in it.
+    pad.use = !!(bits & UP)
+    // On foot left and right lean out, down and the left stick get him low.
+    pad.seat = !!(bits & RIGHT)
+    pad.lean = !!(bits & RIGHT) - !!(bits & LEFT)
+    if (down & LS) invoke('crouch')
+    if (down & DOWN) invoke('prone')
     held.grip.set('pad',bits & RT)
     held.jump.set('pad',bits & A)
     held.dive.set('pad',bits & B)

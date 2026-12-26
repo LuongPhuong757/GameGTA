@@ -1,5 +1,6 @@
 // Serve a build from out/ through the same Worker handler as the deployment.
-// node scripts/serve.mjs [--build build|test|capture|edge] [--port 4173] [--board]
+// node scripts/serve.mjs [--build build|test|capture|edge] [--port 4173] [--board] [--lan]
+// --lan lets others on the same wifi in, to play together (scripts/squad.mjs).
 // --board adds a leaderboard and play counts kept in memory until the server stops.
 import {once} from 'node:events'
 import {createServer} from 'node:http'
@@ -7,12 +8,13 @@ import {access,readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import {parseArgs} from 'node:util'
 import worker from '../worker/index.js'
+import {addresses,attach,where} from './squad.mjs'
 
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.woff2':'font/woff2','.woff':'font/woff','.mp3':'audio/mpeg','.ico':'image/x-icon','.png':'image/png',
   '.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json'}
 
-// `route(request)`, if given, may answer a request before the Worker does,
+// `route(request, assets)`, if given, may answer a request before the Worker does,
 // with a Response, or leave it to the Worker with nothing.
 export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
   const home=new URL('../out/'+build+'/',import.meta.url)
@@ -45,7 +47,7 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
         init.body=Buffer.concat(chunks)
       }
       const request=new Request(protocol+'://'+host+req.url,init)
-      const result=await route?.(request)??await worker.fetch(request,{ASSETS,...bindings})
+      const result=await route?.(request,ASSETS)??await worker.fetch(request,{ASSETS,...bindings})
       res.writeHead(result.status,Object.fromEntries(result.headers))
       res.end(req.method==='HEAD'?undefined:Buffer.from(await result.arrayBuffer()))
     }catch{
@@ -59,16 +61,19 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
 }
 
 if(import.meta.main){
-  const {values:{build,port,board}}=parseArgs({options:{build:{type:'string',default:'build'},port:{type:'string'},
-    board:{type:'boolean'}}})
-  const host=process.env.HOST||'127.0.0.1'
+  const {values:{build,port,board,lan}}=parseArgs({options:{build:{type:'string',default:'build'},port:{type:'string'},
+    board:{type:'boolean'},lan:{type:'boolean'}}})
+  const host=process.env.HOST||(lan?'0.0.0.0':'127.0.0.1')
   const bindings=board?{PLAY:(await import('../test/d1.mjs')).database().db}:{}
-  const server=await serve(build,Number(port||process.env.PORT||4173),host,bindings)
+  const door=Number(port||process.env.PORT||4173),open=host==='0.0.0.0'
+  const server=await serve(build,door,host,bindings,where(door,open))
+  attach(server)
   // The board's scheduled recount, as the Worker config runs it when deployed.
   if(board){
     const recount=()=>worker.scheduled({},bindings,{waitUntil:work=>work.catch(()=>{})})
     recount()
     setInterval(recount,600000).unref()
   }
-  console.log('Serving out/'+build+' on http://'+host+':'+server.address().port+'/')
+  console.log('Serving out/'+build+' on http://'+(open?'localhost':host)+':'+server.address().port+'/')
+  if(open)for(const a of addresses())console.log('Cùng wifi: http://'+a+':'+door+'/')
 }

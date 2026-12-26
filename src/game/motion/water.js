@@ -75,7 +75,8 @@ export function water(at,body,p,v,action,pond) {
     }
     // A launch can strike the underside of an overhang while the feet
     // are still submerged. Leave room for the head when settling.
-    initial = clamp(level-p.y,0,.34)
+    // Who wades out of his depth floats where he is.
+    initial = clamp(level-p.y,0,impact < 3 && speed < 9 ? 1 : .34)
     if (body.clear(p.x,level-initial,p.z)) p.y = level-initial
     else initial = level-p.y
     plunge = clamp((impact-6)*.042,0,1.31)

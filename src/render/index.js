@@ -1,9 +1,13 @@
 import * as T from 'three'
 import {paintStudio,contacts} from './light.js'
 import {swatches} from './swatches.js'
+import {photographs,LAYERS} from './photo.js'
+import {streetKit} from './kit.js'
 import {makeShadows} from './shadows.js'
 import {firmament} from './sky.js'
+import {heaven} from './clear.js'
 import {film} from './finish.js'
+import {openAir} from './openair.js'
 import {radiance} from './radiance.js'
 import {air} from './air.js'
 import {look} from './look.js'
@@ -12,6 +16,7 @@ import {perf} from '../perf.js'
 import {inPortions} from './portions.js'
 import {held} from './held.js'
 import {first} from './open.js'
+import {unrolled} from './unroll.js'
 import {records} from './record.js'
 
 const prop=value=>({value})
@@ -19,11 +24,12 @@ const prop=value=>({value})
 // (open.js). Throws when the canvas has no live context.
 export function makeRenderer(canvas,powerPreference='high-performance'){
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,depth:false,powerPreference,reversedDepthBuffer:true})
+  unrolled(renderer.getContext())
   first(renderer.getContext())
   return renderer
 }
 // sheets: the painted sheets' shares on this page (render/budget.js).
-export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=null,quality=createQuality({tier:low?'low':'high'})}){
+export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=null,clear=false,photo=false,quality=createQuality({tier:low?'low':'high'})}){
   const canvas=renderer.domElement
   renderer.info.autoReset=false
   const camera=new T.PerspectiveCamera(44,1,.097,7800)
@@ -42,8 +48,12 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
   const scene=new T.Scene(),ticks=[],shapes=[]
   const u={time:prop(0),night:prop(0),sun:prop(new T.Vector3(.26,.225,-.94).normalize()),
     focus:prop(4.65),wind:prop(.55),lit:prop(1),paint:prop(1),sunRay:prop(new T.Vector3()),
-    dusk:prop(0),vision:prop(0),weave:prop(swatches(sheets?.shares.weave))}
-  const ctx={canvas,renderer,scene,camera,low,portions,sheets,u,art,quality,shapes,ticks,
+    dusk:prop(0),vision:prop(0),weave:prop(swatches(sheets?.shares.weave,photo?LAYERS:undefined))}
+  // Clear: a bright day and a dark night in plain light (render/clear.js), in
+  // place of the painted evening. The sun stands where the islands' shadows
+  // are cast from (island/look/index.js).
+  if(clear)u.sun.value.set(.139,.9004,-.990).normalize()
+  const ctx={canvas,renderer,scene,camera,clear,photo,low,portions,sheets,u,art,quality,shapes,ticks,
     tick(fn){ticks.push(fn)},
     // Taken out once this frame's have run: a tick may take itself out.
     untick(fn){const i=ticks.indexOf(fn);if(i>=0)ticks[i]=null},
@@ -65,9 +75,17 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
   let fresh=true
   const shadow=makeShadows(ctx)
   radiance(ctx)
+  // The sky each street sees (openair.js), where the light is plain.
+  ctx.openAir=clear&&photo&&!low?openAir(ctx,(target,camera)=>lightPass(()=>shadow.plan(target,camera))):null
   paintStudio(ctx)
   const bakeContacts=contacts(ctx)
-  firmament(ctx,sky)
+  // Photographed surfaces, laid over the painted ones before the load ends.
+  ctx.photos=photo?photographs(u.weave.value):null
+  // And the detailed cars, bikes and people of its streets (kit.js), but not
+  // on the low setting. What draws them takes them up when they come.
+  ctx.kit=photo&&!low?streetKit(photo==='muted'?'newyork':undefined):null
+  if(clear)heaven(ctx)
+  else firmament(ctx,sky)
   air(ctx)
   const print=film(ctx)
   // Whole features follow the live quality level. Builders read ctx.quality
@@ -93,13 +111,18 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
   }
   // A streamed world bakes its light again as it moves.
   ctx.rebake=part=>lightPass(shadow.bake,part)
-  ctx.resize=(w,h)=>{
+  // w by h is what the scene is drawn at, wide by high the canvas itself.
+  // Only a new window changes the canvas: that waits for every frame still
+  // on its way to the card, a tenth of a second and more. A new scale (live
+  // quality) changes the buffers behind it, which waits for nothing.
+  ctx.resize=(w,h,wide=w,high=h)=>{
     ctx.act?.('size')
     w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h))
-    if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
+    wide=Math.max(w,Math.round(wide));high=Math.max(h,Math.round(high))
+    if(canvas.width!==wide||canvas.height!==high)renderer.setSize(wide,high,false)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    print.resize(w,h)
+    print.resize(w,h,wide,high)
     fresh=true
     // The largest picture this window has had is its full size. A new
     // window size arrives at the scale the last one was drawn at.

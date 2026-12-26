@@ -5,6 +5,10 @@
 // path: a file's address; paced: the most bytes of a job of several far
 // regions on their way to the page at once (worker.js), or 0 for all of
 // them as they are built.
+// shut: no one walks into the city's houses: not where the swinger plays
+// (main.js), so their street floors stay as they were (rooms.js).
+const asked = typeof location === 'undefined' ? '' : location.search
+const shut = asked.includes('classic') || asked.includes('proof') && !asked.includes('soldier')
 export function asks({index,path,low,paced = 0}) {
   const {grid,bands,files} = index, base = String(path(files.base)), far = String(path(files.far))
   return {
@@ -14,7 +18,7 @@ export function asks({index,path,low,paced = 0}) {
     far:(regions,simple = false,towers = simple) => ({kind:'far',url:far,grid,bands,regions:regions.map(r => r.cells),
       ...simple ? {simple:true} : {},...towers ? {towers:true} : {},...paced && regions.length > 1 ? {paced} : {}}),
     // entry: a tile's, from the index; detail: which of its layers.
-    tile:(entry,detail = 'base') => ({kind:'tile',url:String(path(entry[2])),bands,base,low,detail}),
+    tile:(entry,detail = 'base') => ({kind:'tile',url:String(path(entry[2])),bands,base,low,detail,...shut ? {shut} : {}}),
     // A tile that could not be built: its boxes from the far tier.
     solid:(i,j) => ({kind:'solid',url:far,grid,bands,i,j})
   }

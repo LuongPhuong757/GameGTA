@@ -38,6 +38,20 @@ void main(){
   gl_FragColor=vec4(light,1.);
 }
 `
+// The finished picture onto a canvas larger than it, its edges kept crisp:
+// each pixel leans away from the mean of its four neighbours, never past them.
+const enlarge=/* glsl */`
+uniform sampler2D source;
+uniform vec2 footprint;
+varying vec2 point;
+void main(){
+  vec3 c=texture2D(source,point).rgb;
+  vec3 a=texture2D(source,point+vec2(footprint.x,0.)).rgb,b=texture2D(source,point-vec2(footprint.x,0.)).rgb;
+  vec3 d=texture2D(source,point+vec2(0.,footprint.y)).rgb,e=texture2D(source,point-vec2(0.,footprint.y)).rgb;
+  vec3 low=min(c,min(min(a,b),min(d,e))),top=max(c,max(max(a,b),max(d,e)));
+  gl_FragColor=vec4(clamp(c+(c-.25*(a+b+d+e))*.55,low,top),1.);
+}
+`
 const value=value=>({value})
 
 export function film(ctx){
@@ -52,12 +66,18 @@ export function film(ctx){
   const rays=new T.WebGLRenderTarget(1,1,{depthBuffer:false,count:2})
   const lens={...u,depths:value(hdr.depthTexture),nearZ:value(camera.near),farZ:value(camera.far),
     invProj:value(camera.projectionMatrixInverse),world:value(camera.matrixWorld)}
-  const scatter=new T.ShaderMaterial({vertexShader:quad,defines:{SOLAR_SHAFT_TAPS:low?7:14,LIGHT_SAMPLES:low?5:10,
+  const scatter=new T.ShaderMaterial({vertexShader:quad,defines:{...ctx.openAir?{DEEP_SHADE:1}:{},SOLAR_SHAFT_TAPS:low?7:14,LIGHT_SAMPLES:low?5:10,
     LIGHT_ORIGIN:'vec2(12.,84.)','PLAN(q)':'.5+(q)*(1./5600.)'},
     fragmentShader:dust.replace('/* shadows */',()=>shadowCode),
     depthTest:false,depthWrite:false,uniforms:{...lens,streetLight:streetLight()}})
   const blit=new T.ShaderMaterial({vertexShader:quad,fragmentShader:filter,depthTest:false,depthWrite:false,
     uniforms:{source:value(null),footprint:value(new T.Vector2()),seed:value(false)}})
+  // Where live quality draws fewer pixels than the canvas has, the picture is
+  // finished here first.
+  const smaller=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const grow=new T.ShaderMaterial({vertexShader:quad,fragmentShader:enlarge,depthTest:false,depthWrite:false,
+    uniforms:{source:value(smaller.texture),footprint:value(new T.Vector2())}})
+  let reduced=false
   ctx.rain=value(null)
   // The light volume sits at a fixed centre unless a world moves it
   // (render/radiance.js): then its centre is read from this uniform.
@@ -81,7 +101,7 @@ export function film(ctx){
     .replace('/* gesture */',()=>gestureLayer.pigment)
     .replace('/* contact */',()=>contactInk)
   const output=new T.ShaderMaterial({vertexShader:quad,fragmentShader:surface,depthTest:false,depthWrite:false,
-    defines:low?{SHORT_TRACE:1}:{},
+    defines:{...low?{SHORT_TRACE:1}:{},...ctx.clear?{CLEAR:1}:{},...ctx.openAir?{OPEN_AIR:1}:{}},
     uniforms:{...lens,...gestureLayer.uniforms,...climbing.uniforms,film:value(hdr.texture),stepSize:value(new T.Vector2()),
       rain:ctx.rain,rainy:value(false),
       shafts:value(rays.texture),reflected:value(rays.textures[1]),shaftPx:value(new T.Vector2()),
@@ -101,6 +121,10 @@ export function film(ctx){
   function adopt(o){
     const list=Array.isArray(o.material)?o.material:[o.material]
     for(const m of list){
+      if(ctx.clear&&m?.isShaderMaterial&&!m.defines?.CLEAR){
+        m.defines={...m.defines,CLEAR:1}
+        m.needsUpdate=true
+      }
       if(!m?.isShaderMaterial||m.uniforms.mist||m.onBeforeCompile===ctx.frame?.compile||
         !m.fragmentShader.includes('uniform vec2 mist'))continue
       m.uniforms.mist=u.mist
@@ -118,8 +142,10 @@ export function film(ctx){
     plane.material=output
     r.setRenderTarget(null)
     r.compile(plane,frame,scene)
+    plane.material=grow
+    r.compile(plane,frame,scene)
     r.setRenderTarget(into)
-    for(const material of [scatter,blit,gestureLayer.exposure]){
+    for(const material of [output,scatter,blit,gestureLayer.exposure]){
       plane.material=material
       r.compile(plane,frame,scene)
     }
@@ -169,7 +195,7 @@ export function film(ctx){
   }
   // Live quality: the scene buffer's sample count and the light-shaft
   // buffer's size can change during play. Both reallocate like a resize.
-  let shaft=low?5:3,width=1,height=1
+  let shaft=low?5:3,width=1,height=1,across=1,down=1
   function tune({samples:count=hdr.samples,shaftDivisor=shaft}){
     count=test&&(test.has('single')||test.has('two'))?samples:Math.min(count,r.capabilities.maxSamples)
     if(hdr.samples!==count){
@@ -178,11 +204,13 @@ export function film(ctx){
     }
     if(shaft!==shaftDivisor){
       shaft=shaftDivisor
-      resize(width,height)
+      resize(width,height,across,down)
     }
   }
-  function resize(w,h){
-    width=w;height=h
+  function resize(w,h,wide=w,high=h){
+    width=w;height=h;across=wide;down=high
+    reduced=wide!==w||high!==h
+    if(reduced){smaller.setSize(w,h);grow.uniforms.footprint.value.set(1/w,1/h)}
     gestureLayer.resize(w,h)
     hdr.setSize(w,h)
     pyramid.forEach((a,i)=>{a.setSize(Math.max(1,w>>(i+1)),Math.max(1,h>>(i+1)))})
@@ -207,7 +235,7 @@ export function film(ctx){
     }
     lens.nearZ.value=camera.near
     lens.farZ.value=camera.far
-    if(u.paint.value>.001){
+    if(u.paint.value>.001||ctx.clear){
       plane.material=scatter
       r.setRenderTarget(rays)
       r.render(plane,frame)
@@ -217,6 +245,10 @@ export function film(ctx){
     plane.material=output
     output.uniforms.rainy.value=!!ctx.rain.value&&Math.abs(camera.position.x-12)<66&&
       Math.abs(camera.position.z)<64&&camera.position.y> -2.51&&camera.position.y<29
+    r.setRenderTarget(reduced?smaller:null)
+    r.render(plane,frame)
+    if(!reduced)return
+    plane.material=grow
     r.setRenderTarget(null)
     r.render(plane,frame)
   }

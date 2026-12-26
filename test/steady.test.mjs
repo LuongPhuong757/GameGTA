@@ -1,4 +1,4 @@
-// The captured mouse: every move a hand makes turns the view as it comes,
+// The dragging mouse: every move a hand makes turns the view as it comes,
 // and a lone move no hand could make turns it not at all.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -104,19 +104,19 @@ test('a hand that starts harder than the limit loses nothing, only one event of 
   assert.deepEqual(sum(out), sum(events.map(([dx, dy]) => ({dx, dy}))))
 })
 
-test('the captured mouse turns the view only by what the hand did', () => {
+test('the mouse dragged with the right button turns the view only by what the hand did', () => {
   const listeners = []
   const on = (target, type, fn) => listeners.push({target, type, fn})
-  const node = () => ({nodeType:1, closest:() => null, classList:{add(){}, remove(){}}, addEventListener(){}})
+  const node = () => ({nodeType:1, closest:() => null, classList:{add(){}, remove(){}, toggle(){}}, addEventListener(){}})
   const canvas = node(), pad = {...node(), querySelectorAll:() => [{...node(), dataset:{hold:'grip'}}]}
-  const page = {pointerLockElement:canvas}, view = {}
+  const page = {querySelector:() => null}, view = {}
   const saved = {document:globalThis.document, window:globalThis.window}
   Object.assign(globalThis, {document:page, window:view})
   try {
-    const pointer = pointers(on, canvas, {paused:false}, {}, {pad})
+    const pointer = pointers(on, canvas, {paused:false}, {}, {pad, activity(){}})
     const fire = (target, type, event) => { for (const l of listeners) if (l.target === target && l.type === type) l.fn(event) }
-    fire(page, 'pointerlockchange', {})
-    const move = (movementX, movementY, timeStamp) => fire(view, 'mousemove', {movementX, movementY, timeStamp})
+    fire(canvas, 'mousedown', {button:2, preventDefault(){}})
+    const move = (movementX, movementY, timeStamp) => fire(view, 'mousemove', {movementX, movementY, timeStamp, buttons:2, target:null})
     for (let i = 0; i < 10; i++) move(6, 1, 1000 + i*16)
     move(-480, 130, 1170)
     for (let i = 0; i < 5; i++) move(6, 1, 1180 + i*16)

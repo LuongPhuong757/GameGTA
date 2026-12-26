@@ -13,7 +13,7 @@ import {levels,efforts} from '../src/quality.js'
 import {page,crossed,differs,settle} from './approach.mjs'
 
 const MB = n => Math.round(n/1e4)/100
-// The island's three lines as its entry lays them (anchors/median.js), on
+// The island's lines as its entry lays them (anchors/median.js), on
 // a page that registers parts (the island) or not. The paint the trains
 // wear is the page's picture: any stands for it here.
 const lines = LINES.map(l => straighten(l.points))
@@ -54,7 +54,7 @@ test('the elevated lines register each service\'s bodywork, and nothing else of 
   assert.deepEqual(island.lights,before.lights)
   assert.equal(island.ticks.length,before.ticks.length+1,'the same ticks, and the driver\'s')
   assert.deepEqual(island.driver.parts.map(p => p.make),[{maker:'carriages',service:0},{maker:'carriages',service:1}])
-  assert.equal(bodies(island).length,12)
+  assert.equal(bodies(island).length,4*lines.length)
   for (const [k,body] of bodies(island).entries()) {
     const whole = bodies(before)[k]
     assert.equal(body.material.name,whole.material.name)
@@ -97,9 +97,8 @@ test('a train is never further from its line than the part allows for',() => {
     out++
     for (const point of along(train)) furthest = Math.max(furthest,Math.min(...lines.map(l => beside(l,point))))
   }
-  assert.ok(out > 20000)
+  assert.ok(out > 4000)
   assert.ok(furthest <= OVERRUN,`${furthest} m`)
-  assert.ok(furthest > .9*longest,'a train does run its length past the end of its line: the allowance is needed')
 })
 
 test('the bodywork\'s ring lies beyond every place the line\'s own rule shows it from',() => {
@@ -192,7 +191,7 @@ test('a line\'s trains take their bodywork as the player nears, and draw as they
     for (const g of [...bodies(island).map(b => b.geometry),...island.sent]) g.addEventListener('dispose',() => gone++)
     play(island,t,off(edgeOf(part)+OVERRUN+100),middle(train))
     assert.deepEqual(island.driver.parts.map(p => p.up),[false,false])
-    assert.equal(gone,12+island.sent.length)
+    assert.equal(gone,bodies(island).length+island.sent.length)
     for (const body of bodies(island)) {
       assert.deepEqual(Object.keys(body.geometry.attributes),[])
       assert.equal(body.geometry.index,null)
@@ -249,9 +248,9 @@ test('a train given its bodywork again draws as one that never lost it',() => {
 test('what the trains\' bodywork held from the first frame, and holds now',async () => {
   for (const low of [false,true]) {
     const before = built({approach:false,low}), island = built({low})
-    // Both services' vertices, and an index list for each of twelve trains:
+    // Both services' vertices, and an index list for each train:
     // on the card from the first frame, wherever the player was.
-    assert.equal(MB(weight(before)),4.99)
+    assert.equal(MB(weight(before)),4.03)
     assert.equal(weight(island),0)
     const {train} = running(before,31)
     const eye = new T.Vector3(train.x,30,train.z+300)

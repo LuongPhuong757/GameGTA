@@ -9,10 +9,15 @@ import {BAND} from './common.js'
 import {STREET,avenue,walkSide,widthOf} from './streets.js'
 import {fixture,mailboxSolids,subwaySolids} from './fixtures.js'
 
-export const FURNITURE = ['hydrant','bin','rack','bench','shelter','newsstand','newsbox','mailbox','subway','shed','scaffold']
+export const FURNITURE = ['hydrant','bin','rack','bench','shelter','newsstand','newsbox','mailbox','subway','shed','scaffold','hotdog','bags']
 
 const solidsOf = kind => kind === 'mailbox' ? mailboxSolids : kind === 'subway' ? subwaySolids :
-  kind === 'shed' ? [] : fixture(kind).solids
+  kind === 'hotdog' ? [[0,.65,0,1,1.3,2,0]] : kind === 'shed' || kind === 'bags' ? [] : fixture(kind).solids
+
+// Manhattan's carts and rubbish bags, by band as below, drawn from the
+// spot itself so that nothing else on the block moves for them.
+const carts = [.35,.12,.12,.15,.45,.25,.08,.04], heaps = [.35,.5,.6,.5,.45,.35,.5,.45]
+const lot = (x,z,k) => { const v = Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453; return v-Math.floor(v) }
 
 // Each kind's chance a side of a block, by band: fidi tribeca village
 // chelsea midtown upper harlem heights.
@@ -75,6 +80,16 @@ export function furnish(streets,band,footprints,y,rnd,out,shapes,{low = false,he
           used.add(k)
           place(out,shapes,'subway',x+nx*.35,y,z+nz*.35,Math.atan2(ux,uz),1,rnd())
         }
+      }
+      const [px,pz] = spots[0]
+      if (wide && lot(px,pz,1) < carts[band]) {
+        // Along the kerb: the model's length is its z.
+        const k = last > 3 ? 2 : 1, [x,z,,,ux,uz,nx,nz] = spots[k] ?? []
+        if (x !== undefined && !used.has(k) && free(x+nx*.3,z+nz*.3,1.6)) { used.add(k); place(out,shapes,'hotdog',x+nx*.3,y,z+nz*.3,Math.atan2(ux,uz),1,.5) }
+      }
+      for (let k = 0; k <= last; k++) if (!used.has(k) && lot(spots[k][0],spots[k][1],2) < heaps[band]*.22) {
+        const [x,z,yaw] = spots[k]
+        if (free(x,z,.9)) { used.add(k); place(out,shapes,'bags',x,y,z,yaw,1,lot(x,z,3)) }
       }
       if (rnd() < odds.shed[band] && spots.length > 5) {
         // A shed along a third of the block, its posts at the kerb side.

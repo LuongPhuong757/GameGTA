@@ -8,6 +8,7 @@ import {DoubleSide,InstancedMesh,Object3D,Vector4} from 'three'
 import {ferry,express,tug} from '../../world/river/boats.js'
 import {sloop,barge,party} from './craft.js'
 import {Batch,WATER} from './kit.js'
+import {junk} from '../halong/craft.js'
 
 // Lanes: [x, z] points in the island's frame, metres.
 export const LANES = {
@@ -19,16 +20,21 @@ export const LANES = {
   hudsonNorth:[[420,-2280],[900,-2650],[1300,-3000]],
   // Up the East River, under the bridges.
   eastRiver:[[-5400,1288],[-4600,1453],[-4200,1863],[-3600,2600],[-2837,2855],[-2200,2750],[-1400,2610],[-600,2113],[200,1773],[1000,1728]],
-  // Up the Hudson.
-  hudson:[[-5000,-1082],[-4000,-1320],[-3000,-1767],[-2000,-2025],[-500,-2445],[500,-2502],[1500,-2597],[3000,-2492]],
+  // Up the Hudson, on Manhattan's side of the coral island (../../coast/isle).
+  hudson:[[-5000,-1082],[-3957,-1001],[-3684,-1126],[-3412,-1251],[-3000,-1767],[-2000,-2025],[-500,-2445],[500,-2502],[1500,-2597],[3000,-2492]],
   // Sloops beating about the Upper Bay.
   sailWest:[[-8000,-900],[-9500,-300],[-10500,400]],
   sailSouth:[[-7600,-850],[-8800,-950],[-9800,-750]],
   sailNorth:[[-7700,1250],[-9000,900],[-10200,1350]],
   // A party boat's circuit: the Battery, round the statue, and back.
-  cruise:[[-6100,-650],[-7600,-950],[-8350,-950],[-8450,-1300],[-8300,-1600],[-7900,-1620],[-7700,-1200],[-7300,-700],[-6300,250]],
+  cruise:[[-6100,-650],[-6800,-880],[-7480,-1200],[-7760,-1520],[-8100,-1640],[-8420,-1420],[-8470,-1000],[-8150,-880],[-7650,-700],[-7000,-250],[-6300,250]],
   // Another up the East River to the bridges.
-  cruiseEast:[[-5600,900],[-5000,1330],[-4300,1700],[-3700,2450]]
+  cruiseEast:[[-5600,900],[-5000,1330],[-4300,1700],[-3700,2450]],
+  // Junks through Ha Long Bay: past the village, by the cave and Ti Top, and
+  // round the south (clear of every islet, the tests check).
+  bayWest:[[6600,150],[6790,-20],[6920,-280],[7090,-380],[7420,-540],[6970,-1080],[6780,-1240],[6720,-1460],[6640,-1500]],
+  bayCave:[[7700,-280],[8200,-820],[8110,-720],[8450,-340],[8880,-370],[8490,-240],[8290,110],[8280,330],[8190,520],[8080,530]],
+  baySouth:[[6640,520],[6820,780],[7180,1070],[7540,1210],[8030,1480],[8450,1710],[9040,1330],[8570,1040],[8410,1000],[8320,840],[8370,640]]
 }
 
 // The ferries are the city's own, to ride (world/river/service.js): its
@@ -55,16 +61,17 @@ export const FLEET = [
   ['barge','eastRiver',4.5,.42,1,60],['barge','hudson',4.5,.8,1,60],['barge','hudson',4.5,.8,1,124],
   ['sloop','sailWest',3,.1,1],['sloop','sailWest',3.2,.6,1],['sloop','sailSouth',2.8,.3,1],
   ['sloop','sailSouth',3.1,.85,1],['sloop','sailNorth',2.9,.45,1],['sloop','harbour',3,.9,1],
-  ['party','cruise',4,.25,1],['party','cruiseEast',3.5,.5,1]
+  ['party','cruise',4,.25,1],['party','cruiseEast',3.5,.5,1],
+  ['junk','bayWest',3.2,.15,1],['junk','bayWest',3,.85,1],['junk','bayCave',3,.3,1],['junk','bayCave',3.3,.95,1],['junk','baySouth',3.4,.2,1],['junk','baySouth',3.1,1.1,1]
 ]
 
 // Wakes the water draws (the most boats near the viewer at once).
 export const WAKES = 24
 
 export const draws = {ferry:b => ferry(b),express:b => express(b),tug:b => tug(b,false),small:b => tug(b,true),
-  sloop:b => sloop(b),barge:b => barge(b,3),party:b => party(b)}
+  sloop:b => sloop(b),barge:b => barge(b,3),party:b => party(b),junk:b => junk(b,3)}
 // Lit decks streak the water after dark.
-const LIT = {ferry:1,express:1,party:1.6}
+const LIT = {ferry:1,express:1,party:1.6,junk:1}
 
 // Lengths along a lane.
 function measure(lane) {
@@ -86,15 +93,15 @@ export function pose(lane,at,speed,phase,t) {
 
 // wakes: a uniform of WAKES vec4s (x, z, heading, speed+100 if lit).
 // ferries(t): the ferries' sailings, lit, whose wakes come first.
-export function boats(ctx,air,wakes = {value:Array.from({length:WAKES},() => new Vector4())},ferries = () => []) {
+export function boats(ctx,air,wakes = {value:Array.from({length:WAKES},() => new Vector4())},ferries = () => [],{lanes:ways = LANES,fleet = FLEET} = {}) {
   const material = ctx.material({name:'Island boats',side:DoubleSide,dynamic:true,aerial:air})
   const kinds = {}
-  for (const [draw] of FLEET) kinds[draw] ??= 0
+  for (const [draw] of fleet) kinds[draw] ??= 0
   const meshes = {}
   for (const kind of Object.keys(kinds)) {
     const b = new Batch()
     draws[kind](b)
-    const count = FLEET.filter(f => f[0] === kind).length
+    const count = fleet.filter(f => f[0] === kind).length
     const mesh = new InstancedMesh(b.geometry(),material,count)
     mesh.name = 'Island boats · '+kind
     mesh.userData.dynamic = true
@@ -102,17 +109,29 @@ export function boats(ctx,air,wakes = {value:Array.from({length:WAKES},() => new
     ctx.scene.add(mesh)
     meshes[kind] = mesh
   }
-  const lanes = Object.fromEntries(Object.entries(LANES).map(([k,l]) => [k,measure(l)]))
+  const lanes = Object.fromEntries(Object.entries(ways).map(([k,l]) => [k,measure(l)]))
   const o = new Object3D()
+  // Where each is, for what must not run through it: its half length and
+  // half breadth, its bow to (cos yaw, -sin yaw).
+  const shipping = ctx.shipping = fleet.map(([kind,,,,scale]) => {
+    const {geometry} = meshes[kind]
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    const {min,max} = geometry.boundingBox
+    return {on:true,x:0,z:0,yaw:0,long:(max.x-min.x)/2*scale,wide:Math.min(8,(max.z-min.z)/2)*scale}
+  })
   const sail = (t,dt,camera) => {
     for (const m of Object.values(meshes)) m.count = 0
     let w = 0
+    // The player's own boats first (soldier/afloat): their foam is a trail of
+    // its own, so here only the first ripples off the hull, on a straight way.
+    for (const b of ctx.launches ?? []) if (w < 3) wakes.value[w++].set(b.x,b.z,b.yaw-Math.PI/2,Math.max(0,Math.min(1.7,Math.abs(b.f)*.09)-Math.abs(b.spin)*4))
     for (const s of ferries(t)) {
       if (w === WAKES || camera && Math.hypot(camera.position.x-s.x,camera.position.z-s.z) > 3000) continue
       wakes.value[w++].set(s.x,s.z,s.yaw,Math.hypot(s.vx,s.vz)*s.scale+100)
     }
-    FLEET.forEach(([kind,lane,speed,phase,scale,tow = 0],i) => {
-      const p = pose(LANES[lane],lanes[lane],speed,phase,t-tow/speed)
+    fleet.forEach(([kind,lane,speed,phase,scale,tow = 0],i) => {
+      const p = pose(ways[lane],lanes[lane],speed,phase,t-tow/speed)
+      Object.assign(shipping[i],p)
       if (camera && Math.hypot(camera.position.x-p.x,camera.position.z-p.z) > 3000) return
       if (w < WAKES) wakes.value[w++].set(p.x,p.z,p.yaw,speed*scale*(kind === 'sloop' ? .5 : 1)+(LIT[kind] ? 100 : 0))
       o.position.set(p.x,WATER+.086*Math.sin(1.34*t+i),p.z)

@@ -33,6 +33,39 @@ export const glazing = /* glsl */`
   lit*=.73+.27*smoothstep(0.,2.,wallUV.y);
   lit+=vec3(.052,.009,.026)*(1.-smoothstep(.0,.153,verge.x))*(.5+bright);
   int style=int(round(vHouse.x));
+  #ifdef MUTED
+  // Every house its own stone or brick; and a wall that stood against a
+  // neighbour is patched, streaked and pierced by a few odd windows.
+  {
+    float ownM=fract(vHouse.y*.6180+.31),grey=gray(lit);
+    float redM=smoothstep(.10,.28,(vTint.r-vTint.g)/max(vTint.r,.01));
+    vec3 stoneM=ownM<.34?vec3(1.03,.99,.92):ownM<.56?vec3(.95,.97,.99):ownM<.80?vec3(1.05,.97,.87):vec3(.86,.87,.88);
+    vec3 brickM=ownM<.30?vec3(1.32,.94,.80)*1.12:ownM<.52?vec3(1.16,.97,.88)*.98:ownM<.72?vec3(1.10,1.01,.88)*1.34:ownM<.86?vec3(1.03,1.,.96)*1.26:vec3(1.36,.88,.72)*1.02;
+    vec3 ownC=mix(grey*stoneM,grey*brickM,redM);
+    lit=mix(lit,ownC,style<0?.80:.55);
+    if(style<0&&vHouse.z>5.&&vHouse.w>9.){
+      float weatherM=texture2D(strokeSheet,wallUV*vec2(.021,.006)+vHouse.y*.37).r;
+      float drips=texture2D(strokeSheet,wallUV*vec2(.16,.009)+vHouse.y*.11).g;
+      lit*=1.+(weatherM-.5)*.42+(drips-.5)*.24*smoothstep(0.,1.,vCard.y+.2);
+      // The ghost of a lower neighbour long gone.
+      vec3 goneM=apartment(vec2(3.,9.));
+      float ghost=step(wallUV.y,vHouse.w*(.25+.4*goneM.x))*step(abs(vCard.x-goneM.y),.24+.2*goneM.z);
+      lit*=mix(1.,.86+.24*goneM.z,ghost*step(.45,goneM.x));
+      vec2 gridM=wallUV/vec2(4.2,3.7),dM=fwidth(gridM),cellM=floor(gridM),atM=gridM-cellM-.5;
+      vec3 whoM=apartment(vec2(cellM.x+57.,.5)),oneM=apartment(cellM+vec2(23.,41.));
+      float hasM=step(.52,whoM.x)*step(oneM.x,.86)*step(1.,cellM.y)*step(cellM.x*4.2+4.2,vHouse.z)*step(cellM.y*3.7+4.6,vHouse.w);
+      vec2 halfM=vec2(.135+.05*whoM.y,.23),offM=abs(atM)-halfM,softM=clamp(dM,.004,.5);
+      vec2 inM=1.-smoothstep(-softM,softM,offM),rimM=1.-smoothstep(-softM,softM,offM-vec2(.035,.045));
+      float paneM=hasM*inM.x*inM.y,frameM=hasM*rimM.x*rimM.y;
+      lit=mix(lit,lit*1.28+.03,frameM*(1.-paneM)*(.35+.65*step(atM.y,0.)));
+      vec3 backM=reflect(-eye,N);
+      vec3 seenM=clearSky(vec3(backM.x,abs(backM.y)+.12,backM.z))*mix(.34+.22*oneM.y,.5,night);
+      seenM=mix(seenM,vec3(1.25,.86,.46)*(.6+.5*oneM.y),night*step(.74,oneM.z));
+      seenM*=1.-.5*(1.-smoothstep(.01,.03+softM.y,abs(atM.y)));
+      lit=mix(lit,seenM,paneM*.94);
+    }
+  }
+  #endif
   if(style>=0){
     bool tower=style==3, horizontal=style==4;
     bool masonry=style==0||style==1, fluted=style==2;
@@ -44,6 +77,20 @@ export const glazing = /* glsl */`
     float floorLight=apartment(vec2(.5,cell.y+71.)).r;
     float seed=fract(vHouse.y*.241);
     float bay=apartment(vec2(cell.x+17.,.5)).z;
+    #ifdef CLEAR
+    // Real coatings run from steel blue to sea green, never rose.
+    #ifdef MUTED
+    // Each tower's glass is of one make: steel blue, sea green, bronze,
+    // silver or a deep grey.
+    float make=fract(vHouse.y*.7549+.13);
+    vec3 coated=make<.30?vec3(.74,.90,1.04):make<.48?vec3(.76,.98,.93):make<.62?vec3(1.04,.90,.76):make<.84?vec3(.98,1.,1.02):vec3(.58,.69,.80);
+    coated*=.90+.16*dot(vCoat.rgb,vec3(.3,.55,.15));
+    #else
+    vec3 coated=mix(vec3(dot(vCoat.rgb,vec3(.3,.55,.15))),vCoat.rgb,.45)*vec3(.88,1.,1.08);
+    #endif
+    #else
+    vec3 coated=vCoat.rgb;
+    #endif
     float shake=mix(s.g,b.r,.44)-.5;
     float accent=clamp(.5+3.4*(water.b-.5)+1.2*shake,.0,1.);
     // Independent textile blinds. The fabric leaves a narrow line of
@@ -54,6 +101,9 @@ export const glazing = /* glsl */`
     // The floor and the apartment both influence whether a light is on.
     // Long strips in offices, adjacent pairs in private apartments.
     float gathering=mix(run.r,temper.r,tower||horizontal?.235+.245*deco:.52);
+    #ifdef CLEAR
+    gathering+=.085*night;
+    #endif
     float late=smoothstep(.83,.992,floorLight)*(.181+.112*clear);
     float brightRoom=smoothstep(.793,.854,gathering+late+.16*(seed-.5));
     float dimRoom=smoothstep(.57,.705,gathering+late);
@@ -85,8 +135,17 @@ export const glazing = /* glsl */`
     vec2 pos=clamp(offset,.0,1.);
     vec2 edge=abs(loc)-fill*.5;
     vec2 a=1.-smoothstep(-line,line,edge);
+    #ifdef CLEAR
+    // Bays and floors finer than the picture's own points would beat
+    // against them in rings: there a wall takes their average instead.
+    vec2 fineB=smoothstep(vec2(.28),vec2(.62),vec2(length(vec2(dxGrid.x,dyGrid.x)),length(vec2(dxGrid.y,dyGrid.y))));
+    a=mix(a,min(fill,1.),fineB);
+    #endif
     float aperture=a.x*a.y;
     vec2 inside=smoothstep(vec2(.0),line*.65+.005,min(offset,1.-offset));
+    #ifdef CLEAR
+    inside=mix(inside,vec2(.85),fineB);
+    #endif
     float deep=inside.x*inside.y;
     vec2 atlas=vec2(.0625,.166666667);
     vec2 tex=vec2(design,5.-vHouse.x)+.5+(pos-.5)*vec2(.977*dir,.985);
@@ -132,6 +191,10 @@ export const glazing = /* glsl */`
     float width=1.-smoothstep(-line.x,line.x,edge.x-.048);
     float ledge=width*(smoothstep(-.041-line.y,-.041+line.y,row)-smoothstep(-line.y,line.y,row));
     float shadowLine=width*(smoothstep(-.085-line.y,-.085+line.y,row)-smoothstep(-.04-line.y,-.04+line.y,row));
+    #ifdef CLEAR
+    ledge*=1.-fineB.y;
+    shadowLine*=1.-fineB.y;
+    #endif
     float header=smoothstep(.008-line.y,.052+line.y,edge.y)*width;
     float ends=1.-smoothstep(.027,.081,abs(edge.x)+.033*(water.a-.5));
     float rimPaint=.5+.5*paint;
@@ -148,10 +211,20 @@ export const glazing = /* glsl */`
       float tongue=1.-smoothstep(.014-line.x,.014+line.x,abs(column-.076));
       float jambs=1.-smoothstep(.015-line.x,.015+line.x,abs(edge.x-.04));
       float waterline=smoothstep(.314-line.y,.314+line.y,loc.y);
+      #ifdef CLEAR
+      flange*=1.-fineB.x;
+      tongue*=1.-fineB.x;
+      jambs*=1.-fineB.x;
+      waterline=mix(waterline,.2,fineB.y);
+      #endif
       if(fluted){
         lit*=.62+.38*(1.-width)+.31*flange+.18*tongue;
+        #ifdef MUTED
+        lit*=1.+.16*jambs+.14*ledge;
+        #else
         lit+=vec3(.14,.108,.052)*jambs*(.41+.63*bright);
         lit+=vec3(.22,.107,.041)*ledge;
+        #endif
       }else{
         lit*=.79+.25*waterline-.23*flange-.34*shadowLine;
         lit+=lip*ledge*(.19+.21*bright);
@@ -174,6 +247,10 @@ export const glazing = /* glsl */`
     }
     // A deliberately simplified opposite skyline at street width. Its
     // reflection moves across the fixed painted interiors as the eye moves.
+    #ifdef MUTED
+    // A pane is flat, whatever the wall round it is laid of.
+    N=normalize(vForm);
+    #endif
     vec3 ray=reflect(-eye,N);
     float paneDepth=48./max(.27,dot(ray,N));
     vec3 street=p+ray*paneDepth;
@@ -204,10 +281,57 @@ export const glazing = /* glsl */`
     city+=vec3(.126,.034,-.042)*(bay-.44)*clear;
     city+=vec3(.094,.044,.026)*(weather-.5)*paint;
     city=mix(city,city*vec3(.18,.29,.65),night);
+    #ifdef CLEAR
+    // The real sky over the roofs opposite; those roofs in shade below it.
+    vec3 blocks=mix(vec3(.27,.31,.36)+.16*reflection,vec3(.022,.024,.036),night);
+    city=mix(blocks,clearSky(ray),sky)*metal*(.86+.2*temper.b);
+    #ifdef MUTED
+    // What truly stands before the glass: the row across the street, its
+    // front in the sun when this one is in shade, a taller row behind it,
+    // and the sky, each pane a hair out of true with the next.
+    // (Only where there is glass; no derivatives, so it may be skipped.)
+    if(aperture>.004){
+    vec3 rayM=normalize(ray+vec3(temper.r-.5,(temper.g-.5)*.8,temper.b-.5)*.030*(1.-max(fineB.x,fineB.y)));
+    float ahead=max(.16,dot(rayM,N)),litM=max(0.,dot(-N,sun));
+    vec3 seenM=clearSky(rayM);
+    vec3 lowM=clearSky(normalize(vec3(rayM.x,.03,rayM.z)));
+    vec3 dayM=vec3(.30,.33,.38)+vec3(.62,.54,.43)*litM;
+    for(int row=1;row>=0;row--){
+      float deepM=row==0?44.:170.;
+      vec3 hit=p+rayM*deepM/ahead;
+      float lane=dot(hit,vec3(N.z,0.,-N.x)),wide=row==0?27.:41.;
+      vec3 who=apartment(vec2(floor(lane/wide)+float(row)*37.,.25));
+      float roofM=row==0?8.+62.*who.z*who.z:40.+150.*who.x*who.x;
+      float overM=smoothstep(-1.2,1.2,(hit.y-roofM)*.6);
+      vec3 stoneM=mix(vec3(.62,.50,.42),vec3(.72,.74,.76),who.y)*(.72+.4*who.x);
+      vec2 gridR=vec2(hit.y/3.9,lane/3.4),blurR=vec2((dist+deepM/ahead)*.00034/max(.3,1.-abs(rayM.y)));
+      vec2 openR=(1.-smoothstep(.02,.11,max(blurR.x,blurR.y)))*vec2(1.-smoothstep(60.,220.,dist));
+      float bandM=mix(.86,.78+.18*smoothstep(.36,.46,fract(gridR.x)),openR.x),bayM=mix(.90,.82+.14*smoothstep(.30,.40,fract(gridR.y)),openR.y);
+      vec3 frontM=mix(stoneM*pow(dayM*(row==0?.8:1.1),vec3(.4545))*bandM*bayM,vec3(.022,.024,.036)+vec3(.30,.20,.10)*step(.90,fract(who.x*7.+floor(hit.y/3.9)*.37+floor(lane/3.4)*.61)),night);
+      frontM=mix(frontM,lowM,row==0?.05:.26);
+      seenM=mix(frontM,seenM,overM);
+    }
+    city=seenM*mix(vec3(.94),coated,.35+.45*clear);
+    city+=vec3(2.6,2.2,1.6)*pow(max(0.,dot(rayM,sun)),340.)*bright*(.4+.6*clear);
+    }
+    #else
+    city+=(1.-night)*clear*flare*vec3(.05);
+    #endif
+    // By day a room is dark behind its glass; after dark its lamp is bright.
+    room*=mix(.42,1.15+1.5*warm,night)*mix(vec3(1.),vec3(1.10,1.02,.80),night);
+    #endif
     float silver=clamp(.157+.387*clear+.22*rim+.15*(temper.b-.5),.064,.79);
     silver=clamp(silver+vCoat.a,.05,.81)*(1.-.54*warm);
+    #if defined(CLEAR) && defined(MUTED)
+    float grazeM=1.-clamp(dot(eye,N),0.,1.);
+    silver=clamp((.24+.30*clear)*(1.-.5*warm*night)+.70*grazeM*grazeM*grazeM,.1,.93);
+    #endif
     float luminous=.71+.29*dimRoom+.24*brightRoom;
+    #ifdef CLEAR
+    luminous*=mix(1.,.16+1.05*warm,night);
+    #else
     luminous*=1.-night*(.32-.48*warm);
+    #endif
     vec3 glassColor=mix(room*luminous,city,silver);
     if(tower||horizontal){
       // A broken diagonal catches only on uninterrupted ribbons of glass.
@@ -216,20 +340,53 @@ export const glazing = /* glsl */`
       float sha=smoothstep(.36,.49,rayline+.046*weather);
       float glint=sha*(1.-smoothstep(.516,.683,rayline));
       vec3 flash=vec3(.065,.122,.207)*(.2+.8*sky)*dusk;
+      #ifndef MUTED
       glassColor+=flash*glint*(.41+accent)*(.51+.62*paint);
-      glassColor*=mix(vCoat.rgb,vec3(1.),warm*.383);
-      lit*=mix(vec3(1.),vCoat.rgb,.53);
+      #endif
+      #ifndef MUTED
+      glassColor*=mix(coated,vec3(1.),warm*.383);
+      #endif
+      lit*=mix(vec3(1.),coated,.53);
     }
     glassColor+=glare*(1.-night)*vec3(.33,.161,.079)*(.37+.55*clear)*bright;
     glassColor+=streak*vec3(.47,.18,.097)*(.7+.3*clear)*bright*(.54+.66*temper.g);
     float ink=1.-smoothstep(.004,.027+line.x,min(pos.x,1.-pos.x));
     glassColor*=1.-ink*.32;
     glassColor+=vec3(.058,.026,.008)*bright*(.3+temper.g);
+    #ifndef MUTED
     glassColor+=vec3(.17,.054,.19)*(water.g-.5)*paint;
+    #endif
     // In shadow the reveal stays much darker than the view through it.
+    #ifdef MUTED
+    vec3 reveal=glassColor*.42;
+    #else
     vec3 reveal=lit*vec3(.48,.49,.72)+vec3(.018,.008,.025);
+    #endif
     glassColor=mix(reveal,glassColor,deep);
     lit=mix(lit,glassColor,aperture);
+    #ifdef CLEAR
+    // One in four of the tall towers wear a line of light down their edges
+    // and round their crown, each in its own colour, breathing slowly.
+    #ifndef MUTED
+    if(night>.01&&vHouse.w>58.&&vHouse.z>9.){
+      float own=fract(vHouse.y*.6180+.17);
+      if(own<.28){
+        float hue=fract(own*35.7);
+        vec3 neon=hue<.34?vec3(.20,.72,1.5):hue<.58?vec3(1.5,1.02,.48):hue<.78?vec3(1.5,.34,.26):vec3(.30,1.3,.72);
+        float thin=.32+.0011*dist;
+        float strip=1.-smoothstep(thin,thin*1.5,min(verge.x,vHouse.w-wallUV.y));
+        float wave=.72+.28*sin(wallUV.y*.05-time*.9+own*40.);
+        lit+=neon*strip*wave*night*1.15;
+      }
+    }
+    #else
+    // Manhattan's are few, plain and warm, at the crown alone.
+    if(night>.01&&vHouse.w>90.&&vHouse.z>9.&&fract(vHouse.y*.6180+.17)<.16){
+      float thin=.5+.0011*dist;
+      lit+=vec3(1.25,1.02,.70)*(1.-smoothstep(thin,thin*1.5,vHouse.w-wallUV.y))*night*.8;
+    }
+    #endif
+    #endif
   }
 }
 `

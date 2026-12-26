@@ -1099,7 +1099,8 @@ async function manhattan(touch=false){
   if(touch)await page.addInitScript(()=>sessionStorage.setItem('swing-crowd','in'))
   else await page.addInitScript(()=>localStorage.setItem('swing-multiplayer','off'))
   try{
-    assert((await nav.goto(root.href)).ok())
+    // The swinger's Manhattan: a soldier plays there without ?classic.
+    assert((await nav.goto(root.href+'?classic')).ok())
     await page.waitForFunction(()=>document.querySelector('#dawn.ready,#dawn.error'))
     assert.deepEqual(errors,[])
     assert.equal(await page.locator('#dawn-message').textContent(),'')

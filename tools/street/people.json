@@ -1,0 +1,15 @@
+{
+ "w-f01":{"avatar":"Female_Adult_01"},"w-f02":{"avatar":"Female_Adult_02"},"w-f05":{"avatar":"Female_Adult_05"},"w-f13":{"avatar":"Female_Adult_13"},
+ "w-f17":{"avatar":"Female_Adult_17"},"w-b06":{"avatar":"Business_Male_06"},"w-m01":{"avatar":"Male_Adult_01"},"w-m02":{"avatar":"Male_Adult_02"},
+ "w-m06":{"avatar":"Male_Adult_06"},"w-m08":{"avatar":"Male_Adult_08"},"w-m09":{"avatar":"Male_Adult_09"},"w-m20":{"avatar":"Male_Adult_20"},
+ "cub-m09":{"avatar":"Male_Adult_09","sit":{"hip":[0,0.85,-0.25],"hand":[0.27,1.04,0.25],"foot":[0.17,0.31,0.12],"lean":6}},
+ "cub-b06":{"avatar":"Business_Male_06","sit":{"hip":[0,0.85,-0.25],"hand":[0.27,1.04,0.25],"foot":[0.17,0.31,0.12],"lean":5}},
+ "cub-m08":{"avatar":"Male_Adult_08","sit":{"hip":[0,0.85,-0.25],"hand":[0.27,1.04,0.25],"foot":[0.17,0.31,0.12],"lean":8,"look":12}},
+ "vino-f17":{"avatar":"Female_Adult_17","sit":{"hip":[0,0.85,-0.22],"hand":[0.27,0.98,0.23],"foot":[0.11,0.30,0.2],"lean":3,"knee":0.12}},
+ "vino-f05":{"avatar":"Female_Adult_05","sit":{"hip":[0,0.85,-0.22],"hand":[0.27,0.98,0.23],"foot":[0.11,0.30,0.2],"lean":4,"knee":0.12}},
+ "vino-m20":{"avatar":"Male_Adult_20","sit":{"hip":[0,0.85,-0.25],"hand":[0.27,0.98,0.23],"foot":[0.13,0.30,0.2],"lean":6}},
+ "vespa-m06":{"avatar":"Male_Adult_06","sit":{"hip":[0,0.91,-0.2],"hand":[0.3,1.07,0.25],"foot":[0.12,0.32,0.22],"lean":5}},
+ "vespa-f13":{"avatar":"Female_Adult_13","sit":{"hip":[0,0.91,-0.18],"hand":[0.3,1.07,0.25],"foot":[0.11,0.32,0.22],"lean":3,"knee":0.12}},
+ "back-f01":{"avatar":"Female_Adult_01","sit":{"hip":[0,0.94,-0.54],"hand":[0.17,1.02,-0.2],"foot":[0.2,0.34,-0.2],"lean":4,"look":-25}},
+ "back-m02":{"avatar":"Male_Adult_02","sit":{"hip":[0,0.94,-0.56],"hand":[0.17,1.0,-0.22],"foot":[0.21,0.34,-0.2],"lean":4,"look":20}}
+}

@@ -1,11 +1,12 @@
-// Where Auto starts. On a desktop it starts at full and sheds over the first
+// Where Auto starts. On a desktop it starts at the step it last settled on, or at
+// full, and sheds or climbs over the first
 // seconds of play. On a phone or tablet it starts where the device will most
 // likely settle, and the governor climbs from there when frames have room:
 //   climb=on    (phones and tablets) the step Auto last settled on in this
 //               browser, for this city and tier, or else a short measure of
 //               the first view's frames under the loading screen.
-//   climb=kept  that step if there is one; otherwise at full.
-//   climb=off   (desktops) at full.
+//   climb=kept  (desktops) that step if there is one; otherwise at full.
+//   climb=off   at full.
 import {levels} from './quality.js'
 
 export const keep={

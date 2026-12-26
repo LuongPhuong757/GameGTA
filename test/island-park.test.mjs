@@ -4,12 +4,13 @@ import {parks,contains} from '../src/island/park/shapes.js'
 import {plantPark,meadowAt,Paths,streetX} from '../src/island/park/plant.js'
 import {inside} from '../src/island/polygon.js'
 import {cleared} from '../src/island/park/features.js'
+import {swiss} from '../src/island/sights/zones.js'
 import {ground} from '../src/island/park/ground.js'
 import {Instances} from '../src/island/dress/common.js'
 
 test('the parks module holds the big park with its lakes, paths and drives',() => {
   const {list,central,arch} = parks()
-  assert.ok(list.length > 150)
+  assert.ok(list.length > 120)
   assert.equal(central.name,'Central Park')
   // About four kilometres long, up the avenues from 59th Street.
   assert.ok(central.box[2]-central.box[0] > 3900 && central.box[2]-central.box[0] < 4300)
@@ -86,7 +87,7 @@ test('the drives cross the paths on arches the paths run through, and the rivers
   const {KINDS} = await import('../src/island/dress/tile.js')
   const f = features()
   assert.ok(f.arches.length >= 4,'arches over the paths')
-  assert.ok(f.promenade.length > 300 && f.stairs.length > 10,'a long promenade with stairs down')
+  assert.ok(f.promenade.length > 250 && f.stairs.length > 10,'a long promenade with stairs down')
   assert.ok(f.beds.length >= 20,'flower beds')
   const a = f.arches[0], T = 256
   const bounds = [Math.floor(a.x/T)*T,Math.floor(a.z/T)*T,Math.floor(a.x/T)*T+T,Math.floor(a.z/T)*T+T]
@@ -121,14 +122,14 @@ test('Bryant Park has its rows of planes in autumn colours and no building on it
   assert.ok(suppressor([entry])(entry.bins[0],[0,0,1,0,1,1]),'and left out of the island')
 })
 
-test('the great lawn is walled in by a close tree line and has trees out on the grass',async () => {
+test('the sheep meadow is walled in by a close tree line and has trees out on the grass',async () => {
   const {meadows,across} = await import('../src/island/park/shapes.js')
   const {central} = parks()
   const trees = plantPark(central,{central:true}).trees
-  const [a,b,f0] = meadows[1]
-  // A 20 m strip outside its west edge, four blocks long: a grove, not a row.
+  const [a,b,f0] = meadows[0]
+  // A 20 m strip outside its west edge, its whole length: a grove, not a row.
   const strip = trees.filter(t => {
-    if (t.x < streetX(80) || t.x > streetX(84)) return false
+    if (t.x < streetX(a) || t.x > streetX(b)) return false
     const [lo,hi] = across(central.rings[0],t.x), edge = lo+(hi-lo)*f0
     return t.z < edge && t.z > edge-20
   })
@@ -136,6 +137,8 @@ test('the great lawn is walled in by a close tree line and has trees out on the 
   const lawn = trees.filter(t => t.x > streetX(a) && t.x < streetX(b) && meadowAt(central,t.x,t.z,true))
   assert.ok(lawn.length > 60,`${lawn.length} on the lawn`)
   assert.ok(lawn.every(t => !cleared(t.x,t.z)),'none on a ball field')
+  // The great lawn is the Matterhorn's and its village's (src/island/sights).
+  assert.ok(trees.every(t => !swiss(t.x,t.z)),'none in the Swiss corner')
 })
 
 test('the big park is wooded as closely as the home map groves, in its autumn mixes',() => {

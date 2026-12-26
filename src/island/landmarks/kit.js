@@ -134,7 +134,7 @@ export function facade(type,{pitch,floor,xFill,yFill,seed=1,coat=[1,1,1,0],famil
   return {atlas:WINDOWS[type],pitch:pitch ?? defaults[0],floor:floor ?? defaults[1],
     xFill:xFill ?? defaults[2],yFill:yFill ?? defaults[3],seed,coat,family}
 }
-function record(f,len,h) {
+export function record(f,len,h) {
   if (!f) return BLANK
   return {bay:[Math.max(1,Math.round(len/f.pitch)),Math.max(1,Math.round(h/f.floor)),f.xFill,f.yFill],
     house:[len < f.pitch*.55 ? -1 : f.atlas,f.seed,len,h],coat:f.coat,family:f.family}

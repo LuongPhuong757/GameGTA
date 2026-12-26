@@ -10,6 +10,8 @@ const rays=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.7
 // How far the player can tip the view up and down, and how long a turn to
 // the race's mark takes.
 const lowest=-1.02,highest=1.275,faceTime=.3
+// The seconds a mouse rests before the still view may turn by itself.
+const restful=2
 
 // The yaw and pitch that put a point in the middle of the picture from an eye.
 export function bearing(eye,point){
@@ -64,9 +66,12 @@ export function createLens(camera,motor,ctx={}){
   const up=new Vector3(),right=new Vector3(),centre=new Vector3()
   let shield,height,ground,shock,lastYaw,captured=false,panRate,tiltSpeed,reachSpeed,bankLimit
   let rush,plunge,curl,previousProbe,tip,following,override,reframe,stepHeight
-  let sag,ease,grab,line,lineAge,heed,regard,slack,bend,duck,roof,roofed,span,below,aloft
+  let sag,ease,grab,cruise,line,lineAge,heed,regard,slack,bend,duck,roof,roofed,span,below,aloft
   // `assist` is the player's choice to have the view follow by itself.
-  const lens={look,reset,update,yaw:0,pitch:0,focus:5.24,flight:0,speed:0,assist:false}
+  // `still`: a mouse turns the view and aims with it, so nothing else moves
+  // it: no tilt, kick, bank or look of its own, and it eases round behind
+  // the flight (with `assist`) only once the hand has left it a while.
+  const lens={look,reset,update,yaw:0,pitch:0,focus:5.24,flight:0,speed:0,assist:false,still:false}
 
   function reset(state={}){
     yaw=lens.yaw=state.yaw??0
@@ -77,7 +82,7 @@ export function createLens(camera,motor,ctx={}){
     roll=flight=quick=tilt=wait=travel=slide=shock=0
     panRate=tiltSpeed=reachSpeed=0
     nudge.set(0,0,0)
-    rush=plunge=curl=tip=reframe=0
+    rush=plunge=curl=tip=reframe=cruise=0
     sag=ease=grab=lineAge=heed=regard=slack=bend=duck=roofed=roof=aloft=0
     below=false
     span=6
@@ -106,7 +111,7 @@ export function createLens(camera,motor,ctx={}){
   // turn over the frame's ticks, as it would at one tick a frame. Keys and
   // sticks turn the view a tick at a time already.
   function look({dx=0,dy=0,zoom:change=0,locked=false,span,pointer}={}){
-    captured=locked
+    captured=locked||lens.still
     // A hand on the view ends a turn to the mark, wherever it has got to.
     // It takes the view from the assist as well, at once and for a while.
     if(abs(dx)>.0001||abs(dy)>.0001){
@@ -222,10 +227,29 @@ export function createLens(camera,motor,ctx={}){
     yaw+=turning*dt
   }
 
+  // The still view's own turn: behind the way she flies, slowly, when the
+  // mouse has rested. A strafe is left alone, as is a swing back at the view.
+  function settle(dt,input,aerial){
+    const {velocity:v,action:a}=motor
+    handRest+=dt
+    bound.x=approach(bound.x,v.x,2.5,dt)
+    bound.z=approach(bound.z,v.z,2.5,dt)
+    const speed=Math.hypot(bound.x,bound.z)
+    let want=0
+    if(lens.assist&&aerial&&!a.wall&&!a.ascent&&speed>5&&abs(input.x??0)<.3&&(input.y??0)>-.3){
+      const turn=difference(Math.atan2(-bound.x,-bound.z),yaw)
+      want=clamp(turn*.9,-.7,.7)*smoothstep(abs(turn),near,.3)*before(turn)*smoothstep(speed,5,14)
+    }
+    turning=approach(turning,want*smoothstep(handRest,restful,restful+1.2),2.5,dt)
+    if(abs(turning)<1e-5)turning=0
+    yaw+=turning*dt
+  }
+
   // `mark` is where a race leads next, or nothing: a point to keep in view.
   function update(dt,input={},p=motor.position,mark){
     const {velocity:v,action:a}=motor
-    const instant=dt===0
+    const instant=dt===0,still=lens.still
+    if(still)captured=true
     if(instant)heldYaw=heldPitch=0
     else {
       heldYaw-=heldYaw/spread
@@ -241,6 +265,9 @@ export function createLens(camera,motor,ctx={}){
     yawRest+=dt; pitchRest+=dt
     const power=aerial?smoothstep(speed,4,21):0
     const f=aerial?.23+.77*power:0
+    // Slow to take and slower to give back, so it does not pump with each arc.
+    const going=smoothstep(speed,6,42)
+    cruise=approach(cruise,going,going>cruise?1.4:.5,dt)
     flight=approach(flight,f,f>flight?5.7:4.6,dt)
     quick=approach(quick,smoothstep(speed,3.4,39),6,dt)
     // The boom floats in towards a diver as peripheral vision opens
@@ -249,23 +276,23 @@ export function createLens(camera,motor,ctx={}){
     const falling=aerial?smoothstep(-v.y,14,73)*smoothstep(a.drop??0,7,96):0
     rush=approach(rush,express,express>rush?4.2:3.35,dt)
     plunge=approach(plunge,falling,falling>plunge?5.75:4.6,dt)
-    const load=smoothstep(a.catchSpeed??0,46,102)*(1-smoothstep(a.catchAge??1,.19,.82))
+    const load=still?0:smoothstep(a.catchSpeed??0,46,102)*(1-smoothstep(a.catchAge??1,.19,.82))
     if(load>.97&&a.hand&&a.catchAge<.04)curl=a.hand
     if(!load)curl=a.hand||1
     // The line's load presses the eye down through the bottom of an arc,
     // every catch nudges the lens, and the view draws breath over a crest.
     const taut=a.mode==='swing'&&!a.wall&&a.hoist==null?clamp(a.tension??0,0,1):0
     const level=1-smoothstep(abs(v.y)/max(speed,1),.3,.72)
-    const weight=taut*level*smoothstep(speed,22,50)
+    const weight=still?0:taut*level*smoothstep(speed,22,50)
     sag=approach(sag,weight,weight>sag?6.6:3.1,dt)
     if(a.anchor!==line){line=a.anchor;lineAge=0}
     else lineAge+=dt
     const caught=taut&&lineAge>.09&&lineAge<.24?smoothstep(speed,12,44):0
     // A zip line hauls her forward at once: a harder kick of the lens.
     const hauled=(a.move==='zip'||a.move==='point')&&a.anchor&&(a.moveAge??1)<.2?1.8:0
-    const kick=max(caught,hauled)
+    const kick=still?0:max(caught,hauled)
     grab=approach(grab,kick,kick>grab?26:7,dt)
-    const crest=a.mode==='air'&&!a.dive&&(a.releaseRise??0)>0
+    const crest=!still&&a.mode==='air'&&!a.dive&&(a.releaseRise??0)>0
       ?(1-smoothstep(abs(v.y),2.5,12))*smoothstep(a.clearance??0,6,15)*smoothstep(planar,5,18):0
     ease=approach(ease,crest,crest>ease?3.4:5.2,dt)
     // Left and right are camera-relative. Chasing a strafe moves its own
@@ -300,7 +327,9 @@ export function createLens(camera,motor,ctx={}){
     // round behind the way the player is going (follow.js), in a race and
     // out of one, with the stick held or not. Without, only a hands-free
     // coast brings it round to the flight.
-    if(lens.assist){
+    if(still){
+      if(!instant&&!facing)settle(dt,input,aerial)
+    }else if(lens.assist){
       if(!instant&&!facing)trail(dt,input,aerial,p)
     }else{
       turning=0
@@ -335,7 +364,7 @@ export function createLens(camera,motor,ctx={}){
     // With the mouse captured a long fall used to leave the street off
     // screen until impact. Tip the eye over the shoulder on a sustained
     // drop. Don't steer, alter the hook choice or fight a manual orbit.
-    const descending=captured&&a.mode==='air'&&v.y<0&&!a.ascent
+    const descending=captured&&!still&&a.mode==='air'&&v.y<0&&!a.ascent
     if(!descending||a.drop<1)following=override=false
     else if(a.drop>(input.dive?9:32)&&a.clearance>36&&pitchRest>.77&&pitch>-.19)following=true
     const contact=a.clearance/max(-v.y,1)
@@ -343,7 +372,7 @@ export function createLens(camera,motor,ctx={}){
     // Track the upward tangent after the low point, then let the city
     // settle back into view at the crest. This moves the eye only. A
     // vertical mouse adjustment immediately takes over at the same angle.
-    const lifting=aerial&&aimForward>4&&!a.wall&&!a.ascent&&
+    const lifting=!still&&aerial&&aimForward>4&&!a.wall&&!a.ascent&&
       (a.mode==='swing'&&a.tension>.12 || a.mode==='air'&&a.releaseRise>0)
     const pull=lifting?smoothstep(v.y,1,26)*smoothstep(aimForward,4,22)*
       smoothstep(pitchRest,.17,.59)*(1-smoothstep(pitch,.59,.96)):0
@@ -359,7 +388,7 @@ export function createLens(camera,motor,ctx={}){
     // the player's, and a hand on the view takes it straight back.
     let keen=0
     aloft=aerial?aloft+dt:0
-    if(mark&&!instant&&aerial){
+    if(mark&&!instant&&aerial&&!still){
       const from=camera.position
       const mx=mark.x-from.x,mz=mark.z-from.z
       const away=Math.hypot(mx,mz)
@@ -421,7 +450,7 @@ export function createLens(camera,motor,ctx={}){
     // under it beforehand, where it keeps the gap in view. Left high, the
     // boom meets the deck and can only pull in to a close-up.
     let cover=Infinity
-    if((mark||roofed>0)&&!instant&&aerial&&speed>15){
+    if(!still&&(mark||roofed>0)&&!instant&&aerial&&speed>15){
       for(let i=0;i<3;i++){
         const seconds=i*.2
         feet.set(p.x+v.x*seconds,p.y+1.2+v.y*seconds,p.z+v.z*seconds)
@@ -458,10 +487,10 @@ export function createLens(camera,motor,ctx={}){
       -.5*calm+.4*sag*wide
     const drawIn=rush*plunge
     const plungeArm=0.58*drawIn*smoothstep(zoom,2.7,4.38)
-    const want=max(zoom-.52*drawIn,follow-min(follow-3.47+1.34*drawIn,1.61+1.26*drawIn)*(.62*rush+.38*plunge))-plungeArm
+    const want=still?zoom+.19*portrait+1.25*wide*cruise:max(zoom-.52*drawIn,follow-min(follow-3.47+1.34*drawIn,1.61+1.26*drawIn)*(.62*rush+.38*plunge))-plungeArm
     const orbitUp=smoothstep(sight,.34,1.1)
-    const seat=swim?water+.15-p.y:.948+.408*(1-orbitUp)+.18*close-.29*flight
-    if(a.mode==='land'&&a.age<.018)shock=min(.17,a.impact*.006)
+    const seat=swim?water+.15-p.y:.948+.408*(1-orbitUp)+.18*close-(still?0:.29*flight)
+    if(!still&&a.mode==='land'&&a.age<.018)shock=min(.17,a.impact*.006)
     shock=approach(shock,0,12,dt)
     // Float over stair treads, but keep the character in frame on a dive.
     const onFoot=swim?0:1-smoothstep(flight,.04,.42)
@@ -474,10 +503,10 @@ export function createLens(camera,motor,ctx={}){
     stepHeight=aerial?p.y:clamp(approach(stepHeight,ground,8.5,dt),p.y-h,p.y+h)
     const lift=seat+(ground-p.y)*(1-walking)-shock-.26*sag*(1-portrait)
     height=instant?lift:approach(height,lift,14,dt)
-    lead=instant?.37:approach(lead,.37*(1-flight)*(1-orbitUp)*(1-portrait*.73)*(1-close)
+    lead=instant?.37:approach(lead,still?.37*(1-orbitUp)*(1-portrait*.73)*(1-close):.37*(1-flight)*(1-orbitUp)*(1-portrait*.73)*(1-close)
       +clamp(lateral*.036,-.79,.79)*flight,7,dt)
-    slide=approach(slide,flight*clamp(forward*.012,-.25,.42),7,dt)
-    const bank=-.078*flight*clamp(lateral/15,-1,1)+.047*rush*clamp(panRate,-1,1)
+    slide=approach(slide,still?0:flight*clamp(forward*.012,-.25,.42),7,dt)
+    const bank=still?0:-.078*flight*clamp(lateral/15,-1,1)+.047*rush*clamp(panRate,-1,1)
     roll=approach(roll,clamp(bank+.077*load*curl,-.136,.136),6.1,dt)
     const pivot=1.17+(clamp(height,.77,1.48)-1.17)*smoothstep(arm,.33,1.54)
     chest.copy(p);chest.y+=pivot+(stepHeight-p.y)*walking
@@ -610,7 +639,8 @@ export function createLens(camera,motor,ctx={}){
     const far=moving?test(project(horizon),drawYaw+momentum*horizon,sight,.169,traffic):direct
     let target=sight
     // The assist looks for room to the side, not for a view from above.
-    const top=lens.assist?max(sight,steep+(over-steep)*smoothstep(stuck,.5,1)):maxPitch
+    // Drawn in, but never tipped, the still view keeps the aim where it was.
+    const top=still?sight:lens.assist?max(sight,steep+(over-steep)*smoothstep(stuck,.5,1)):maxPitch
     // A parked car needs a little more room to release the boom than
     // to raise it. Otherwise the eye can drop and have to retract again
     // while the far corner of the car still crosses the orbit.
@@ -776,7 +806,7 @@ export function createLens(camera,motor,ctx={}){
       const inward=15+flight*13+press*(20+5*flight)+urgency*(28-18*flight)
       // Brake before the extension stop on a close orbit.
       const spring=24+20*urgency-(limit>arm?16*closeArm:0)
-      const dv=clamp((limit-arm)*spring,-inward,7+flight*6)
+      const dv=clamp((limit-arm)*spring,-inward,still?5:7+flight*6)
       reachSpeed=approach(reachSpeed,dv,dv<reachSpeed?25+130*urgency:18,dt)
       // Brake through a reversal, keeping the shoulder clear at short range.
       const coast=dt*7*smoothstep(arm,1.4,2.5)
@@ -888,7 +918,7 @@ export function createLens(camera,motor,ctx={}){
     camera.position.copy(goal)
     camera.position.y=max(surface,street(goal.x,goal.z)+.14,camera.position.y)
     let aim=0
-    if(!instant&&aerial&&arm<3&&angle>.34){
+    if(!still&&!instant&&aerial&&arm<3&&angle>.34){
       // Under a fire escape the boom may be looking down from a low
       // ceiling. Hold the jacket in frame while sliding under the steel.
       track.subVectors(camera.position,p)
@@ -905,9 +935,9 @@ export function createLens(camera,motor,ctx={}){
     camera.rotation.set(-angle+reframe,drawYaw,roll,'YXZ')
     const widen=smoothstep(1-push,.12,.88)*18
     const portraitLens=(1-smoothstep(zoom,1.16,2.97))*(1.-flight)*(1.-portrait)
-    const framing=44+15*portrait+flight*7.4+quick*7.2+widen+11.3*rush+1.8*load-7.5*portraitLens+3.3*sprint
+    const framing=still?46+15*portrait+10*cruise+widen*.35:44+15*portrait+flight*7.4+quick*7.2+widen+11.3*rush+1.8*load-7.5*portraitLens+3.3*sprint
       +4.6*sag+2.6*grab-4.8*calm
-    const fov=instant?framing:approach(camera.fov,framing,8,dt)
+    const fov=instant?framing:approach(camera.fov,framing,still?4:8,dt)
     if(abs(camera.fov-fov)>.0001){
       camera.fov=fov
       camera.updateProjectionMatrix()

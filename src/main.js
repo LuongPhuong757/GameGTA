@@ -25,6 +25,9 @@ import {looker} from './render/fault.js'
 import {vitals,refusal,family,unlinked} from './vitals.js'
 import {leaderboard,ownBest,player,follow} from './game/routes/board.js'
 import {savedBest} from './game/routes.js'
+import {webmark} from './game/input/webmark.js'
+import {aimer} from './game/input/aim.js'
+import {stray} from './game/input/stray.js'
 import {closet} from './game/closet.js'
 import {webs,swatch} from './game/fiber/webs.js'
 import {racePanel} from './game/routes/panel.js'
@@ -41,6 +44,16 @@ import {dancer} from './game/dances.js'
 import {atlas} from './game/routes/atlas.js'
 import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
+import {createHud as sights} from './soldier/hud.js'
+import {squadPanel} from './squad/panel.js'
+
+// Over a home's wifi (scripts/serve.mjs --lan) the page has no secure address,
+// and the browser keeps this one thing back.
+if(!crypto.randomUUID)crypto.randomUUID=()=>{
+  const b=crypto.getRandomValues(new Uint8Array(16))
+  b[6]=b[6]&15|64;b[8]=b[8]&63|128
+  return Array.from(b,(n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('')
+}
 
 let canvas=document.getElementById('scene')
 const screen=document.getElementById('dawn')
@@ -50,6 +63,13 @@ const percent=document.getElementById('dawn-percent')
 const stageLine=document.getElementById('dawn-stage')
 const params=new URLSearchParams(location.search)
 const proof=__CAPTURE__&&params.has('proof')
+// In Manhattan a soldier plays (src/soldier). ?classic keeps the swinger, and
+// the capture build does too unless it asks for ?soldier.
+const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.has('soldier'))
+const enlisting=fighting?import('./soldier/index.js').then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
+  console.warn('The soldier could not be loaded',error)
+  return null
+}):null
 // The capture target can also run the real loop and menus, to test them step by step.
 const live=proof&&params.has('live')
 // The radio, the game's music (radio/index.js), loads once play begins;
@@ -218,13 +238,13 @@ function castOf(game,wardrobe){
 }
 
 function realtime(ctx,game,wardrobe){
-  const assist=cameraAssist(),pulse=haptics(),sense=lookSettings()
+  const assist=cameraAssist(undefined,matchMedia('(hover:hover) and (pointer:fine)').matches),pulse=haptics(),sense=lookSettings()
   // Sound and the radio are on by default. Browsers let them start on the first key or tap.
   for(const type of ['keydown','pointerdown','pointerup','touchend'])addEventListener(type,()=>{sound.start()},{capture:true})
   // Both records carry the look played in: three short ids, nothing more.
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
-  const {state,race}=game
+  const {state,race,soldier}=game
   // Jelly Games' card (jelly/), in a build that has it, once loaded, and the
   // seconds of play on this visit, which it asks for.
   let jelly=null,played=0
@@ -249,6 +269,19 @@ function realtime(ctx,game,wardrobe){
   const dancing=dancer({actor:()=>game.actor,say:text=>ui.say(text,1800)})
   const actions={
     sound,
+    soldier:!!soldier,
+    // R: a fresh magazine.
+    reload(){if(!state.paused&&soldier?.over)return this.reset();if(!state.paused&&soldier?.gear.weapon!=='rocket')soldier?.rifle.reload()},
+    // 1 to 4: what he holds; 5 and 6: what heals.
+    gun1(){if(!state.paused)soldier?.gear.draw(0)},
+    gun2(){if(!state.paused)soldier?.gear.draw(1)},
+    gun3(){if(!state.paused)soldier?.gear.draw(2)},
+    launcher(){if(!state.paused)soldier?.gear.hold('rocket')},
+    bandage(){if(!state.paused)soldier?.gear.heal('bandage')},
+    medkit(){if(!state.paused)soldier?.gear.heal('medkit')},
+    // C and Z: crouched, lying down, or back on his feet.
+    crouch(){if(!state.paused)soldier?.lower('crouch')},
+    prone(){if(!state.paused)soldier?.lower('prone')},
     toggleNight(){state.night=!state.night;sync()},
     togglePause(){
       // The course maker and a course's own cards hold the game until done.
@@ -294,7 +327,7 @@ function realtime(ctx,game,wardrobe){
     board(){tabbed=false;panel.board('menu')},
     // Tab, from play or the pause menu: the leaderboard, and Tab again to leave it.
     leaderboard(){
-      if(!board.available)return
+      if(!board.available||soldier)return
       if(panel.showing){
         panel.back()
         if(tabbed)this.togglePause()
@@ -327,7 +360,9 @@ function realtime(ctx,game,wardrobe){
     },
     // T, a tap on the race's arrow or a click of the right stick turns the
     // view to the sphere the race leads to.
+    // In an action mode F yanks a drone instead; T still turns the view.
     face(){if(!state.paused)game.lens.face()},
+    pull(){if(fights?.on)this.yank();else this.face()},
     // G: a dance, never in the menu or the course maker. The arrows switch
     // it only while one plays (controls.js).
     dance(){if(!state.paused&&!courses?.holds)dancing.toggle()},
@@ -338,13 +373,22 @@ function realtime(ctx,game,wardrobe){
     // card that clears the race too, for a clean retry from the start.
     // During a course a player made, its own start; in the maker, nothing.
     reset(){
+      // One who follows another's game does not start it anew by himself.
+      if(soldier&&!soldier.squad.again())return
       trip?.note?.()
       trip=null
       if(courses?.holds)return
       if(courses?.racing)courseAttempts?.restart()
       if(courses?.retry())return resume()
+      fights?.leave()
       heard();attempts?.restart();stats?.reset();game.summit();resume()
     },
+    // 1, 2 and 3: the action modes (src/action), and the strikes in them.
+    hunt(){if(!state.paused)fights?.start('hunt')},
+    chase(){if(!state.paused)fights?.start('chase')},
+    dodge(){if(!state.paused)fights?.start('dodge')},
+    strike(){if(!state.paused)fights?.strike()},
+    yank(){if(!state.paused)fights?.yank()},
     // Make a course, from the pause menu (game/courses).
     maker(){making().then(c=>{if(!c)return;resume();c.make()})},
     // Out of a course from a link, into free roam where the player is.
@@ -366,6 +410,73 @@ function realtime(ctx,game,wardrobe){
     }
   }
   const ui=controls(canvas,actions)
+  // The swing goes where the view asks, to a grip shown before it is cast,
+  // and held it goes on from line to line (game/motor.js).
+  game.motor.easy=true
+  game.motor.brisk=.7
+  const mark=soldier?null:webmark(ctx.camera)
+  const sight=soldier?sights(soldier.arms,ctx.camera):null
+  // His health, the waves and where the enemies are.
+  const war=soldier?soldier.status(ctx.camera,()=>actions.reset()):null
+  const pack=soldier?.pack(ctx.camera)
+  const dash=soldier?.dash()
+  const mates=soldier?.mates(ctx.camera)
+  soldier?.squad.begin()
+  if(soldier)soldier.voice.play=play=>sound.effect(play)
+  // A click shoots a line at what is under the crosshair (or the cursor, not
+  // yet captured): a drone first, then the city, else the sky (game/input/aim.js).
+  const aims=aimer(ctx.camera,game.motor),astray=stray(ctx)
+  if(__CAPTURE__)globalThis.aims=aims
+  const pointing=()=>ui.cursor.on&&ui.device==='keyboard'
+  let click=null,looks=0
+  function point(){
+    if(soldier)return
+    const {cursor}=ui,{motor}=game
+    if(cursor.pressed){
+      cursor.pressed=false
+      if(game.actor.dancing)game.actor.toggleDance()
+      const foe=fights?.under(cursor.x,cursor.y)
+      if(!foe||!fights.strike(foe)){
+        const target=aims.target(cursor.x,cursor.y)
+        if(target.point)motor.shoot(target)
+        else{
+          motor.drop()
+          astray.shoot(game.actor.wrists[1],target.dir)
+          fights?.missed()
+        }
+      }
+      looks=0
+    }
+    if(!cursor.down)motor.loose()
+    // What a click would do now, for the cursor to say: ten times a second.
+    if(!pointing())click=null
+    else if(--looks<=0){
+      looks=6
+      const began=perf.now()
+      const foe=fights?.under(cursor.x,cursor.y)
+      click=foe?{kind:'foe'}:aims.target(cursor.x,cursor.y)
+      click.x=cursor.x;click.y=cursor.y
+      if(__CAPTURE__)(globalThis.aimed??=[]).push(perf.now()-began)
+      if(canvas.dataset.aim!==click.kind)canvas.dataset.aim=click.kind
+    }
+  }
+  // The action modes, in free roam: drones to hunt and a craft to run down.
+  // The race gives way to one as it starts: a run under way ends as a
+  // restart would, and the course is off until the next restart.
+  let fights=null
+  if(!soldier)import('./action/index.js').then(m=>{
+    fights=m.action({ctx,game,ui,sound,
+      pointing:out=>pointing()?aims.pointing(ui.cursor.x,ui.cursor.y,out):null,
+      may:()=>!trip&&!courses?.holds&&!courses?.current&&!race.finished,
+      begin(){
+        heard()
+        if(race.state==='run')attempts?.restart()
+        race.roam()
+      }})
+    refresh=true
+    // The offline capture build plays them on its own clock.
+    if(__CAPTURE__)globalThis.fights=fights
+  }).catch(error=>console.warn('Could not load the action modes',error))
   // Without the radio, the game's own score is the music.
   let radio=null
   if(!tuner)sound.soundtrack(true)
@@ -414,7 +525,7 @@ function realtime(ctx,game,wardrobe){
       refresh=true
     }
   }})
-  ui.menu.offer(character)
+  if(!soldier)ui.menu.offer(character)
   follow(()=>people?.rename())
   const panel=racePanel({host:ui.menu.raceCard,board,view:ui.menu.view,device:()=>ui.device,
     outfits:()=>ui.menu.openPanel('race')})
@@ -426,7 +537,8 @@ function realtime(ctx,game,wardrobe){
     else ui.menu.view('menu')
   }
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
-    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel}})
+    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,
+      mark:markSpot,marked:()=>goal.at,unmark:()=>goal.clear()}})
 
   // Going somewhere from the big map (routes/travel.js), at any time in
   // play: never in the course maker, on the way to a course's start or on
@@ -435,6 +547,7 @@ function realtime(ctx,game,wardrobe){
   // then the player stands there, still, the view behind them, with the
   // course off until a restart, so no run can start but from its own start.
   let trip=null,here=null
+  const goal=ctx.goal
   const city=()=>here??=grounds(ctx,game.motor)
   function roams(){
     return !trip&&free({holds:!!courses?.holds})
@@ -443,19 +556,31 @@ function realtime(ctx,game,wardrobe){
   function running(){
     return ends({state:race.state,racing:!!courses?.running})
   }
+  // A run under way ends here (quit), its attempt sent as a restart, as leaving
+  // the course sends it, with no time and no board entry, and the course
+  // turned off. A player's course is left where the player
+  // is, its start too, so that no run of it starts from the spot.
+  function quit(){
+    if(!running()&&!courses?.racing)return
+    heard()
+    if(race.state==='run')attempts?.restart()
+    if(courses?.racing)courseAttempts?.restart()
+    courses?.leave()
+    race.roam()
+  }
+  // A spot marked on the big map to swing to (routes/goal.js): a run under
+  // way ends, and the course is off, so its own marks do not vie with it.
+  function markSpot(x,z,name){
+    if(!roams())return
+    quit()
+    race.roam()
+    goal.set(x,z,name)
+    resume()
+    sync()
+  }
   function travel(x,z){
     if(!roams())return
-    // A run under way ends here, its attempt sent as a restart, as leaving
-    // the course sends it, with no time and no board entry, and the course
-    // turned off. A player's course is left where the player
-    // is, its start too, so that no run of it starts from the spot.
-    if(running()||courses?.racing){
-      heard()
-      if(race.state==='run')attempts?.restart()
-      if(courses?.racing)courseAttempts?.restart()
-      courses?.leave()
-      race.roam()
-    }
+    quit()
     // Facing the way the view looks now, with the view behind.
     const e=ctx.camera.matrixWorld.elements,fx=-e[8],fz=-e[10]
     trip={x,z,y:120,yaw:fx||fz?Math.atan2(-fx,-fz):0,t:0,calm:0,note:null}
@@ -503,7 +628,7 @@ function realtime(ctx,game,wardrobe){
   }
   const crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
     live:()=>playing.count,city:mapName,cities})
-  ui.menu.offer(crowdPanel,'crowd')
+  ui.menu.offer(soldier?squadPanel(soldier.squad):crowdPanel,'crowd')
   const playing=livePill({open:()=>page('crowd')})
   ui.menu.dock(playing.node)
   // The course raced now, which opens Map: the big map, the Course
@@ -512,11 +637,11 @@ function realtime(ctx,game,wardrobe){
   // (courses/pick.js).
   const course=courseButton({open:()=>page('map')})
   ui.menu.dock(course.node)
-  ui.menu.offer(mapPanel({courses:{load:()=>import('./game/courses/pick.js'),host:{
+  if(!soldier)ui.menu.offer(mapPanel({courses:{load:()=>import('./game/courses/pick.js'),host:{
     current:()=>courses?.current??null,main:()=>actions.mainCourse(),race:entry=>actions.pickCourse(entry),
     make:()=>actions.maker()}},look:()=>actions.look(),resume}),'map')
   // Controls: every control, for the device in use first.
-  ui.menu.offer(controlsPanel({device:()=>ui.device,sense}),'controls')
+  ui.menu.offer(controlsPanel({device:()=>ui.device,sense,soldier:!!soldier}),'controls')
   if(!proof)remember()
   // Courses players make: the maker, and a course a link brings, loaded the
   // first time either is wanted and never before.
@@ -569,7 +694,7 @@ function realtime(ctx,game,wardrobe){
     if(!online.on)playSolo()
   })
 
-  let prev=performance.now(),lastStep=prev,pending=0,refresh=false,resize=false,moved=false
+  let prev=performance.now(),lastStep=prev,pending=0,refresh=false,resize=false,moved=false,gripped=false
   // A streamed city is arriving while it has tiles or layers on their way in.
   const pace=gfx.pace(ctx.renderer,()=>{resize=true},()=>ctx.island?.pending>0)
 
@@ -605,7 +730,7 @@ function realtime(ctx,game,wardrobe){
     sync()
   }
   function sync(){
-    ui.sync({...state,sound:sound.on,music:sound.music,assist:assist.on,haptics:pulse.on,multiplayer:online.on,
+    ui.sync({...state,clear:mapName!=='sunset',sound:sound.on,music:sound.music,assist:assist.on,haptics:pulse.on,multiplayer:online.on,
       boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
     sound.update(game.listen())
     radio?.sync()
@@ -631,8 +756,8 @@ function realtime(ctx,game,wardrobe){
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
     // frames.
-    playing.show(!ui.hide)
-    course.show(!ui.hide)
+    playing.show(!ui.hide&&!soldier)
+    course.show(!ui.hide&&!soldier)
     radio?.show(!ui.hide)
     course.name(courses?.title)
     // A queued callback may predate a reset or resume.
@@ -658,7 +783,9 @@ function realtime(ctx,game,wardrobe){
       courses.frame(elapsed,again)
       return
     }
-    if(!state.paused)pending+=Math.min(elapsed,12*beat)
+    // A blow in an action mode holds the picture for a moment.
+    const tempo=state.paused?1:fights?.pace(elapsed)??1
+    if(!state.paused)pending+=Math.min(elapsed,12*beat)*tempo
     // Rounded timestamps can alternate missed and double ticks at 60 Hz.
     // Within 1 ms of a tick, favour a regular cadence and carry the error.
     const span=(now-lastStep)*.001
@@ -677,7 +804,10 @@ function realtime(ctx,game,wardrobe){
     while(pending+1e-8+(n<expected?slack:-slack)>=beat&&n<12){
       // The view follows by itself, when the player has asked it to.
       game.lens.assist=assist.on
+      // A mouse has the view to itself (camera.js).
+      game.lens.still=ui.device==='keyboard'
       const input=ui.read()
+      gripped=input.grip
       if(!moved&&(input.x||input.y||input.jump||input.grip||input.dive)){
         moved=true
         report?.stage('input')
@@ -685,7 +815,15 @@ function realtime(ctx,game,wardrobe){
       if(__JELLY__&&moved)played+=beat
       const look=ui.look(beat)
       look.span=due-n
+      if(!state.paused)point()
+      fights?.steer(input)
       game.step(input,look)
+      const there=goal.step(game.motor.position)
+      if(there){
+        ctx.flourish?.('burst',game.motor.position,1)
+        ui.say(there.name?'Đã tới '+there.name:'Đã tới nơi',2600)
+      }
+      fights?.step(beat)
       // A dance ended by a step, a jump or a swing takes its note with it.
       dancing.watch()
       ui.feel?.(game.motor.action)
@@ -721,9 +859,17 @@ function realtime(ctx,game,wardrobe){
     refresh=false
     ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
     const drawing=perf.now()
+    fights?.draw(n*beat,ui.hide||state.paused)
+    mark?.draw(game.motor.action,n*beat,ui.hide||state.paused,gripped,pointing()?click:undefined,ui.cursor.locked)
+    if(!soldier)astray.draw(n*beat,game.actor.wrists[1])
+    sight?.draw(ui.hide||state.paused||!!soldier?.drive.steering,soldier?.battle)
+    war?.draw(n*beat,ui.hide||state.paused)
+    mates?.draw(ui.hide||state.paused)
+    dash?.draw(ui.hide||state.paused||soldier.player.down||!!soldier.story?.now.done)
+    pack?.draw(ui.hide||state.paused||soldier.drive.on||soldier.player.down||!!soldier.story?.now.done)
     game.render(n*beat,ui.hide)
     frame.render=perf.now()-drawing
-    if(n){
+    if(n&&tempo===1){
       // The governor sees the wall time between drawn frames and how much
       // of it the main thread used. A new scale applies from the next frame.
       pace.frame(span,frame.step+frame.render,now)
@@ -739,7 +885,8 @@ function realtime(ctx,game,wardrobe){
   const asked=params.get('crowd')
   let session=null
   function together(wait){
-    if(asked==='off'||lost||session)return
+    // The others in the city still swing: the soldier walks alone for now.
+    if(asked==='off'||lost||session||soldier)return
     const mine=session={on:true,people:null}
     const wanted=()=>mine.on&&!lost
     setTimeout(()=>{
@@ -878,8 +1025,10 @@ async function start(){
   // (island/index.js); a city built whole has nothing else to hold back,
   // and its sheets are most of what it holds.
   sheets.atMost(means.sheets)
-  const ctx=makeStage(opened.renderer,{sky,art,low,portions,quality,sheets})
+  const ctx=makeStage(opened.renderer,{sky,art,low,portions,quality,sheets,clear:mapName!=='sunset',photo:mapName==='manhattan'||mapName==='bay'?'muted':mapName==='saigon'})
   ctx.budget=means
+  // The streets are empty of people where the soldier fights.
+  ctx.deserted=fighting
   // Counted at the first frame (vitals.js), with how far into the city the
   // budget reached by then.
   report?.budget(means,{apple:apple&&touch,reached:()=>ctx.island?.budget.reached})
@@ -947,6 +1096,8 @@ async function start(){
     if(n===1){
       const was=report?.phase('download')
       await loading
+      await ctx.photos
+      await ctx.kit
       report?.phase(was)
     }
     await checkpoint()
@@ -962,11 +1113,15 @@ async function start(){
   mark=perf.now()
   const first=await joining
   if(!first&&wardrobe.person.look)wardrobe.cast('rook')
-  const game=play(ctx,asset,first)
+  const enlisted=await enlisting
+  const game=play(ctx,asset,first,enlisted?enlisted.m.createSoldier(ctx,enlisted.kit,{endless:params.has('endless'),chapter:params.get('chapter')??1}):null)
+  // He starts on the street, not on the roof.
+  if(game.soldier)ctx.summit=game.soldier.opening.at??enlisted.m.streetStart(game.soldier.opening.from?{...ctx.summit,position:[game.soldier.opening.from[0],0,game.soldier.opening.from[1]]}:ctx.summit,game.motor,ctx.u.sun?.value)
   // The outfit and rope color this browser chose, on before the first frame.
   game.actor.wear(wardrobe.worn)
   game.web(wardrobe.web)
   ctx.shapes.length=0
+  if(game.soldier?.opening.dark)game.state.night=true
   if(!proof)game.summit()
   report?.phase('draws')
   await ctx.step('programs')
@@ -1022,7 +1177,7 @@ async function start(){
   // The figures' shadows from fewer triangles, now that loading is over:
   // in Manhattan, where the city's shade hides most of the difference, and
   // never in a capture, which must draw the same every time.
-  if(!proof&&mapName==='manhattan')figureShadows.begin()
+  if(!proof&&island)figureShadows.begin()
   // From here a shadow bake is small enough to go to the card in one piece
   // again (render/portions.js).
   ctx.portions=false

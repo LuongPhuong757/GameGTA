@@ -53,6 +53,7 @@
 //             (optional, 1 = all of them). 1 keeps the city's. Outside every zone the parked cars and
 //             the crowds stay as they are; the moving cars keep their
 //             number, though a zone's longer queues may redraw them.
+import './as-built.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {fileURLToPath} from 'node:url'
@@ -165,7 +166,8 @@ function lines(dir,index) {
   return kept
 }
 
-export function plan(dir = root) {
+// given: another city's own {shore: runs, piers: rows, parks: boxes}.
+export function plan(dir = root,given = null) {
   const index = JSON.parse(readFileSync(dir+'index.json','utf8'))
   const nodes = [], at = new Map(), streets = []
   const node = (x,z) => {
@@ -204,9 +206,9 @@ export function plan(dir = root) {
     streets:{fields:['a','b','width','class','lanesAB','lanesBA','oneway','yaw','frontLeft','frontRight','points','band','name','dataLanes'],rows:streets},
     junctions:{fields:['x','z','phaseX','phaseZ','streets','yaws','outline'],rows:junctions(nodes,streets)},
     blocks:{fields:['outline','faces'],faceFields:['x','z','yaw','length','face','street'],rows:blocks(nodes,streets)},
-    shore:{fields:['x0','z0','x1','z1'],rows:shore()},
-    piers:{fields:['x','z','length','width','yaw','built'],rows:PIERS.map(p => [p[0],p[1],p[2],p[3],round(p[4]/100),p[5]])},
-    parks:{fields:['name','x0','z0','x1','z1'],rows:parks().list.map(p => [p.name,...p.box.map(round)])},
+    shore:{fields:['x0','z0','x1','z1'],rows:given ? given.shore : shore()},
+    piers:{fields:['x','z','length','width','yaw','built'],rows:(given?.piers ?? PIERS).map(p => [p[0],p[1],p[2],p[3],round(p[4]/100),p[5]])},
+    parks:{fields:['name','x0','z0','x1','z1'],rows:given?.parks ?? parks().list.map(p => [p.name,...p.box.map(round)])},
     zones:{fields:['name','ring','cars','taxis','parked','people','phone'],rows:zones(dir)}}
 }
 

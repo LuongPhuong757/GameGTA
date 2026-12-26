@@ -19,6 +19,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
+import * as bay from '../src/game/routes/bay.js'
 
 const {values:{pilot,json,help,frames,trace,size='960x540',build='out/capture',query='',every:spacing='1',until,at,miss,map='brooklyn'}}=parseArgs({options:{pilot:{type:'string'},miss:{type:'string'},map:{type:'string'},
   query:{type:'string'},every:{type:'string'},until:{type:'string'},at:{type:'string'},
@@ -35,14 +36,15 @@ Flies the race with scripted pilots and checks both finish within the expected t
 --trace N prints position, speed and mode every step from ring N on, and starts --frames there.
 --miss N has the pilot pass ring N wide the first time and come back for it, to
   measure what a miss costs.
---map manhattan flies the island's course instead, from the island's start.
+--map manhattan flies the island's course instead, from the island's start, and
+  --map bay that of the city on the bay.
 Set CHROME to override Chromium.`)
   process.exit(0)
 }
 // The island's course flies from the island's own start, with its tiles
 // streamed in around the body as it goes.
-const onIsland=map==='manhattan'
-const {rings,facing,legs,version,windows}=onIsland?island:loop
+const built={manhattan:island,bay}[map],onIsland=!!built
+const {rings,facing,legs,version,windows}=built??loop
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)),build)
 assert(existsSync(join(root,'index.html')),'Run npm run capture first')
 const cache=join(homedir(),'.cache/ms-playwright')
@@ -70,7 +72,7 @@ async function fly(name){
     if(!path.startsWith(root+'/')||!existsSync(path))return route.abort()
     return route.fulfill({path,contentType:types[extname(path)]||'application/octet-stream'})
   })
-  await page.goto('http://localhost/?proof'+(onIsland?'&map=manhattan':'')+(query?'&'+query:''))
+  await page.goto('http://localhost/?proof'+(onIsland?'&map='+map:'')+(query?'&'+query:''))
   await page.waitForFunction(()=>window.study)
   const draw=frame=>page.evaluate(f=>study.draw(f),frame)
   // The summit, as the game starts it.

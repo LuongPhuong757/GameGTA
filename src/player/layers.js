@@ -381,6 +381,15 @@ void main(){
   if(kind==HOOD) c+=vec3(.22,.033,.048)*signal*(.51+.56*openness);
   if(skin) c+=vec3(.25,.107,.089)*signal*ao*(.57+.48*facingUp+.22*sky);
   if(kind==PRINT) c+=dye*pigment*(.29+.13*night)*signal;
+  #ifdef CLEAR
+  // Plain light, as the city's walls take it (render/wash.frag).
+  vec3 sunny=mix(vec3(1.06,.98,.86),vec3(1.05,.52,.22),ss(0.,.55,night))*hot*sat(diffuse);
+  vec3 shade=mix(vec3(.17,.16,.145),vec3(.25,.32,.44),.5+.5*N.y)*(1.-night)+vec3(.105,.098,.105)*night;
+  base=dye*pow(sunny+shade,vec3(.4545))*(.35+.65*ao);
+  base+=(sunny+.06*shade)*(metal?.6:skin||hair?.10:.05)*pow(sat(spec),metal?60.:18.);
+  // A little of the sky round the edge parts the figure from the street.
+  base+=mix(vec3(.10,.13,.17),vec3(.05,.07,.12),night)*pow(edge,3.)*(.4+.6*sky);
+  #endif
   c=mix(base,c,paint);
   if(kind==FACE && rest.z>53.) c=portrait(c,mark,lamp,sky);
 

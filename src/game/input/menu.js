@@ -23,7 +23,7 @@ const button = (action, label, glyph, code='') => `
 
 // A switch that is on or off: lit when on, faded and struck through when off.
 const onOff = (field, on, off) => s => s[field] ? {on:true, value:'On', icon:on} : {on:false, value:'Off', icon:off}
-const title = word => word[0].toUpperCase()+word.slice(1)
+const looks = {auto:'Tự động',smooth:'Mượt',high:'Đẹp nhất',low:'Nhẹ nhất'}
 
 // The settings, in order. Adding one is one entry here: `do` is the action
 // a tap invokes, `name` the short word on it and `label` its full name for
@@ -37,8 +37,8 @@ const title = word => word[0].toUpperCase()+word.slice(1)
 export const SETTINGS = [
   {do:'toggleSound', name:'Sound', show:onOff('sound','sound','muted')},
   {do:'toggleNight', name:'Sky', choice:true,
-    show:s=>({on:!!s.night, value:s.night?'Dusk':'Sunset', icon:s.night?'moon':'sun'})},
-  {do:'quality', name:'Graphics', choice:true, show:s=>({value:title(s.quality||'auto'), icon:'gauge'})},
+    show:s=>({on:!!s.night, value:s.clear ? s.night?'Night':'Day' : s.night?'Dusk':'Sunset', icon:s.night?'moon':'sun'})},
+  {do:'quality', name:'Đồ hoạ', choice:true, show:s=>({value:looks[s.quality] ?? looks.auto, icon:'gauge'})},
   // The camera assist: on, the view turns by itself to follow the player.
   {do:'toggleAssist', name:'Auto cam', label:'Auto camera, follows you', show:onOff('assist','auto','manual')},
   // One switch for the phone's pulse and the gamepad's rumble: shown where

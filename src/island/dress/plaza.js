@@ -1,3 +1,5 @@
+import {newYork} from '../city.js'
+
 // The bowtie's pedestrian plaza: Broadway between 42nd and 47th Streets,
 // paved by its landmark entry. Here the dresser keeps cars and traffic
 // off it and fills it with people walking both ways, café tables and
@@ -40,7 +42,7 @@ export const PACKED = {plaza:.85,pavement:1}
 // Whether a point lies on the plaza (within pad metres of its edge), off
 // the cross streets that pass through it.
 export function inPlaza(x,z,pad = 0) {
-  if (x < 680 || x > 1100 || z > -430 || z < -565 || crossing(x)) return false
+  if (!newYork || x < 680 || x > 1100 || z > -430 || z < -565 || crossing(x)) return false
   for (const s of SEGMENTS) {
     const along = (x-s.ax)*s.ux+(z-s.az)*s.uz
     if (along < -pad || along > s.length+pad) continue
@@ -57,6 +59,7 @@ export function crossesPlaza(x0,z0,x1,z1) {
 }
 
 export function dressPlaza(bounds,y,rnd,out,shapes) {
+  if (!newYork) return
   const [x0,z0,x1,z1] = bounds
   const mine = (x,z) => x >= x0 && x < x1 && z >= z0 && z < z1
   for (const s of SEGMENTS) {

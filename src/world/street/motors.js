@@ -2,7 +2,7 @@
 // avenue only the roof profile, lights and broad fields of paint survive.
 export { motorPaint, motorBend } from './motors/paint.js'
 import { restyle } from './motors/shaping.js'
-import { car, carShape } from './motors/car.js'
+import { car, carShape, makeOf } from './motors/car.js'
 import { transit } from './motors/bus.js'
 import { enamel, glass, lamp, chrome, rubber, ink } from './motors/sheet.js'
 
@@ -97,7 +97,7 @@ function distant(b, type, body, light, parked, variant) {
 
 function compact(b, type, body, light, parked, variant) {
   const van = type === 'van', taxi = type === 'taxi', wagon = type === 'wagon'
-  const square = variant === 0, sleek = variant === 1
+  const square = makeOf(variant) === 0, sleek = makeOf(variant) === 1
   const {w,length:l,waist,pitch,roofY:y,wind,back,reach,trail,crownW,axle,radius}=carShape(type,variant)
   const cut = square ? .101 : sleek ? .187 : .146
   const base = section(w-.072,.173,l-.127,l-.108,cut,.21)

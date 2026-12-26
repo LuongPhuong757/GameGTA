@@ -5,6 +5,7 @@
 import {area} from '../polygon.js'
 import {style,random} from '../style.js'
 import {TILE} from '../format.js'
+import {saigon,newYork} from '../city.js'
 import {Instances,Footprints,STRIDE,bandAt} from './common.js'
 import {plantTrees,plantPits} from './trees.js'
 import {faces,lampFaces,signalJunctions,streetMetal,pavements,KERB} from '../road/posts.js'
@@ -15,6 +16,7 @@ import {dressPlaza} from './plaza.js'
 import {dressSquares} from './squares.js'
 import {dressHighway} from './highway.js'
 import {furnish,FURNITURE} from './furniture.js'
+import {furnishSaigon,STREETLIFE} from '../saigon/kerb.js'
 import {dressLots} from './lots.js'
 import {lightMedian,medianPieces} from './median.js'
 import {measureKerbs,walkSide,widthOf,STREET} from './streets.js'
@@ -25,7 +27,7 @@ import {contains} from '../park/shapes.js'
 const steamy = [.18,.1,.1,.12,.22,.08,.05,.03]
 
 export const KINDS = ['tree','lamp','pool','signal','nameplate','cover','gully','pavement','steam','walk','cafe','cart','planter','bollard',...FURNITURE,'stoop','shopfront','awning',
-  ...PARK_KINDS]
+  ...PARK_KINDS,...saigon ? [...STREETLIFE,'lens'] : []]
 
 // The tile's buildings as the builder reads them.
 export function records(t,heightAt = h => h) {
@@ -57,7 +59,8 @@ export function dressTile(t,bands,{street = -19.2,low = false,heightAt,suppresse
     // A building a landmark leaves out is not drawn: nothing on it.
     if (suppressed?.has(b.id)) continue
     const st = style(b,band)
-    dressFronts(b,st,band,{streets:near,footprints,bounds},street,out,shapes)
+    // Saigon's houses carry their own shops and doors.
+    if (!saigon) dressFronts(b,st,band,{streets:near,footprints,bounds},street,out,shapes)
   }
   // Each family of things draws from a stream of its own, so a change to
   // one (more trees, say) leaves the others where they were. The props are
@@ -89,12 +92,13 @@ export function dressTile(t,bands,{street = -19.2,low = false,heightAt,suppresse
   // The roadway and its paint are the city's road sheet (../road/page.js,
   // laid by the tile builder); steam from the vents in it, a few blocks
   // in each tile.
-  const vents = stream(3), share = steamy[band] ?? .04
+  const vents = stream(3), share = !newYork ? 0 : steamy[band] ?? .04
   for (const s of streets) {
     if (s.kind !== STREET || vents() > share) continue
     walkSide(s,1,-widthOf(s)/2+(vents()-.5)*3,20,() => 60+vents()*80,(x,z) => out.steam.push(x,street,z,0,.32,4.5+vents()*3,.32,0))
   }
-  furnish(streets,band,footprints,street,stream(4),out,shapes,{heights:buildings.map(b => b.height)})
+  if (saigon) furnishSaigon(streets,footprints,street,stream(4),out,shapes)
+  else furnish(streets,band,footprints,street,stream(4),out,shapes,{heights:buildings.map(b => b.height)})
   dressPlaza(bounds,street,stream(8),out,shapes)
   dressSquares(bounds,street,stream(13),out,shapes)
   dressLots(streets,footprints,street,stream(10),out,shapes,{near,lit:stream(11)})

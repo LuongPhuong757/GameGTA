@@ -1,3 +1,4 @@
+import '../tools/island/as-built.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {encodeTile,decodeTile} from '../src/island/format.js'

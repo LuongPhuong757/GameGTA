@@ -1,0 +1,35 @@
+// The names on Saigon's big map, in its frame (metres, x east, z south,
+// Bitexco at the origin): the sights at their own entries (src/island/
+// saigon), the rest at their published longitude and latitude, taken into
+// the frame by tools/saigon/plane.mjs.
+export const places = [
+  ['Quận 1',-475,-439,'area',1],
+  ['Quận 3',-1897,-1247,'area',1],
+  ['Quận 4',72,1297,'area',1],
+  ['Bình Thạnh',72,-3238,'area',1],
+  ['Thủ Thiêm',1493,-196,'area',1],
+  ['Thảo Điền',3352,-3514,'area',1],
+  ['Phú Nhuận',-2225,-2685,'area',2],
+  ['Tân Định',-1514,-2076,'area',2],
+  ['Đa Kao',-639,-1855,'area',2],
+  ['Bến Nghé',-92,-859,'area',2],
+  ['An Phú',4227,-2906,'area',2],
+  ['Sông Sài Gòn',420,-150,'water',1],
+  ['Thảo Cầm Viên',72,-1744,'park',2],
+  ['Tao Đàn',-1295,-306,'park',2],
+  ['Công viên 23/9',-1186,280,'park',3],
+  ['Bến Bạch Đằng',258,-362,'park',3],
+  ['Bitexco',13,-14,'sight',1],
+  ['Landmark 81',1925,-2555,'sight',1],
+  ['Chợ Bến Thành',-692,-93,'sight',2],
+  ['Nhà thờ Đức Bà',-582,-891,'sight',2],
+  ['Bưu điện Trung tâm',-486,-898,'sight',3],
+  ['Ủy ban Nhân dân',-377,-545,'sight',3],
+  ['Nhà hát Thành phố',-123,-551,'sight',3],
+  ['Dinh Độc Lập',-989,-583,'sight',2],
+  ['Hồ Con Rùa',-935,-1202,'sight',3],
+  ['Phố Bùi Viện',-1186,468,'sight',3],
+  ['Bến Nhà Rồng',269,379,'sight',3],
+  ['Cầu Ba Son',580,-890,'sight',2],
+  ['Metro số 1',1000,-2325,'line',3]
+]

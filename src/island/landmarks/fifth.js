@@ -29,8 +29,8 @@ const FACES = [...WEST.map(f => [...f,0,1]),...EAST.map(f => [...f,0,-1])]
 // Made-up words, none a name.
 const WORDS = ['ZEMBA','QUIRRA','NOXI','FENDLE','LOMBO','VASHU','TOOVA','GLIMM','DUSKO','BRAVV','LATE','OPEN',
   'LIVE','SHOW','NIGHT','DANCE','HOTEL','ROOMS','SETS','DINER']
-// Sign colours: saturated grounds, deep enough to carry light letters.
-const GROUNDS = [0xff2d6f,0x1fb6ff,0x7a3cff,0x00c2b8,0xd61f3a,0x2848ff,0xff4fd8,0x18d68c,0xff7a1a]
+// Sign colours: enamel grounds, deep enough to carry light letters.
+const GROUNDS = [0x9c1f2c,0x1d3557,0x23262b,0x1f4d3c,0xa8242f,0x26457a,0x5a2331,0x2f3337,0xb5622a]
 // A blocky letter: five rows of five.
 const FONT = Object.fromEntries(Object.entries({
   A:'.###. #...# ##### #...# #...#',B:'####. #...# ####. #...# ####.',C:'.#### #.... #.... #.... .####',D:'####. #...# #...# #...# ####.',
@@ -86,7 +86,7 @@ function blade(b,u,y,h,P,r,shapes,world) {
   const px = Math.min(P*.7/5,(h*.86)/(text.length*6))
   for (const s of [-1,1]) {
     b.push(u+s*.19,0,P/2,s*Math.PI/2)
-    b.quad([-P/2+.15,y,0],[P/2-.15,y,0],[P/2-.15,y+h,0],[-P/2+.15,y+h,0],lit(ground,1.15))
+    b.quad([-P/2+.15,y,0],[P/2-.15,y,0],[P/2-.15,y+h,0],[-P/2+.15,y+h,0],lit(ground,-1.05))
     b.push(0,0,.03)
     word(b,text,0,y+h/2,px,lit(0xfff4e6,1.8),true)
     b.pop()
@@ -101,11 +101,11 @@ function blade(b,u,y,h,P,r,shapes,world) {
 function board(b,u,y,w,h,r) {
   const ground = GROUNDS[Math.floor(r()*GROUNDS.length)], text = WORDS[Math.floor(r()*WORDS.length)]
   b.box(u+w/2,y+h/2,.25,w+.6,h+.6,.5,frame)
-  b.quad([u,y,.52],[u+w,y,.52],[u+w,y+h,.52],[u,y+h,.52],lit(ground,1.05))
+  b.quad([u,y,.52],[u+w,y,.52],[u+w,y+h,.52],[u,y+h,.52],lit(ground,-1.0))
   b.push(0,0,.56)
   word(b,text,u+w/2,y+h/2,Math.min(h*.55/5,w*.84/(text.length*6)),lit(0xfff6ea,1.8))
   b.pop()
-  const rim = lit(GROUNDS[Math.floor(r()*GROUNDS.length)],1.9), e = .25, z = .58
+  const rim = (r(),lit(0xf3e6cc,-1.2)), e = .25, z = .58
   b.quad([u-e,y-e,z],[u+w+e,y-e,z],[u+w+e,y,z],[u-e,y,z],rim)
   b.quad([u-e,y+h,z],[u+w+e,y+h,z],[u+w+e,y+h+e,z],[u-e,y+h+e,z],rim)
   b.quad([u-e,y,z],[u,y,z],[u,y+h,z],[u-e,y+h,z],rim)
@@ -116,6 +116,7 @@ function board(b,u,y,w,h,r) {
 function build(x0,x1,seed) {
   const F = new Layer(), b = new Batch(), shapes = []
   const r = rng(seed)
+  let n = 0
   for (const [ax,az,bx,bz,built,nx,nz] of FACES) {
     const mx = (ax+bx)/2, mz = (az+bz)/2
     if (mx < x0 || mx >= x1) continue
@@ -124,7 +125,8 @@ function build(x0,x1,seed) {
     // Blades over the pavement, a few metres apart.
     for (let u = -len/2+2.5+r()*3; u < len/2-2; u += 8+r()*6) {
       const y = 5.5+r()*3, h = Math.min(built-y-4,10+r()*11)
-      if (h > 6) blade(b,u,STREET+y,h,2.6+r()*1.5,r,shapes,world)
+      // (Most of the painted city's blades are gone: one in three hangs, smaller.)
+      if (h > 6) { const P = 2.6+r()*1.5; if ((n++)%3 === 0) blade(b,u,STREET+y,h*.7,P*.62,r,shapes,world); else { r(); r() } }
     }
     // Boards higher up, where the wall is tall enough for one.
     if (len > 12 && built > 45) {
@@ -137,16 +139,13 @@ function build(x0,x1,seed) {
         if (y2+h2 < built-4) board(b,-w2/2,STREET+y2,w2,h2,r)
       }
     }
-    // Neon up the face's corners on the taller walls.
-    if (built > 80) {
-      const top = Math.min(built-2,140), st = lit(GROUNDS[Math.floor(r()*GROUNDS.length)],1.9)
-      for (const u of [-len/2+.5,len/2-.5]) b.rod([u,STREET+4,.3],[u,STREET+top,.3],.2,st,4)
-    }
+    // (A draw kept from the painted city's neon, so the signs keep their places.)
+    if (built > 80) r()
     b.pop()
     // Far: the lit band of the face.
     const ox = nx*1.2, oz = nz*1.2
     F.quad([ax+ox,STREET+6,az+oz],[bx+ox,STREET+6,bz+oz],[bx+ox,STREET+28,bz+oz],[ax+ox,STREET+28,az+oz],[nx,0,nz],
-      paint(GROUNDS[Math.floor(r()*GROUNDS.length)],'light',2))
+      paint(GROUNDS[Math.floor(r()*GROUNDS.length)],'light',-1.2))
   }
   return finish({detail:done(b),far:F,shapes})
 }

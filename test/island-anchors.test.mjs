@@ -30,8 +30,8 @@ test('the anchors dress through the seam and every kind has a model', () => {
   }
 })
 
-test('a Harlem tile gets tall anchors above its roofs, the same every time', () => {
-  const t = tile(26,0)
+test('an uptown tile gets tall anchors above its roofs, the same every time', () => {
+  const t = tile(23,2)
   const a = placeAnchors(t,index.bands,{heightAt}), b = placeAnchors(t,index.bands,{heightAt})
   assert.deepEqual(a.shapes,b.shapes)
   const counts = Object.fromEntries(Object.entries(a.out).map(([k,v]) => [k,v.count]))
@@ -43,7 +43,7 @@ test('a Harlem tile gets tall anchors above its roofs, the same every time', () 
   for (let k = 0; k < a.shapes.length; k += 8) {
     const [x,y,z,w,h,d] = a.shapes.slice(k,k+8)
     assert.ok(w > 0 && h > 0 && d > 0)
-    assert.ok(x > 26*256-80 && x < 27*256+80 && z > -80 && z < 256+80)
+    assert.ok(x > 23*256-80 && x < 24*256+80 && z > 512-80 && z < 768+80)
     if (y+h/2 > -19.2+44) tall++
   }
   assert.ok(tall > 3,String(tall))
@@ -53,9 +53,9 @@ test('a Harlem tile gets tall anchors above its roofs, the same every time', () 
 
 test('the raised lines run where the city has them', () => {
   const byName = Object.fromEntries(LINES.map(l => [l.name,l]))
-  // The avenue's rail viaduct through East Harlem: some 3 km up the island.
+  // The avenue's rail viaduct through East Harlem: over a kilometre, to the quay.
   const v = byName['avenue viaduct'].points
-  assert.ok(v.at(-2)-v[0] > 2500)
+  assert.ok(v.at(-2)-v[0] > 1100)
   for (const l of LINES) for (let k = 2; k < l.points.length; k += 2) {
     const step = Math.hypot(l.points[k]-l.points[k-2],l.points[k+1]-l.points[k-1])
     assert.ok(step < 45,l.name+' '+step)

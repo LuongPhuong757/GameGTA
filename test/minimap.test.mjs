@@ -1,10 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {band,footprints} from '../src/game/routes/minimap.js'
-
-test('roofs fall in bands of height above the street',()=>{
-  assert.deepEqual([0,29.9,30,79,80,149,150,249,250,460].map(band),[0,0,1,1,2,2,3,3,4,4])
-})
+import {footprints} from '../src/game/routes/minimap.js'
 
 test('footprints keep standing blocks, lowest first, with their height above the street',()=>{
   const blocks=footprints([
@@ -47,15 +43,15 @@ test('the map in free roam keeps the plan, the player and north, and no checkpoi
   // A run on its way, the next checkpoint and the one after both near.
   const run={state:'run',mark:1,motor,course:[{x:0,z:-60,r:8},{x:30,z:-90,r:8},{x:-40,z:-120,r:8}]}
   const fills=page()
-  minimap({append(){}},new Float32Array(),null).draw(run,camera,0)
+  minimap({append(){}},null).draw(run,camera,0)
   const cool='#47d8c7'
   assert.equal(fills.filter(c=>c===cool).length,2)
   const bare=page()
-  const map=minimap({append(){}},new Float32Array(),null)
+  const map=minimap({append(){}},null)
   map.draw(run,camera,0,false)
   assert.equal(bare.includes(cool),false)
   // Still the ground, the player's marker and the north letter.
-  assert.deepEqual(bare,['#2e2c3a','#ff7a4a','#ffedcf'])
+  assert.deepEqual(bare,['#363b46','#ff6a32','#ffedcf'])
   // Within a twelfth of a second the map waits, unless the marks come or go.
   map.draw(run,camera,.01,false)
   assert.equal(bare.length,3)
@@ -80,7 +76,7 @@ async function northOn(north,forward){
   camera.lookAt(300+forward[0],50,-200+forward[1])
   camera.updateMatrixWorld()
   const run={state:'idle',mark:0,motor:{position:new Vector3(300,50,-200)},course:[]}
-  minimap({append(){}},new Float32Array(),null,north).draw(run,camera,0,false)
+  minimap({append(){}},null,north).draw(run,camera,0,false)
   delete globalThis.document
   delete globalThis.devicePixelRatio
   assert.equal(at.length,1)
@@ -136,16 +132,16 @@ test('the others in the city are small pale dots within the map\'s reach, under 
     where.forEach(([x,z],i)=>{ into[i*2]=x; into[i*2+1]=z })
     return where.length
   }}
-  const map=minimap({append(){}},new Float32Array(),null)
+  const map=minimap({append(){}},null)
   map.draw(run,camera,0,false,others)
   // A dot's size goes with the map's: 2 px on one of 124 px or more, less on a smaller one.
   const size=100/62
   const dots=done.filter(d=>d[0]==='arc'&&d[3]===size)
   // Ahead is up and right is right, at the map's scale; the far one is left out.
-  assert.deepEqual(dots,[['arc',50,28,size],['arc',61,50,size]])
+  assert.deepEqual(dots,[['arc',50,19,size],['arc',66,50,size]])
   // Pale, after the ground and before the player's own orange arrow and north.
-  assert.deepEqual(done.filter(d=>d[0]==='fill').map(d=>d[1]),['#2e2c3a','#ffedcf','#ff7a4a','#ffedcf'])
-  assert.ok(done.indexOf(dots[1])<done.findIndex(d=>d[1]==='#ff7a4a'))
+  assert.deepEqual(done.filter(d=>d[0]==='fill').map(d=>d[1]),['#363b46','#ffedcf','#ff6a32','#ffedcf'])
+  assert.ok(done.indexOf(dots[1])<done.findIndex(d=>d[1]==='#ff6a32'))
   // Read once a redraw, into the same array each time, and not between redraws.
   const first=given
   map.draw(run,camera,.01,false,others)
@@ -159,7 +155,7 @@ test('the others in the city are small pale dots within the map\'s reach, under 
   where.push([0,-5000])
   done.length=0
   map.draw(run,camera,.4,false,others)
-  assert.deepEqual(done.filter(d=>d[0]==='fill').map(d=>d[1]),['#2e2c3a','#ff7a4a','#ffedcf'])
+  assert.deepEqual(done.filter(d=>d[0]==='fill').map(d=>d[1]),['#363b46','#ff6a32','#ffedcf'])
   assert.equal(done.filter(d=>d[0]==='arc'&&d[3]===size).length,0)
   delete globalThis.document
   delete globalThis.devicePixelRatio

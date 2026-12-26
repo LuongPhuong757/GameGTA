@@ -11,8 +11,8 @@ import * as island from '../src/game/routes/manhattan.js'
 const source = path => readFileSync(new URL('../'+path,import.meta.url),'utf8')
 
 test('the cities\' courses keep their board keys for good',()=>{
-  assert.equal(loop.version,'loop-15-p2.5')
-  assert.equal(island.version,'manhattan-4-p2.6')
+  assert.equal(loop.version,'loop-15-p3.0')
+  assert.equal(island.version,'manhattan-4-p3.0')
 })
 
 test('best times in the browser stay under the same names',()=>{

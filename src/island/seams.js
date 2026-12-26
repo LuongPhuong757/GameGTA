@@ -10,11 +10,14 @@ import {parkEdge} from './park/shapes.js'
 import {OPEN,PAVEMENT,keepsWidth,widthOf} from './dress/streets.js'
 import {random} from './style.js'
 import {TILE} from './format.js'
+import {cleared,clearings} from './clearings.js'
 
 export const STREET_LEVEL = -19.2
 
-// The registries are read when asked, so a test can fill them first.
-export function suppressor(list = landmarks) {
+// The registries are read when asked, so a test can fill them first. The
+// blocks cleared for parks (clearings.js) leave their houses out too.
+const open = clearings.length ? [{contains:cleared}] : []
+export function suppressor(list = [...landmarks,...open]) {
   const active = list.filter(l => l.suppress !== false)
   const bins = new Set(active.flatMap(l => l.bins ?? []).map(Number))
   const tests = active.filter(l => typeof l.contains === 'function').map(l => l.contains)

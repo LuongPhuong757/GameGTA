@@ -18,7 +18,10 @@ export const levels=[
   {name:'lean',samples:0,softShadows:false,shaftDivisor:5,detail:.7,crowd:.8,floor:1},
   {name:'bare',samples:0,softShadows:false,shaftDivisor:6,detail:.5,crowd:.6,floor:1.18}
 ]
-export const modes=['auto','high','low']
+// auto moves over the whole ladder; smooth over its lower half, with fewer
+// pixels to begin with, for a rate near the display's own; high holds the top
+// and low the foot, with the light scene from the next load on.
+export const modes=['auto','smooth','high','low']
 // Main-thread effort: a device bound by its CPU rather than its GPU gains
 // nothing from fewer pixels or plainer shading. It sheds work on the main
 // thread instead, by drawing small detail and animating people and traffic
@@ -27,7 +30,7 @@ export const efforts=[1,.8,.62]
 
 // Pixels drawn per frame: the most a tier asks for, and the least that
 // still keeps the linework, street signs and the rope legible.
-export const budgets={high:{most:3110400,least:695000},low:{most:1100000,least:430000}}
+export const budgets={high:{most:3110400,least:695000},smooth:{most:1440000,least:520000},low:{most:1100000,least:430000}}
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 
@@ -38,7 +41,7 @@ export function createQuality({tier='high',mode='auto',pin,hold,limit}={}){
   const listeners=new Set()
   // Auto keeps a phone-class device on the two cheapest levels: its shaders
   // and shadow maps were already built for them at load.
-  const range=()=>pin>=0&&pin<levels.length?[pin,pin]:mode==='high'?[0,0]:mode==='low'?[3,3]:tier==='low'?[2,3]:[0,3]
+  const range=()=>pin>=0&&pin<levels.length?[pin,pin]:mode==='high'?[0,0]:mode==='low'?[3,3]:tier==='low'?[2,3]:mode==='smooth'?[1,3]:[0,3]
   // High asks for everything, and a pinned level is a measurement.
   const held=hold>=0&&hold<efforts.length
   const lightest=()=>held?hold:pin>=0&&pin<levels.length||mode==='high'?0:efforts.length-1
@@ -50,7 +53,7 @@ export function createQuality({tier='high',mode='auto',pin,hold,limit}={}){
     on(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     get range(){return range()},
     get budget(){
-      const budget=budgets[mode==='auto'?tier:mode]
+      const budget=budgets[mode==='auto'||mode==='smooth'&&tier==='low'?tier:mode]
       return limit?.most<budget.most?{most:limit.most,least:Math.min(budget.least,limit.most)}:budget
     },
     setLevel(level){
@@ -202,7 +205,7 @@ export function createGovernor(quality,{goal=50,now=()=>performance.now(),arrivi
     const prev=last||fps,pair=(fps+prev)/2
     last=fps
     if(Math.min(fps,prev)>peak)peak=Math.min(fps,prev)
-    const shed=Math.min(goal,.88*peak),raise=Math.min(57,.96*peak)
+    const shed=Math.min(quality.mode==='smooth'?Math.max(goal,55):goal,.88*peak),raise=Math.min(57,.96*peak)
     const time=now()/1000
     let resized=false
     // The world is still arriving: the scale and the level stay put, and a
