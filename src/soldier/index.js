@@ -189,7 +189,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     // Five posts are worth about as much as ten chapters.
     const {health,rounds,grenade,rocket,fire,smoke,flash,medkit,tnt,cover} = gradeOf(endless ? 1+(n-1)*1.8 : n)
     battle.tough = trial.tough*health/100
-    battle.shots = n > 5 || endless && n > 3 ? 3 : 2
+    battle.shots = n > 5 || endless && n > 3 ? 4 : 3
     if (gear.rack.size !== rounds) {
       gear.rack.grade(rounds)
       if (arms.gun.id === 'rifle') arms.rounds = arms.size = rounds

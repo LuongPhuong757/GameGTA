@@ -36,7 +36,7 @@ export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wre
   const pouch = createPouch(), rack = createRack(keep?.guns), armour = createArmour(keep?.armour)
   if (later && !rack.armed) { rack.take(found('rifle')); rack.now = rack.first; for (const kind of WORN) if (!armour[kind]) armour.wear(piece(kind,1)) }
   armour.broke = kind => { battle.news = {head:(kind === 'vest' ? 'Áo giáp' : 'Mũ')+' đã hỏng',line:'Tìm thùng đồ hoặc hạ lính để nhặt cái khác',time:2.2}; say('dry') }
-  const gear = {pouch,loot,rack,armour,dazed:{left:0,full:0},nade:'grenade',aid:null,offer:null,weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],charges:[],covers,mark:null,allowed:[],input:null,held:false}
+  const gear = {pouch,loot,rack,armour,dazed:{left:0,full:0},nade:'grenade',aid:null,offer:null,weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],charges:[],covers,mark:null,allowed:[],input:null,held:false,mute:false,quiet:{trigger:false,sights:false}}
   const mesh = (g, name) => {
     const o = new T.Mesh(g,material)
     Object.assign(o,{name,matrixAutoUpdate:false,frustumCulled:false,visible:false})
@@ -256,7 +256,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     q.identity()
     covers?.step(dt)
     // What stands before him that it would bring down.
-    gear.mark = breaks?.near(motor.position.x,motor.position.z,3.2) ?? null
+    gear.mark = breaks?.near(motor.position.x,motor.position.z) ?? null
   }
   // A grenade of this kind, or the dagger, in his hand, as another gun would
   // be; asked for again it is put away. The left button then aims it, and
@@ -298,6 +298,16 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     free:() => gear.weapon === 'knife' && !player.down && !swim() && !gear.aid && gear.drawing <= 0,
     // Thrown, his gun is up again; back in his hand if he has nothing else.
     gone:() => { draw(rack.now,true) },back:() => { if (rack.dry) wield('knife',true) }})
+  // Why nothing comes of it when he presses the trigger, where it is not plain.
+  let hushed = 0
+  function blocked(dt, input) {
+    hushed -= dt
+    if (!input.trigger || gear.weapon !== 'rifle' || player.down || hushed > 0) return
+    const why = swim() ? ['Đang bơi, không bắn được','Lên bờ hoặc lên thuyền'] : arms.shut ? ['Nòng súng bị vướng','Lùi lại, đứng lên hoặc nghiêng người (Q, E)'] : null
+    if (!why) return
+    hushed = 5
+    battle.news = {head:why[0],line:why[1],time:2}
+  }
   // Before the pose: what the hands are asked to do. Hands back the input
   // the rifle is to see.
   function ready(dt, input) {
@@ -306,8 +316,14 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     gear.drawing = Math.max(0,gear.drawing-dt)
     if (gear.aid) input = {...input,trigger:0,sights:0}
     // Just taken up, or called off: the buttons count again once let go.
-    if (gear.mute && (input.trigger || input.sights)) input = {...input,trigger:0,sights:0}
-    else gear.mute = false
+    // Each by itself: with the sights held on he can still press the trigger.
+    if (gear.mute) gear.quiet = {trigger:true,sights:true}
+    gear.mute = false
+    const {quiet} = gear
+    quiet.trigger &&= !!input.trigger
+    quiet.sights &&= !!input.sights
+    if (quiet.trigger || quiet.sights) input = {...input,trigger:quiet.trigger ? 0 : input.trigger,sights:quiet.sights ? 0 : input.sights}
+    blocked(dt,input)
     const {nade} = gear
     if (gear.weapon === 'knife' && !knife.busy && input.sights && !rack.dry) { draw(rack.now); return input }
     input = knife.ready(dt,input)
@@ -525,8 +541,21 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   let empty = 0
   // Not a round left in any of them: the dagger, by itself, but only once.
   let urged = false, bare = 0
+  // The one in his hands alone is empty: another that is not, the long ones
+  // first. And with rounds again after the dagger, the gun.
+  const loaded = () => rack.slots.findIndex(s => s && s.rounds+s.left > 0)
   function urge(dt) {
-    if (!rack.dry) { urged = false; bare = 0; return }
+    if (!rack.dry) {
+      const {held} = rack, out = !!held && held.rounds+held.left < 1, free = !player.down && !gear.aid && !swim()
+      if (urged && gear.weapon === 'knife') { if (!knife.busy && free) { urged = false; draw(loaded()) } return }
+      urged = false
+      if (!out || gear.weapon !== 'rifle' || !free) { bare = 0; return }
+      if ((bare += dt) < .6) return
+      bare = 0
+      draw(loaded())
+      battle.news = {head:'Hết đạn '+GUNS[held.id].name,line:'Đã đổi sang '+GUNS[rack.held.id].name,time:2.4}
+      return
+    }
     if (urged || gear.weapon !== 'rifle' || !knife.home || player.down || gear.away || gear.aid || swim() || (bare += dt) < .7) return
     urged = true
     wield('knife',true)
@@ -656,7 +685,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   function reset(keep = false, fell = false) {
     if (!keep) pouch.empty()
     if (fell) { rack.fell(); armour.lose() }
-    Object.assign(gear,{weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],held:false,mute:false,pulled:false,aid:null,offer:null,wants:false,drawing:0,charges:[],fuse:null,mark:null})
+    Object.assign(gear,{weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],held:false,mute:false,quiet:{trigger:false,sights:false},pulled:false,aid:null,offer:null,wants:false,drawing:0,charges:[],fuse:null,mark:null})
     laid_.visible = false
     covers?.clear()
     clouds.clear()

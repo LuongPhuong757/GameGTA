@@ -2,7 +2,6 @@
 // surer of what he sees or hears till he is certain; then he and his team
 // fight as any others do (../foes.js), one team at a time. And the one man
 // who sees the player and lets him go.
-import {TEAM} from '../growth.js'
 import {createCrew} from '../../squad/crew.js'
 
 // How far a guard sees well, and to the sides of where he looks (radians);
@@ -35,6 +34,8 @@ export function notice(guard, him, clear) {
 
 // `teams`: [{men: [{beat: [[x, z], ...], yaw}]}]; `spares`: {from, stand,
 // away}, the man of the beat with `spares`. See ../index.js for `env`.
+// No more than so many of them at a time have him: here he is to go unseen.
+const TOGETHER = 3
 export function createStealth({motor, drive, wrecks, arms, player, ground, foes, battle, say, crew = createCrew({motor,player,ground,arms})}, {teams, spares}) {
   if (drive) crew.drive ??= drive
   const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null})))
@@ -61,7 +62,8 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   function rouse(g) {
     if (awake.has(g.team)) return true
     const busy = list.filter(o => awake.has(o.team) && here(o) && o.man.away < 80).length+foes.hunters
-    if (busy && busy+g.all.filter(here).length > TEAM) return false
+    // But who is shot at fights.
+    if (busy && busy+g.all.filter(here).length > TOGETHER && !g.all.some(o => here(o) && o.man.stung)) return false
     awake.add(g.team)
     for (const o of g.all) if (here(o)) {
       o.sure = 1.6
