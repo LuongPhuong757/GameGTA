@@ -6,7 +6,9 @@
 // round again. One team at a time: while others fight him they hold off.
 //
 // A beat of the story asks for them: `patrol`: how many teams are about on
-// the way to its place; `captors`: how many stand round it.
+// the way to its place, of `size` men each; `captors`: how many stand round it;
+// `sides`: where a team waits at the kerb, [x, z], for who drives by: they
+// have been told of him, and fire as soon as he is near.
 import {TEAM,teamOf} from './growth.js'
 import {createCrew} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
@@ -66,9 +68,10 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     return [x,z]
   }
   // Between a place out of sight and one across the player's way.
-  // As many as are after a squad of this size.
-  const size = () => teamOf(crew.list.length)
-  function walkers(goal, shields) {
+  // As many as are after a squad of this size; `own`: of a beat whose teams
+  // are not the usual ones.
+  const size = (own = TEAM) => Math.min(8,Math.round(own*teamOf(crew.list.length)/TEAM))
+  function walkers(goal, shields, n = size()) {
     const from = foes.gate(camera ?? {position:motor.position,quaternion:{x:0,y:0,z:0,w:1}},true)
     if (!from || crew.off(from.x,from.z) < 30) return
     const [x,z] = ahead(goal ?? from), to = ground.settle(x+(Math.random()-.5)*8,z+(Math.random()-.5)*8)
@@ -76,11 +79,17 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     const way = ground.route(from.x,from.z,to[0]+.5,to[1]+.5,7000)
     if (!way) return
     const places = [{x:from.x,z:from.z}]
-    for (let k = 0; k < 32 && places.length < size(); k++) {
+    for (let k = 0; k < 32 && places.length < n; k++) {
       const a = k*2.1, r = 2+k*.09, s = ground.settle(from.x+Math.cos(a)*r,from.z+Math.sin(a)*r)
       if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 1.3)) places.push({x:s[0]+.5,z:s[1]+.5})
     }
     return raise(places,{ends:[[to[0]+.5,to[1]+.5],[from.x,from.z]],shields})
+  }
+  // In a row at the kerb, between the parked cars, once he is on his way there.
+  const AHEAD = 105, HAIL = 58
+  function kerb([x, z], shields, n) {
+    const places = Array.from({length:n},(_,k) => ({x:x+(k-(n-1)/2)*2.4,z}))
+    return raise(places,{ends:[[x,z]],side:true,shields})
   }
   // Round a place, their backs to it.
   function captors(place, name, n, shields) {
@@ -142,7 +151,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // On their round: the first of them leads, the rest come after him.
   function walk(t) {
     const men = alive(t), lead = men[0]
-    if (!lead || t.place) return
+    if (!lead || t.place || t.side) return
     const [x,z] = t.ends[t.next], p = lead.march.position
     if (Math.hypot(x-p.x,z-p.z) < 1.6) { t.next = (t.next+1)%t.ends.length; lead.wait = 2.5; lead.way = null; return }
     if (!lead.way && lead.wait <= 0 && turn%3 === 0) { lead.way = ground.route(p.x,p.z,x,z,7000); if (!lead.way) { lead.wait = 2; t.next = (t.next+1)%t.ends.length } }
@@ -159,7 +168,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       const p = m.march.position, d = crew.off(p.x,p.z)
       let rate = 0, where = null
       for (const c of crew.up()) {
-        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
+        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
         if (n > rate) { rate = n; where = {x:q.x,z:q.z} }
       }
       const s = t.doubt.get(m) ?? {v:0,calm:0,t:0,last:null}
@@ -199,21 +208,28 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       // of a place still ahead stay.
       for (const t of [...teams]) {
         const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
-        if (d > GONE || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place) spent.delete(t.key); drop(t) }
+        if (d > GONE || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place && !t.side) spent.delete(t.key); drop(t) }
       }
       wait -= dt
       if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields)
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
-        const mine = teams.filter(t => t.beat === at && !t.place).length, key = at+':'+mine
-        const n = [...spent].filter(k => k.startsWith(at+':')).length
+        const mine = teams.filter(t => t.beat === at && !t.place && !t.side).length, key = at+':'+mine
+        const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
         if (n < beat.patrol && mine < beat.patrol) {
           wait = .5
-          const t = walkers(place,beat.shields)
+          const t = walkers(place,beat.shields,size(beat.size))
           if (t) { t.key = key+':'+clock; spent.add(t.key); wait = 6 }
         }
       }
+      for (const [k,s] of (beat?.sides ?? []).entries()) {
+        const key = at+':side'+k, d = crew.off(...s)
+        if (spent.has(key) || d > AHEAD || d < 34) continue
+        const t = kerb(s,beat.shields,size(beat.size))
+        if (t) { t.key = key; spent.add(key) }
+      }
       for (const t of [...teams]) {
         const was = t.mode
+        if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
         if (t.mode === 'chase') chase(t,dt)
         else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') walk(t) }
         if (was !== 'chase' && t.mode === 'chase') t.since = clock

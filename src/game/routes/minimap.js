@@ -266,6 +266,26 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
       c.globalAlpha = 1
     }
     for (const m of seen) if (m.kind === 'foe') foe(m)
+    for (const m of seen) if (m.kind === 'tank') tank(m)
+    // A tank: a red block and its gun, the way it faces; held at the edge.
+    function tank(m) {
+      let x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r
+      const s = Math.max(4.6*scale,size/38), l = Math.hypot(x,y), most = edge-s, far = l > most
+      if (far) { x *= most/l; y *= most/l }
+      const u = sx(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))-sx(m.x,m.z), v = sy(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))-sy(m.x,m.z)
+      c.save()
+      c.translate(x+r,y+r)
+      c.rotate(Math.atan2(u,-v))
+      c.lineWidth = 1.8*scale
+      c.strokeStyle = ink
+      c.fillStyle = '#ff3b30'
+      c.beginPath()
+      c.rect(-s*.62,-s*.8,s*1.24,s*1.6)
+      if (!far) c.rect(-s*.13,-s*1.5,s*.26,s*.9)
+      c.stroke()
+      c.fill()
+      c.restore()
+    }
     for (const m of seen) if (m.kind === 'raid') raid(m)
     for (const m of seen) if (m.kind === 'mate') mate(m)
     // A teammate: a green dot, or a ring while he is down.

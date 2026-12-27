@@ -143,7 +143,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       c.guards = all.length-c.down.length
       for (const m of mine) if (c.down.includes(m.post)) foes.dismiss(m)
     }
-    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < REAL && !c.down.includes(k) && here.every(m => m.post !== k))
+    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < (site(c).drawn ?? REAL) && !c.down.includes(k) && here.every(m => m.post !== k))
     if (k >= 0) {
       const chief = k === chiefOf(site(c)), man = foes.enlist(beside(all[k]),skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0})
       if (chief && man) c.chief = man.name ?? -1
@@ -171,20 +171,22 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     stir(c,dt,here,far,team,left)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
-      if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
+      if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE*dimly(c) && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
     }
     const next = c.team < 0 ? far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1) : c.team
     c.few = all.filter((w,n) => w.team === next && !c.down.includes(n)).length
     for (const m of here) { m.calm = team(m) !== c.team && !woken.has(c.id+team(m)); m.stung = false }
     if (!c.alert && c.team >= 0 && here.some(m => !m.calm && m.aware > .5)) { c.alert = true; on('spotted',c) }
   }
+  // In the dark (blackout.js) they are half as soon aware of him.
+  const dimly = c => 1-.5*(foes.gloom?.(c.x,c.z) ?? 0)
   // No one stands and looks on while he is shot at, or for long while his
   // own are: how many fire at a time is settled elsewhere (battle.js).
   function stir(c, dt, here, far, team, left) {
     c.heat = c.team >= 0 ? (c.heat ?? 0)+dt : 0
     for (const m of here) if (m.stung) woken.add(c.id+team(m))
     for (const [k,d] of far.entries()) {
-      if (c.heat > STIR && d < HEARD && left(k)) woken.add(c.id+k)
+      if (c.heat > STIR && d < HEARD*dimly(c) && left(k)) woken.add(c.id+k)
       if (d > GONE || !left(k)) woken.delete(c.id+k)
     }
   }
@@ -303,7 +305,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const all = watches.get(c.id), next = c.team >= 0 ? c.team : patches.get(c.id).reduce((a,s,k) => all.some((w,n) => w.team === k && !c.down.includes(n)) && (a < 0 || crew.off(s.x,s.z) < crew.off(patches.get(c.id)[a].x,patches.get(c.id)[a].z)) ? k : a,-1)
     return aim(site(c),c,p,all,patches.get(c.id)[next] ?? c)
   }
-  const camps = {following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
+  const camps = {light:(id, v) => posts[sites.findIndex(s => s.id === id)]?.light(v),following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
     // Set while others are on their way to the player (battle.js): the guards
     // leave him to them.
     busy:false,

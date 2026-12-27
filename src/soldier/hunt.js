@@ -1,7 +1,7 @@
 // What those sent after the player know of him: not where he is, but where
 // one of them last saw or heard him. They go there and search about; how a
 // team is told of before it is there (battle.js) is here too. Plain sums.
-import {heard} from './story/stealth.js'
+import {heard,veiled} from './story/stealth.js'
 
 // Seconds from the word that a team comes to the team itself; how far off it
 // starts; how near the word's place has to be to hold good.
@@ -19,9 +19,9 @@ const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 // make out `him` {x, z, stance, speed} if nothing stood between. `had`: he
 // has him in sight already.
 export function spies(man, him, had = false) {
-  const dx = him.x-man.x, dz = him.z-man.z, d = Math.hypot(dx,dz)
+  const dx = him.x-man.x, dz = him.z-man.z, near = Math.hypot(dx,dz), d = near*veiled(man,him)
   if (d >= SIGHT[0]) return false
-  if (had || d < TOUCH) return true
+  if (had || near < TOUCH) return true
   return d < SIGHT[him.stance ?? 0]*(him.speed > 2.6 ? 1 : SLOW) && Math.abs(wrap(Math.atan2(-dx,-dz)-man.yaw)) < CONE
 }
 
