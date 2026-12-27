@@ -77,7 +77,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
 
   // ---- what they do -----------------------------------------------------
-  const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors
+  const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors || !!battle.guards?.engaged
   function rouse(t, where) {
     // No more at him than one team.
     if (busy() || teams.some(o => o !== t && o.mode === 'chase')) return false

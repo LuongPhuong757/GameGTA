@@ -41,7 +41,7 @@ if (import.meta.main) {
     const p = now.places[b?.place]
     if (p && !(b.kind === 'break')) { if (Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 2.2) { s.drive.on && s.drive.leave?.(); motor.reset(motor.position.clone().set(p.x,p.y+.15,p.z),s.lens.yaw) } }
     else if (p && Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 26) motor.reset(motor.position.clone().set(p.x+9,p.y+.15,p.z+9),s.lens.yaw)
-    if (b?.kind === 'post') { const c = s.camps.list.find(c => c.id === b.post); if (Math.hypot(motor.position.x-c.x,motor.position.z-c.z) > 30) motor.reset(motor.position.clone().set(c.x,motor.position.y+.2,c.z),s.lens.yaw); if (now.clock > 4) Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true}) }
+    if (b?.kind === 'post') { const all = s.camps.list.filter(c => [b.post].flat().includes(c.id)), c = all.find(c => c.owner === 'foe') ?? all[0]; if (Math.hypot(motor.position.x-c.x,motor.position.z-c.z) > 30) motor.reset(motor.position.clone().set(c.x,motor.position.y+.2,c.z),s.lens.yaw); if (now.clock > 4) Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true}) }
     if (b?.kind === 'break' && now.clock > 3) for (const id of [b.what].flat()) now.broken[id] = 1
     if (b?.kind === 'choose') story.vote(0,b.options[0].id)
     if (b?.kind === 'boss' && now.clock > 3) s.scene?.boss && (s.scene.boss.share = 1)

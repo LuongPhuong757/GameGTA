@@ -399,7 +399,7 @@ export function createPosts(ctx, sites = SITES) {
   return sites.map(site => {
     const mine = {value:0}, [fx,,fh,fk] = site.flag ?? [0,0,1,1], flag = {value:new T.Vector4(fx,0,fh,fk)}, {map,w,d,mx,mz} = shade(site)
     const lamps = {value:[0,1,2,3,4,5,6,7].map(k => site.lamps[k] ? new T.Vector3(site.lamps[k][0],3.4,site.lamps[k][1]+.2) : new T.Vector3(0,-900,0))}
-    // `y`: how far over the street its ground is.
+    // `y`: how far over the street its ground is; `bare`: no dirt is trodden there.
     const floor = STREET+(site.y ?? 0)+.012
     const mesh = new T.Mesh(build(site),new T.ShaderMaterial({name:'Enemy post',side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,mine,flag,lamps}}))
     const dirt = new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(mx,0,mz),mark(new T.ShaderMaterial({name:'Post ground',uniforms:{night:ctx.u.night,dark:{value:map},size:{value:new T.Vector2(w,d)},mid:{value:new T.Vector2(mx,mz)}},
@@ -413,6 +413,7 @@ export function createPosts(ctx, sites = SITES) {
       o.userData.dynamic = true
       ctx.scene.add(o)
     }
-    return {site,hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,off(v) { mesh.visible = dirt.visible = !v }}
+    dirt.visible = !site.bare
+    return {site,hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,off(v) { mesh.visible = !v; dirt.visible = !v && !site.bare }}
   })
 }

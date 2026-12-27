@@ -6,7 +6,7 @@ import {BROTHER,WATCH,WORKS,kyoto} from './kyoto.js'
 import {createStealth} from './stealth.js'
 
 export const four = {
-  title:'Cuốn sổ', number:4, left:'Còn 44 giờ', next:'Chương 6: Đường lên núi', post:'b', from:[-10,60], knows:['grenade','rocket'],
+  title:'Cuốn sổ', number:4, left:'Còn 44 giờ', next:'Chương 5: Đảo San Hô', post:'b', from:[-10,60], knows:['grenade','rocket'],
   works:WORKS, scene:env => createStealth(env,{teams:WATCH,spares:BROTHER}),
   beats:[
     {kind:'talk',lines:[

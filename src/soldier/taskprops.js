@@ -49,7 +49,7 @@ void main(){
   }
   for (const s of sites) for (const t of things(s)) {
     const mesh = meshOf(t.kind,'Post '+t.kind), at = out(s,t.x,t.z)
-    mesh.position.set(at.x,FLOOR,at.z)
+    mesh.position.set(at.x,FLOOR+(s.y ?? 0),at.z)
     mesh.rotation.y = s.yaw+t.turn
     all.push({...t,site:s,mesh,done:null,last:0})
   }
@@ -75,7 +75,7 @@ void main(){
       burnt.value = blown ? 1 : 0
       o.mesh.scale.y = blown && o.kind === 'charge' ? .3 : 1
       o.mesh.rotation.z = blown && o.kind === 'radio' ? .09 : 0
-      if (blown && o.last && clock-o.last < 14 && near < 120) blaze?.burn(p.copy(o.mesh.position).setY(FLOOR+.7),dt,o.kind === 'charge' ? .7*(1-(clock-o.last)/14) : 0,o.kind === 'charge' ? 2 : .9)
+      if (blown && o.last && clock-o.last < 14 && near < 120) blaze?.burn(p.copy(o.mesh.position).setY(o.mesh.position.y+.7),dt,o.kind === 'charge' ? .7*(1-(clock-o.last)/14) : 0,o.kind === 'charge' ? 2 : .9)
     }
     for (const b of bombs) {
       const c = camps.list.find(c => c.id === b.o.site.id), on = c.step === b.o.step && c.timer > 0
@@ -89,7 +89,7 @@ void main(){
       const {card} = camps.list.find(c => c.id === s.id)
       mesh.visible = !!card
       if (!card) continue
-      mesh.position.set(card[0],FLOOR+1.05+.07*Math.sin(clock*2.4),card[1])
+      mesh.position.set(card[0],FLOOR+(s.y ?? 0)+1.05+.07*Math.sin(clock*2.4),card[1])
       mesh.rotation.y = clock*1.9
     }
   }

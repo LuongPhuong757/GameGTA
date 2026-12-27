@@ -21,7 +21,7 @@ const TURN = 40, BACK = 8
 const LEAN = 1.2
 
 export function createTrail(geo, feet, hills = []) {
-  const chunks = new Map(), near = [], deck = decks(geo,feet)
+  const chunks = new Map(), near = [], deck = decks(geo,feet,hills)
   const hilly = (x,z) => hills.some(([a,b,c,d]) => x > a && x < c && z > b && z < d)
   let search = 0, last = null, looked = 0, city = null
   function chunk(i, j) {

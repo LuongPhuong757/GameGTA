@@ -168,6 +168,11 @@ export function moorings() {
 // What stands on the sand, so that nothing grows through it.
 const taken = [...HUTS.map(([u,v]) => [u,v,6.2]),[BAR[0],BAR[1],8],[JETTY.u,JETTY.from,5],[JETTY.u,JETTY.from+9,4],[WALK[0][0],WALK[0][1],4]]
 export const free = (u,v,r = 0) => taken.every(([a,b,c]) => Math.hypot(u-a,v-b) > c+r)
+// Where the soldier's enemy has made room for himself (soldier/story/isle.js):
+// [u, v, r]. What grew there is left out at the last, so that all the rest
+// stands as it did.
+export const FELLED = [[-70,-6,12.8],[76,-8,12.8],[4,-17,11.5],[-22,14,6]]
+const felled = (u,v,r = 0) => FELLED.some(([a,b,c]) => Math.hypot(u-a,v-b) < c+r)
 // The palms: thick in the middle, thin toward the beach, and a few that lean
 // out over it. {u, v, y, yaw: which way it leans, lean, tall, kind}
 export function palms() {
@@ -188,7 +193,7 @@ export function palms() {
     add(u,v,inland(u,v),{yaw:Math.atan2(-nu*s,-nv*s)+(rnd()-.5)*.9,lean:.50+rnd()*.38,tall:8+rnd()*3.2})
     n++
   }
-  return out
+  return out.filter(p => !felled(p.u,p.v))
 }
 // Low green under the palms: [u, v, y, yaw, size, hue].
 export function shrubs() {
@@ -199,5 +204,5 @@ export function shrubs() {
     if (out.some(p => Math.hypot(p[0]-u,p[1]-v) < 1.25)) continue
     out.push([u,v,slope(d),rnd()*6.283,size,rnd()])
   }
-  return out
+  return out.filter(p => !felled(p[0],p[1],p[4]*.5))
 }

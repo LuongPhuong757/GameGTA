@@ -254,10 +254,12 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   const {boom} = blaze
   blaze.boom = (at, floor, size = 1) => {
     const over = at.y < floor && ctx.waterAt(at.x,at.z)
+    // Or on sand or boards that lie lower than the street.
+    const sand = over ? feet.below(at.x,at.y+.6,at.z,3)?.y ?? WATER : WATER, dry = sand > WATER+.1
     if (over) blaze.wet = true
-    boom(at,over ? WATER : floor,size)
+    boom(at,over ? dry ? sand : WATER : floor,size)
     blaze.wet = false
-    if (over) blaze.layers.scorch.list.pop()
+    if (over && !dry) blaze.layers.scorch.list.pop()
     for (const b of fleet) if (b.sunk < 0) { const l = Math.hypot(beside(b,at.x,at.z),at.y-WATER-.6); if (l < 7*size) hurt(b,150*(1-l/(7*size))) }
   }
   function burn(b, dt) {

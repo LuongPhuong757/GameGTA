@@ -207,7 +207,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     if (camps.following) return
     for (const c of active()) {
       const t = site(c).tasks?.[c.step]
-      if (t?.kind === 'radio') t.at.forEach(([x,z],k) => { const q = out(site(c),x,z), d = Math.hypot(at.x-q.x,at.y-FLOOR-.8,at.z-q.z)/size; if (d < 8) wear(c,k,d < 5 ? 1 : .4) })
+      if (t?.kind === 'radio') t.at.forEach(([x,z],k) => { const q = out(site(c),x,z), d = Math.hypot(at.x-q.x,at.y-FLOOR-(site(c).y ?? 0)-.8,at.z-q.z)/size; if (d < 8) wear(c,k,d < 5 ? 1 : .4) })
     }
   }
   const TOLD = ['owner','men','guards','team','few','teams','share','alert','bare','held','step','work','timer','doing','card','chief']
@@ -265,6 +265,6 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     get engaged() { return list.some(c => c.team >= 0) },
     get marching() { return squads.reduce((n,s) => n+s.n,0) },
     // Where one who falls comes back: the post's front, facing the street.
-    start(c) { const at = out(site(c),0,1.7); return {position:[at.x,FLOOR+.02,at.z],yaw:c.yaw+Math.PI,pitch:.04} }}
+    start(c) { const at = out(site(c),0,1.7); return {position:[at.x,FLOOR+(site(c).y ?? 0)+.02,at.z],yaw:c.yaw+Math.PI,pitch:.04} }}
   return camps
 }

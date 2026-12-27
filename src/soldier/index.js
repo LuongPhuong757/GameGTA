@@ -85,7 +85,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const chapter = chapterOf(number)
   // The posts in the city: all, or the chapter's own and those before it.
   // `base`: one of its own, no part of the war for the posts.
-  const known = chapter.base ? [...SITES.slice(0,chapter.base.after),chapter.base] : SITES, sites = endless ? SITES : known.slice(0,known.findIndex(s => s.id === chapter.post)+1)
+  // There may be several, to be taken in any order.
+  const own = [chapter.base ?? []].flat(), known = own.length ? [...SITES.slice(0,own[0].after),...own] : SITES, sites = endless ? SITES : own.length ? known : known.slice(0,known.findIndex(s => s.id === chapter.post)+1)
   const arms = newArms()
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   const voice = {play:null}
@@ -120,7 +121,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     say(name,near,side*Math.min(1,l/6))
   }
   const foes = createFoes(ctx,kit,{ground,player,marks,say:far,crew,steel:material})
-  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,ours:endless ? 0 : sites.length-1,skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
+  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,ours:endless ? 0 : sites.length-Math.max(1,own.length),skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
     if (name === 'taken') grow()
     if (name === 'blown') { wrecks.burst(new T.Vector3(more.x,-18.4,more.z),1.6,0); return }
     // Those who come to win it back are the story's; in the war for the
@@ -131,6 +132,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const battle = createBattle({ctx,motor,lens,foes,ground,kits,player,say,story:!endless,camps,crew})
   drums.use(ground,motor.feet)
   const blaze = createBlaze(ctx), wrecks = createWrecks({ctx,motor,lens,foes,player,drums,blaze,hit:battle.hit,say})
+  // Boats of the chapter's own, beside those of the city's moorings.
+  if (!endless && chapter.boats) ctx.moorings = [...ctx.moorings ?? [],...chapter.boats]
   const cars = createDrive({ctx,motor,lens,arms,foes,player,wrecks,drums,solids:kerb,battle,say,voice})
   const drive = withBoats(cars,createBoats({ctx,kit:kit.boats,motor,lens,arms,player,cars,wrecks,blaze,solids:hulls,battle,voice}))
   crew.drive = drive

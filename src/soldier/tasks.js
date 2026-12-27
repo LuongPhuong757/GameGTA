@@ -120,7 +120,7 @@ export function struck(site, c, at, slack = .16) {
   const [w,d,h] = SIZE.radio
   return t.at.findIndex(([x,z,turn = 0]) => {
     const p = out(site,x,z), a = site.yaw+turn, u = at.x-p.x, v = at.z-p.z
-    return at.y < FLOOR+h+slack && Math.abs(u*Math.cos(a)-v*Math.sin(a)) < w/2+slack && Math.abs(u*Math.sin(a)+v*Math.cos(a)) < d/2+slack
+    return at.y < FLOOR+(site.y ?? 0)+h+slack && Math.abs(u*Math.cos(a)-v*Math.sin(a)) < w/2+slack && Math.abs(u*Math.sin(a)+v*Math.cos(a)) < d/2+slack
   })
 }
 

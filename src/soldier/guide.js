@@ -17,7 +17,7 @@ export function seek({story, battle, p}, last = null) {
   const {beat, now} = story
   if (!beat || now.done) return null
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
-  const camp = beat.post && !beat.place ? battle.camps?.list.find(c => c.id === beat.post) : null
+  const camp = beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.goal}
   const at = story.place
@@ -26,6 +26,11 @@ export function seek({story, battle, p}, last = null) {
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
+}
+// Of several posts, to be taken in any order, the nearest still to be had.
+function nearest(list, ids, p) {
+  const all = list.filter(c => ids.includes(c.id)), left = all.filter(c => c.owner === 'foe'), off = c => Math.hypot(c.x-p.x,c.z-p.z)
+  return (left.length ? left : all).reduce((a,b) => !a || off(b) < off(a) ? b : a,null)
 }
 // At a post the arrow is over what is to be done there next (tasks.js), or
 // over the next of its guards; from afar over the post itself.

@@ -5,15 +5,27 @@
 // there is no traffic and bridges go up and over the water.
 const SIDE = 160, MASK = 255, HALF = SIDE/2
 // A roadway is open too, but cars come down it: crossed, not stood on.
-const STREET = -19.2, BRIDGE = 9.4, FREE = 1, SHUT = 2, ROAD = 3
+const STREET = -19.2, WATER = -22.2, BRIDGE = 9.4, FREE = 1, SHUT = 2, ROAD = 3
 const STEPS = [[1,0,10],[-1,0,10],[0,1,10],[0,-1,10],[1,1,14],[1,-1,14],[-1,1,14],[-1,-1,14]]
 
 // The way over a bridge: a sloping solid, and how high it is at a point.
 // A quay's stones may stand out over the water, at the street's height.
 export const ramp = s => s.slope && s.tag === 'building' && s.minY < STREET+BRIDGE
-export function decks(geo, feet) {
-  const spans = []
+// `hills`: a box with a fifth number is ground lower than the street, out in
+// the water: there it is the highest of the sands and boards not over that.
+export function decks(geo, feet, hills = []) {
+  const spans = [], low = hills.filter(b => b.length > 4)
+  function shoal(x, z, most) {
+    let y = -Infinity
+    for (const s of geo.query(x-.05,z-.05,x+.05,z+.05,spans,WATER,most+.5)) {
+      if (s.tag !== 'pier' || s.player === false || !geo.overlap(s,x,z,.02)) continue
+      const t = geo.top(s,x,z)
+      if (t > y && t <= most) y = t
+    }
+    return y < WATER+.12 ? -Infinity : y
+  }
   return (x, z) => {
+    for (const [a,b,c,d,most] of low) if (x > a && x < c && z > b && z < d) return shoal(x,z,most)
     let y = feet.street(x,z)
     if (y === -Infinity) { const s = feet.below(x,STREET+.3,z,.6); if (s) y = s.y }
     // A floor may lie a step over the land, and a bridge's boards higher.
@@ -37,7 +49,7 @@ export function createGround(geo, feet, hills = []) {
   let cx = 0, cz = 0, ring = 0, along = 0, known = 0, ready = false
 
   const hilly = (x,z) => hills.some(([a,b,c,d]) => x > a && x < c && z > b && z < d)
-  const deck = decks(geo,feet)
+  const deck = decks(geo,feet,hills)
   function lookUp(i, j, k) {
     const x = i+.5, z = j+.5, y = deck(x,z)
     if (y === -Infinity) return SHUT
