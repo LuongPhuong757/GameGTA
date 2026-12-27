@@ -40,7 +40,7 @@ uniform sampler2D colour,detail;
 #ifdef SKINNED_MARKS
 uniform vec2 worn;
 #endif
-uniform float night,flash,drench;
+uniform float night,mains,flash,drench;
 uniform vec3 sun;
 uniform vec4 lantern[6],flare[6],beacon;
 uniform int lightCount;
@@ -148,7 +148,8 @@ void main(){
   fill*=1.45-.45*bright;
   float street=exp(-max(0.,world_.y+19.)*.05);
   vec3 dim=vec3(.0125,.0165,.0290)*(1.+.6*n.y)+vec3(.0110,.0150,.0250)*max(0.,dot(n,vec3(-.42,.72,.55)));
-  dim+=vec3(.165,.100,.046)*street+vec3(.052,.036,.024)*(1.-.35*abs(n.y));
+  // The street's lamps, or with the power cut the moon.
+  dim+=mix(vec3(.036,.052,.086),vec3(.165,.100,.046),mains)*street+mix(vec3(.013,.017,.026),vec3(.052,.036,.024),mains)*(1.-.35*abs(n.y));
   // Something great and lit up near by (beacon: where, and how strong).
   if(beacon.w>0.){
     vec3 l=beacon.xyz-world_;

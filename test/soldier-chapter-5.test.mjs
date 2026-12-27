@@ -58,7 +58,7 @@ test('the prison is shut till the card opens it', () => {
   const [x,z] = places.cells, [a,b] = places.lock, way = more => { const g = lay(more); know(g,x,z); const to = g.settle(x,z); return to && g.route(a,b,to[0]+.5,to[1]+.5,16000) }
   assert.ok(!way(BREAKS.map(shut)))
   assert.ok(way([]))
-  assert.equal(five.beats.find(b => b.opens)?.opens,'cage')
+  assert.equal(five.beats.find(b => b.sets)?.sets,'cage')
 })
 
 test('no one is left on the island, or on the water, without a boat', () => {
@@ -74,7 +74,7 @@ test('no one is left on the island, or on the water, without a boat', () => {
 
 test('what the director does for this chapter: words on the way, a place to come back to, a door, two posts', () => {
   const him = {x:0,z:0,down:false}
-  const beats = [{kind:'go',place:'a',on:[100,0,0],within:5,at:[[.5,['Vy','half']]]},{kind:'post',save:true,back:HEAD,post:['n','s']},{kind:'use',place:'a',time:.1,within:4,opens:'cage'},{kind:'talk',lines:[['Vy','end']]}]
+  const beats = [{kind:'go',place:'a',on:[100,0,0],within:5,at:[[.5,['Vy','half']]]},{kind:'post',save:true,back:HEAD,post:['n','s']},{kind:'use',place:'a',time:.1,within:4,sets:'cage'},{kind:'talk',lines:[['Vy','end']]}]
   const taken = new Set(), d = createDirector({title:'t',number:5,beats},{pick:() => ({x:100,y:0,z:0}),fight() {},progress:() => ({}),won:() => true,held:id => taken.has(id),spot:() => ({position:[1,2,3],yaw:0})})
   const run = n => { while (n--) d.step(1/60,[him]) }
   run(30); him.x = 30; run(30)

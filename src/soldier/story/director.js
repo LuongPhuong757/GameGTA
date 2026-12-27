@@ -4,7 +4,18 @@
 // others are to follow by snapshot() and follow(), which are plain data.
 //
 // world: {pick(beat) → {x, y, z} or null, fight(force, post, done), won() → the
-// men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to}
+// men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to,
+// quiet() → no one is after them just now}
+//
+// A beat with `open` has more places open at once than the one it is about:
+// [{id, lines}, ...], each done with, in any order or never, once `id` is in
+// `now.broken`, whoever put it there; the beat itself ends as others of its
+// kind do. What is told of each, and then by how many there are (`count`),
+// follows the order in which they fell, `now.fallen` (`after`: [id, lines],
+// what is told instead if that was broken before it); and the next start is
+// from there. `near`: {on, within, lines, each}: what is told once they come
+// near a place, `each` {id: [while it stands, once it has fallen]}.
+// `unless`: a beat passed over once that is broken.
 
 import {TEAM,besides,teamOf} from '../growth.js'
 
@@ -39,18 +50,17 @@ export function verdict(votes, revives = {}) {
 export const PATIENCE = 30
 
 // A beat's `back`: where the fallen come back to, {position, yaw, pitch}, when
-// that is not where the squad stood as it began (out in a boat); `opens`: which
-// of the chapter's `breaks` its end takes away; `post` may be a list.
+// that is not where the squad stood as it began (out in a boat); `post` may be a list.
 export function createDirector(chapter, world) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const now = {at:-1,clock:0,share:0,places:{},line:null,queue:[],said:0,told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},limit:0,late:false}
+  const now = {at:-1,clock:0,share:0,places:{},line:null,queue:[],said:0,told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false}
   const beat = () => beats[now.at] ?? null
   const place = () => now.places[beat()?.place] ?? null
 
   function begin(at, squad, again = false) {
     // Past what is for those who chose otherwise.
-    while (beats[at]?.if && beats[at].if !== now.choice) at++
+    while (beats[at]?.if && beats[at].if !== now.choice || now.broken[beats[at]?.unless]) at++
     now.at = at
     now.clock = now.share = now.told = now.way = 0
     if (!again) now.beaten = 0
@@ -72,6 +82,20 @@ export function createDirector(chapter, world) {
     const next = now.queue.shift()
     if (next) now.line = {who:next[0],text:next[1],left:span(next[1]),id:++now.said}
   }
+  // Of the places that are open besides: which has just fallen, whether the
+  // squad has come to where something is told, and the start moved up.
+  function abroad(b, squad) {
+    for (const o of b.open ?? []) {
+      if (!now.broken[o.id] || now.fallen.includes(o.id)) continue
+      now.fallen.push(o.id)
+      now.queue.push(...(o.after && now.broken[o.after[0]] ? o.after[1] : o.lines) ?? [],...b.count?.[now.fallen.length-1] ?? [])
+    }
+    if (now.kept < now.fallen.length && (world.quiet?.() ?? true)) { now.kept = now.fallen.length; now.save = {at:now.at,spot:world.spot()}; now.tries = 0 }
+    const n = b.near
+    if (!n || now.near === now.at || !squad.some(p => !p.down && Math.hypot(p.x-n.on[0],p.z-n.on[1]) < n.within)) return
+    now.near = now.at
+    now.queue.push(...n.lines ?? [],...Object.entries(n.each ?? {}).flatMap(([id,[stands,gone]]) => (now.broken[id] ? gone : stands) ?? []))
+  }
   // `squad`: [{x, z, down}].
   function step(dt, squad) {
     if (now.done) return
@@ -89,6 +113,7 @@ export function createDirector(chapter, world) {
       now.places[b.place] = {x:found.x,y:found.y,z:found.z}
     }
     const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r)
+    if (b.open || b.near) abroad(b,squad)
     const quiet = !now.line && !now.queue.length
     let over = false
     if (b.kind === 'talk') over = quiet
@@ -103,7 +128,8 @@ export function createDirector(chapter, world) {
     }
     // Those who stand about a place are to be put down; a thing to be blown up.
     else if (b.kind === 'clear') over = !!world.cleared?.(b.place)
-    else if (b.kind === 'break') over = [b.what].flat().every(id => now.broken[id])
+    // Of men who come with it (`force`), the last is to be down too.
+    else if (b.kind === 'break') { if (b.force) now.beaten = world.progress().beaten; over = [b.what].flat().every(id => now.broken[id]) && (!b.force || world.won()) }
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       const all = squad.every((p,k) => now.votes[p.id ?? k])
@@ -124,8 +150,8 @@ export function createDirector(chapter, world) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
-    // A gate that is opened by hand is gone as one blown up is.
-    if (over && b.opens) now.broken[b.opens] = 1
+    // `sets`: what is on record as done with once this is.
+    if (over && b.sets) now.broken[b.sets] = 1
     if (over) begin(now.at+1,squad.length)
   }
   return {now,chapter,step,get beat() { return beat() },get place() { return place() },
@@ -148,6 +174,6 @@ export function createDirector(chapter, world) {
     snapshot:() => structuredClone(now),
     follow(state) { Object.assign(now,structuredClone(state)) }}
   function restart() {
-    Object.assign(now,{at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,votes:{},revives:{},choice:null,broken:{},limit:0,late:false})
+    Object.assign(now,{at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false})
   }
 }

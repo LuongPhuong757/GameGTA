@@ -2,13 +2,13 @@
 // a landing before guards who do not know of it, two small camps in either
 // order, and the prison between them, where the engineers are who measured
 // the air with Lâm. See three.js for how a chapter is written; isle.js for
-// the ground. `back`: where the fallen come back to; `opens`: what the end of
-// a beat takes away (director.js).
+// the ground. `back`: where the fallen come back to; `sets`: a gate that is
+// gone once the beat is over (director.js).
 import {BOATMAN,BOATS,BREAKS,CAMPS,HEAD,POINT,START,WATCH,WORKS,isle} from './isle.js'
 import {createStealth} from './stealth.js'
 
 export const five = {
-  title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:['n','s'], base:CAMPS, start:START, boats:BOATS, knows:['grenade','rocket'],
+  title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:'n', base:CAMPS[0], outposts:CAMPS.slice(1), start:START, boats:BOATS, knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, scene:env => createStealth(env,{teams:WATCH,spares:null}),
   friend:{place:'cells',yaw:.43,seed:58}, friends:[{place:'cells',yaw:.1,seed:71,dx:1.5,dz:.5},{place:'boatman',yaw:-2.2,seed:33},{place:'pier',yaw:.43,seed:58,dx:2.2,dz:-1},{place:'pier',yaw:.9,seed:71,dx:3.4,dz:-1.8}],
   beats:[
@@ -38,7 +38,7 @@ export const five = {
     {kind:'clear',save:true,captors:3,goal:'Hạ bọn canh nhà giam',place:'lock',on:isle(4,-11.6),lines:[
       ['Vy','Một toán trước cổng. Chúng không biết hai trại đã mất.'],
       ['Cắt','Càng tốt.']]},
-    {kind:'use',save:true,opens:'cage',goal:'Quẹt thẻ, mở cổng nhà giam',place:'lock',time:3,within:3.4,lines:[
+    {kind:'use',save:true,sets:'cage',goal:'Quẹt thẻ, mở cổng nhà giam',place:'lock',time:3,within:3.4,lines:[
       ['Kỹ sư Hà','Có người... Anh Tín, có người tới!']]},
     {kind:'use',save:true,goal:'Cởi trói cho hai kỹ sư',place:'cells',on:isle(3.4,-19.2),time:4,within:3.4,lines:[
       ['Kỹ sư Tín','Anh là lính của họ à?'],

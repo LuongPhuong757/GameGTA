@@ -20,6 +20,7 @@ const FLOOR = -19.2
 export const SIZE = {console:[.95,.6,1.25],radio:[1.15,.75,1.5],charge:[2.3,1.4,1.3],breaker:[.85,.45,1.75],jammer:[1.15,1.15,1.9]}
 export const things = site => (site.tasks ?? []).flatMap((t,step) => (t.at ?? []).map(([x,z,turn = 0],k) => ({kind:t.kind,step,k,x,z,turn,size:SIZE[t.kind]})))
 // Which of its guards is the commander, by number, or -1.
+export const cardOf = site => site.tasks?.findIndex(t => t.kind === 'card') ?? -1
 export const chiefOf = site => site.tasks?.find(t => t.kind === 'card')?.guard ?? -1
 
 const NAMES = {radio:'Máy liên lạc',breaker:'Cầu dao',jammer:'Máy phá sóng'}
@@ -29,7 +30,9 @@ const left = c => Math.max(1,Math.ceil(c.timer))+' giây'
 // What is asked now at a post, in words.
 export function ask(site, c) {
   const t = site.tasks?.[c.step]
-  if (!t) return c.guards ? 'Hạ hết lính canh' : c.held ? 'Hạ nốt địch còn lại' : 'Vào trong để chiếm'
+  if (!t) return c.guards ? site.ask ?? 'Hạ hết lính canh' : c.held ? 'Hạ nốt địch còn lại' : 'Vào trong để chiếm'
+  // In words of its own.
+  if (t.ask) return t.ask+(t.at?.length > 1 ? ' '+tally(c) : '')
   if (t.kind === 'card') return c.card ? 'Nhặt thẻ chỉ huy' : 'Hạ chỉ huy, lấy thẻ'
   if (t.kind === 'console') return 'Quẹt thẻ ở bảng điều khiển'
   if (t.kind === 'radio') return 'Bắn phá máy liên lạc '+tally(c)

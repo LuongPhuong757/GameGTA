@@ -144,7 +144,7 @@ export function createSquad(env) {
     for (const m of foes.men) if (m.prey === mate) m.prey = self
   }
   const tell = (head, line = '') => { battle.news = {head,line,time:3} }
-  function follow(on) { foes.following = battle.following = guests.following = env.patrols.following = on; if (camps) camps.following = on; foes.clear() }
+  function follow(on) { foes.following = battle.following = guests.following = env.patrols.following = on; if (env.tanks) env.tanks.following = on; if (camps) camps.following = on; foes.clear() }
   // The enemies are this machine's from now on: from the last beat kept.
   function alone() {
     squad.lead = true
@@ -210,6 +210,8 @@ export function createSquad(env) {
     if (shots.length) o.s = shots.splice(0)
     if (scene?.pack) o.c = scene.pack()
     if (env.patrols.shown.length) o.p = env.patrols.pack()
+    const k = env.tanks?.pack()
+    if (k) o.k = k
     return o
   }
   // The end of the tick.
@@ -283,6 +285,7 @@ export function createSquad(env) {
     foes.follow(o.f,o.t)
     guests.follow(o.g)
     env.patrols.watch(o.p)
+    env.tanks?.watch(o.k)
     for (const [n,x,y,z,s] of o.s ?? []) if (foes.men[n]) foes.shoot(foes.men[n],muzzle.set(x,y,z),s)
   }
   function struck(who, m) {

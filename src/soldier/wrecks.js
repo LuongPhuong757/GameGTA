@@ -102,19 +102,20 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
   const sheltered = (from, to, own) => { const l = from.distanceTo(to); return l > own && geo.cast(to,b.copy(from).sub(to).multiplyScalar((l-own)/l).add(to),.03,false) < l-own-.05 }
   let bangs = 0
   // One that came of something thrown: every machine has it, and of the men
-  // only the one that runs them counts what it did.
-  function burst(at, size, chain) {
-    wrecks.told?.({burst:[at.x,at.y,at.z],size,chain})
-    blast(at,size,chain)
+  // only the one that runs them counts what it did. `foe`: a tank's shell
+  // (tank.js), which hurts the squad alone, and by that share of its harm.
+  function burst(at, size, chain, foe = 0) {
+    wrecks.told?.({burst:[at.x,at.y,at.z],size,chain,...foe && {foe}})
+    blast(at,size,chain,true,foe)
   }
   // Of what was done at another machine. `mine`: whether the men count as
   // the player's.
   function hear(o, mine = true) {
     if (o.car) { const car = find(o.car); if (car && !car.gone) harmed(car,o.damage,o.chain) }
     else if (o.drum) { const drum = drums.struck(a.fromArray(o.drum)); if (drum) dent(drum,o.damage) }
-    else if (o.burst) blast(new T.Vector3().fromArray(o.burst),o.size,o.chain,mine)
+    else if (o.burst) blast(new T.Vector3().fromArray(o.burst),o.size,o.chain,mine,o.foe)
   }
-  function blast(at, size, chain, mine = true) {
+  function blast(at, size, chain, mine = true, foe = 0) {
     bangs++
     blaze.boom(at,ROAD,size)
     loud('blast',at)
@@ -124,15 +125,15 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
       const h = harm(a.distanceTo(at),size)
       return h && sheltered(at,a,own) ? h*.2 : h
     }
-    wrecks.felt?.(at,size)
-    if (!foes.following) for (const man of foes.men) {
+    wrecks.felt?.(at,size,foe)
+    if (!foes.following && !foe) for (const man of foes.men) {
       if (!man.on || man.dead) continue
       const p = man.march.position, h = felt(p)
       if (h < 2) continue
       way.subVectors(p,at).setY(.6).normalize().multiplyScalar(1.2+h/50)
       hit({man,part:'blast'},foes.wound({man,damage:h*1.15,at:p.clone().setY(p.y+.9)},way),mine)
     }
-    const p = motor.position, h = felt(p), d = p.distanceTo(at)
+    const p = motor.position, h = felt(p)*(foe || 1), d = p.distanceTo(at)
     if (h >= 1) player.struck(h,{march:{position:at.clone()}},'blast')
     const jolt = clamp(1-d/45,0,1)**2*size
     lens.kick(.05*jolt,(Math.random()-.5)*.05*jolt)

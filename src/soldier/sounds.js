@@ -92,6 +92,37 @@ export const sounds = {
     burst(bell,to,{from:420,to:70,length:2.4,level:level*.34,delay:late+.12,attack:.12})
     for (const d of [.5,.72,1.05]) burst(bell,to,{type:'bandpass',from:2600*(.7+.6*Math.random()),to:1100,q:3,length:.06,level:level*.10,delay:late+d})
   },
+  // A tank (tank.js): its gun, its tracks, its engine as it stands, the beep
+  // as it lays the gun and once it has, a rocket on its plates, and a round
+  // that goes off them.
+  cannon(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side*.6), level = .10+.85*near*near, late = .2*(1-near)
+    burst(bell,to,{type:'highpass',from:2400,to:700,length:.05,level:level*.6*near,delay:late})
+    burst(bell,to,{from:900+3600*near,to:70,length:.5,level,delay:late})
+    tone(bell,to,{from:118,to:24,length:.62,level:level*1.05,delay:late})
+    burst(bell,to,{type:'bandpass',from:520,to:110,q:.6,length:1.9,level:level*.3,delay:late+.08,attack:.05})
+  },
+  tracks(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side), level = .28*near*near
+    burst(bell,to,{from:210,to:120,length:.44,level:level*1.5,attack:.06})
+    tone(bell,to,{type:'sawtooth',from:46+4*Math.random(),to:43,length:.44,level:level*.34})
+    for (const d of [0,.12,.24]) burst(bell,to,{type:'bandpass',from:1500+700*Math.random(),to:900,q:4,length:.05,level:level*.5,delay:d})
+    if (Math.random() < .3) tone(bell,to,{type:'triangle',from:1150+400*Math.random(),to:1500,length:.2,level:level*.12,delay:.1})
+  },
+  idle(bell, out, near = 1, side = 0) { const to = beside(bell,out,side), level = .16*near*near; tone(bell,to,{type:'sawtooth',from:38,to:36,length:.8,level:level*.4}); burst(bell,to,{from:130,to:90,length:.8,level,attack:.15}) },
+  lock(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:880,length:.07,level:.035+.05*near}) },
+  locked(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:1480,length:.06,level:.045+.06*near}) },
+  clang(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side)
+    for (const f of [212,347,561]) tone(bell,to,{type:'triangle',from:f,to:f*.97,length:.7,level:.16*near})
+    burst(bell,to,{from:2400,to:200,length:.16,level:.4*near})
+  },
+  ricochet(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side), f = 2300+900*Math.random()
+    tone(bell,to,{type:'triangle',from:f*1.5,to:f*1.45,length:.05,level:.22*near})
+    tone(bell,to,{from:f,to:f*.45,length:.34,level:.12*near,delay:.02})
+    burst(bell,to,{type:'bandpass',from:4200,to:1500,q:5,length:.24,level:.16*near})
+  },
   ignite(bell, out, near = 1, side = 0) {
     burst(bell,beside(bell,out,side),{type:'bandpass',from:260,to:900,q:.6,length:.7,level:.05+.35*near*near,attack:.12})
   },

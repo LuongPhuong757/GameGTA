@@ -121,7 +121,7 @@ test('every chapter can be played through, and is written as it should be', () =
     const gifts = c.beats.filter(b => b.gift).map(b => b.gift.id)
     if (n) assert.equal(new Set(gifts).size,gifts.length)
     for (const b of c.beats) {
-      if (b.force) { assert.ok(b.force.waves >= 1 && b.force.waves <= {1:1,2:2,3:2,4:3,5:3,6:3,8:4,10:4}[c.number] && b.force.shooters <= 3); assert.notEqual(b.kind,'post') }
+      if (b.force) { assert.ok(b.force.waves >= 1 && b.force.waves <= {1:1,2:2,3:2,4:3,5:3,6:3,7:3,8:3,9:2,10:4}[c.number] && b.force.shooters <= 3); assert.notEqual(b.kind,'post') }
       if (b.kind === 'hold') assert.ok([c.friend,...c.friends ?? []].some(f => f?.place === b.place) || c.beats.some(o => o.prop && o.place === b.place))
       // Khôi is not to be named before the castle of chapter 6.
       const known = c.number > 6 || c.number === 6 && c.beats.indexOf(b) >= c.beats.findIndex(b => b.scene === 'khoi')
@@ -130,9 +130,9 @@ test('every chapter can be played through, and is written as it should be', () =
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
     // Each has a post of its own to take, once.
-    // (Chapter 5 has two, in either order.)
-    assert.deepEqual([c.post].flat(),[c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]].flat().map(s => s.id))
-    assert.equal(c.beats.filter(b => b.kind === 'post' && String(b.post) === String(c.post)).length,1)
+    // (Chapter 5 has two for one beat, in either order.)
+    assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
+    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,1)
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)
