@@ -25,6 +25,8 @@ const SHAPES = {
   fuel:({w,h,d}) => [...[-1,1].flatMap(s => [...[[.12,.5],[.3,.82],[.5,1],[.7,.82],[.88,.5]].map(([y,k]) => [0,.5+(h-.5)*y,s*d*.26,w,(h-.5)*.2,d*.44*k,7]),...[-.3,.3].map(x => [w*x,.3,s*d*.26,.5,.6,d*.4,2]),
     [0,.5+(h-.5)*.5,s*d*.26,.7,(h-.5)*.24,d*.45,6],[w*.2,h+.1,s*d*.26,.5,.3,.5,0]]),...mark(w,h,d*.97)],
   block:({w,h,d}) => [[0,h*.2,0,w,h*.4,d,2],[0,h*.55,0,w*.98,h*.34,d*.6,2],[0,h*.86,0,w*.96,h*.28,d*.4,2],...mark(w,h,d*.6)],
+  // One with a lock, which a card opens as well.
+  door:({w,h,d}) => [...SHAPES.gate({w,h,d}).filter(p => p[6] === 0),[w*.32,h*.44,d*.5+.06,.24,.34,.12,2],[w*.32,h*.47,d*.5+.125,.12,.08,.02,3]],
   // A trailer with a hut and aerials on it, that shouts down every radio.
   jammer:({w,h,d}) => [[0,h*.09,0,w,h*.06,d,0],...[-1,1].flatMap(s => [-.62,.62].map(x => [x,h*.06,s*(d/2-.1),.62,h*.12,.2,8])),[-w*.1,h*.27,0,w*.72,h*.30,d*.86,5],[w*.38,h*.18,0,w*.2,h*.12,d*.6,0],
     [-w*.1,h*.44,0,w*.76,h*.03,d*.92,0],[-w*.1,h*.70,0,.14,h*.52,.14,7],[-w*.1,h*.95,0,1.7,.08,.08,7],[-w*.1,h*.86,0,1.2,.08,.08,7],[-w*.1,h*.78,0,.08,.08,1.3,7],[w*.16,h*.58,0,.1,h*.26,.1,0],[w*.18,h*.68,0,.16,.9,.9,7],
@@ -35,7 +37,7 @@ const SHAPES = {
     ...[-.06,.08,.22,.34].flatMap((x,i) => [-1,1].map(s => [w*x,h*.6,s*d*.2,w*.12,h*.2,d*.34,i%2 ? 5 : 0])),...mark(w,h*.62,d)]
 }
 // What is left of it: slabs lying about, low enough to walk over.
-const rubble = ({kind,w,d}, k) => kind === 'ship' ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'wall' ? 4 : 2] })
+const rubble = ({kind,w,d}, k) => kind === 'ship' || kind === 'door' ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'wall' ? 4 : 2] })
 
 // For the city's list, before the march: one place for each.
 export const breakSolids = (ctx, list) => createSlots(ctx,list.length,'break')

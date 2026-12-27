@@ -8,7 +8,9 @@
 // A beat of the story asks for them: `patrol`: how many teams are about on
 // the way to its place, of `size` men each; `captors`: how many stand round it;
 // `sides`: where a team waits at the kerb, [x, z], for who drives by: they
-// have been told of him, and fire as soon as he is near.
+// have been told of him, and fire as soon as he is near. `bar`: {name, n,
+// shields, at: [x, z, y]}, those who stand in one of the ways there, and need
+// not be put down.
 import {TEAM,teamOf} from './growth.js'
 import {createCrew} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
@@ -115,7 +117,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
 
   // ---- what they do -----------------------------------------------------
-  const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors
+  const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors || !!battle.guards?.engaged
   function rouse(t, where, hit = false) {
     // No more at him than one team; but who is shot at fights.
     if (!hit && (busy() || teams.some(o => o !== t && o.mode === 'chase'))) return false
@@ -219,11 +221,14 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       // Those of a beat that is over go once no one can see them; captors
       // of a place still ahead stay.
       for (const t of [...teams]) {
+        if (t.place && t.place === beat?.bar?.name) t.beat = at
         const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
-        if (d > GONE || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place && !t.side) spent.delete(t.key); drop(t) }
+        if (d > GONE || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place && !t.side) spent.delete(t.key); drop(t) }
       }
       wait -= dt
       if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields)
+      const bar = beat?.bar
+      if (bar && !cleared.has(bar.name) && !teams.some(t => t.place === bar.name) && ground.ready && crew.off(bar.at[0],bar.at[1]) < NEAR) captors({x:bar.at[0],z:bar.at[1],y:bar.at[2]},bar.name,bar.n+size()-TEAM,bar.shields)
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         const mine = teams.filter(t => t.beat === at && !t.place && !t.side).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
@@ -242,12 +247,21 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       }
       for (const t of [...teams]) {
         const was = t.mode
+        if (t.over) continue
         if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
         if (t.mode === 'chase') chase(t,dt)
         else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') walk(t) }
         if (was !== 'chase' && t.mode === 'chase') t.since = clock
       }
       signs()
+    },
+    // They let him be, walk off to `to`, [x, z], and are gone once out of his sight.
+    release(to = null) {
+      for (const t of teams) {
+        settle(t)
+        t.over = true
+        if (to) for (const m of alive(t)) m.way = ground.route(m.march.position.x,m.march.position.z,to[0],to[1],7000)
+      }
     },
     // All gone; `fresh`: and those who were cleared are back too.
     reset(fresh = false) {

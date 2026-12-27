@@ -14,9 +14,9 @@ for (const n of chapters) {
     const s = __m.soldier, {chapter} = s.story, out = []
     for (const [k,b] of chapter.beats.entries()) if (b.on) out.push({what:`beat ${k} ${b.place}`,x:b.on[0],z:b.on[1],y:b.on[2] ?? -19.2,r:b.within ?? 2.6})
     const turn = (c, u, v) => ({x:c.x+u*Math.cos(c.yaw ?? 0)+v*Math.sin(c.yaw ?? 0),z:c.z-u*Math.sin(c.yaw ?? 0)+v*Math.cos(c.yaw ?? 0)})
-    const base = chapter.base ?? s.sites?.find?.(c => c.id === chapter.post)
-    if (base) {
-      out.push({what:'post '+base.letter,...turn(base,0,2),y:-19.2+(base.y ?? 0),r:3},{what:'its gate',...turn(base,...base.gate),y:-19.2,r:3})
+    const bases = [chapter.base ?? s.sites?.find?.(c => c.id === chapter.post),...chapter.outposts ?? []]
+    for (const base of bases) if (base) {
+      out.push({what:'post '+base.letter,...turn(base,0,2),y:-19.2+(base.y ?? 0),r:3},{what:'its gate',...turn(base,...base.gate),y:-19.2+(base.y ?? 0),r:3})
       for (const t of base.tasks ?? []) for (const [k,a] of (t.at ?? []).entries()) out.push({what:`${t.kind} ${k}`,...turn(base,a[0],a[1]),y:-19.2+(base.y ?? 0),r:3})
       for (const [k,g] of base.teams.flat().entries()) if (!g[2] || g[2] < 1) out.push({what:'guard '+k,...turn(base,g[0],g[1]),y:-19.2+(base.y ?? 0),r:2})
     }

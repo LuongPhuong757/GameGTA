@@ -21,11 +21,12 @@ export const WORKS = [
 ]
 
 // Who watches it, by teams of no more than three: each walks from point to
-// point of his `beat`, or stands at its only one, facing `yaw` (0: south).
+// point of his `beat`, or stands at its only one, facing `yaw` (0: south);
+// `plate`: behind a shield.
 export const WATCH = [
   {name:'lane',men:[{beat:[[222,186],[222,126]]},{beat:[[212,101],[246,101]]}]},
   {name:'garden',men:[{beat:[[196,60],[196,28],[176,28]]},{beat:[[158,88],[158,58]]}]},
-  {name:'gold',men:[{beat:[[72,36.8],[106,36.8]]},{beat:[[126,52],[126,24]]},{beat:[[106,41]],yaw:1.2}]}
+  {name:'gold',men:[{beat:[[72,36.8],[106,36.8]],plate:true},{beat:[[126,52],[126,24]]},{beat:[[106,41]],yaw:1.2}]}
 ].map(t => ({...t,men:t.men.map(m => ({yaw:0,...m,beat:m.beat.map(([u,v]) => [X+u,Z+v])}))}))
 
 // The one who spares him: round the pavilion's east side, out along its

@@ -1,13 +1,18 @@
 // Guards who do not know the player is there. Each walks his beat, and grows
 // surer of what he sees or hears till he is certain; then he and his team
-// fight as any others do (../foes.js), one team at a time. And the one man
-// who sees the player and lets him go.
+// fight as any others do (../foes.js), one team at a time. Half sure, he stops
+// and looks, and then goes to see for himself, one of a team at a time. A
+// team that has lost him searches about the last place it saw him, and then
+// goes back to its beat. And the one man who sees the player and lets him go.
 import {createCrew} from '../../squad/crew.js'
 
 // How far a guard sees well, and to the sides of where he looks (radians);
 // from where he turns to look; how near men are there at all.
 export const SIGHT = 36, CONE = .95, SIDE = 1.45, TURNS = .4
 const REAL = 112, GONE = 136, SHOT = 75
+// How long he looks before he goes to see, and how long that may take; how
+// long out of their sight till a team searches, for how long and how far about.
+const LOOK = 1.6, GOING = 16, LOSE = 4.5, SEARCH = 20, ABOUT = 11
 // In the dark he makes out no more than what is near, unless his torch falls
 // on it: how far that reaches, and to each side; and how much farther off
 // everything else seems.
@@ -44,14 +49,16 @@ export function notice(guard, him, clear) {
   return rate
 }
 
-// `teams`: [{men: [{beat: [[x, z], ...], yaw}]}]; `spares`: {from, stand,
+// `teams`: [{men: [{beat: [[x, z], ...], yaw, plate}]}], `plate`: he has a shield; `spares`: {from, stand,
 // away}, the man of the beat with `spares`. See ../index.js for `env`.
 // No more than so many of them at a time have him: here he is to go unseen.
 const TOGETHER = 3
 export function createStealth({motor, drive, wrecks, arms, player, ground, foes, battle, say, crew = createCrew({motor,player,ground,arms})}, {teams, spares}) {
   if (drive) crew.drive ??= drive
-  const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null})))
-  const awake = new Set()
+  const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,off:false})))
+  // The teams that have him; and those that have lost him, by how long they
+  // have searched about where.
+  const awake = new Set(), lost = new Map(), hunt = new Map()
   for (const g of list) {
     const all = list.filter(o => o.team === g.team)
     // What he fights from once alarmed: about where his team was.
@@ -65,7 +72,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   function fell(g) {
     g.down = true
     if (g.all.some(o => !o.down)) return
-    awake.delete(g.team)
+    awake.delete(g.team); lost.delete(g.team); hunt.delete(g.team)
     const left = new Set(list.filter(o => !o.down).map(o => o.team)).size
     if (left) battle.heard('team',{teams:left})
     else { battle.news = {head:'Hết lính canh',line:'',time:2.4}; battle.told?.({news:{...battle.news}}) }
@@ -74,19 +81,49 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   function rouse(g) {
     if (awake.has(g.team)) return true
     const busy = list.filter(o => awake.has(o.team) && here(o) && o.man.away < 80).length+foes.hunters
-    // But who is shot at fights.
-    if (busy && busy+g.all.filter(here).length > TOGETHER && !g.all.some(o => here(o) && o.man.stung)) return false
+    // No more at him than that; but who is shot at fights.
+    if ((busy && busy+g.all.filter(here).length > TOGETHER || battle.camps?.engaged || battle.prowl?.engaged) && !g.all.some(o => here(o) && o.man.stung)) return false
+    const again = hunt.delete(g.team)
     awake.add(g.team)
+    lost.set(g.team,{t:0,x:g.last?.x ?? g.x,z:g.last?.z ?? g.z})
     for (const o of g.all) if (here(o)) {
       o.sure = 1.6
-      Object.assign(o.man,{calm:false,halt:false,turn:null,way:null,wait:0,aware:.2,range:18})
+      o.going = o.looked = 0
+      o.off = true
+      Object.assign(o.man,{calm:false,halt:false,aim:false,turn:null,way:null,wait:0,aware:.2,range:18})
       Object.assign(o.home,{x:o.man.march.position.x,z:o.man.march.position.z})
     }
+    if (again) return true
     const news = {head:'Bị phát hiện',line:'Hạ cụm lính này, hoặc chạy khỏi tầm mắt chúng',time:2.6}
     battle.news = news
     say('wave')
     battle.told?.({news,cue:'wave'})
     return true
+  }
+  // Out of the sight of all of a team that has him: they search for him, or,
+  // when the beat with the watch is over (`on`), let him be.
+  function lose(dt, on) {
+    for (const [team,s] of lost) {
+      const men = list.filter(o => o.team === team && here(o)), eyes = men.find(o => o.man.seen)
+      if (eyes) { const p = (eyes.man.prey ?? crew.nearest(eyes.x,eyes.z)).position; Object.assign(s,{t:0,x:p.x,z:p.z}); continue }
+      if ((s.t += dt) < LOSE) continue
+      awake.delete(team); lost.delete(team)
+      for (const o of men) { o.doubt = o.calmer = o.sure = 0; Object.assign(o.man,{calm:true,way:null,wait:Math.random(),stung:false}) }
+      if (!on || !men.length || !ground) continue
+      hunt.set(team,{t:0,x:s.x,z:s.z})
+      const news = {head:'Chúng mất dấu bạn',line:'Chúng đang lục soát quanh đây, đừng để bị thấy lại',time:2.6}
+      battle.news = news
+      battle.told?.({news})
+    }
+    for (const [team,s] of hunt) if ((s.t += dt) > SEARCH || !on) {
+      hunt.delete(team)
+      for (const o of list) if (o.team === team && here(o)) Object.assign(o.man,{aim:false,halt:false,turn:null,way:null})
+    }
+  }
+  // To a place about there, by a way that leads round what stands between.
+  function off(man, x, z, most = 4000) {
+    const p = man.march.position, to = ground.settle(x,z)
+    return to && Math.hypot(to[0]+.5-p.x,to[1]+.5-p.z) > 1.2 && ground.route(p.x,p.z,to[0]+.5,to[1]+.5,most) || null
   }
   function guard(g, dt, loud) {
     const d = crew.off(g.x,g.z)
@@ -95,7 +132,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     if (!here(g)) {
       g.man = null
       if (g.down || d > REAL || d < 8) return
-      g.man = foes.enlist({x:g.x,z:g.z},.9,{home:g.home})
+      g.man = foes.enlist({x:g.x,z:g.z},.9,{home:g.home,plate:!!g.plate})
       if (!g.man) return
       Object.assign(g.man,{range:0,wait:Math.random()*2,known:0})
       if (awake.has(g.team)) g.man.calm = false
@@ -108,19 +145,37 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     if (awake.has(g.team)) return
     let rate = 0
     for (const c of crew.up()) {
-      const {position:q,velocity:v} = c, n = notice({x:at.x,z:at.z,yaw:man.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0},man.seen && (man.prey ?? c) === c)
+      const {position:q,velocity:v} = c, n = notice({x:at.x,z:at.z,yaw:man.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0},man.seen && (man.prey ?? c) === c)*(hunt.has(g.team) ? 1.8 : 1)
       if (n > rate) { rate = n; p = q }
     }
     if (rate > 0) { g.doubt = Math.min(1,g.doubt+rate*dt); g.calmer = 1.6; g.last = {x:p.x,z:p.z} }
     else if ((g.calmer -= dt) < 0) g.doubt = Math.max(0,g.doubt-.3*dt)
     if (man.stung || loud && d < SHOT) { g.doubt = 1; g.calmer = 3; g.last = {x:p.x,z:p.z} }
     if (g.doubt >= 1 && rouse(g)) return
-    // In doubt he stops, and looks where it came from.
-    man.halt = g.doubt >= TURNS
+    // In doubt he stops, and looks where it came from; and still in doubt
+    // he goes there, while the others of his team keep looking.
+    const wonder = g.doubt >= TURNS, seek = hunt.get(g.team)
+    g.looked = wonder ? g.looked+dt : 0
+    if (g.going > 0) {
+      if ((g.going -= dt) <= 0 || !man.way) { if (g.going > 0) man.wait = 2.4; g.going = 0; man.way = null }
+    } else if (wonder && g.looked > LOOK && g.last && ground?.ready && !g.all.some(o => o !== g && o.going > 0)) {
+      const way = off(man,g.last.x,g.last.z)
+      if (way) { man.way = way; g.going = GOING; g.off = true }
+      g.looked = 0
+    }
+    man.halt = wonder && !(g.going > 0)
     man.turn = man.halt && g.last ? Math.atan2(-(g.last.x-at.x),-(g.last.z-at.z)) : null
-    if (man.halt || man.way || man.wait > 0) return
-    const [x,z] = g.beat[g.next]
-    if (Math.hypot(x-at.x,z-at.z) > 1.2) man.way = [x,z]
+    man.aim = !!seek
+    if (g.going > 0 || man.halt || man.way || man.wait > 0) return
+    if (seek) {
+      const a = Math.random()*6.283, r = 2+Math.random()*ABOUT
+      man.way = off(man,seek.x+Math.cos(a)*r,seek.z+Math.sin(a)*r)
+      man.wait = .8+Math.random()*1.4
+      return
+    }
+    const [x,z] = g.beat[g.next], far = Math.hypot(x-at.x,z-at.z)
+    // Along his beat straight on; back to it from elsewhere by the ground.
+    if (far > 1.2) { man.way = g.off && ground?.ready && off(man,x,z) || [x,z]; g.off = false }
     else g.next = (g.next+1)%g.beat.length
   }
   // The guards of a beat that is over: gone once no one can see them; those
@@ -156,11 +211,15 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
 
   // What is over their heads (../status.js): {at, share, sure}.
   const shown = battle.signs = []
-  return {list,awake,get him() { return him },
+  const scene = battle.guards = {list,awake,hunt,
+    // Whether a team has him: others hold off meanwhile (../battle.js).
+    get engaged() { return list.some(g => awake.has(g.team) && here(g) && !g.man.safe && g.man.away < 80) },
+    get him() { return him },
     step(dt, now, story) {
       const beat = story.beat, watch = !!beat?.watch
       const all_ = fired(), loud = all_ !== shots || wrecks?.bangs !== bangs
       shots = all_; bangs = wrecks?.bangs
+      if (!beat?.spares) lose(dt,watch)
       if (watch) for (const g of list) guard(g,dt,loud)
       else {
         // The word is out: those who held their fire are after him again.
@@ -177,8 +236,8 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     // player comes back (`now.at` >= 0), and none does at a new start.
     reset(now) {
       const over = new Set(now.at < 0 ? [] : teams.map((_,k) => k).filter(k => list.every(g => g.team !== k || g.down)))
-      for (const g of list) Object.assign(g,{down:over.has(g.team),man:null,doubt:0,calmer:0,sure:0,next:0,last:null,x:g.beat[0][0],z:g.beat[0][1]})
-      awake.clear()
+      for (const g of list) Object.assign(g,{down:over.has(g.team),man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,off:false,x:g.beat[0][0],z:g.beat[0][1]})
+      awake.clear(); lost.clear(); hunt.clear()
       him = null
       had = -1
       shots = fired(); bangs = wrecks?.bangs
@@ -190,4 +249,5 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
       shown.length = 0
       for (const [name,share,sure] of told ?? []) if (foes.men[name]?.on) shown.push({at:foes.men[name].march.position,share,sure:!!sure})
     }}
+  return scene
 }

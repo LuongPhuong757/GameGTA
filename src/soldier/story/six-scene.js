@@ -2,11 +2,11 @@
 // Khôi on his balcony, and the shot that Lâm steps into.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
-import {BALCONY,WALLS,castle} from './castle.js'
+import {BALCONY,PASS,WALLS,castle} from './castle.js'
 
 // A marksman on a wall belongs to no post: nothing is counted when he falls.
 const nobody = {includes:() => true}
-export function scene({ctx, kit, arms, foes, motor, marks, say}) {
+export function scene({ctx, kit, arms, foes, motor, marks, say, battle}) {
   const khoi = createKhoi(ctx,kit,BALCONY), eye = new T.Vector3(), way = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let beat = -1, due = null, men = []
   const court = b => b?.goal === 'Đánh chiếm sân trước' ? 'north' : b?.kind === 'hold' && b.place === 'lam' || b?.scene === 'out' ? 'south' : null
@@ -15,6 +15,8 @@ export function scene({ctx, kit, arms, foes, motor, marks, say}) {
     // once a new one begins.
     if (!foes.following) for (const m of men) if (m.on && !m.dead) { m.calm = true; if (court(b) || now.at < 0) foes.dismiss(m) }
     due = foes.following ? null : court(b)
+    // No one shoots while he speaks.
+    if (b?.scene === 'khoi' && !foes.following) battle?.prowl?.release(PASS.away)
     if (b?.scene === 'khoi') khoi.show()
     else if (khoi.state === 'here') khoi.leave()
     if (b?.scene === 'shot') shoot()

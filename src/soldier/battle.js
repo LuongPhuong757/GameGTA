@@ -239,9 +239,11 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     const raid = list[TOLD.length+1]
     battle.raid = raid ? {x:raid[0],z:raid[1],n:raid[2],left:raid[3]} : null
   }
+  // Those of a patrol (patrol.js) or a watch (story/stealth.js) who have him.
+  const hounds = () => !!battle.prowl?.engaged || !!battle.guards?.engaged
   function posted(dt) {
     if (battle.state !== 'won' && battle.state !== 'lost') battle.time += dt
-    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors || !!battle.prowl?.engaged
+    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors || hounds()
     battle.inside = camps.step(dt,player.down)
     battle.camp = camps.nearest()
     // One has been taken, or another is nearer now.
@@ -263,13 +265,13 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       battle.clock -= dt
       if (battle.clock <= 0 && ground.ready && !camps?.engaged && !battle.prowl?.engaged) next()
     }
-    if (!battle.following && battle.state === 'gap' && (battle.gap = Math.max(0,battle.gap-dt)) <= 0 && !camps?.engaged && !battle.prowl?.engaged) muster()
+    if (!battle.following && battle.state === 'gap' && (battle.gap = Math.max(0,battle.gap-dt)) <= 0 && !camps?.engaged && !hounds()) muster()
     // The next team's way is told while they still draw breath.
-    if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN && !battle.prowl?.engaged) told(dt)
+    if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN && !hounds()) told(dt)
     if (battle.following) { if (battle.raid) battle.raid.left = Math.max(0,battle.raid.left-dt) } else if (battle.state === 'fight') {
       coming += foes.strayed()
-      // A patrol has him: they wait till it is done with.
-      const hounded = !!battle.prowl?.engaged && !foes.hunters
+      // A patrol or a watch has him: they wait till it is done with.
+      const hounded = hounds() && !foes.hunters
       if (coming > 0 && source && fails < 20) wait = hounded ? Math.max(wait,.6) : wait-dt
       // Together: from their post; or, where no way leads from it, and in
       // the story's other fights, from out of sight.

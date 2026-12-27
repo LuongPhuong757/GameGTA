@@ -1,19 +1,20 @@
 // Chapter 6, "Đường lên núi" (see two.js): Base C, the first post with
 // marksmen on its towers, then the Swiss village, the roofed bridge and the
 // castle on the water, where the squad's old colonel turns out to be alive.
-import {WORKS,castle,place} from './castle.js'
+// Its inner court is reached past the men in the main way, or by TNT.
+import {BREAKS,PASS,WORKS,castle,place} from './castle.js'
 import {scene} from './six-scene.js'
 
 export const six = {
   title:'Đường lên núi', number:6, left:'Còn 26 giờ', next:'Chương 7: Đường máu', post:'c', from:[60,-110], knows:['grenade','rocket'],
-  works:WORKS, friend:{place:'lam',yaw:-Math.PI/2,seed:21}, scene,
+  works:WORKS, breaks:BREAKS, friend:{place:'lam',yaw:-Math.PI/2,seed:21}, scene,
   beats:[
     {kind:'talk',lines:[
       ['Cắt','Cuốn sổ có chữ ký của tổ tôi. Chúng tôi đã ký mà không đọc.'],
       ['Vy','Vậy giờ anh đọc đi. Lệnh nào cũng gửi từ tòa lâu đài trên núi.'],
-      ['Cắt','Đường lên đó qua Căn cứ C.']]},
-    {kind:'fight',save:true,goal:'Chặn toán lính từ Căn cứ C',post:'c',gift:{kind:'rocket',id:'four'},force:{waves:3,shooters:3,skill:0.95},lines:[
-      ['Vy','Ba toán đang xuống, toán này sau toán kia.']]},
+      ['Cắt','Hai kỹ sư nói Lâm ở trong đó. Đường lên phải qua Căn cứ C.']]},
+    {kind:'fight',save:true,goal:'Chặn toán lính từ Căn cứ C',post:'c',gift:{kind:'rocket',id:'four'},force:{waves:3,size:4,shields:1,shooters:3,skill:0.95},lines:[
+      ['Vy','Ba toán đang xuống, toán này sau toán kia. Toán nào cũng có một tên mang khiên.']]},
     {kind:'post',save:true,goal:'Chiếm Căn cứ C',post:'c',gift:{kind:'grenade',id:'four-g'},lines:[
       ['Vy','Rộng gấp đôi Chốt B. Trên hai tháp canh có lính bắn tỉa. Thấy tia đỏ thì chạy, hoặc nấp ngay.'],
       ['Cắt','Hạ tháp trước, rồi mới vào.'],
@@ -23,7 +24,7 @@ export const six = {
       ['Cắt','Bản đồ tòa lâu đài. Và lịch của một người, chỉ ghi là "Đại tá".'],
       ['Vy','Người nói câu "chim về tổ"?'],
       ['Cắt','Người tôi biết đã chết. Tôi đứng cạnh mộ ông ấy.']]},
-    {kind:'hold',save:true,goal:'Giữ Căn cứ C',place:'safe',within:16,force:{waves:3,shooters:3,skill:1.0},
+    {kind:'hold',save:true,goal:'Giữ Căn cứ C',place:'safe',within:16,force:{waves:3,size:4,shields:1,shooters:3,skill:1.0},
       lines:[['Vy','Cả khu đang đổ về chỗ anh!']],
       at:[[.5,['Vy','Tôi đang mở đường lên khu Thụy Sĩ. Giữ thêm chút nữa.']],[.85,['Vy','Mở được rồi, dọn đường đi!']]]},
     {kind:'talk',cut:true,lines:[
@@ -40,18 +41,21 @@ export const six = {
     {kind:'go',save:true,goal:'Vào quảng trường làng',place:'square',on:place(4112,-370),within:7,lines:[
       ['Cắt','Làng trống trơn. Đèn vẫn sáng.'],
       ['Vy','Họ dọn dân đi trong một đêm, giống hệt trong phố.']]},
-    {kind:'fight',save:true,goal:'Giải tỏa quảng trường',gift:{kind:'grenade',id:'four-v'},force:{waves:2,shooters:3,skill:0.95},lines:[
+    {kind:'fight',save:true,goal:'Giải tỏa quảng trường',gift:{kind:'grenade',id:'four-v'},force:{waves:2,size:4,shields:1,shooters:3,skill:0.95},lines:[
       ['Vy','Có tiếng ủng trên đá! Nấp sau bao cát!']]},
     {kind:'go',save:true,goal:'Ra cầu gỗ bên hồ',place:'shore',on:place(4283,-431),within:6,lines:[
       ['Vy','Cầu ở bờ hồ phía đông, có mái che. Nó dẫn thẳng tới cổng lâu đài.']]},
-    {kind:'go',save:true,goal:'Qua cầu, vào lâu đài',place:'gate',on:castle(-25,-19),within:4,lines:[
+    {kind:'go',save:true,goal:'Qua cầu, vào lâu đài',place:'gate',on:castle(-25,-19),within:4,bar:PASS,lines:[
       ['Cắt','Hai trăm mét, không chỗ nấp. Đúng kiểu cầu tôi ghét.'],
       ['Giọng lạ','Để cậu ấy qua. Không ai được bắn.'],
       ['Vy','Họ nói trên sóng mở... họ muốn anh nghe thấy.']]},
-    {kind:'fight',save:true,goal:'Đánh chiếm sân trước',gift:{kind:'rocket',id:'four-c'},force:{waves:2,shooters:3,skill:1.0},lines:[
+    {kind:'fight',save:true,goal:'Đánh chiếm sân trước',gift:{kind:'rocket',id:'four-c'},bar:PASS,force:{waves:2,size:4,shields:1,shooters:3,skill:1.0},lines:[
       ['Vy','Bẫy đấy! Lính bắn tỉa trên tường thành phía bắc!']]},
-    {kind:'go',save:true,goal:'Vào sân trong tìm Lâm',place:'court',on:castle(-1,12.4),within:4,lines:[
-      ['Cắt','Sân trước sạch. Còn một sân nữa phía sau tháp chính.']]},
+    {kind:'go',save:true,goal:'Vào sân trong tìm Lâm',place:'court',on:castle(-1,12.4),within:4,bar:PASS,gift:{kind:'tnt',id:'four-w'},lines:[
+      ['Cắt','Sân trước sạch. Còn một sân nữa phía sau tháp chính.'],
+      ['Vy','Lối chính bên trái tháp có một toán chặn, có cả khiên.'],
+      ['Cắt','Kỹ sư Hà nói còn một đoạn tường nứt, dấu vàng.'],
+      ['Vy','Ở sân nhỏ phía tây. Từ cổng, men theo tường ngoài mà vào, đặt TNT là đổ. Lối nào tùy anh.']]},
     {kind:'talk',scene:'khoi',lines:[
       ['Giọng lạ','Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.'],
       ['Cắt','...Đại tá Khôi. Tôi đã khiêng quan tài của ông.'],
@@ -62,7 +66,7 @@ export const six = {
     {kind:'use',save:true,goal:'Cởi trói cho Lâm',place:'lam',on:castle(15.6,8.6),time:4,lines:[
       ['Lâm','Cắt... anh không nên tới. Họ hỏi cuốn sổ ở đâu. Tôi không nói.'],
       ['Cắt','Tôi biết. Ngồi yên, tôi cắt dây.']]},
-    {kind:'hold',save:true,goal:'Bảo vệ Lâm',place:'lam',within:15,force:{waves:3,shooters:3,skill:1.0},lines:[
+    {kind:'hold',save:true,goal:'Bảo vệ Lâm',place:'lam',within:15,force:{waves:3,size:4,shields:1,shooters:3,skill:1.0},lines:[
       ['Vy','Chúng khép cổng rồi! Giữ lấy cái sân đó!']],
       at:[[.34,['Lâm','Tháp Eiffel có cột phát mạnh nhất thành phố. Họ định đọc bản báo cáo giả từ đó.']],[.67,['Lâm','Tôi có thẻ mở phòng máy trên tháp. Giấu trong đế giày, họ không tìm ra.']]]},
     {kind:'talk',cut:true,lines:[
@@ -78,7 +82,7 @@ export const six = {
     {kind:'go',save:true,goal:'Mở đường ra cổng',place:'out',on:castle(-25,-19),within:4,scene:'out',lines:[
       ['Cắt','Anh ấy đi rồi, Vy.'],
       ['Vy','...Tôi nghe thấy. Cầm lấy cái thẻ. Đi đi, Cắt.']]},
-    {kind:'fight',save:true,goal:'Phá vòng vây ở cổng',gift:{kind:'grenade',id:'four-o'},force:{waves:2,shooters:3,skill:1.05},lines:[
+    {kind:'fight',save:true,goal:'Phá vòng vây ở cổng',gift:{kind:'grenade',id:'four-o'},force:{waves:2,size:4,shields:1,shooters:3,skill:1.05},lines:[
       ['Vy','Chúng chặn đầu cầu!']]},
     {kind:'go',save:true,goal:'Qua cầu, trở lại bờ',place:'back',on:place(4283,-431),within:6,lines:[
       ['Vy','Cắt, ông ta nói cần anh ở đó càng lâu càng tốt. Tại sao?'],
