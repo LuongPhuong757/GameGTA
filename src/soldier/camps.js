@@ -5,7 +5,7 @@ import {HELD,LULL,TEAM,teamOf} from './growth.js'
 import {createPlan} from './plan.js'
 import {createCrew} from '../squad/crew.js'
 import {SITES,createPosts,out,stations,within} from './posts.js'
-import {CHIEF,HP,aim,again,ask,begin,chiefOf,doing,over,progress,struck,tend} from './tasks.js'
+import {CHIEF,HP,aim,again,ask,begin,cardOf,chiefOf,doing,over,progress,struck,tend} from './tasks.js'
 
 // How
 // near the player men are drawn and move as men; and how fast a squad comes
@@ -18,13 +18,20 @@ const WAKE = 52, CLOSE = 6, PATCH = 6
 // rifles too, from where they stand; and how near that is.
 const STIR = 3, HEARD = 46
 
+// Before the streets are looked at. `about` {x, z, half, within}: which of
+// them the ways lead through, if not those of the first posts, and how near
+// the squad must be before that: the city is only there about the player.
+// It has so many seconds to arrive.
+const LOADS = 5, NOWHERE = {ready:false,reach:0,step() {},route:() => null}
+
 // `on`: told of what happens, (name, camp): 'spotted' by its guards, 'bare'
 // once they are all down, 'team' once one team of them is, 'chief' its
 // commander, 'taken', and what tasks.js tells of. `sites`:
 // which of the posts there are; the first `ours` of them the player's already. `skill`: how good its guards
 // are in the first round.
-export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, skill = .8, on = () => {}, crew = createCrew({motor,player:{down:false},ground})}) {
-  const posts = createPosts(ctx,sites), plan = createPlan(motor.geo,motor.feet,{x:0,z:-20},220)
+export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, skill = .8, on = () => {}, crew = createCrew({motor,player:{down:false},ground}), about = null}) {
+  const posts = createPosts(ctx,sites)
+  let plan = about ? NOWHERE : createPlan(motor.geo,motor.feet,{x:0,z:-20},220)
   // `x`, `z`: its heart, which must be stood in to take it. `down`: which of
   // its guards are; `team`: which team of them has the player, or -1;
   // `few`: how many that team, or the next, has left.
@@ -44,10 +51,10 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     let room = HELD-all.filter(w => !w.more).length
     return new Set(all.flatMap((w,n) => w.more && (w.more > size || room-- <= 0) ? [n] : []))
   }
-  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:PATCH} })]))
+  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:s.patch ?? PATCH} })]))
   // Which teams have him, by post and number, beside the first (stir).
   const woken = new Set()
-  let squads = [], round = 1, clock = 0, retry = 0
+  let loading = 0, squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
   const away = c => crew.off(c.x,c.z), mine = c => Math.hypot(c.x-p.x,c.z-p.z)
@@ -79,7 +86,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       c.men += squads.reduce((n,s) => n+(s.camp === c.id ? s.n : 0),0)
       const all = watches.get(c.id), left = k => all.some((w,n) => w.team === k && !c.down.includes(n))
       // A commander whose card they have does not get up again.
-      const chief = chiefOf(site(c)), done = c.step > 0
+      const chief = chiefOf(site(c)), done = c.step > cardOf(site(c))
       c.down = c.down.filter(n => !left(all[n].team) || n === chief && done)
       for (const n of absent(c)) if (!c.down.includes(n)) c.down.push(n)
       Object.assign(c,{squad:crew.list.length,guards:all.length-c.down.length,team:-1,lull:0,alert:false,held:false,chief:-1})
@@ -100,7 +107,14 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     let rest = Math.hypot(way[0]-gate.x,way[1]-gate.z)
     for (let k = 2; k < way.length; k += 2) rest += Math.hypot(way[k]-way[k-2],way[k+1]-way[k-1])
     const past = rest > near
-    while (rest > near && way.length > 2) { [from.x,from.z] = way.splice(0,2); rest -= Math.hypot(way[0]-from.x,way[1]-from.z) }
+    // Cut to the metre: a street may run straight for longer than that.
+    if (past) Object.assign(from,gate)
+    while (rest > near) {
+      const l = Math.hypot(way[0]-from.x,way[1]-from.z), over = rest-near
+      if (l > over) { from.x += (way[0]-from.x)*over/l; from.z += (way[1]-from.z)*over/l; break }
+      ;[from.x,from.z] = way.splice(0,2)
+      rest -= l
+    }
     squads.push({camp:c.id,n,skill,shields,x:from.x,z:from.z,seen:from,way:past ? way : [gate.x,gate.z,...way],fresh:FRESH,known:1,wait:0,lead:0})
     return true
   }
@@ -167,7 +181,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const hit = here.find(m => m.stung && team(m) !== c.team)
     // Not while that would make more than one team of them at him.
     const more = hit ? foes.hunters+squads.reduce((n,s) => n+s.n,0)+here.filter(m => team(m) === team(hit)).length : 0
-    if (hit && more <= teamOf(crew.list.length) && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
+    if (hit && more <= Math.max(teamOf(crew.list.length),all.filter(w => w.team === team(hit) && !w.more).length) && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
     stir(c,dt,here,far,team,left)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
@@ -193,6 +207,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   function step(dt, down) {
     clock += dt
     if (camps.following) return shown(dt,down)
+    if (plan === NOWHERE && crew.off(about.x,about.z) < about.within && (loading += dt) > LOADS) plan = createPlan(motor.geo,motor.feet,about,about.half)
     plan.step()
     for (const s of squads) march(s,dt)
     squads = squads.filter(s => s.n > 0)
@@ -277,7 +292,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     if (!c || c.down.includes(man.post)) return
     const all = watches.get(c.id), {team} = all[man.post]
     c.down.push(man.post)
-    if (man.post === chiefOf(site(c)) && !c.step) {
+    if (man.post === chiefOf(site(c)) && c.step <= cardOf(site(c))) {
       const {x,z} = man.march.position
       c.card = [cut(x),cut(z)]
       on('chief',c)
@@ -305,7 +320,10 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const all = watches.get(c.id), next = c.team >= 0 ? c.team : patches.get(c.id).reduce((a,s,k) => all.some((w,n) => w.team === k && !c.down.includes(n)) && (a < 0 || crew.off(s.x,s.z) < crew.off(patches.get(c.id)[a].x,patches.get(c.id)[a].z)) ? k : a,-1)
     return aim(site(c),c,p,all,patches.get(c.id)[next] ?? c)
   }
-  const camps = {light:(id, v) => posts[sites.findIndex(s => s.id === id)]?.light(v),following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
+  const camps = {following:false,
+    // How bright one's lamps are, 0 to 1.
+    light(id, v) { const k = list.findIndex(c => c.id === id); if (k >= 0) posts[k].light(v) },
+    told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
     // Set while others are on their way to the player (battle.js): the guards
     // leave him to them.
     busy:false,
