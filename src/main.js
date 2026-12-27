@@ -246,6 +246,8 @@ function realtime(ctx,game,wardrobe){
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
   const {state,race,soldier}=game
+  // For tools/soldier/play.mjs, in its own build alone.
+  if(import.meta.env?.MODE==='trial')globalThis.__m={game,soldier,ctx}
   // Jelly Games' card (jelly/), in a build that has it, once loaded, and the
   // seconds of play on this visit, which it asks for.
   let jelly=null,played=0

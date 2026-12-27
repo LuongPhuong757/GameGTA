@@ -210,7 +210,7 @@ function bootstrap(html,version){
 
 // Each build mode writes its own directory under out/, so tests and
 // captures never overwrite the build you are playing or deploying.
-const outputs={
+const outputs={trial:'trial',
   production:'build',
   test:'test',
   capture:'capture',

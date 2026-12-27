@@ -1,0 +1,69 @@
+// Plays the soldier's chapters in a real browser, to see that they run from
+// the first beat to the last, and takes a picture at each.
+//
+//   npx vite build --mode trial
+//   node tools/soldier/play.mjs --chapter 5 [--from 3] [--to 7] [--shots out/shots/c5] [--secs 240]
+//
+// The player is put down at each beat's place; the enemy is felled for him,
+// some at a time; what is to be blown up is blown up. It proves that a
+// chapter can be finished and shows it, and says nothing of how hard it is.
+// `open` serves other scripts: a page with `__m` = {game, soldier, ctx}.
+import {mkdirSync} from 'node:fs'
+import {parseArgs} from 'node:util'
+import {chromium} from 'playwright-core'
+import {serve} from '../../scripts/serve.mjs'
+
+export async function open(query, {w = 960, h = 540, build = 'trial', url = null, browser = null} = {}) {
+  const server = url ? null : await serve(build,0,'127.0.0.1',{})
+  const b = browser ?? await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--mute-audio','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']})
+  const page = await (await b.newContext({viewport:{width:w,height:h}})).newPage(), errors = []
+  page.on('pageerror',e => errors.push(e.stack?.slice(0,600) ?? String(e)))
+  page.on('console',m => { if (m.type() === 'error') errors.push(m.text().slice(0,300)) })
+  await page.goto((url ?? `http://127.0.0.1:${server.address().port}/`)+query)
+  await page.waitForSelector('#dawn.ready,#dawn.error',{timeout:90000,state:'attached'})
+  await page.waitForFunction(() => globalThis.__m?.soldier,null,{timeout:30000})
+  await page.mouse.click(w/2,h/2)
+  return {page,errors,ev:(f, x) => page.evaluate(f,x),wait:ms => page.waitForTimeout(ms),
+    close:async () => { if (!browser) await b.close(); server?.close(); server?.closeAllConnections?.() }}
+}
+
+if (import.meta.main) {
+  const {values:{chapter,from,to,shots,secs}} = parseArgs({options:{chapter:{type:'string',default:'1'},from:{type:'string',default:'0'},to:{type:'string',default:'999'},shots:{type:'string'},secs:{type:'string',default:'240'}}})
+  const {page,errors,ev,wait,close} = await open(`?chapter=${chapter}&thu&quality=low`), until = Date.now()+secs*1000
+  if (shots) mkdirSync(shots,{recursive:true})
+  await wait(1500)
+  const look = () => ev(() => { const s = __m.soldier, n = s.story.now, b = s.story.beat; return {at:n.at,done:n.done,kind:b?.kind,goal:b?.goal ?? '',place:n.places[b?.place] ?? null,share:+n.share.toFixed(2),state:s.battle.state,men:s.foes.men.filter(m => m.on && !m.dead).length,health:Math.round(s.battle.health)} })
+  // One turn of the helper: to the place, the enemy down, the lines through.
+  const help = () => ev(() => {
+    const s = __m.soldier, {story,battle,foes,motor} = s, {now,beat:b} = story
+    battle.health = 100
+    if (now.line) now.line.left = Math.min(now.line.left,.05)
+    const p = now.places[b?.place]
+    if (p && !(b.kind === 'break')) { if (Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 2.2) { s.drive.on && s.drive.leave?.(); motor.reset(motor.position.clone().set(p.x,p.y+.15,p.z),s.lens.yaw) } }
+    else if (p && Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 26) motor.reset(motor.position.clone().set(p.x+9,p.y+.15,p.z+9),s.lens.yaw)
+    if (b?.kind === 'post') { const c = s.camps.list.find(c => c.id === b.post); if (Math.hypot(motor.position.x-c.x,motor.position.z-c.z) > 30) motor.reset(motor.position.clone().set(c.x,motor.position.y+.2,c.z),s.lens.yaw); if (now.clock > 4) c.owner = 'mine' }
+    if (b?.kind === 'break' && now.clock > 3) for (const id of [b.what].flat()) now.broken[id] = 1
+    if (b?.kind === 'choose') story.vote(0,b.options[0].id)
+    if (b?.kind === 'boss' && now.clock > 3) s.scene?.boss && (s.scene.boss.share = 1)
+    if (now.clock > 2) { const m = foes.men.find(m => m.on && !m.dead && !m.safe); if (m) { const prey = {man:m,damage:999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; battle.hit(prey,foes.wound(prey,motor.position.clone().set(0,0,-1))) } }
+  })
+  if (+from > 0) await ev(k => { const {story,motor} = __m.soldier; story.now.save = {at:k,spot:{position:motor.position.toArray(),yaw:0}}; story.back(1,false) },+from)
+  let last = -9, since = Date.now(), end = null, seen = ''
+  while (Date.now() < until) {
+    const n = await look(), sign = [n.at,n.share,n.state,n.men].join()
+    if (sign !== seen) { seen = sign; since = Date.now() }
+    if (n.done || n.at > +to) { end = n.done ? 'chapter done' : 'reached beat '+n.at; break }
+    if (n.at !== last) {
+      console.log(String(n.at).padStart(2),n.kind,'·',n.goal,n.place ? `(${n.place.x.toFixed(0)}, ${n.place.y.toFixed(1)}, ${n.place.z.toFixed(0)})` : '')
+      last = n.at
+      await help(); await wait(900)
+      if (shots) await page.screenshot({path:`${shots}/${String(n.at).padStart(2,'0')}.jpg`,type:'jpeg',quality:70})
+    } else if (Date.now()-since > 30000) { end = 'STUCK at beat '+n.at+' '+JSON.stringify(n); break }
+    await help(); await wait(180)
+  }
+  if (shots) await page.screenshot({path:shots+'/end.jpg',type:'jpeg',quality:70})
+  console.log(end ?? 'OUT OF TIME at beat '+last,'· page errors:',errors.length)
+  for (const e of [...new Set(errors)].slice(0,6)) console.log('  ',e)
+  await close()
+  process.exit(/^(chapter|reached)/.test(end ?? '') && !errors.length ? 0 : 1)
+}
