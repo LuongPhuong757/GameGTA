@@ -10,7 +10,7 @@ import './status.css'
 
 const ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
-export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, boss = null, guide = null, squad = null) {
+export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
   const root = document.createElement('div')
   root.className = 'war'
   root.lang = 'vi'
@@ -70,7 +70,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const chief = get('.boss'), vote = get('.vote')
   let worn = 1
   function lead(down) {
-    const show = boss?.on && !down && story.beat?.kind === 'boss'
+    const tank = tanks?.boss, boss = tank ?? colonel, show = boss?.on && !down && (!!tank || story.beat?.kind === 'boss')
     hide(chief,!show)
     if (!show) { worn = 1; return }
     const left = 1-boss.share
@@ -225,7 +225,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
         : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
-        : beat.kind === 'fight' || beat.kind === 'hold' || beat.kind === 'boss' && beat.force ? fight() : ' ')
+        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break') && beat.force ? fight() : ' ')
     }
     lead(down)
     ask()

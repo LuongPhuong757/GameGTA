@@ -9,7 +9,7 @@ const ASTRAY = 24, THERE = 14, LOOK = .12, AGAIN = 2.5
 // Where the player must go now, or null: {x, y, z, name, arrow, way}, of
 // which `arrow` and `way` say whether it is shown on the screen and by a
 // line. While he fights only the pin on the maps is left, at `last`.
-export function seek({story, battle, p}, last = null) {
+export function seek({story, battle, p, tanks = null}, last = null) {
   if (!story) {
     const c = battle.camp
     return c && {...post(c,battle,p),name:'Chiếm '+c.name}
@@ -21,6 +21,9 @@ export function seek({story, battle, p}, last = null) {
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
   const at = story.place
+  // A tank to be destroyed is where it is.
+  const tank = !at && beat.kind === 'break' && tanks?.now
+  if (tank) return {x:tank.x,y:tank.y+4.2,z:tank.z,name:beat.goal,arrow:true,way:false}
   if (!at) return null
   if (beat.kind === 'clear' && battle.prowl?.engaged) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
@@ -46,7 +49,7 @@ function post(c, battle, p) {
   return {x:(at ?? c).x,y:-19.2+(there && at?.high ? at.high+1.4 : there ? 3.4 : 7.4),z:(at ?? c).z,arrow:go,way:go && !there}
 }
 
-export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx = {}}) {
+export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx = {}, tanks = null}) {
   const trail = createTrail(geo,feet,hills), p = motor.position
   const guide = {goal:null,way:null,trail,step,marks,reset,get dim() { return arms.sights }}
   let asked = false
@@ -67,7 +70,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
   function step(dt) {
     // The maps' ground is made when the first of them is drawn (routes.js).
     if (!asked && ctx.survey) { asked = true; ctx.survey.then(ground => { trail.use(ground); reset() }).catch(() => trail.use(null)) }
-    const goal = seek({story,battle,p},guide.goal)
+    const goal = seek({story,battle,p,tanks},guide.goal)
     guide.goal = goal
     if (ctx.towers && !trail.city) return
     const now = goal ? Math.round(goal.x)+','+Math.round(goal.z) : ''

@@ -51,7 +51,7 @@ export const nine = {
         barracks:[[[who,'Đánh vào đây là Doanh trại cho quân tới ngay. Giữ sẵn một chỗ nấp quay về phía đông.']]],
         power:[[[who,'Cổng trong khóa điện. Mở ở bảng điều khiển cạnh cổng, hoặc đặt TNT.']],[[who,'Cổng trong và cổng bên đều mở. Tối thế này, phải lại gần họ mới thấy anh.']]]}},
       at:[[1,['Cắt','Tướng của chúng gục rồi. Tổng hành dinh là của ta.']]]},
-    {kind:'break',save:true,unless:'fuel',goal:'Hạ xe tăng',what:'tank9',place:'tank',on:hq(0,-95),lines:[
+    {kind:'break',save:true,unless:'fuel',goal:'Hạ xe tăng',what:'tank9',lines:[
       [who,'Xe tăng vẫn còn chạy ngoài sân trước! Không hạ nó thì không ra được.']]},
     {kind:'use',save:true,goal:'Đọc tờ lệnh trên bàn chỉ huy',place:'desk',prop:'case',on:hq(-2.6,8.2),time:7,lines:[
       ['Cắt','Lịch gác, bản đồ... và một tờ lệnh chuyển người.'],
