@@ -15,6 +15,10 @@ const style = `
 .rifle-rounds.low em::after,.rifle-rounds.busy em::after{background:#d63a35}
 .rifle-aim.eye i,.rifle-aim.eye b{display:none}
 .rifle-aim.on i{background:#ff5a4a}
+.rifle-aim s{position:absolute;inset:0;display:none}
+.rifle-aim.shut s{display:block}.rifle-aim.shut b{display:none}.rifle-aim.shut i{opacity:.35}
+.rifle-aim s::before,.rifle-aim s::after{content:"";position:absolute;width:16px;height:3px;left:-8px;top:-1.5px;background:#ff4a3a;box-shadow:0 0 0 1px rgba(12,13,16,.6)}
+.rifle-aim s::before{transform:rotate(45deg)}.rifle-aim s::after{transform:rotate(-45deg)}
 .rifle-aim u{position:absolute;inset:0;opacity:0}
 .rifle-aim u::before,.rifle-aim u::after{content:"";position:absolute;width:34px;height:2.5px;left:-17px;top:-1px;background:linear-gradient(90deg,#fff 34%,transparent 34% 66%,#fff 66%);filter:drop-shadow(0 0 1px #000)}
 .rifle-aim u::before{transform:rotate(45deg)}.rifle-aim u::after{transform:rotate(-45deg)}
@@ -39,7 +43,7 @@ export function createHud(arms, camera) {
   document.head.append(sheet)
   const aim = document.createElement('div'), rounds = document.createElement('div'), scope = document.createElement('div')
   aim.className = 'rifle-aim'
-  aim.innerHTML = '<i></i><i></i><i></i><i></i><b></b><u></u>'
+  aim.innerHTML = '<i></i><i></i><i></i><i></i><b></b><u></u><s></s>'
   rounds.className = 'rifle-rounds'
   // The scope of a marksman's gun: all is black but the round of its glass.
   scope.className = 'rifle-scope'
@@ -48,7 +52,7 @@ export function createHud(arms, camera) {
   for (const node of [aim,rounds,scope]) { node.setAttribute('aria-hidden','true'); node.hidden = true; document.body.append(node) }
   const [left,right,top,bottom] = aim.querySelectorAll('i'), number = rounds.querySelector('strong')
   const cross = aim.querySelector('u')
-  let tick = 0, on = false
+  let tick = 0, on = false, shut = false
   let gap = -1, count = -1, bar = -1, shown = null, zoom = '', air = ''
   // `battle`: {tick, kill, down}: how fresh the last hit is, 1 to 0.
   function draw(off, battle = null) {
@@ -73,6 +77,8 @@ export function createHud(arms, camera) {
       // The sights' own dot is enough once they are on.
     }
     if (on !== !!arms.on) aim.classList.toggle('on',on = !!arms.on)
+    // Something is in the way of the barrel.
+    if (shut !== !!arms.shut) aim.classList.toggle('shut',shut = !!arms.shut)
     if (battle && tick !== battle.tick) {
       cross.style.opacity = tick = battle.tick
       cross.classList.toggle('kill',battle.kill)

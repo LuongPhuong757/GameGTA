@@ -17,7 +17,7 @@ const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
 // only once it is down; more of them shoot at a time, and better.
-export const waveOf = n => ({waves:1,team:TEAM,shooters:Math.min(TEAM,1+Math.ceil(n/3)),skill:Math.min(1.8,.76+.06*n)})
+export const waveOf = n => ({waves:1,team:TEAM,shields:n >= 4 ? 1 : 0,shooters:Math.min(TEAM,1+Math.ceil(n/3)),skill:Math.min(1.8,.76+.06*n)})
 // Nothing heals by itself: what he binds his wounds with has to be found.
 // Whether a man shot down leaves some: seldom, a little oftener the worse
 // off the player is; but one hurt who has none left (`carried`) finds some on
@@ -37,7 +37,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
     // `out`, past that; `told`, by which the others hear of what is for all.
     // `raid`: a team on its way: where from, how many, in how many seconds.
-    raid:null,marks,crew,bleed:0,out:false,following:false,told:null,gain,felled,rise,follow,pack,
+    raid:null,marks,crew,bleed:0,out:false,following:false,told:null,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
@@ -79,6 +79,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.part = Math.min(done,wave.waves-1)
     muster()
   }
+  // How many more of this wave have a shield: the first few of them.
+  let plates = 0
   /* The word that men come, and from where, and then the men: whether they
      are there now. Till then the place is only shown (marks below); if the
      player comes to see it, or goes far off, they come another way. */
@@ -104,6 +106,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   function marks() { const r = battle.raid; return r ? [{kind:'raid',x:r.x,z:r.z,n:r.n,left:Math.ceil(r.left)}] : [] }
   function muster() {
     battle.part++
+    plates = wave.shields ?? 0
     coming = battle.left = wave.team
     battle.state = 'fight'
     battle.gap = wait = tries = fails = 0
@@ -139,6 +142,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (crew.list.length > 1) { battle.bleed = BLEED; battle.out = false; calm = 0; return }
     lose()
   }
+  // All are down; or the story's time is up.
   function lose() {
     battle.state = 'lost'
     battle.clock = 0
@@ -237,7 +241,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   }
   function posted(dt) {
     if (battle.state !== 'won' && battle.state !== 'lost') battle.time += dt
-    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors
+    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors || !!battle.prowl?.engaged
     battle.inside = camps.step(dt,player.down)
     battle.camp = camps.nearest()
     // One has been taken, or another is nearer now.
@@ -257,23 +261,25 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (battle.following) { if (battle.state === 'lost' || battle.state === 'won') battle.clock += dt; if (battle.state === 'gap') battle.gap = Math.max(0,battle.gap-dt) }
     else if (awake && battle.state === 'calm' || battle.state === 'rest') {
       battle.clock -= dt
-      if (battle.clock <= 0 && ground.ready && !camps?.engaged) next()
+      if (battle.clock <= 0 && ground.ready && !camps?.engaged && !battle.prowl?.engaged) next()
     }
-    if (!battle.following && battle.state === 'gap' && (battle.gap = Math.max(0,battle.gap-dt)) <= 0 && !camps?.engaged) muster()
+    if (!battle.following && battle.state === 'gap' && (battle.gap = Math.max(0,battle.gap-dt)) <= 0 && !camps?.engaged && !battle.prowl?.engaged) muster()
     // The next team's way is told while they still draw breath.
-    if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN) told(dt)
+    if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN && !battle.prowl?.engaged) told(dt)
     if (battle.following) { if (battle.raid) battle.raid.left = Math.max(0,battle.raid.left-dt) } else if (battle.state === 'fight') {
       coming += foes.strayed()
-      if (coming > 0 && source && fails < 20) wait -= dt
+      // A patrol has him: they wait till it is done with.
+      const hounded = !!battle.prowl?.engaged && !foes.hunters
+      if (coming > 0 && source && fails < 20) wait = hounded ? Math.max(wait,.6) : wait-dt
       // Together: from their post; or, where no way leads from it, and in
       // the story's other fights, from out of sight.
       if (coming > 0 && wait <= 0 && source && fails < 20) {
-        if (camps.send(source,coming,wave.skill,story ? 110 : undefined)) {
+        if (camps.send(source,coming,wave.skill,story ? 110 : undefined,wave.shields ?? 0)) {
           const from = camps.latest?.()
           if (from) share({news:{...words(source.name+' cho quân ra',coming+' lính · tìm chỗ nấp',3.4),from}})
           source.men = Math.max(0,source.men-coming); coming = 0
         } else { fails++; wait = .5 }
-      } else if (coming > 0 && !(source && fails < 20)) {
+      } else if (coming > 0 && !hounded && !(source && fails < 20)) {
         // All at one place, one side; who finds no room there yet comes
         // out a moment later.
         const spot = late ?? told(dt)
@@ -285,9 +291,10 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
             wait = .35
             for (let n = 0; n < 4 && coming > 0; n++) {
               const turn = Math.random()*6.283, r = late.first ? 3.2 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
-              const man = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 1.8)
-                && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5})
+              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 1.8)
+              const man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0})
               if (!man) continue
+              plates--
               coming--
               const k = ++late.n
               if (late.first) { man.bearing = late.first.bearing+(k%2 ? -.25 : .25); man.range = late.first.range+(k%2 ? 2 : -2) } else late.first = man

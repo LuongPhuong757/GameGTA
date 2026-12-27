@@ -280,6 +280,8 @@ function realtime(ctx,game,wardrobe){
     launcher(){if(!state.paused)soldier?.gear.hold('rocket')},
     bandage(){if(!state.paused)soldier?.gear.heal('bandage')},
     medkit(){if(!state.paused)soldier?.gear.heal('medkit')},
+    tnt(){if(!state.paused)soldier?.gear.plant()},
+    trench(){if(!state.paused)soldier?.gear.trench()},
     // C and Z: crouched, lying down, or back on his feet.
     crouch(){if(!state.paused)soldier?.lower('crouch')},
     prone(){if(!state.paused)soldier?.lower('prone')},

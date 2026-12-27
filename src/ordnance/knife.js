@@ -133,7 +133,7 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
   function harm(man, damage, part, at, way) {
     const prey = {man,part,damage,at}
     battle.hit(prey,foes.wound(prey,way))
-    if (man.dead) return
+    if (man.dead || part === 'plate') return
     man.flinch = Math.max(man.flinch,.75)
     man.jolt = 9
   }
@@ -143,7 +143,9 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
     const p = man.march.position, way = new T.Vector3().subVectors(p,motor.position).setY(0).normalize()
     say('stab')
     lens.kick(.004,(Math.random()-.5)*.008)
-    harm(man,unaware(man,motor.position) ? HARM.unseen : HARM.front,'body',p.clone().setY(p.y+1.2),way)
+    // From before him a shield takes the cut.
+    const shut = man.plate > 0 && !(man.daze > .2) && -way.x*Math.sin(man.yaw)-way.z*Math.cos(man.yaw) < -.3
+    harm(man,!shut && unaware(man,motor.position) ? HARM.unseen : HARM.front,shut ? 'plate' : 'body',p.clone().setY(p.y+1.2),way)
   }
   function release() {
     const from = origin().clone(), to = a.copy(arms.point)

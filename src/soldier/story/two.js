@@ -11,8 +11,8 @@
 import {WORKS,venice} from './venice.js'
 
 export const two = {
-  title:'Nước đứng', number:2, left:'Còn 60 giờ', next:'Chương 3: Cuốn sổ', post:'a', knows:['grenade','rocket'],
-  works:WORKS, friend:{place:'lam',yaw:0,seed:21},
+  title:'Nước đứng', number:2, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
+  works:WORKS, friend:{place:'lam',yaw:0,seed:21}, friends:[{place:'lam',yaw:.5,seed:38,dx:-1.5,dz:.5},{place:'lam',yaw:-.6,seed:55,dx:1.5,dz:.5}],
   beats:[
     {kind:'talk',lines:[
       ['Vy','Đường sang Venice bị chặn rồi. Họ dựng một chốt ngay trên phố.'],
@@ -50,20 +50,23 @@ export const two = {
       ['Vy','Là Lâm! Nhưng chúng cũng nghe thấy rồi. Chúng kéo tới hai đầu cầu!']]},
     {kind:'fight',save:true,goal:'Đánh bật địch khỏi cầu',force:{waves:2,shooters:2,skill:0.8},lines:[
       ['Cắt','Trên cao nhìn xuống. Chúng chọn sai chỗ rồi.']]},
-    {kind:'go',save:true,goal:'Tới quảng trường San Marco',place:'first',on:venice(360.5,232),within:7,lines:[
+    {kind:'go',save:true,patrol:1,goal:'Tới quảng trường San Marco',place:'first',on:venice(360.5,232),within:7,lines:[
       ['Vy','Lâm phải chờ thêm chút nữa. Quảng trường lớn ở phía nam, qua hai cây cầu, rồi chui dưới tháp đồng hồ.'],
       ['Cắt','Chúng đóng quân ở đó?'],
-      ['Vy','Có bao cát, có lều. Nhiều hơn cả Chốt A.']]},
+      ['Vy','Có bao cát, có lều. Nhiều hơn cả Chốt A. Trên cầu còn có tốp đi tuần, để ý phía trước.']]},
     {kind:'go',goal:'Tới quảng trường San Marco',place:'second',on:venice(367,340),within:6},
     {kind:'go',goal:'Tới quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:6},
     {kind:'fight',save:true,goal:'Đánh chiếm quảng trường',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:0.8},lines:[
       ['Vy','Chúng thấy anh rồi! Nấp sau quầy chợ mà tiến. Thùng đạn cạnh lều, giữa quảng trường.']]},
-    {kind:'go',save:true,goal:'Tới nhà thờ tìm Lâm',place:'third',on:venice(360,476),within:6,lines:[
+    {kind:'go',save:true,limit:240,goal:'Tới nhà thờ cứu người',place:'third',on:venice(360,476),within:6,lines:[
+      ['Vy','Chúng tới nhà thờ trước anh rồi! Lâm và hai người dân bị giữ. Bốn phút nữa xe tới chở họ đi.'],
       ['Cắt','Quảng trường sạch rồi. Tôi qua cầu giữa hai cây cột.'],
       ['Vy','Nhà thờ nhỏ, ngay sau dãy nhà bên kia nước.']]},
-    {kind:'go',goal:'Tới nhà thờ tìm Lâm',place:'lam',on:venice(341.5,520.6),within:3.4},
+    {kind:'clear',timed:true,captors:3,goal:'Hạ bọn canh con tin',place:'lam',on:venice(341.5,520.6)},
+    {kind:'use',save:true,goal:'Cởi trói cho con tin',place:'lam',time:4,within:3.4,lines:[
+      ['Cắt','Nằm yên. Tôi cắt dây.']]},
     {kind:'talk',cut:true,lines:[
-      ['Lâm','Đừng bắn! Tôi là Lâm. Vy cử anh tới phải không?'],
+      ['Lâm','Tôi là Lâm. Vy cử anh tới phải không? Hai người này giấu tôi trong nhà thờ mấy ngày nay.'],
       ['Cắt','Đi được không?'],
       ['Lâm','Được. Nhưng nghe kìa... chúng tới rồi.']]},
     {kind:'hold',save:true,goal:'Bảo vệ Lâm',place:'lam',within:15,force:{waves:2,shooters:2,skill:0.8},lines:[
@@ -76,4 +79,6 @@ export const two = {
       ['Vy','Thuyền tới rồi, Lâm đi với tôi. Anh lo cuốn sổ nhé, Cắt.']]}
   ]
 }
-two.friend.hide = two.beats.flatMap((b,k) => b.kind === 'hold' ? [k] : [])
+// Bound till they are cut loose, and low while there is shooting.
+const freed = two.beats.findIndex(b => b.kind === 'use' && b.place === 'lam')
+for (const f of [two.friend,...two.friends]) f.hide = two.beats.flatMap((b,k) => k <= freed || b.kind === 'hold' ? [k] : [])

@@ -13,12 +13,16 @@ import {trial} from '../soldier/trial.js'
 import {gunOf as shoulder,headOf} from '../soldier/stance.js'
 import {createKnife} from './knife.js'
 import {toss,lob,launch,fly,arc,FAR as REACHES,RUNUP,STEP,SIZE} from './flight.js'
-import {bottle,can,grenade,launcher,rocket,stunner,BORE,MUZZLE} from './models.js'
+import {bottle,can,grenade,launcher,rocket,stunner,tnt,BORE,MUZZLE} from './models.js'
 
 const REACH = 5.5, FLOOR = -19.2, WIND = .24, FLING = .62, LET = .36, LOAD = 2.1, DOTS = 40, FLYING = 8
 // Boxes along the streets: a new one once he has come this far from where
 // the last was put out, some way ahead.
 const APART = 150, BOXES = [26,58]
+// TNT: seconds to get away, how large the blast (../soldier/breaks.js), and
+// how far before him he sets it.
+export const FUSE = 5, BOOM = 1.8
+const LAID = 8, REACHED = .75
 // How near a gun must be to be changed for the one in his hands; how long it
 // takes to have another gun up; how often what he has is written down.
 const AT_HAND = 1.9, DRAW = .30, KEEP = 4
@@ -28,11 +32,11 @@ const V = () => new T.Vector3()
 // known by then; without one all is to be had from the start. `keep`: where
 // what he has is written down (guns.js, shelves), if at all; `later`: this is
 // no beginning, he is not to be without a long gun and some armour.
-export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wrecks, blaze, ground, battle, player, story = null, crates = [], loot, material, plain, say, loud, keep = null, later = false}) {
+export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wrecks, blaze, ground, battle, player, story = null, crates = [], loot, material, plain, say, loud, keep = null, later = false, covers = null, breaks = null}) {
   const pouch = createPouch(), rack = createRack(keep?.guns), armour = createArmour(keep?.armour)
   if (later && !rack.armed) { rack.take(found('rifle')); rack.now = rack.first; for (const kind of WORN) if (!armour[kind]) armour.wear(piece(kind,1)) }
   armour.broke = kind => { battle.news = {head:(kind === 'vest' ? 'Áo giáp' : 'Mũ')+' đã hỏng',line:'Tìm thùng đồ hoặc hạ lính để nhặt cái khác',time:2.2}; say('dry') }
-  const gear = {pouch,loot,rack,armour,dazed:{left:0,full:0},nade:'grenade',aid:null,offer:null,weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],allowed:[],input:null,held:false}
+  const gear = {pouch,loot,rack,armour,dazed:{left:0,full:0},nade:'grenade',aid:null,offer:null,weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],charges:[],covers,mark:null,allowed:[],input:null,held:false}
   const mesh = (g, name) => {
     const o = new T.Mesh(g,material)
     Object.assign(o,{name,matrixAutoUpdate:false,frustumCulled:false,visible:false})
@@ -51,6 +55,7 @@ export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wre
     return o
   }
   const thrown = {grenade:many(grenade().scale(1.35,1.35,1.35),'Thrown',FLYING),fire:many(bottle().scale(1.2,1.2,1.2),'Thrown fire',FLYING),smoke:many(can().scale(1.25,1.25,1.25),'Thrown smoke',FLYING),flash:many(stunner().scale(1.35,1.35,1.35),'Thrown stunner',FLYING)}
+  const laid_ = many(tnt().scale(1.15,1.15,1.15),'TNT',LAID)
   const rockets = many(rocket().translate(-BORE[0],-BORE[1],-MUZZLE-.15),'Rockets',FLYING)
   const dots = many(new T.SphereGeometry(1,8,6),'Arc',DOTS)
   dots.material = new T.ShaderMaterial({name:'Arc',vertexShader:'void main(){ gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }',
@@ -193,6 +198,65 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     // Stunned he can hardly keep his feet.
     if (arms.shaky > .35) input.run = input.jump = input.jumpDown = 0
     if (gear.aid) { input.run = input.jump = input.jumpDown = 0; if (!AIDS[gear.aid.kind].still) input.walk = 1 }
+  }
+  // ---- what he sets down --------------------------------------------------
+  const able = () => !player.down && !gear.away && !swim() && ['ground','land'].includes(motor.action.mode)
+  const refuse = (head, line = '') => { say('dry'); battle.news = {head,line,time:1.6} }
+  // TNT at his feet, against whatever is before him.
+  function plant() {
+    if (player.down || gear.away) return
+    if (pouch.now.tnt < 1) return refuse('Chưa có TNT','Tìm trong thùng đồ của địch')
+    if (!able()) return refuse('Đứng trên mặt đất mới đặt được TNT')
+    way.set(-Math.sin(lens.yaw),0,-Math.cos(lens.yaw))
+    a.copy(motor.position).y += .5
+    const hit = solid(a,way,REACHED+.15), far = hit ? Math.max(.1,hit.d-.16) : REACHED
+    const x = motor.position.x+way.x*far, z = motor.position.z+way.z*far, y = below(x,motor.position.y+.6,z) ?? motor.position.y
+    pouch.spend('tnt')
+    const o = {p:V().set(x,Math.abs(y-motor.position.y) < 1 ? y : motor.position.y,z),yaw:lens.yaw,t:FUSE,other:false}
+    gear.charges.push(o)
+    gear.settled?.({kind:'tnt',p:o.p.toArray(),yaw:o.yaw})
+    say('pin')
+    battle.news = {head:'TNT nổ sau '+FUSE+' giây',line:breaks?.near(x,z) ? 'Chạy xa ra!' : 'Chạy xa ra! TNT chỉ phá được vật có dấu vàng',time:2.4}
+  }
+  // The little trench (cover.js).
+  function trench() {
+    if (player.down || gear.away || !covers) return
+    if (pouch.now.cover < 1) return refuse('Hết khiên dựng','Tìm trong thùng đồ')
+    if (!able()) return refuse('Đứng trên mặt đất mới dựng được khiên')
+    const spot = covers.spot(motor.position,lens.yaw)
+    if (!spot) return refuse('Không đủ chỗ để dựng khiên')
+    pouch.spend('cover')
+    const c = covers.add(spot,gear.id?.() ?? 0)
+    gear.settled?.({kind:'cover',p:[c.x,c.y,c.z],yaw:c.yaw,id:c.id})
+    say('door')
+    if (!gear.shown) { gear.shown = true; battle.news = {head:'Khiên đã dựng',line:'Bấm C ngồi sau khiên để tránh đạn, đứng lên để bắn qua',time:3} }
+  }
+  // Set down by a teammate, at his machine.
+  function settledBy({kind, p, yaw, id}, by) {
+    if (kind === 'tnt') gear.charges.push({p:V().fromArray(p),yaw,t:FUSE,other:true})
+    else covers?.add({id,x:p[0],y:p[1],z:p[2],yaw},by)
+  }
+  function burn(dt) {
+    gear.fuse = null
+    for (const o of [...gear.charges]) {
+      const was = o.t
+      o.t -= dt
+      const every = o.t > 2.5 ? 1 : o.t > 1 ? .5 : .2
+      if (Math.floor(was/every) !== Math.floor(o.t/every)) { loud('beep',o.p,46) }
+      if (o.p.distanceTo(motor.position) < 30 && (gear.fuse === null || o.t < gear.fuse.t)) gear.fuse = {t:o.t,all:FUSE,close:o.p.distanceTo(motor.position) < 14}
+      if (o.t > 0) continue
+      gear.charges.splice(gear.charges.indexOf(o),1)
+      if (!o.other) wrecks.burst(o.p.clone().setY(o.p.y+.4),BOOM,0)
+    }
+    const all = gear.charges.slice(-LAID)
+    all.forEach((o,k) => laid_.setMatrixAt(k,m.compose(o.p,q.setFromAxisAngle(a.set(0,1,0),o.yaw),one)))
+    laid_.count = all.length
+    laid_.visible = all.length > 0
+    if (all.length) laid_.instanceMatrix.needsUpdate = true
+    q.identity()
+    covers?.step(dt)
+    // What stands before him that it would bring down.
+    gear.mark = breaks?.near(motor.position.x,motor.position.z,3.2) ?? null
   }
   // A grenade of this kind, or the dagger, in his hand, as another gun would
   // be; asked for again it is put away. The left button then aims it, and
@@ -421,8 +485,13 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   let beat = -1, luck = 0
   const put = (holds, at, id = null, gun = null, armour = null) => { const l = loot.add('box',at,id); l.holds = {...holds}; l.gun = gun; l.armour = armour; return l }
   let laid = true
-  function supply() {
+  // A beat that needs TNT never leaves him without.
+  let short = 0
+  function supply(dt = 0) {
     const p = motor.position
+    const lacks = story?.beat?.kind === 'break' && pouch.now.tnt < 1 && !gear.charges.length && !loot.list.some(l => l.holds.tnt && l.p.distanceTo(p) < 70)
+    short = lacks ? short+dt : 0
+    if (short > 3) { const spot = square(p,3,9); if (spot) { put(BOX.tnt,spot); short = 0; battle.news = {head:'Có thùng TNT gần đây',line:'',time:2.4} } }
     if (!laid && ground.ready) {
       laid = true
       const all = [...COMMON,...RARE,...[1,2,3].flatMap(n => WORN.map(kind => [kind,n]))]
@@ -546,7 +615,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     flight(dt)
     knife.step(dt)
     aim()
-    supply()
+    supply(dt)
+    burn(dt)
     mercy(dt)
     urge(dt)
     gather(dt)
@@ -586,7 +656,9 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   function reset(keep = false, fell = false) {
     if (!keep) pouch.empty()
     if (fell) { rack.fell(); armour.lose() }
-    Object.assign(gear,{weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],held:false,mute:false,pulled:false,aid:null,offer:null,wants:false,drawing:0})
+    Object.assign(gear,{weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],held:false,mute:false,pulled:false,aid:null,offer:null,wants:false,drawing:0,charges:[],fuse:null,mark:null})
+    laid_.visible = false
+    covers?.clear()
     clouds.clear()
     knife.reset()
     Object.assign(gear.dazed,{left:0,full:0})
@@ -608,12 +680,12 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     bare = 0
   }
   // The rest goes on once he is down: what is in the air comes down too.
-  function after(dt) { clear(dt); knife.ease(); Object.assign(gear,{held:false,wind:0,fling:-1}); gear.aid = gear.offer = null; for (const o of [dots,hand,ring,tube,round,...slung]) o.visible = false; flight(dt); knife.step(dt); gather(dt); clouds.step(dt) }
+  function after(dt) { clear(dt); knife.ease(); Object.assign(gear,{held:false,wind:0,fling:-1}); gear.aid = gear.offer = null; for (const o of [dots,hand,ring,tube,round,...slung]) o.visible = false; flight(dt); burn(dt); knife.step(dt); gather(dt); clouds.step(dt) }
   // Back to the very beginning: a pistol, and nothing on him.
   function strip() { rack.strip(); armour.lose() }
   // What of a hit he feels through what he wears.
   const shield = (damage, how) => armour.take(damage,how)
   reset()
   knife.told = o => gear.told?.(o)
-  return Object.assign(gear,{knife,strip,shield,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
+  return Object.assign(gear,{knife,strip,shield,plant,trench,settledBy,settled:null,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
 }

@@ -12,7 +12,7 @@ export const SIZE = 4, ROOM = 255, LONGEST = 32768
 // next chapter; and how much one page may say in a second.
 export const GRACE = 25000, RATE = 240
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const CODE = /^[A-Z2-9]{4}$/, KEY = /^[\w-]{8,64}$/, MODE = /^[1-6e]t?$/
+const CODE = /^[A-Z2-9]{4}$/, KEY = /^[\w-]{8,64}$/, MODE = /^(?:10|[1-9]|e)t?$/
 const words = new TextEncoder()
 
 export const codeOf = (random = Math.random) => Array.from({length:4},() => LETTERS[Math.floor(random()*LETTERS.length)]).join('')

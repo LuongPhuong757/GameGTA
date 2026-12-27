@@ -1,4 +1,4 @@
-// Colonel Khôi, fought at the last in three parts (six.js): with two of his
+// Colonel Khôi, fought at the last in three parts (ten.js): with two of his
 // guard, from a distance; as a marksman who goes from tower to tower; and
 // alone, close, with grenades. He is one of the hired guns (../foes.js), told
 // what to do from here, and the only one of them to use explosives. What he
