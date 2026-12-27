@@ -17,7 +17,7 @@ export const three = {
       ['Vy','Tôi nhảy xuống nước nên thoát được. Lâm thì không.'],
       ['Cắt','Anh ấy còn sống không?'],
       ['Vy','Tôi không biết. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
-    {kind:'go',save:true,patrol:1,goal:'Vào Bến du thuyền',place:'entry',on:quay(96,-1906),within:8,lines:[
+    {kind:'go',save:true,patrol:1,goal:'Vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
       ['Vy','Chúng cho người đi tuần theo tốp ở lối vào. Nấp cho họ đi qua, hoặc hạ cả tốp.'],
       ['Cắt','Bến này giờ là của chúng à?'],
       ['Vy','Ừ. Đạn cho cả thành phố đều lên bờ ở đây.']]},

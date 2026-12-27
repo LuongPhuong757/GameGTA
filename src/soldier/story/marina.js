@@ -4,10 +4,11 @@
 const FLOOR = -19.2
 export const quay = (x, z, y = FLOOR) => [x,z,y]
 
-// The stores of the port, its front to the west, where the road comes in: a
+// The stores of the port, on the open yard before the tall house, its front to
+// the west, where the road comes in: a
 // post of this chapter alone, taken like the first (../posts.js, `after`:
 // how many of the city's are the squad's before it).
-export const PORT = {id:'m',letter:'K',name:'Kho cảng',after:2,x:152,z:-1930,yaw:-Math.PI/2,men:4,r:11,gate:[0,15],w:30,d:26,mid:[0,1],flag:[1.4,-3.3,7.4,1.15],
+export const PORT = {id:'m',letter:'K',name:'Kho cảng',after:2,x:118,z:-1922,yaw:-Math.PI/2,men:4,r:11,gate:[0,15],w:30,d:26,mid:[0,1],flag:[1.4,-3.3,7.4,1.15],
   walls:[[-9,11,9],[9,11,9]],
   bags:[[-6.4,4.4,5],[6.6,4.4,5],[0,-.1,2.5],[-12,.6,4.2,1],[12.4,1,4.2,1]],
   barriers:[[-3.4,8],[3.4,8]],tents:[[-6.4,-5.4,5.4,3.2,2.4],[10,-6.6,5.2,3.2,2.4]],boxes:[[-12.4,-6.4]],crates:[[8.6,-1.6]],lamps:[[13.4,-3.6],[-13.4,8.6]],
