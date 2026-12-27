@@ -1,7 +1,7 @@
 // Chapter 8, "Thành phố tối": the streets at night and the headquarters
 // (see two.js). Nobody guides the squad now.
 export const eight = {
-  title:'Thành phố tối', number:8, left:'Còn 9 giờ', next:'Chương 10: Tháp Eiffel', post:'d', from:[-150,-40], dark:true, knows:['grenade','rocket'],
+  title:'Thành phố tối', number:8, left:'Còn 9 giờ', next:'Chương 9: Tổng hành dinh', post:'d', from:[-150,-40], dark:true, knows:['grenade','rocket'],
   beats:[
     {kind:'talk',lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi.'],

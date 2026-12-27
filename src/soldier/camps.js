@@ -5,7 +5,7 @@ import {LULL,TEAM} from './growth.js'
 import {createPlan} from './plan.js'
 import {createCrew} from '../squad/crew.js'
 import {SITES,createPosts,out,stations,within} from './posts.js'
-import {CHIEF,HP,aim,again,ask,begin,chiefOf,doing,over,progress,struck,tend} from './tasks.js'
+import {CHIEF,HP,aim,again,ask,begin,cardOf,chiefOf,doing,over,progress,struck,tend} from './tasks.js'
 
 // How
 // near the player men are drawn and move as men; and how fast a squad comes
@@ -29,7 +29,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     // What is to be done there (tasks.js); `chief`: which man is its commander.
     step:0,work:[],timer:0,doing:-1,card:null,chief:-1,rushed:false}))
   const watches = new Map(sites.map(s => [s.id,stations(s).map(([x,z,high,team]) => ({...out(s,x,z),high,team}))]))
-  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:PATCH} })]))
+  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:s.patch ?? PATCH} })]))
   let squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -59,7 +59,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       c.men += squads.reduce((n,s) => n+(s.camp === c.id ? s.n : 0),0)
       const all = watches.get(c.id), left = k => all.some((w,n) => w.team === k && !c.down.includes(n))
       // A commander whose card they have does not get up again.
-      const chief = chiefOf(site(c)), done = c.step > 0
+      const chief = chiefOf(site(c)), done = c.step > cardOf(site(c))
       c.down = c.down.filter(n => !left(all[n].team) || n === chief && done)
       Object.assign(c,{guards:all.length-c.down.length,team:-1,lull:0,alert:false,held:false,chief:-1})
       if (!c.down.includes(chief)) c.card = null
@@ -127,9 +127,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     c.lull = Math.max(0,c.lull-dt)
     if (c.team >= 0 && (!left(c.team) || far[c.team] > GONE)) c.team = -1
     const hit = here.find(m => m.stung && team(m) !== c.team)
-    // Not while that would make more than three of them at him.
+    // Not while that would make more than a team of them at him.
     const more = hit ? foes.hunters+squads.reduce((n,s) => n+s.n,0)+here.filter(m => team(m) === team(hit)).length : 0
-    if (hit && more <= TEAM && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
+    if (hit && more <= Math.max(TEAM,all.filter(w => w.team === team(hit)).length) && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
       if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
@@ -226,7 +226,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     if (!c || c.down.includes(man.post)) return
     const all = watches.get(c.id), {team} = all[man.post]
     c.down.push(man.post)
-    if (man.post === chiefOf(site(c)) && !c.step) {
+    if (man.post === chiefOf(site(c)) && c.step <= cardOf(site(c))) {
       const {x,z} = man.march.position
       c.card = [cut(x),cut(z)]
       on('chief',c)
@@ -254,7 +254,10 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const all = watches.get(c.id), next = c.team >= 0 ? c.team : patches.get(c.id).reduce((a,s,k) => all.some((w,n) => w.team === k && !c.down.includes(n)) && (a < 0 || crew.off(s.x,s.z) < crew.off(patches.get(c.id)[a].x,patches.get(c.id)[a].z)) ? k : a,-1)
     return aim(site(c),c,p,all,patches.get(c.id)[next] ?? c)
   }
-  const camps = {following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
+  const camps = {following:false,
+    // How bright one's lamps are, 0 to 1.
+    light(id, v) { const k = list.findIndex(c => c.id === id); if (k >= 0) posts[k].light(v) },
+    told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
     // Set while others are on their way to the player (battle.js): the guards
     // leave him to them.
     busy:false,

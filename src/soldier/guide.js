@@ -17,15 +17,26 @@ export function seek({story, battle, p}, last = null) {
   const {beat, now} = story
   if (!beat || now.done) return null
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
-  const camp = beat.post && !beat.place ? battle.camps?.list.find(c => c.id === beat.post) : null
+  const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? battle.camps?.list.find(c => c.id === beat.post) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
-  if (camp) return {...post(camp,battle,p),name:beat.goal}
+  if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
   const at = story.place
   if (!at) return null
   if (beat.kind === 'clear' && battle.prowl?.engaged) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
+}
+// Where several places are open at once (story/director.js): those of the
+// others that still stand, and which of them all he is sent to. The nearest
+// of the small ones, and to the great one once he has gone there by himself
+// or no other is left; what he is on his way to is not lightly changed.
+export const standing = ({beat, now}, battle) => (beat.open ?? []).filter(o => !now.broken[o.id]).map(o => battle.camps?.list.find(c => c.id === o.id)).filter(Boolean)
+const CLOSE = 110
+export function ahead(story, battle, p, last = null) {
+  const main = battle.camps?.list.find(c => c.id === story.beat.post), small = standing(story,battle), off = c => Math.hypot(c.x-p.x,c.z-p.z)
+  const near = c => c === main ? small.length && off(c) > (last?.id === c.id ? CLOSE+30 : CLOSE) ? Infinity : off(c)*(small.length ? .5 : 1) : off(c)
+  return [main,...small].reduce((a,b) => near(b)*(last?.id === b.id ? .7 : 1) < near(a)*(last?.id === a.id ? .7 : 1) ? b : a)
 }
 // At a post the arrow is over what is to be done there next (tasks.js), or
 // over the next of its guards; from afar over the post itself.
@@ -83,7 +94,10 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
   // For the maps (../game/routes/minimap.js).
   function marks() {
     const {goal,way} = guide
-    return goal ? [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way}] : []
+    if (!goal) return []
+    // The others that are open have a pin too, without a way.
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c.id !== goal.id) : []
+    return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }
   return guide

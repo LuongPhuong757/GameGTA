@@ -14,6 +14,7 @@ const STREET = -19.2
 // About (0, 1.7) and by the crates at (4.2, -1.7) it is always clear.
 //   bags      [x, z, length, 1 when along z]      sandbags, chest high
 //   walls     [x, z, length, 1 when along z]      baskets of earth, higher
+//   slabs     [x, z, length, 1 when along z]      concrete, higher than a man
 //   barriers  [x, z]      tents [x, z, w, d, h]     boxes [x, z, turned]
 //   towers    [x, z]      nets  [x, z, w, d]        lamps [x, z], eight at most
 //   flag [x, z, height, size], if it has one; `stack: false`: without the
@@ -94,13 +95,14 @@ const STACK = [[4.2,-3,1.25,.75,.6,0],[4.25,-3,1.1,.7,.55,.6],[5.6,-2.9,.95,.95,
 const HEAP = [[0,0,1.2,.8,.62,0],[.1,0,1,.7,.5,.62],[-1.1,.1,.8,.8,.7,0]]
 const BOX = [6.06,2.44,2.59], DECK = 4.3, SPAN = 1.25
 const crates = site => [...site.stack === false ? [] : STACK,...site.crates.flatMap(([x,z]) => HEAP.map(([a,b,...rest]) => [x+a,z+b,...rest]))]
+const SLAB = 3
 const long = (list = [], thick, h) => list.map(([x,z,l,side]) => side ? [x,z,thick,l,h] : [x,z,l,thick,h])
 const boxes = site => (site.boxes ?? []).map(([x,z]) => [x,z,...BOX])
 
 // What stops a man or a round: [x, z, w, d, h, y]. What is worked at there
 // may stand turned.
 const worked = site => things(site).map(o => { const [w,d,h] = o.size, side = Math.abs(Math.sin(o.turn)) > .5; return [o.x,o.z,side ? d : w,side ? w : d,h] })
-const blocks = site => [...worked(site),...long(site.bags,.52,1),...long(site.walls,1.1,1.38),...site.barriers.map(([x,z]) => [x,z,2.1,.5,.86]),...site.tents,...boxes(site),...crates(site),
+const blocks = site => [...worked(site),...long(site.bags,.52,1),...long(site.walls,1.1,1.38),...long(site.slabs,.5,SLAB),...site.barriers.map(([x,z]) => [x,z,2.1,.5,.86]),...site.tents,...boxes(site),...crates(site),
   ...(site.towers ?? []).flatMap(([x,z]) => [[x,z,2*SPAN+.6,2*SPAN+.6,.14,DECK-.07],...[-1,1].flatMap(a => [[x+a*(SPAN+.06),z,.4,2*SPAN+.5,.86,DECK+.07],[x,z+a*(SPAN+.06),2*SPAN+.5,.4,.86,DECK+.07]]),...[-1,1].flatMap(a => [-1,1].map(b => [x+a*SPAN,z+b*SPAN,.2,.2,DECK]))])]
 // Where its guards stand: [x, z, how high, which team].
 export const stations = site => site.teams.flatMap((team,k) => team.map(([x,z,up]) => [x,z,up ? DECK+.07 : 0,k]))
@@ -185,6 +187,14 @@ function build(site) {
       }
       cell.computeVertexNormals()
       add(cell,7,place(x+(side ? 0 : s),h/2,z+(side ? s : 0),(side ? Math.PI/2 : 0)+(luck()-.5)*.03,0,(luck()-.5)*.02),luck())
+    }
+  }
+  // A wall of slabs, each on a foot of its own.
+  for (const [x,z,w,d,h] of long(site.slabs,.5,SLAB)) {
+    const l = Math.max(w,d), side = d > w, n = Math.round(l/1.6), g = l/n
+    for (let k = 0; k < n; k++) {
+      const s = -l/2+(k+.5)*g, seed = luck(), at = place(x+(side ? 0 : s),0,z+(side ? s : 0),side ? Math.PI/2 : 0)
+      for (const [t,low,high] of [[.5,0,.34],[.3,.34,h]]) add(box(g-.05,high-low,t).translate(0,(low+high)/2,0),1,at,seed)
     }
   }
   for (const [x,z,w,d,h] of boxes(site)) {
@@ -280,7 +290,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`
 const fragmentShader = /* glsl */`
-uniform float night,mine;
+uniform float night,mine,lit;
 uniform vec3 sun;
 uniform vec4 flag;
 uniform vec3 lamps[8];
@@ -343,7 +353,7 @@ void main(){
   }else if(part_>9.5){
     base=mix(vec3(.5,.06,.045),vec3(.6,.59,.55),step(.5,fract(p_.y*.22)));
   }else{
-    gl_FragColor=vec4(mix(vec3(.62,.63,.60),vec3(1.7,1.55,1.2),night),1.);
+    gl_FragColor=vec4(mix(vec3(.62,.63,.60),vec3(1.7,1.55,1.2),night)*mix(.12,1.,lit),1.);
     return;
   }
   // Dirt off the ground, and the dark where things meet it.
@@ -351,7 +361,7 @@ void main(){
   float day=1.-night,light=.40+.20*n.y+.95*max(0.,dot(n,sun))*day;
   // The post's own lamp at night.
   float lamp=0.;
-  for(int i=0;i<8;i++){vec3 l=lamps[i]-p_;lamp+=night*4.5/(1.+dot(l,l)*.10);}
+  for(int i=0;i<8;i++){vec3 l=lamps[i]-p_;lamp+=lit*night*4.5/(1.+dot(l,l)*.10);}
   float hot=pow(max(0.,dot(n,normalize(v+sun))),30.)*shine*day;
   vec3 c=base*light*mix(1.2,.42,night)+base*vec3(1.,.86,.6)*lamp*.30+hot;
   gl_FragColor=vec4(c,1.);
@@ -397,11 +407,11 @@ export function createPosts(ctx, sites = SITES) {
   const time = {value:0}
   const mark = ctx.mark ?? (m => Object.assign(m,{transparent:true,depthWrite:false}))
   return sites.map(site => {
-    const mine = {value:0}, [fx,,fh,fk] = site.flag ?? [0,0,1,1], flag = {value:new T.Vector4(fx,0,fh,fk)}, {map,w,d,mx,mz} = shade(site)
+    const mine = {value:0}, lit = {value:1}, [fx,,fh,fk] = site.flag ?? [0,0,1,1], flag = {value:new T.Vector4(fx,0,fh,fk)}, {map,w,d,mx,mz} = shade(site)
     const lamps = {value:[0,1,2,3,4,5,6,7].map(k => site.lamps[k] ? new T.Vector3(site.lamps[k][0],3.4,site.lamps[k][1]+.2) : new T.Vector3(0,-900,0))}
     // `y`: how far over the street its ground is.
     const floor = STREET+(site.y ?? 0)+.012
-    const mesh = new T.Mesh(build(site),new T.ShaderMaterial({name:'Enemy post',side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,mine,flag,lamps}}))
+    const mesh = new T.Mesh(build(site),new T.ShaderMaterial({name:'Enemy post',side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,mine,lit,flag,lamps}}))
     const dirt = new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(mx,0,mz),mark(new T.ShaderMaterial({name:'Post ground',uniforms:{night:ctx.u.night,dark:{value:map},size:{value:new T.Vector2(w,d)},mid:{value:new T.Vector2(mx,mz)}},
       vertexShader:'uniform vec2 mid; varying vec2 at_; void main(){ at_=position.xz-mid; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:groundFragment})))
     Object.assign(dirt.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3})
@@ -413,6 +423,6 @@ export function createPosts(ctx, sites = SITES) {
       o.userData.dynamic = true
       ctx.scene.add(o)
     }
-    return {site,hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,off(v) { mesh.visible = dirt.visible = !v }}
+    return {site,hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,light(v) { lit.value = v },off(v) { mesh.visible = dirt.visible = !v }}
   })
 }

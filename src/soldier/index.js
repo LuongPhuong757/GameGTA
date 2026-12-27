@@ -84,8 +84,9 @@ export function streetStart(near, motor, sun = null) {
 export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = {}) {
   const chapter = chapterOf(number)
   // The posts in the city: all, or the chapter's own and those before it.
-  // `base`: one of its own, no part of the war for the posts.
-  const known = chapter.base ? [...SITES.slice(0,chapter.base.after),chapter.base] : SITES, sites = endless ? SITES : known.slice(0,known.findIndex(s => s.id === chapter.post)+1)
+  // `base`: one of its own, no part of the war for the posts; `outposts`:
+  // more of them, the enemy's too, that may be taken or left.
+  const known = chapter.base ? [...SITES.slice(0,chapter.base.after),chapter.base] : SITES, sites = endless ? SITES : [...known.slice(0,known.findIndex(s => s.id === chapter.post)+1),...chapter.outposts ?? []]
   const arms = newArms()
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   const voice = {play:null}
@@ -120,7 +121,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     say(name,near,side*Math.min(1,l/6))
   }
   const foes = createFoes(ctx,kit,{ground,player,marks,say:far,crew,steel:material})
-  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,ours:endless ? 0 : sites.length-1,skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
+  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,ours:endless ? 0 : sites.length-1-(chapter.outposts?.length ?? 0),skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
     if (name === 'taken') grow()
     if (name === 'blown') { wrecks.burst(new T.Vector3(more.x,-18.4,more.z),1.6,0); return }
     // Those who come to win it back are the story's; in the war for the
@@ -172,6 +173,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     pick:b => b.on ? {x:b.on[0],y:b.on[2] ?? -19.2,z:b.on[1]} : b.spot ? {...out(sites.find(s => s.id === b.post),...b.spot),y:-19.2} : spots.pick(b.place,b.far,motor.position),
     boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => battle.state !== 'fight' && battle.state !== 'gap',
+    quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
   const gear = createOrdnance({covers,breaks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
