@@ -25,7 +25,7 @@ export function scene({ctx, camps, battle, foes, crew, wrecks, tanks = null}) {
   const main = camps.list.find(c => c.id === 'h'), posts = stations(camps.site(main)), at = new T.Vector3()
   const base = id => camps.list.find(c => c.id === id), depot = BREAKS.find(b => b.id === 'depot')
   const dish = antenna(ctx), glow = ctx.beacon?.value.w ?? 0
-  let called = false, blown = null, light = 1, lit = -1, first = true
+  let blown = null, light = 1, lit = -1, first = true
   // Whether what a base is there for is done with, though its guards may live.
   const done = (c, broken) => c.owner === 'mine' || (c.id === 'fuel' ? !!broken.depot : c.id !== 'barracks' && over(camps.site(c),c))
   const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
@@ -51,9 +51,11 @@ export function scene({ctx, camps, battle, foes, crew, wrecks, tanks = null}) {
       if (gone.length) { main.down.push(...gone); main.guards = posts.length-main.down.length }
     }
     // Those from the barracks come once, till they are beaten.
-    if (called && battle.state === 'calm') { called = false; broken.relief = 1 }
-    if (!called && !broken.barracks && !broken.relief && battle.state === 'calm' && (main.teams < main.all || main.step > 0 && !broken.power) && crew.off(main.x,main.z) < ABOUT) {
-      called = main.rushed = true
+    // That they have been called is in the record too, for who takes over.
+    if (broken.called && battle.state === 'calm') { delete broken.called; broken.relief = 1 }
+    if (!broken.called && !broken.barracks && !broken.relief && battle.state === 'calm' && (main.teams < main.all || main.step > 0 && !broken.power) && crew.off(main.x,main.z) < ABOUT) {
+      broken.called = 1
+      main.rushed = true
       battle.call(forceFor(RELIEF,crew.list.length,now.tries),'barracks')
       battle.heard('rush',main)
     }
@@ -76,8 +78,9 @@ export function scene({ctx, camps, battle, foes, crew, wrecks, tanks = null}) {
       show(dt,now)
     },
     // Another machine runs it: here it is only seen.
-    watch(dt, told, now) { show(dt,now) },
-    reset() { called = false; blown = null; first = true; lit = -1 }}
+    watch(dt, told, now) { blown = now.broken.depot ? 99 : null; show(dt,now) },
+    // Those on their way when the squad fell are to be called anew.
+    reset(now) { delete now?.broken.called; blown = null; first = true; lit = -1 }}
 }
 
 // The radar's own: it turns on the roof of the container in the middle of

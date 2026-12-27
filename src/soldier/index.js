@@ -122,7 +122,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     say(name,near,side*Math.min(1,l/6))
   }
   const foes = createFoes(ctx,kit,{ground,player,marks,say:far,crew,steel:material})
-  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,ours:endless ? 0 : sites.length-1-(chapter.outposts?.length ?? 0),skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
+  const camps = sites.length ? createCamps(ctx,{motor,foes,ground,sites,crew,about:endless ? null : chapter.about,ours:endless ? 0 : sites.length-1-(chapter.outposts?.length ?? 0),skill:endless ? .8 : .744+.036*chapter.number,on:(name,c,more) => {
     if (name === 'taken') grow()
     if (name === 'blown') { wrecks.burst(new T.Vector3(more.x,-18.4,more.z),1.6,0); return }
     // Those who come to win it back are the story's; in the war for the

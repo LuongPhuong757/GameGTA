@@ -23,7 +23,7 @@ function stage({told = null, tanks = {}} = {}) {
   const foes = {men,MOST:8,following:false,get hunters() { return men.filter(m => m.on && !m.dead && !m.home).length },
     enlist({x,z},skill,more) { const m = {name:men.length,on:true,dead:false,known:1,place:new Vector3(x,0,z),aware:0,march:{position:new Vector3(x,-19.2,z)},...more}; men.push(m); return m },dismiss(m) { m.on = false }}
   const ctx = {shapes,scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}},beacon:{value:{w:1}}}
-  const news = [], camps = createCamps(ctx,{motor:{geo,feet,position},foes,ground:{},sites:ALL,on:(name,c,more) => news.push([name,c.id,more])})
+  const news = [], camps = createCamps(ctx,{motor:{geo,feet,position},foes,ground:{},sites:ALL,about:nine.about,on:(name,c,more) => news.push([name,c.id,more])})
   const {light} = camps
   camps.light = (id, v) => { lamps[id] = v; light(id,v) }
   const battle = {state:'calm',call:(force,from) => { calls.push({...force,from}); battle.state = 'fight' },heard() {}}
@@ -191,6 +191,27 @@ test('the general who falls before his gate is open does not end it', () => {
   assert.equal(c.owner,'mine')
 })
 
+test('those from the barracks come once, whoever runs it, and anew after a fall', () => {
+  const g = stage(), front = () => { for (const w of stations(HQ).filter(w => w[3] === 0)) { const p = out(HQ,w[0],w[1]); g.go(p.x,p.z); g.run(.1); g.slay(g.camp('h')) } }
+  g.start()
+  front()
+  g.run(.3)
+  assert.equal(g.calls.length,1)
+  // Another takes over while they are about.
+  const next = stage({told:JSON.parse(JSON.stringify(g.director.snapshot()))})
+  next.battle.state = 'fight'
+  next.go(...hq(0,-110))
+  next.run(1)
+  next.battle.state = 'calm'
+  next.run(1)
+  assert.deepEqual([next.calls.length,next.director.now.broken.relief],[0,1])
+  // The squad falls to them.
+  g.battle.state = 'calm'
+  g.scene.reset(g.director.now)
+  g.run(1)
+  assert.equal(g.calls.length,2)
+})
+
 test('without a tank in the game none is waited for', () => {
   const g = stage({tanks:null})
   g.start()
@@ -208,6 +229,13 @@ test('the fuel goes up tank after tank, once, and not again for who comes later'
   const late = stage({told:JSON.parse(JSON.stringify(g.director.snapshot()))})
   late.run(4)
   assert.equal(late.bursts.length,0)
+  // Nor for one who was told of it as it happened, and runs it from now on.
+  const next = stage(), {now} = g.director
+  next.scene.watch(.1,null,createDirector(nine,{}).now)
+  next.director.follow(g.director.snapshot())
+  next.scene.watch(.1,null,now)
+  next.run(4)
+  assert.equal(next.bursts.length,0)
   assert.equal(late.lamps.h,1)
 })
 
@@ -281,4 +309,17 @@ test('what is said is short enough to be read, and by those who are there', () =
     assert.ok(['Cắt','Khôi','Giọng lính','Em trai Vy'].includes(who),who)
   }
   assert.match(nine.beats[4].lines[1][1],/Eiffel/)
+})
+
+test('a way leads from the barracks to the headquarters, once the squad is near', () => {
+  const g = stage(), {about} = nine
+  assert.ok(Math.hypot(about.x+588,about.z-551) > about.within,'the city is not there yet at the edge')
+  assert.equal(g.camps.send(g.camp('barracks'),6,1,110),false)
+  g.go(...hq(-20,-122))
+  for (let k = 0; k < 900; k++) g.camps.step(.01,false)
+  assert.ok(g.camps.send(g.camp('barracks'),6,1,110,1))
+  // Never nearer than that when they are first seen, however straight the way.
+  const at = g.camps.latest(), [x,z] = hq(-20,-122), far = Math.hypot(at.x-x,at.z-z)
+  assert.ok(far > 80 && far < 111,'first seen at '+far)
+  assert.ok(at.x > x+60,'from the east')
 })

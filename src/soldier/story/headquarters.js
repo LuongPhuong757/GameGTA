@@ -52,7 +52,7 @@ export const TRACK = [-124,-66].map(v => [X,Z+v])
 
 // The fuel store: taken like any post, or its tanks blown up, by whoever gets
 // to them.
-const fuel = lay({id:'fuel',letter:'X',name:'Kho xăng',x:-783,z:636,w:42,d:58,mid:[0,-6],r:11,gate:[0,24.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
+const fuel = lay({id:'fuel',letter:'X',name:'Kho xăng',ask:'Đặt TNT ở bồn xăng hoặc hạ hết lính',x:-783,z:636,w:42,d:58,mid:[0,-6],r:11,gate:[0,24.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
   walls:[[-12,20,14],[12,20,14],[-19,8,12,1],[-19,-20,14,1],[19,4,12,1],[19,-21,14,1],[-11,-33.4,13],[11.6,-33.4,12]],
   bags:[[0,-.1,2.5],[-8,12,4],[8,11,4],[-8.6,2.6,4],[12.4,3,4],[-13,-8,4],[12.6,-9,4],[0,-9,3],[-7,-25,4],[8,-26,4]],
   barriers:[[-3.4,16],[3.4,16]],tents:[[-14,-14.4,5.2,3.2,2.4]],boxes:[[14,-15.4],[-13.6,-28.6]],crates:[[14.4,-2.4],[-14.6,7]],towers:[],nets:[[14,-20,6,4.6]],

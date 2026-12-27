@@ -2,6 +2,7 @@
 // bases round it, to be taken in any order, or none of them. Each that falls
 // weakens the headquarters (nine-scene.js); how a beat with several places
 // open is written is told in director.js, the ground in headquarters.js.
+// `about`: the streets its reinforcements come through (../camps.js).
 // `outposts`: posts of the enemy's that may be taken or left. `tanks`:
 // ../tank.js. The voice that helps is the soldier of chapter 4 who twice let
 // him go: Vy's brother.
@@ -11,7 +12,7 @@ import {scene} from './nine-scene.js'
 const who = 'Em trai Vy'
 export const nine = {
   title:'Tổng hành dinh', number:9, left:'Còn 4 giờ', next:'Chương 10: Tháp Eiffel', post:'h', base:HQ, outposts:OUTPOSTS, from:[-588,430], dark:true, knows:['grenade','rocket'],
-  breaks:BREAKS, glow:[-706,-8,822,.8], scene,
+  about:{x:-630,z:800,half:110,within:170}, breaks:BREAKS, glow:[-706,-8,822,.8], scene,
   tanks:[{id:'tank9',x:TRACK[1][0],z:TRACK[1][1],y:-19.2,yaw:Math.PI,path:TRACK,beats:[2,3],unless:'fuel'}],
   beats:[
     {kind:'talk',lines:[
@@ -66,7 +67,7 @@ export const nine = {
     {kind:'go',save:true,goal:'Ra đường tới tháp Eiffel',place:'road',on:[-667,1000,-19.2],within:9,lines:[
       [who,'Đường tới tháp trống rồi. Kiếm một chiếc xe mà đi.']]},
     {kind:'talk',cut:true,lines:[
-      ['Cắt','Tôi thấy ngọn tháp. Đèn trên đỉnh còn sáng.'],
+      ['Cắt','Tôi đang tới chỗ ngọn tháp. Đèn trên đỉnh còn sáng.'],
       [who,'Tôi không đi cùng được, ở đó ai cũng biết mặt tôi. Nói với chị ấy... thôi, để tôi tự nói.'],
       ['Khôi','Còn một giờ, Cắt. Tôi đợi dưới chân tháp.']]}
   ]

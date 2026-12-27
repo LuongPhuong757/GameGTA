@@ -15,13 +15,20 @@ const REAL = 118, GONE = 140, PACE = 4.9, FRESH = 12, FLOOR = -19.2
 // how near, to have them at once, with no breath taken since the last.
 const WAKE = 52, CLOSE = 6, PATCH = 6
 
+// Before the streets are looked at. `about` {x, z, half, within}: which of
+// them the ways lead through, if not those of the first posts, and how near
+// the squad must be before that: the city is only there about the player.
+// It has so many seconds to arrive.
+const LOADS = 5, NOWHERE = {ready:false,reach:0,step() {},route:() => null}
+
 // `on`: told of what happens, (name, camp): 'spotted' by its guards, 'bare'
 // once they are all down, 'team' once one team of them is, 'chief' its
 // commander, 'taken', and what tasks.js tells of. `sites`:
 // which of the posts there are; the first `ours` of them the player's already. `skill`: how good its guards
 // are in the first round.
-export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, skill = .8, on = () => {}, crew = createCrew({motor,player:{down:false},ground})}) {
-  const posts = createPosts(ctx,sites), plan = createPlan(motor.geo,motor.feet,{x:0,z:-20},220)
+export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, skill = .8, on = () => {}, crew = createCrew({motor,player:{down:false},ground}), about = null}) {
+  const posts = createPosts(ctx,sites)
+  let plan = about ? NOWHERE : createPlan(motor.geo,motor.feet,{x:0,z:-20},220)
   // `x`, `z`: its heart, which must be stood in to take it. `down`: which of
   // its guards are; `team`: which team of them has the player, or -1;
   // `few`: how many that team, or the next, has left.
@@ -30,7 +37,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     step:0,work:[],timer:0,doing:-1,card:null,chief:-1,rushed:false}))
   const watches = new Map(sites.map(s => [s.id,stations(s).map(([x,z,high,team]) => ({...out(s,x,z),high,team}))]))
   const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:s.patch ?? PATCH} })]))
-  let squads = [], round = 1, clock = 0, retry = 0
+  let loading = 0, squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
   const away = c => crew.off(c.x,c.z), mine = c => Math.hypot(c.x-p.x,c.z-p.z)
@@ -79,7 +86,14 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     let rest = Math.hypot(way[0]-gate.x,way[1]-gate.z)
     for (let k = 2; k < way.length; k += 2) rest += Math.hypot(way[k]-way[k-2],way[k+1]-way[k-1])
     const past = rest > near
-    while (rest > near && way.length > 2) { [from.x,from.z] = way.splice(0,2); rest -= Math.hypot(way[0]-from.x,way[1]-from.z) }
+    // Cut to the metre: a street may run straight for longer than that.
+    if (past) Object.assign(from,gate)
+    while (rest > near) {
+      const l = Math.hypot(way[0]-from.x,way[1]-from.z), over = rest-near
+      if (l > over) { from.x += (way[0]-from.x)*over/l; from.z += (way[1]-from.z)*over/l; break }
+      ;[from.x,from.z] = way.splice(0,2)
+      rest -= l
+    }
     squads.push({camp:c.id,n,skill,shields,x:from.x,z:from.z,seen:from,way:past ? way : [gate.x,gate.z,...way],fresh:FRESH,known:1,wait:0,lead:0})
     return true
   }
@@ -142,6 +156,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   function step(dt, down) {
     clock += dt
     if (camps.following) return shown(dt,down)
+    if (plan === NOWHERE && crew.off(about.x,about.z) < about.within && (loading += dt) > LOADS) plan = createPlan(motor.geo,motor.feet,about,about.half)
     plan.step()
     for (const s of squads) march(s,dt)
     squads = squads.filter(s => s.n > 0)

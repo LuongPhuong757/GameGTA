@@ -30,7 +30,7 @@ const left = c => Math.max(1,Math.ceil(c.timer))+' giây'
 // What is asked now at a post, in words.
 export function ask(site, c) {
   const t = site.tasks?.[c.step]
-  if (!t) return c.guards ? 'Hạ hết lính canh' : c.held ? 'Hạ nốt địch còn lại' : 'Vào trong để chiếm'
+  if (!t) return c.guards ? site.ask ?? 'Hạ hết lính canh' : c.held ? 'Hạ nốt địch còn lại' : 'Vào trong để chiếm'
   // In words of its own.
   if (t.ask) return t.ask+(t.at?.length > 1 ? ' '+tally(c) : '')
   if (t.kind === 'card') return c.card ? 'Nhặt thẻ chỉ huy' : 'Hạ chỉ huy, lấy thẻ'
