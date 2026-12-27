@@ -41,6 +41,7 @@
 .war .wave {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px));transform:translateX(-50%);text-align:center;white-space:nowrap}
 .war .wave b {display:block;font-size:30px;line-height:1.1;text-transform:uppercase}
 .war .wave span {font-size:15px}
+.war .wave.late b {color:#ff6a55}
 .war .life {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);transform:translateX(-50%);display:flex;align-items:center;gap:10px}
 .war .life i {width:18px;height:18px;background:linear-gradient(var(--pale),var(--pale)) center/18px 5px no-repeat,linear-gradient(var(--pale),var(--pale)) center/5px 18px no-repeat}
 .war .life strong {font-size:34px;line-height:1;min-width:52px;font-variant-numeric:tabular-nums}

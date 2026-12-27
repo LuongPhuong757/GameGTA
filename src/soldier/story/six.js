@@ -1,86 +1,95 @@
-// Chapter 6, "Tháp Eiffel": the last. In over the lawn, through the camp
-// between the tower's feet, to Vy; the mast is raised and held; Khôi, in
-// three parts (boss.js); and what is sent out, which the squad votes on. See
-// one.js and two.js for how a chapter is written. Here also: a beat of kind
-// 'boss' lasts till Khôi has had enough of that `phase` and the men of its
-// `force`, if any, are down. One of kind 'choose' has `options`, and lasts
-// till the squad has voted; a beat with `if` is only for those who chose
-// that. `endings`: what the last card says then. `base`: a post of its own,
-// after those of the city, which are the squad's. `start`: just where he stands at first.
-import {CAMP,WORKS,STANDS,tower} from './eiffel.js'
-import {createBoss} from './boss.js'
+// Chapter 6, "Đường lên núi" (see two.js): Base C, the first post with
+// marksmen on its towers, then the Swiss village, the roofed bridge and the
+// castle on the water, where the squad's old colonel turns out to be alive.
+import {WORKS,castle,place} from './castle.js'
+import {scene} from './six-scene.js'
 
 export const six = {
-  title:'Tháp Eiffel', number:6, left:'Còn 1 giờ', next:'Hết truyện', post:'e', base:CAMP, start:{position:[-290,-19.15,1278],yaw:Math.PI/2,pitch:-.09}, dark:true, knows:['grenade','rocket'],
-  works:WORKS, glow:[-556,40,1277,1], friend:{place:'vy',yaw:.9,seed:22}, scene:env => createBoss(env,STANDS),
+  title:'Đường lên núi', number:6, left:'Còn 26 giờ', next:'Chương 8: Thành phố tối', post:'c', from:[60,-110], knows:['grenade','rocket'],
+  works:WORKS, friend:{place:'lam',yaw:-Math.PI/2,seed:21}, scene,
   beats:[
     {kind:'talk',lines:[
-      ['Cắt','Vy, tôi thấy tháp rồi. Cô còn nghe không?'],
-      ['Vy','...còn. Họ trói tôi dưới chân tháp. Họ cần tôi đọc bản tin cuối cùng.'],
-      ['Khôi','Một giờ nữa, luật sẽ gọi nơi này là đất bỏ hoang. Cậu tới muộn rồi, Cắt.'],
-      ['Cắt','Ông dạy tôi đừng bao giờ bỏ người ở lại.'],
-      ['Khôi','Tôi cũng dạy cậu đọc kỹ trước khi ký.']]},
-    {kind:'go',save:true,goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'},lines:[
-      ['Vy','Bãi cỏ dẫn thẳng vào giữa hai chân tháp. Có lính sau hai hàng cây.']]},
-    {kind:'fight',save:true,cut:true,goal:'Phá tuyến gác trên bãi cỏ',force:{waves:2,shooters:3,skill:1.05},lines:[
-      ['Vy','Chúng thấy anh rồi! Bãi cỏ trống lắm, nấp sau bao cát!']]},
-    {kind:'go',save:true,goal:'Tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'rocket',id:'six-r'},lines:[
-      ['Cắt','Bãi cỏ sạch. Tôi vào giữa hai chân tháp.']]},
-    {kind:'post',save:true,goal:'Chiếm trại dưới tháp',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
-      ['Khôi','Cả tổ, giữ vòng trong. Đừng coi thường, tôi đã huấn luyện cậu ta.'],
-      ['Vy','Bốn máy phá sóng, mỗi chân tháp một cái. Chúng còn chạy thì không gì phát đi được.'],
-      ['Vy','Cắt một máy là ba máy kia dò lại. Dọn lính trước, rồi cắt cả bốn trong một lượt!']],
-      at:[[1,['Cắt','Bốn máy tắt cả rồi. Vy, tôi tới đây.']]]},
-    {kind:'go',save:true,goal:'Tìm Vy',place:'vy',on:tower(-27,-19),within:3.2,lines:[
-      ['Vy','Tôi ở góc tây bắc, cạnh hai cái lều. Nhanh lên!']]},
-    {kind:'use',goal:'Cởi trói cho Vy',place:'vy',time:4,lines:[
-      ['Vy','Tôi cứ nghĩ giọng anh già hơn thế này.'],
-      ['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']]},
+      ['Cắt','Cuốn sổ có chữ ký của tổ tôi. Chúng tôi đã ký mà không đọc.'],
+      ['Vy','Vậy giờ anh đọc đi. Lệnh nào cũng gửi từ tòa lâu đài trên núi.'],
+      ['Cắt','Đường lên đó qua Căn cứ C.']]},
+    {kind:'fight',save:true,goal:'Chặn toán lính từ Căn cứ C',post:'c',gift:{kind:'rocket',id:'four'},force:{waves:3,shooters:3,skill:0.95},lines:[
+      ['Vy','Ba toán đang xuống, toán này sau toán kia.']]},
+    {kind:'post',save:true,goal:'Chiếm Căn cứ C',post:'c',gift:{kind:'grenade',id:'four-g'},lines:[
+      ['Vy','Rộng gấp đôi Chốt B. Trên hai tháp canh có lính bắn tỉa. Thấy tia đỏ thì chạy, hoặc nấp ngay.'],
+      ['Cắt','Hạ tháp trước, rồi mới vào.'],
+      ['Vy','Cổng chỉ mở khi mất điện. Có ba cầu dao, mỗi sân một cái, ngắt hết đi.']],
+      at:[[1,['Vy','Mất điện rồi. Cổng căn cứ mở.']]]},
+    {kind:'use',save:true,goal:'Mở két chỉ huy',post:'c',spot:[-8.6,-3.6],place:'safe',prop:'case',time:7,lines:[
+      ['Cắt','Bản đồ tòa lâu đài. Và lịch của một người, chỉ ghi là "Đại tá".'],
+      ['Vy','Người nói câu "chim về tổ"?'],
+      ['Cắt','Người tôi biết đã chết. Tôi đứng cạnh mộ ông ấy.']]},
+    {kind:'hold',save:true,goal:'Giữ Căn cứ C',place:'safe',within:16,force:{waves:3,shooters:3,skill:1.0},
+      lines:[['Vy','Cả khu đang đổ về chỗ anh!']],
+      at:[[.5,['Vy','Tôi đang mở đường lên khu Thụy Sĩ. Giữ thêm chút nữa.']],[.85,['Vy','Mở được rồi, dọn đường đi!']]]},
     {kind:'talk',cut:true,lines:[
-      ['Vy','Được. Cột phát của họ nối thẳng lên đỉnh tháp. Từ đó cả nước sẽ nghe thấy.'],
-      ['Cắt','Cuốn sổ của Lâm đây. Anh ấy đổi mạng để nó tới được tay cô.']]},
-    {kind:'use',save:true,goal:'Mở phòng máy bằng thẻ của Lâm',place:'radio',prop:'case',on:tower(-22,22),time:6,gift:{kind:'grenade',id:'six-g'},lines:[
-      ['Vy','Máy ở dưới chân cột, phía tây nam. Phải có thẻ mới mở được.'],
-      ['Cắt','Lâm đưa thẻ cho tôi. Anh ấy muốn mọi người về nhà.']]},
-    {kind:'hold',save:true,goal:'Giữ cột phát sóng',place:'radio',within:17,force:{waves:3,shooters:3,skill:1.15},lines:[
-      ['Vy','Máy cần thời gian để nóng. Họ kéo tới kìa, đừng rời cột!']],
-      at:[[.35,['Vy','Một phần ba rồi. Đèn trên đỉnh tháp sáng lên rồi kìa!']],[.7,['Khôi','Đủ rồi. Tránh ra hết, để tôi.']]]},
-    {kind:'boss',phase:1,save:true,cut:true,goal:'Hạ Đại tá Khôi',gift:{kind:'rocket',id:'six-k'},force:{waves:1,shooters:3,skill:1.1,beside:1},lines:[
-      ['Khôi','Tôi tập cho cậu từng bước chân. Để xem cậu còn nhớ không.'],
-      ['Vy','Người mặc đồ xám, dải đỏ trên tay! Ông ta đi cùng hai lính cận vệ!']],
-      at:[[.5,['Khôi','Vẫn ngó bên phải trước. Tôi sửa cho cậu bao nhiêu lần rồi?']]]},
-    {kind:'boss',phase:2,save:true,cut:true,goal:'Đuổi Khôi khỏi tháp canh',gift:{kind:'rocket',id:'six-k2'},force:{waves:1,shooters:2,skill:1.1,beside:1},lines:[
-      ['Vy','Ông ta lên tháp canh rồi! Thấy tia đỏ thì nấp ngay, đừng đứng yên!'],
-      ['Khôi','Bốn mươi người của tôi chết vì một tờ lệnh không ai đọc. Hoàn Cầu trả cho họ. Còn cậu?']],
-      at:[[.34,['Vy','Ông ta đổi sang tháp khác!']],[.67,['Khôi','Viên đạn ở lâu đài là dành cho cậu. Lâm nhận thay rồi.']]]},
-    {kind:'boss',phase:3,save:true,cut:true,goal:'Kết thúc với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
-      ['Khôi','Hết lính rồi. Chỉ còn thầy với trò.'],
-      ['Vy','Ông ta ném lựu đạn đấy! Thấy vòng đỏ dưới đất thì chạy ra ngay!']],
-      at:[[.5,['Khôi','Tốt. Lần đầu tiên cậu không chờ lệnh.']]]},
+      ['Vy','Đường lên núi mở rồi.'],
+      ['Cắt','Nếu tôi không gọi lại, cô cứ phát những gì mình có.'],
+      ['Vy','Anh sẽ gọi lại.']]},
+    {kind:'go',save:true,goal:'Lái xe lên làng Thụy Sĩ',place:'village',on:place(4110,-350,.13),within:130,lines:[
+      ['Vy','Làng nằm trong Công viên Trung tâm, dưới chân núi. Xa đấy, kiếm chiếc xe nào chạy khỏe.'],
+      ['Cắt','Cáp treo ở đó còn chạy không?'],
+      ['Vy','Chúng khóa rồi. Vào lâu đài giờ chỉ còn cây cầu gỗ qua hồ.']],
+      at:[[.2,['Cắt','Trong sổ, dưới chữ ký của tổ tôi, còn một chữ ký nữa bị gạch đi.']],[.21,['Vy','Của ai?']],[.22,['Cắt','Người dạy tôi cầm súng. Lúc ký thì ông ấy đã có mộ rồi.']],
+        [.55,['Vy','Người lái thuyền nói đúng. Xe chở Lâm đi lên núi, không quay lại.']],[.56,['Vy','Tôi vừa bắt được sóng của nó. Xe dừng ở tòa lâu đài.']],[.57,['Cắt','Sao cô không nói sớm?']],[.58,['Vy','Vì tôi sợ anh sẽ đi một mình. Mà anh vẫn đang đi một mình.']],
+        [.86,['Vy','Thấy ngọn núi nhọn chưa? Đi vòng qua nó, làng ở ngay sau.']]]},
+    {kind:'go',save:true,goal:'Vào quảng trường làng',place:'square',on:place(4112,-370),within:7,lines:[
+      ['Cắt','Làng trống trơn. Đèn vẫn sáng.'],
+      ['Vy','Họ dọn dân đi trong một đêm, giống hệt trong phố.']]},
+    {kind:'fight',save:true,goal:'Giải tỏa quảng trường',gift:{kind:'grenade',id:'four-v'},force:{waves:2,shooters:3,skill:0.95},lines:[
+      ['Vy','Có tiếng ủng trên đá! Nấp sau bao cát!']]},
+    {kind:'go',save:true,goal:'Ra cầu gỗ bên hồ',place:'shore',on:place(4283,-431),within:6,lines:[
+      ['Vy','Cầu ở bờ hồ phía đông, có mái che. Nó dẫn thẳng tới cổng lâu đài.']]},
+    {kind:'go',save:true,goal:'Qua cầu, vào lâu đài',place:'gate',on:castle(-25,-19),within:4,lines:[
+      ['Cắt','Hai trăm mét, không chỗ nấp. Đúng kiểu cầu tôi ghét.'],
+      ['Giọng lạ','Để cậu ấy qua. Không ai được bắn.'],
+      ['Vy','Họ nói trên sóng mở... họ muốn anh nghe thấy.']]},
+    {kind:'fight',save:true,goal:'Đánh chiếm sân trước',gift:{kind:'rocket',id:'four-c'},force:{waves:2,shooters:3,skill:1.0},lines:[
+      ['Vy','Bẫy đấy! Lính bắn tỉa trên tường thành phía bắc!']]},
+    {kind:'go',save:true,goal:'Vào sân trong tìm Lâm',place:'court',on:castle(-1,12.4),within:4,lines:[
+      ['Cắt','Sân trước sạch. Còn một sân nữa phía sau tháp chính.']]},
+    {kind:'talk',scene:'khoi',lines:[
+      ['Giọng lạ','Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.'],
+      ['Cắt','...Đại tá Khôi. Tôi đã khiêng quan tài của ông.'],
+      ['Khôi','Quan tài nhẹ, đúng không? Cậu không hỏi. Cậu chưa bao giờ hỏi.'],
+      ['Khôi','Tờ báo cáo cũng thế. Tôi đưa bút, cả tổ ký.'],
+      ['Cắt','Lâm đâu?'],
+      ['Khôi','Dưới sân, bên trái cậu. Tôi không cần anh ta nữa. Tôi cần cậu ở đây, càng lâu càng tốt.']]},
+    {kind:'use',save:true,goal:'Cởi trói cho Lâm',place:'lam',on:castle(15.6,8.6),time:4,lines:[
+      ['Lâm','Cắt... anh không nên tới. Họ hỏi cuốn sổ ở đâu. Tôi không nói.'],
+      ['Cắt','Tôi biết. Ngồi yên, tôi cắt dây.']]},
+    {kind:'hold',save:true,goal:'Bảo vệ Lâm',place:'lam',within:15,force:{waves:3,shooters:3,skill:1.0},lines:[
+      ['Vy','Chúng khép cổng rồi! Giữ lấy cái sân đó!']],
+      at:[[.34,['Lâm','Tháp Eiffel có cột phát mạnh nhất thành phố. Họ định đọc bản báo cáo giả từ đó.']],[.67,['Lâm','Tôi có thẻ mở phòng máy trên tháp. Giấu trong đế giày, họ không tìm ra.']]]},
     {kind:'talk',cut:true,lines:[
-      ['Khôi','Chim... về tổ rồi. Nghe này, Cắt. Chữ ký của cậu cũng nằm trong cuốn sổ đó.'],
-      ['Cắt','Tôi biết.'],
-      ['Vy','Máy nóng rồi. Cắt... tôi có đọc cả trang có tên tổ anh không?']]},
-    {kind:'choose',save:true,goal:'Chọn điều sẽ phát đi',options:[
-      {id:'truth',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt'},
-      {id:'silence',title:'Giấu trang cuối',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
-    // Both endings are drafts, for the user to judge.
-    {kind:'talk',cut:true,if:'truth',lines:[
-      ['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],
-      ['Vy','Đây là Vy, từ Manhattan. Không có khí độc nào cả. Tôi có sổ đo thật, và tên những người đã ký.'],
-      ['Vy','Người ta đang quay về, Cắt. Kín cả mấy cây cầu. Có cả xe cảnh sát, chắc là tìm anh.'],
-      ['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.']]},
-    {kind:'talk',cut:true,if:'silence',lines:[
-      ['Cắt','Bỏ trang cuối đi. Phần của Hoàn Cầu là đủ rồi.'],
-      ['Vy','Đây là Vy, từ Manhattan. Không có khí độc nào cả. Tôi có sổ đo thật... của Hoàn Cầu.'],
-      ['Vy','Người ta đang quay về, và gọi tên các anh. Họ gọi các anh là người hùng.'],
-      ['Cắt','Còn cô gọi là gì?'],
-      ['Vy','Tôi giữ trang cuối, Cắt. Tôi sẽ không nói. Nhưng tôi biết.']]}
-  ],
-  endings:{
-    truth:{title:'Sự thật trọn vẹn',text:'Thành phố được trả lại cho người dân. Tổ Chim Cắt ra tòa, và không ai trong tổ chối một chữ nào.'},
-    silence:{title:'Những người hùng',text:'Thành phố được trả lại cho người dân. Tổ Chim Cắt được tung hô. Trang cuối của cuốn sổ nằm trong ngăn kéo của Vy.'}
-  }
+      ['Cắt','Hết rồi. Đứng dậy được không?'],
+      ['Lâm','Được... Cắt! Trên tường, sau lưng anh!']]},
+    {kind:'talk',save:true,scene:'shot',lines:[
+      ['Cắt','Lâm! ...Viên đó nhắm vào tôi.'],
+      ['Lâm','Tôi biết. Tôi thấy trước anh.'],
+      ['Lâm','Tôi đã viết một tờ giấy làm cả thành phố phải đi. Cầm thẻ này... cho họ về nhà.'],
+      ['Cắt','Đừng nói nữa. Vy đang gọi thuyền.'],
+      ['Lâm','Ở đây... nước đứng yên thật.'],
+      ['Cắt','Lâm?']]},
+    {kind:'go',save:true,goal:'Mở đường ra cổng',place:'out',on:castle(-25,-19),within:4,scene:'out',lines:[
+      ['Cắt','Anh ấy đi rồi, Vy.'],
+      ['Vy','...Tôi nghe thấy. Cầm lấy cái thẻ. Đi đi, Cắt.']]},
+    {kind:'fight',save:true,goal:'Phá vòng vây ở cổng',gift:{kind:'grenade',id:'four-o'},force:{waves:2,shooters:3,skill:1.05},lines:[
+      ['Vy','Chúng chặn đầu cầu!']]},
+    {kind:'go',save:true,goal:'Qua cầu, trở lại bờ',place:'back',on:place(4283,-431),within:6,lines:[
+      ['Vy','Cắt, ông ta nói cần anh ở đó càng lâu càng tốt. Tại sao?'],
+      ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?']]},
+    {kind:'talk',cut:true,lines:[
+      ['Vy','Phòng thu. Khoan... có người ngoài cửa.'],
+      ['Cắt','Khóa lại. Ra bằng lối sau. Tôi xuống núi ngay.'],
+      ['Vy','Cắt, nếu tôi mất sóng...']]}
+  ]
 }
-// Bound, and later while they fight about her, Vy keeps low.
-six.friend.hide = six.beats.flatMap((b,k) => b.place === 'vy' || b.kind === 'hold' || b.kind === 'boss' ? [k] : [])
+// Lâm sits till he is freed, while he is shot at, and from the shot on.
+const at = six.beats.findIndex(b => b.scene === 'shot')
+six.friend.hide = six.beats.flatMap((b,k) => b.kind === 'use' && b.place === 'lam' || b.kind === 'hold' && b.place === 'lam' || k >= at ? [k] : [])
+six.friend.hurt = at

@@ -2,12 +2,16 @@
 // rounds in the first rifle's magazine, and how much of each explosive he can carry. In the
 // war for the posts alone, every post taken counts as a chapter.
 const GRADES = [
-  {health:150,rounds:30,grenade:5,rocket:4,fire:3,smoke:3,flash:3,medkit:3},
-  {health:175,rounds:35,grenade:6,rocket:4,fire:3,smoke:3,flash:3,medkit:3},
-  {health:200,rounds:40,grenade:7,rocket:5,fire:4,smoke:4,flash:4,medkit:3},
-  {health:225,rounds:45,grenade:8,rocket:5,fire:4,smoke:4,flash:4,medkit:4},
-  {health:250,rounds:50,grenade:9,rocket:6,fire:5,smoke:5,flash:5,medkit:4},
-  {health:300,rounds:60,grenade:10,rocket:6,fire:6,smoke:6,flash:6,medkit:5}
+  {health:150,rounds:30,grenade:5,rocket:4,fire:3,smoke:3,flash:3,medkit:3,tnt:3,cover:2},
+  {health:165,rounds:33,grenade:5,rocket:4,fire:3,smoke:3,flash:3,medkit:3,tnt:3,cover:2},
+  {health:180,rounds:36,grenade:6,rocket:4,fire:3,smoke:3,flash:3,medkit:3,tnt:3,cover:2},
+  {health:195,rounds:40,grenade:7,rocket:5,fire:4,smoke:4,flash:4,medkit:3,tnt:3,cover:3},
+  {health:210,rounds:43,grenade:7,rocket:5,fire:4,smoke:4,flash:4,medkit:4,tnt:3,cover:3},
+  {health:225,rounds:46,grenade:8,rocket:5,fire:4,smoke:4,flash:4,medkit:4,tnt:3,cover:3},
+  {health:245,rounds:50,grenade:8,rocket:6,fire:5,smoke:5,flash:5,medkit:4,tnt:3,cover:3},
+  {health:260,rounds:53,grenade:9,rocket:6,fire:5,smoke:5,flash:5,medkit:4,tnt:3,cover:4},
+  {health:280,rounds:56,grenade:9,rocket:6,fire:6,smoke:6,flash:6,medkit:5,tnt:3,cover:4},
+  {health:300,rounds:60,grenade:10,rocket:6,fire:6,smoke:6,flash:6,medkit:5,tnt:3,cover:4}
 ]
 export const gradeOf = n => GRADES[Math.max(1,Math.min(GRADES.length,Math.floor(n) || 1))-1]
 

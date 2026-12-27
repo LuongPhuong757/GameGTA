@@ -4,7 +4,7 @@
 import {MathUtils,Vector3} from 'three'
 import {GUNS,reaches} from '../ordnance/guns.js'
 import {trial} from './trial.js'
-import {HALF,gunOf,newLow} from './stance.js'
+import {HALF,OUT,gunOf,newLow,pivotOf} from './stance.js'
 
 const ROUNDS = GUNS.rifle.size
 // How far out a round goes, and how long he keeps the rifle up after it.
@@ -17,7 +17,9 @@ export const newArms = () => ({ready:false,sights:false,sightsNow:0,rounds:ROUND
   gun:GUNS.rifle,slot:null,slow:1,spin:0,scoped:false,power:4,breath:1,held:false,busy:0,shaky:0,
   // How he stands, and leans (stance.js).
   low:newLow(),
-  point:new Vector3(),far:REACH})
+  point:new Vector3(),far:REACH,
+  // `shut`: something right before the barrel stops the round short.
+  shut:false})
 
 export function createRifle(ctx, arms, sound = () => {}) {
   const {camera} = ctx
@@ -79,6 +81,29 @@ export function createRifle(ctx, arms, sound = () => {}) {
     return n
   }
 
+  // Leaning out, his eye is past the corner before the barrel is: where the
+  // eye sees, the round goes, as long as he could lean that far. `o`: the
+  // point abreast of him from which the eye looks.
+  const LEANT = .3
+  function round(o) {
+    const {low} = arms
+    if (!low || Math.abs(low.lean) < LEANT) return false
+    a.copy(motor.position).y += pivotOf(low)
+    a.x += Math.cos(lens.yaw)*OUT*low.lean
+    a.z -= Math.sin(lens.yaw)*OUT*low.lean
+    const far = a.distanceTo(o)
+    return far < 1.1 && motor.geo.cast(a,b.copy(o),.02,false) > far-.02
+  }
+  // Whether a round fired now would stop short of what the middle is on.
+  function shut(gun) {
+    if (!arms.ready || arms.up < .82 || arms.reload >= 0) return false
+    muzzle.fromArray(arms.gun.muzzle).applyMatrix4(gun)
+    const far = way.subVectors(arms.point,muzzle).length()
+    if (far < 1.5 || free(muzzle,way.normalize(),Math.min(far,3.2)).d >= Math.min(far-.35,3.2)-1e-4) return false
+    from.copy(camera.position).addScaledVector(way.set(0,0,-1).applyQuaternion(camera.quaternion),Math.max(.3,lens.arm+.25))
+    return !round(from)
+  }
+
   // One round, or one of a shell's many; `k` which of them.
   function one(gun, k) {
     const spec = arms.gun
@@ -96,7 +121,8 @@ export function createRifle(ctx, arms, sound = () => {}) {
     const d = side.clone().subVectors(at,muzzle), far = d.length()
     d.normalize()
     const own = free(muzzle,d,far+.5)
-    if (own.d < far-.35) { from.copy(muzzle); way.copy(d); met = own; prey = foes?.meet(muzzle,d,own.d); at.copy(muzzle).addScaledVector(d,prey?.d ?? own.d) }
+    if (own.d < far-.35 && round(from)) muzzle.copy(from)
+    else if (own.d < far-.35) { from.copy(muzzle); way.copy(d); met = own; prey = foes?.meet(muzzle,d,own.d); at.copy(muzzle).addScaledVector(d,prey?.d ?? own.d) }
     marks.shot(muzzle,at)
     if (prey) {
       prey.damage *= spec.power*reaches(spec,prey.d)
@@ -169,6 +195,7 @@ export function createRifle(ctx, arms, sound = () => {}) {
       if (arms.reload >= 1 || swim) arms.reload = -1
     } else if (arms.rounds < 1 && since > .35+(spec.pump ?? 0) && !swim) reload()
     if (arms.slot) arms.slot.rounds = arms.rounds
+    arms.shut = shut(gun)
   }
   function fill() {
     const want = arms.size-arms.rounds, {slot} = arms, got = slot ? Math.min(want,slot.left) : want

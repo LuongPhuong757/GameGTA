@@ -1,0 +1,220 @@
+// Teams of the enemy who walk the streets, and those who stand over people
+// they have taken. Neither knows of the player till one of them sees or
+// hears enough (story/stealth.js, notice); then the whole team is after him.
+// Walkers follow him where he goes; out of their sight for a while, they
+// search about where they saw him last, rifles up, and then take up their
+// round again. One team at a time: while others fight him they hold off.
+//
+// A beat of the story asks for them: `patrol`: how many teams are about on
+// the way to its place; `captors`: how many stand round it.
+import {TEAM} from './growth.js'
+import {createCrew} from '../squad/crew.js'
+import {notice} from './story/stealth.js'
+
+// Seconds out of sight till they search, how long and how far about; how far
+// off they are dropped; how near captors are put there; how far a shot is
+// heard; and from which doubt one goes to look.
+export const LOSE = 4.5, SEARCH = 20, ROUND = 13
+const GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6
+
+export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8}) {
+  const teams = [], spent = new Set(), cleared = new Set()
+  let at = -2, wait = 0, clock = 0, last = null, turn = 0
+  const fired = () => crew.list.reduce((n,c) => n+(c.shots || 0),0)
+  let shots = fired(), bangs = wrecks?.bangs ?? 0
+  const alive = t => t.men.filter(m => m.on && !m.dead && m.home === t.home)
+  const tell = (head, line = '', cue = null, time = 2.6) => { const news = {head,line,time}; battle.news = news; if (cue) say(cue); battle.told?.({news,...cue && {cue}}) }
+
+  function raise(places, more) {
+    const t = {men:[],n:places.length,mode:'walk',way:null,next:0,ends:[],seen:0,t:0,doubt:new Map(),beat:at,...more}
+    t.home = {x:places[0].x,z:places[0].z,r:t.place ? 7 : ROUND,yaw:places[0].yaw ?? 0,down:[],chase:false,quiet:() => fell(t)}
+    t.home.killed = t.home.quiet
+    for (const [k,p] of places.entries()) {
+      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0)})
+      if (!man) { t.n--; continue }
+      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw})
+      t.men.push(man)
+    }
+    if (!t.men.length) return null
+    teams.push(t)
+    return t
+  }
+  function fell(t) {
+    t.n--
+    if (t.n > 0) return
+    teams.splice(teams.indexOf(t),1)
+    if (t.place) { cleared.add(t.place); tell('Đã hạ bọn canh giữ','','rest') }
+    else tell('Đã hạ tốp tuần tra','','rest')
+  }
+  const drop = t => { for (const m of alive(t)) foes.dismiss(m); teams.splice(teams.indexOf(t),1) }
+
+  // ---- where they walk --------------------------------------------------
+  // Between a place out of sight and one across the player's way.
+  function walkers(goal, shields) {
+    const from = foes.gate(camera ?? {position:motor.position,quaternion:{x:0,y:0,z:0,w:1}},true)
+    if (!from || crew.off(from.x,from.z) < 30) return
+    const p = motor.position, dx = goal ? goal.x-p.x : from.x-p.x, dz = goal ? goal.z-p.z : from.z-p.z, l = Math.hypot(dx,dz) || 1, far = Math.min(34,l*.5)
+    const to = ground.settle(p.x+dx/l*far+(Math.random()-.5)*14,p.z+dz/l*far+(Math.random()-.5)*14)
+    if (!to || Math.hypot(to[0]-from.x,to[1]-from.z) < 18) return
+    const way = ground.route(from.x,from.z,to[0]+.5,to[1]+.5,7000)
+    if (!way) return
+    const places = [{x:from.x,z:from.z}]
+    for (let k = 0; k < 16 && places.length < TEAM; k++) {
+      const a = k*2.1, s = ground.settle(from.x+Math.cos(a)*2,from.z+Math.sin(a)*2)
+      if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 1.3)) places.push({x:s[0]+.5,z:s[1]+.5})
+    }
+    return raise(places,{ends:[[to[0]+.5,to[1]+.5],[from.x,from.z]],shields})
+  }
+  // Round a place, their backs to it.
+  function captors(place, name, n, shields) {
+    const places = []
+    for (let k = 0; k < 40 && places.length < n; k++) {
+      const a = k*2.4+.6, r = 2.8+k*.09, x = Math.floor(place.x+Math.cos(a)*r), z = Math.floor(place.z+Math.sin(a)*r)
+      if (!ground.open(x,z) || Math.abs(ground.height(x+.5,z+.5)-place.y) > .8 || places.some(q => Math.hypot(q.x-x-.5,q.z-z-.5) < 2)) continue
+      places.push({x:x+.5,z:z+.5,yaw:Math.atan2(-(x+.5-place.x),-(z+.5-place.z))})
+    }
+    return places.length === n ? raise(places,{place:name,shields}) : null
+  }
+
+  // ---- what they do -----------------------------------------------------
+  const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors
+  function rouse(t, where) {
+    // No more at him than one team.
+    if (busy() || teams.some(o => o !== t && o.mode === 'chase')) return false
+    const again = t.mode === 'search'
+    t.mode = 'chase'
+    t.t = 0
+    t.home.chase = !t.place
+    Object.assign(t.home,{x:where.x,z:where.z})
+    if (t.place) Object.assign(t.home,{x:t.men[0].march.position.x,z:t.men[0].march.position.z})
+    for (const m of alive(t)) Object.assign(m,{calm:false,halt:false,turn:null,aim:false,way:null,wait:0,aware:Math.max(m.aware ?? 0,.2)})
+    if (!again) tell('Bị phát hiện',t.place ? 'Hạ bọn canh giữ' : 'Hạ cả tốp, hoặc chạy khỏi tầm mắt chúng','wave')
+    return true
+  }
+  function chase(t, dt) {
+    const men = alive(t), eyes = men.filter(m => m.seen)
+    if (eyes.length) {
+      const p = (eyes[0].prey ?? crew.nearest(eyes[0].march.position.x,eyes[0].march.position.z)).position
+      t.last = {x:p.x,z:p.z}
+      t.t = 0
+      if (!t.place) Object.assign(t.home,t.last)
+      return
+    }
+    t.t += dt
+    if (t.place) { if (t.t > 14) settle(t) } else if (t.t > LOSE) { t.mode = 'search'; t.t = 0; t.doubt.clear(); for (const m of men) Object.assign(m,{way:null,wait:Math.random()}); tell('Chúng mất dấu bạn','Chúng đang lục soát quanh đây, đừng để bị thấy lại',null) }
+  }
+  function settle(t) {
+    t.mode = 'walk'
+    t.t = 0
+    t.home.chase = false
+    t.way = null
+    t.doubt.clear()
+    for (const m of alive(t)) Object.assign(m,{calm:true,aim:false,halt:false,turn:null,way:null,stung:false})
+  }
+  function search(t, dt) {
+    if ((t.t += dt) > SEARCH) return settle(t)
+    for (const m of alive(t)) {
+      m.calm = true
+      m.aim = true
+      if (m.way || (m.wait > 0)) continue
+      const p = m.march.position, a = Math.random()*6.283, r = 2+Math.random()*10, to = ground.settle(t.home.x+Math.cos(a)*r,t.home.z+Math.sin(a)*r)
+      m.way = to && ground.route(p.x,p.z,to[0]+.5,to[1]+.5,1200)
+      m.wait = 1.2+Math.random()*1.4
+    }
+  }
+  // On their round: the first of them leads, the rest come after him.
+  function walk(t) {
+    const men = alive(t), lead = men[0]
+    if (!lead || t.place) return
+    const [x,z] = t.ends[t.next], p = lead.march.position
+    if (Math.hypot(x-p.x,z-p.z) < 1.6) { t.next = (t.next+1)%t.ends.length; lead.wait = 2.5; lead.way = null; return }
+    if (!lead.way && lead.wait <= 0 && turn%3 === 0) { lead.way = ground.route(p.x,p.z,x,z,7000); if (!lead.way) { lead.wait = 2; t.next = (t.next+1)%t.ends.length } }
+    for (const [k,m] of men.entries()) {
+      if (!k) continue
+      const q = m.march.position, d = Math.hypot(p.x-q.x,p.z-q.z)
+      if (d < 1.9+k*.7) m.way = null
+      else if (d > 2.6+k*.8 && (!m.way || turn%20 === k)) m.way = ground.route(q.x,q.z,p.x,p.z,900)
+    }
+  }
+  // How sure each is; whether the team goes for him.
+  function watch(t, dt, loud) {
+    for (const m of alive(t)) {
+      const p = m.march.position, d = crew.off(p.x,p.z)
+      let rate = 0, where = null
+      for (const c of crew.up()) {
+        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
+        if (n > rate) { rate = n; where = {x:q.x,z:q.z} }
+      }
+      const s = t.doubt.get(m) ?? {v:0,calm:0,t:0,last:null}
+      t.doubt.set(m,s)
+      if (rate) { s.v = Math.min(1,s.v+rate*dt); s.calm = 1.6; s.last = where } else if ((s.calm -= dt) < 0) s.v = Math.max(0,s.v-.28*dt)
+      if (m.stung || loud && d < SHOT) { const q = crew.nearest(p.x,p.z).position; s.v = 1; s.calm = 3; s.last = {x:q.x,z:q.z} }
+      if (s.v >= 1) { if (rouse(t,s.last)) { t.last = s.last; return } s.v = .95 }
+      const wonder = s.v >= WONDER
+      s.t = wonder ? s.t+dt : 0
+      m.halt = wonder && s.t < LOOK
+      m.turn = m.halt && s.last ? Math.atan2(-(s.last.x-p.x),-(s.last.z-p.z)) : null
+      // Still in doubt after a look, he goes to see for himself.
+      if (wonder && s.t >= LOOK && !t.place && !m.way && s.last) m.way = ground.route(p.x,p.z,s.last.x,s.last.z,2400)
+      if (m.stung) m.stung = false
+    }
+  }
+
+  const shown = []
+  function signs() {
+    shown.length = 0
+    for (const t of teams) for (const m of alive(t)) {
+      const v = t.mode === 'chase' ? 0 : t.doubt.get(m)?.v ?? 0, sure = t.mode === 'chase' && t.t < .1 && clock-(t.since ?? clock) < 1.6
+      if (v > .06 || sure) shown.push({name:m.name,at:m.march.position,share:sure ? 1 : v,sure})
+    }
+  }
+  const patrols = {teams,cleared,shown,
+    // One of the walking teams has him, or the captors.
+    get engaged() { return teams.some(t => t.mode === 'chase') },
+    // `now`: the story's; `beat`: what it is at; `place`: where that is.
+    step(dt, now, beat, place) {
+      if (patrols.following) return
+      clock += dt; turn++
+      const all = fired(), loud = all !== shots || (wrecks?.bangs ?? 0) !== bangs
+      shots = all; bangs = wrecks?.bangs ?? 0
+      if (now.at !== at) { at = now.at; wait = beat?.lines ? 5 : 1.5 }
+      // Those of a beat that is over go once no one can see them; captors
+      // of a place still ahead stay.
+      for (const t of [...teams]) {
+        const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
+        if (d > GONE || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place) spent.delete(t.key); drop(t) }
+      }
+      wait -= dt
+      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors,beat.shields)
+      if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
+        const mine = teams.filter(t => t.beat === at && !t.place).length, key = at+':'+mine
+        const n = [...spent].filter(k => k.startsWith(at+':')).length
+        if (n < beat.patrol && mine < beat.patrol) {
+          wait = .5
+          const t = walkers(place,beat.shields)
+          if (t) { t.key = key+':'+clock; spent.add(t.key); wait = 6 }
+        }
+      }
+      for (const t of [...teams]) {
+        const was = t.mode
+        if (t.mode === 'chase') chase(t,dt)
+        else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') walk(t) }
+        if (was !== 'chase' && t.mode === 'chase') t.since = clock
+      }
+      signs()
+    },
+    // All gone; `fresh`: and those who were cleared are back too.
+    reset(fresh = false) {
+      for (const t of [...teams]) drop(t)
+      spent.clear()
+      if (fresh) cleared.clear()
+      at = -2
+      wait = 2
+      shown.length = 0
+      shots = fired(); bangs = wrecks?.bangs ?? 0
+    },
+    following:false,
+    pack:() => shown.map(s => [s.name,Math.round(s.share*100)/100,s.sure ? 1 : 0]),
+    watch(told) { shown.length = 0; for (const [name,share,sure] of told ?? []) if (foes.men[name]?.on) shown.push({at:foes.men[name].march.position,share,sure:!!sure}) }}
+  return patrols
+}
