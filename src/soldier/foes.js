@@ -22,6 +22,12 @@ const PACE = {ready:.66,walk:.74,run:.62}
 // Crouched, how high his eyes and his rifle are; rounds in his magazine, and
 // how long he takes to change it.
 const DOWN = 1.12, MAG = 24, CHANGE = 2.7
+// For so many seconds after a burst no other takes the turn of him who fired.
+const REST = 1.8
+// They come round him, over this much of the circle and no more: some side
+// is always left him to have his back to. Guards leave their post for it only
+// while he is so near it.
+const ARC = 4.2, OUTING = 46
 // How far a marksman sees, and how long he aims.
 const FAR = 105, AIM = 1.9
 const {clamp} = T.MathUtils
@@ -160,7 +166,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.gen++
     man.track.clear()
     Object.assign(man,{prey,on:true,dead:false,hp:chief || 100,chief:!!chief,gone:0,first:true,way:null,spot:null,wait:any(0,.4),burst:0,next:0,seen:false,aware:0,lost:0,stuck:0,
-      flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
+      flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
       turn:null,halt:false,aim:false,safe:false,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
@@ -200,7 +206,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const {ground} = man.prey, q = traces.of(man.prey), p = man.march.position
     let best = null
     for (let k = 0; k < 26; k++) {
-      const bearing = man.bearing+any(-1,1)*(.5+k*.09), r = clamp(man.range+any(-5,6),7,30)
+      const bearing = (man.side ?? man.bearing)+any(-1,1)*((man.side === null ? .5 : .2)+k*.09), r = clamp(man.range+any(-5,6),7,30)
       const x = Math.floor(q.x+Math.cos(bearing)*r)+.5, z = Math.floor(q.z+Math.sin(bearing)*r)+.5
       const i = Math.floor(x), j = Math.floor(z)
       if (!ground.open(i,j)) continue
@@ -304,6 +310,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.away = away
     if (hunts && (man.seen || man.stung)) { traces.mark(man.prey,man.seen ? 0 : 4); man.trace = man.seen ? traces.of(man.prey).n : -1 }
     if (hunts) man.stung = false
+    // One of a post, or of a team on its round, who goes about him as well.
+    const roams = !!man.home && man.seen && !man.chief && !man.calm && (man.home.chase || man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING)
+    if (roams) traces.mark(man.prey,0)
     if (man.high || man.calm) return
     // Whether what he is behind still does him any good.
     if (!man.way && man.spot?.behind) {
@@ -326,7 +335,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
         return
       }
     }
-    if (man.home) {
+    if (man.home && !roams) {
       if (!man.way && away < 66 && (man.wait <= 0 || away < 40 && man.lost > 2.5)) { keep(man); man.lost = 0 }
       return
     }
@@ -555,7 +564,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const f = flash[lamp = (lamp+1)%flash.length]
     f.show(man.figure.gun.matrixWorld)
     say('distant',from,prey.me ? away : from.distanceTo(ctx.camera.position))
-    if (hit !== Infinity) prey.struck(man.high ? 24+4*man.skill : 4.2+1.2*man.skill,man,'round')
+    if (hit !== Infinity) prey.struck(man.high ? 24+4*man.skill : 3.8+1.2*man.skill,man,'round')
     else {
       if (met < 159) marks.hit(b,street ? a.set(0,1,0) : a.copy(d).negate(),{small:true})
       // Past his ear.
@@ -669,13 +678,31 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const q = man.prey.position, p = man.march.position
     man.bide = man.duck = man.wait = 0
     man.patience = any(1.2,2.6)
-    man.bearing = Math.atan2(p.z-q.z,p.x-q.x)+(man.name%2 ? 1 : -1)*any(.5,1.2)
-    man.range = clamp(man.away*any(.65,.95),8,22)
+    if (man.side === null) man.bearing = Math.atan2(p.z-q.z,p.x-q.x)+(man.name%2 ? 1 : -1)*any(.5,1.2)
+    man.range = clamp(man.away*any(.8,1.05),11,24)
+  }
+  // Which side each takes who is after the same one: spread evenly about the
+  // way they came from, in the order they stand, so that none cross.
+  const fronts = new Map()
+  let shuffle = 0
+  function surround(alive, dt) {
+    if ((shuffle -= dt) > 0) return
+    shuffle = .5
+    for (const c of crew.list) {
+      const near = alive.filter(m => m.prey === c && !m.high && !m.calm && !m.halt && !m.trail && m.away < 60)
+      for (const m of near) m.side = null
+      if (near.length < 2) { if (!near.length) fronts.delete(c); continue }
+      const q = c.position, angle = m => Math.atan2(m.march.position.z-q.z,m.march.position.x-q.x)
+      if (!fronts.has(c)) fronts.set(c,Math.atan2(near.reduce((n,m) => n+Math.sin(angle(m)),0),near.reduce((n,m) => n+Math.cos(angle(m)),0)))
+      const mid = fronts.get(c), arc = Math.min(ARC,near.length*.95)
+      near.map(m => [wrap(angle(m)-mid),m]).sort((a,b) => a[0]-b[0]).forEach(([,m],k) => { m.side = mid+arc*((k+.5)/near.length-.5) })
+    }
   }
   function step(t, dt, shooters) {
     clock += dt
     if (foes.following) return shadow(dt)
     const alive = men.filter(m => m.on && !m.dead)
+    surround(alive,dt)
     traces.step(dt,crew.list,alive.filter(m => !m.home).map(m => m.march.position))
     for (let k = 0; k < Math.min(1,alive.length); k++) think(alive[(thinker+k)%alive.length])
     thinker = (thinker+1)%Math.max(1,alive.length)
@@ -685,7 +712,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // Never more than so many have the same one under fire, a marksman being
     // one of them.
     const above = c => alive.filter(m => m.prey === c && m.seen && m.high && !m.calm).length
-    const room = new Map(crew.list.map(c => [c,Math.min(shooters,ATONCE-above(c))])), turns = []
+    // One who has just fired leaves a pause behind him, however many wait.
+    const spent = c => alive.filter(m => (!c || m.prey === c) && !m.high && m.burst <= 0 && m.since < REST).length
+    const room = new Map(crew.list.map(c => [c,Math.min(shooters,ATONCE-above(c))-spent(c)])), turns = []
+    shooters -= spent()
     for (const m of alive.filter(m => m.seen && !m.high && !m.calm).sort((p,q) => p.rank-q.rank)) {
       if (turns.length >= shooters) break
       if (!(room.get(m.prey) > 0)) continue

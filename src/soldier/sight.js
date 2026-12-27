@@ -83,7 +83,9 @@ export function createSight(camera, motor, ctx, arms) {
     for (let i = 0; i < 4; i++) now[i] += (view[i]-now[i])*k
     // Kerbs and stairs come through softened; a fall does not lag.
     const ground = motor.action.mode === 'ground' || motor.action.mode === 'land'
-    height = dt && Math.abs(p.y-height) < 1.2 ? height+(p.y-height)*(1-Math.exp(-(ground ? 12 : 26)*dt)) : p.y
+    // In a long fall it trails by no more than so much, and never catches up
+    // with a start.
+    height = dt && Math.abs(p.y-height) < 4 ? p.y+clamp((height-p.y)*Math.exp(-(ground ? 12 : 26)*dt),-1.2,1.2) : p.y
     bob += dt*speed*1.9
     sway += ((ground ? clamp(speed/7,0,1) : 0)-sway)*(1-Math.exp(-6*dt))
     const {yaw,pitch} = lens
@@ -103,14 +105,17 @@ export function createSight(camera, motor, ctx, arms) {
     // Leaning out, it looks over the shoulder on that side, as far out as
     // there is room: over the other one it would be behind the corner again.
     if (to1 && behind(to1,want) >= Math.min(good,.9)) { hand = to1; settled = 0 }
-    else if (over >= good) { if ((settled += dt) > .5) hand = 1 }
+    else if (over >= good) { if ((settled = Math.max(0,settled)+dt) > .9) hand = 1 }
     else {
-      settled = 0
-      if (hand > 0 && behind(-1,want,true) > over+.4) hand = -1
+      // Not for a post he only runs by.
+      settled = Math.min(0,settled)-dt
+      if (hand > 0 && (settled < -.3 || !dt) && behind(-1,want,true) > over+.4) hand = -1
     }
-    shoulder = dt ? shoulder+(hand-shoulder)*(1-Math.exp(-9*dt)) : hand
+    shoulder = dt ? shoulder+(hand-shoulder)*(1-Math.exp(-7*dt)) : hand
     const room = behind(shoulder,want)
-    arm = !dt || room < arm ? room : arm+(room-arm)*(1-Math.exp(-6*dt))
+    // In quickly, when something comes between, but not from one picture to
+    // the next: that reads as the view jumping.
+    arm = dt ? arm+(room-arm)*(1-Math.exp(-(room < arm ? 15 : 5)*dt)) : room
     eye.copy(side).addScaledVector(way,-arm)
     camera.position.copy(eye)
     camera.rotation.set(-pitch,yaw,Math.sin(bob)*.0022*sway*soft-.035*(low?.lean ?? 0),'YXZ')

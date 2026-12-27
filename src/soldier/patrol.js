@@ -95,9 +95,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
 
   // ---- what they do -----------------------------------------------------
   const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors
-  function rouse(t, where) {
-    // No more at him than one team.
-    if (busy() || teams.some(o => o !== t && o.mode === 'chase')) return false
+  function rouse(t, where, hit = false) {
+    // No more at him than one team; but who is shot at fights.
+    if (!hit && (busy() || teams.some(o => o !== t && o.mode === 'chase'))) return false
     const again = t.mode === 'search'
     t.mode = 'chase'
     t.t = 0
@@ -166,7 +166,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       t.doubt.set(m,s)
       if (rate) { s.v = Math.min(1,s.v+rate*dt); s.calm = 1.6; s.last = where } else if ((s.calm -= dt) < 0) s.v = Math.max(0,s.v-.28*dt)
       if (m.stung || loud && d < SHOT) { const q = crew.nearest(p.x,p.z).position; s.v = 1; s.calm = 3; s.last = {x:q.x,z:q.z} }
-      if (s.v >= 1) { if (rouse(t,s.last)) { t.last = s.last; return } s.v = .95 }
+      if (s.v >= 1) { if (rouse(t,s.last,m.stung)) { t.last = s.last; return } s.v = .95 }
       const wonder = s.v >= WONDER
       s.t = wonder ? s.t+dt : 0
       m.halt = wonder && s.t < LOOK

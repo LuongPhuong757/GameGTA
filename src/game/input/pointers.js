@@ -48,7 +48,8 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
   let turning = false, restore = false, exited = -Infinity, captureStart
   const captured = () => !!canvas.requestPointerLock && document.pointerLockElement === canvas
   // What the mouse moved, without the odd move no hand made.
-  const hand = steady()
+  // The soldier aims with it, and a jump of the browser's spoils more there.
+  const hand = steady(soldier ? {floor:60} : {})
   function centre() {
     cursor.x = innerWidth/2
     cursor.y = innerHeight*cross

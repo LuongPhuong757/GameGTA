@@ -14,6 +14,9 @@ const REAL = 118, GONE = 140, PACE = 4.9, FRESH = 12, FLOOR = -19.2
 // How near a team of its guards the player must come to have them on him; and
 // how near, to have them at once, with no breath taken since the last.
 const WAKE = 52, CLOSE = 6, PATCH = 6
+// How long after one team of them has him the others near by take up their
+// rifles too, from where they stand; and how near that is.
+const STIR = 3, HEARD = 46
 
 // `on`: told of what happens, (name, camp): 'spotted' by its guards, 'bare'
 // once they are all down, 'team' once one team of them is, 'chief' its
@@ -42,6 +45,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     return new Set(all.flatMap((w,n) => w.more && (w.more > size || room-- <= 0) ? [n] : []))
   }
   const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:PATCH} })]))
+  // Which teams have him, by post and number, beside the first (stir).
+  const woken = new Set()
   let squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -58,6 +63,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   // Everything from the start, for a harder round; or, the player having
   // fallen, only the teams of which some were left.
   function reset(next = 1) {
+    woken.clear()
     round = next
     squads = []
     for (const [k,c] of list.entries()) {
@@ -67,6 +73,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     }
   }
   function regroup() {
+    woken.clear()
     squads = squads.filter(s => s.camp)
     for (const c of active()) {
       c.men += squads.reduce((n,s) => n+(s.camp === c.id ? s.n : 0),0)
@@ -161,14 +168,25 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     // Not while that would make more than one team of them at him.
     const more = hit ? foes.hunters+squads.reduce((n,s) => n+s.n,0)+here.filter(m => team(m) === team(hit)).length : 0
     if (hit && more <= teamOf(crew.list.length) && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
+    stir(c,dt,here,far,team,left)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
       if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
     }
     const next = c.team < 0 ? far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1) : c.team
     c.few = all.filter((w,n) => w.team === next && !c.down.includes(n)).length
-    for (const m of here) { m.calm = team(m) !== c.team; m.stung = false }
+    for (const m of here) { m.calm = team(m) !== c.team && !woken.has(c.id+team(m)); m.stung = false }
     if (!c.alert && c.team >= 0 && here.some(m => !m.calm && m.aware > .5)) { c.alert = true; on('spotted',c) }
+  }
+  // No one stands and looks on while he is shot at, or for long while his
+  // own are: how many fire at a time is settled elsewhere (battle.js).
+  function stir(c, dt, here, far, team, left) {
+    c.heat = c.team >= 0 ? (c.heat ?? 0)+dt : 0
+    for (const m of here) if (m.stung) woken.add(c.id+team(m))
+    for (const [k,d] of far.entries()) {
+      if (c.heat > STIR && d < HEARD && left(k)) woken.add(c.id+k)
+      if (d > GONE || !left(k)) woken.delete(c.id+k)
+    }
   }
   function step(dt, down) {
     clock += dt
@@ -293,7 +311,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     latest:() => squads.length ? {x:squads.at(-1).x,z:squads.at(-1).z} : null,
     get round() { return round },
     // Whether some post's guards have the player now.
-    get engaged() { return list.some(c => c.team >= 0) },
+    get engaged() { return list.some(c => c.team >= 0) || woken.size > 0 },
     get marching() { return squads.reduce((n,s) => n+s.n,0) },
     // Where one who falls comes back: the post's front, facing the street.
     start(c) { const at = out(site(c),0,1.7); return {position:[at.x,FLOOR+.02,at.z],yaw:c.yaw+Math.PI,pitch:.04} }}
