@@ -37,27 +37,28 @@ function fight({camps = null, story = true} = {}) {
   return {battle,men,foes,run,slay}
 }
 
-test('the next three come only once the last are all down, eight seconds later', () => {
+test('the next team comes only once the last are all down, eight seconds later', () => {
   const {battle,men,foes,run,slay} = fight()
   battle.call({waves:3,shooters:3,skill:1})
-  run(WARN+2)
-  assert.equal(men.length,3)
-  men[0].dead = men[1].dead = true
-  for (const m of [men[0],men[1]]) battle.hit({part:'body',man:m},true)
+  run(WARN+3)
+  assert.equal(men.length,TEAM)
+  const first = men.slice(1)
+  for (const m of first) m.dead = true
+  for (const m of first) battle.hit({part:'body',man:m},true)
   run(60)
-  assert.equal(men.length,3)
+  assert.equal(men.length,TEAM)
   battle.health = 20
   slay()
   run(1)
   assert.equal(battle.state,'gap')
   assert.equal(battle.beaten,1)
   run(LULL-1.5)
-  assert.equal(men.length,3)
-  run(3)
-  assert.equal(foes.hunters,3)
+  assert.equal(men.length,TEAM)
+  run(4)
+  assert.equal(foes.hunters,TEAM)
   assert.equal(battle.health,20,'nothing heals by itself')
   slay(); run(LULL+3); slay(); run(.1)
-  assert.equal(men.length,9)
+  assert.equal(men.length,3*TEAM)
   assert.equal(battle.state,'calm')
   assert.equal(battle.share,1)
   assert.equal(battle.health,20,'nor when it is over')
@@ -116,12 +117,12 @@ test('a team is told of, with its place, before any of it is there', () => {
   run(1)
   assert.equal(men.length,0)
   const [m] = battle.marks()
-  assert.deepEqual([m.kind,m.x,m.z,m.n],['raid',40,0,3])
+  assert.deepEqual([m.kind,m.x,m.z,m.n],['raid',40,0,TEAM])
   assert.ok(m.left > WARN-2 && m.left <= WARN)
   run(WARN-2)
   assert.equal(men.length,0)
-  run(2)
-  assert.equal(men.length,3)
+  run(3)
+  assert.equal(men.length,TEAM)
   assert.ok(men.every(m => Math.hypot(m.march.position.x-40,m.march.position.z) < 6))
   assert.deepEqual(battle.marks(),[])
   // The next one's side is known while they are still on their way.
@@ -141,7 +142,7 @@ test('they come another way once the player can see the place', () => {
   run(WARN+1)
   assert.equal(men.length,0)
   run(WARN*2)
-  assert.equal(men.length,3)
+  assert.equal(men.length,TEAM)
 })
 
 test('one sent after him sees ahead, not behind, and less of who lies low', () => {

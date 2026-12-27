@@ -5,7 +5,7 @@ import {SITES,out,solids,stations,within} from '../src/soldier/posts.js'
 import {CHIEF,SIZE,again,ask,begin,over,tend,things} from '../src/soldier/tasks.js'
 import {CAMP} from '../src/soldier/story/eiffel.js'
 import {createCamps} from '../src/soldier/camps.js'
-import {LULL} from '../src/soldier/growth.js'
+import {HELD,LULL,TEAM} from '../src/soldier/growth.js'
 import {createPlan} from '../src/soldier/plan.js'
 import {createGround} from '../src/soldier/ground.js'
 import {geometry} from '../src/game/motion/geometry.js'
@@ -116,7 +116,7 @@ test('the first post: its commander, his card, and the console', () => {
   const chief = men.find(m => m.chief)
   assert.ok(chief.chief === CHIEF && c.chief === chief.name)
   const awake = men.filter(m => m.home === c && !m.calm)
-  assert.ok(awake.length > 0 && awake.length <= 3)
+  assert.ok(awake.length > 0 && awake.length <= TEAM)
   // Standing at the console does nothing without the card.
   stand(s,site,site.tasks[1].at[0])
   run(6)
@@ -214,19 +214,24 @@ test('a breaker once thrown stays so; a flag is held to the end, and not while t
 
 test('teams that were down stay so when he falls; one with men left is made up again', () => {
   const {camps} = setting(), b = camps.list[2]
-  b.down = [0,1,2,3]
+  const spare = [...b.down], all = b.guards+spare.length, mine = b.guards
+  assert.ok(mine > 9 && mine <= HELD,'more than its plan has')
+  // The whole first team, those added to it too, and one of the second.
+  const first = Array.from({length:all},(_,n) => n).filter(n => n < 3 || n > 8 && (n-9)%3 === 0)
+  b.down = [...new Set([...first,3,...spare])]
   camps.regroup()
-  assert.deepEqual(b.down,[0,1,2])
-  assert.equal(b.guards,6)
+  assert.deepEqual([...new Set([...first,...spare])].sort((p,q) => p-q),[...b.down].sort((p,q) => p-q))
+  assert.equal(b.guards,all-b.down.length)
   // A commander who fell while others of his team stood is up again, and his
   // card gone, unless they have it.
   const t = camps.list[0]
-  Object.assign(t,{down:[2],card:[1,1]})
+  const none = [...t.down]
+  Object.assign(t,{down:[2,...none],card:[1,1]})
   camps.regroup()
-  assert.ok(!t.down.length && !t.card)
-  Object.assign(t,{down:[2],step:1})
+  assert.ok(!t.down.includes(2) && !t.card)
+  Object.assign(t,{down:[2,...none],step:1})
   camps.regroup()
-  assert.deepEqual(t.down,[2])
+  assert.ok(t.down.includes(2) && t.down.length === none.length+1)
 })
 
 test('the jammers are cut in one round, or start again', () => {

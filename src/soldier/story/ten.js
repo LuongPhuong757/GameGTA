@@ -48,11 +48,11 @@ export const ten = {
     {kind:'hold',save:true,goal:'Giữ cột phát sóng',place:'radio',within:17,force:{waves:3,size:6,shields:1,shooters:3,skill:1.15},lines:[
       ['Vy','Máy cần thời gian để nóng. Họ kéo tới kìa, đừng rời cột!']],
       at:[[.35,['Vy','Một phần ba rồi. Đèn trên đỉnh tháp sáng lên rồi kìa!']],[.7,['Khôi','Đủ rồi. Tránh ra hết, để tôi.']]]},
-    {kind:'boss',phase:1,save:true,cut:true,goal:'Hạ Đại tá Khôi',gift:{kind:'rocket',id:'six-k'},force:{waves:1,shooters:3,skill:1.1,beside:1},lines:[
+    {kind:'boss',phase:1,save:true,cut:true,goal:'Hạ Đại tá Khôi',gift:{kind:'rocket',id:'six-k'},force:{waves:1,size:3,shooters:3,skill:1.1,beside:1},lines:[
       ['Khôi','Tôi tập cho cậu từng bước chân. Để xem cậu còn nhớ không.'],
       ['Vy','Người mặc đồ xám, dải đỏ trên tay! Ông ta đi cùng hai lính cận vệ!']],
       at:[[.5,['Khôi','Vẫn ngó bên phải trước. Tôi sửa cho cậu bao nhiêu lần rồi?']]]},
-    {kind:'boss',phase:2,save:true,cut:true,goal:'Đuổi Khôi khỏi tháp canh',gift:{kind:'rocket',id:'six-k2'},force:{waves:1,shooters:2,skill:1.1,beside:1},lines:[
+    {kind:'boss',phase:2,save:true,cut:true,goal:'Đuổi Khôi khỏi tháp canh',gift:{kind:'rocket',id:'six-k2'},force:{waves:1,size:3,shooters:2,skill:1.1,beside:1},lines:[
       ['Vy','Ông ta lên tháp canh rồi! Thấy tia đỏ thì nấp ngay, đừng đứng yên!'],
       ['Khôi','Bốn mươi người của tôi chết vì một tờ lệnh không ai đọc. Hoàn Cầu trả cho họ. Còn cậu?']],
       at:[[.34,['Vy','Ông ta đổi sang tháp khác!']],[.67,['Khôi','Viên đạn ở lâu đài là dành cho cậu. Lâm nhận thay rồi.']]]},

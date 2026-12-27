@@ -197,7 +197,7 @@ export function controls(canvas, config) {
       nade:NADES.findIndex(code => keys.has(code) || tapped(code))+1, knife:keys.has('KeyX') || tapped('KeyX') || pad.knife,
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
       jump:jump.tick(), jumpDown:jump.value && !jumped,
-      trigger:pointer.cursor.down || swing, sights:pointer.cursor.aim || plunge,
+      trigger:pointer.trigger() || swing, sights:pointer.cursor.aim || plunge,
       use:keys.has('KeyF') || tapped('KeyF') || pad.use, seat:keys.has('KeyE') || tapped('KeyE') || pad.seat
     }
     // Overlap is normal when exchanging Q for E at the bottom of a

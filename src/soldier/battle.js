@@ -2,7 +2,7 @@
 // (camps.js) till the last post is taken, the soldier's health, first-aid
 // bags and the score. With a story (story/), men come only when it calls.
 import {Vector3} from 'three'
-import {LULL,TEAM} from './growth.js'
+import {LULL,TEAM,besides,teamOf} from './growth.js'
 import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {NEWS,partly} from './tasks.js'
@@ -17,7 +17,7 @@ const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
 // only once it is down; more of them shoot at a time, and better.
-export const waveOf = n => ({waves:1,team:TEAM,shields:n >= 4 ? 1 : 0,shooters:Math.min(TEAM,1+Math.ceil(n/3)),skill:Math.min(1.8,.76+.06*n)})
+export const waveOf = n => ({waves:1,team:TEAM,shields:n >= 4 ? 1 : 0,shooters:Math.min(TEAM,2+Math.ceil(n/3)),skill:Math.min(1.8,.76+.06*n)})
 // Nothing heals by itself: what he binds his wounds with has to be found.
 // Whether a man shot down leaves some: seldom, a little oftener the worse
 // off the player is; but one hurt who has none left (`carried`) finds some on
@@ -32,7 +32,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const best = {wave:0,score:0,...read()}
   // `tough`: how many hundredths of his health make one of `health`; `part` of
   // `parts`: which of its waves a fight of the story's is at.
-  const battle = {health:HEALTH,tough:trial.tough,shots:2,part:0,parts:0,gap:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,arcs:[],best,record:false,
+  const battle = {health:HEALTH,tough:trial.tough,shots:3,part:0,parts:0,gap:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,arcs:[],best,record:false,
     news:null,camp:null,inside:null,camps,round:1,time:0,get down() { return player.down },last:{way:new Vector3()},step,struck,hit,reset,call,heard,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
     // `out`, past that; `told`, by which the others hear of what is for all.
@@ -120,7 +120,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (!source) return
     if (source.men < 1) { battle.state = 'quiet'; return }
     wave = waveOf(++battle.wave+4*(battle.round-1))
-    wave.team += 2*(crew.list.length-1)
+    wave.team = teamOf(crew.list.length)
     coming = battle.left = Math.min(wave.team,source.men)
     battle.state = 'fight'
     wait = fails = 0
@@ -331,7 +331,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
         }
       }
     } else if (battle.state === 'lost' || battle.state === 'won') battle.clock += dt
-    foes.step(t,dt,battle.state === 'lost' ? 0 : (camps?.engaged ? battle.shots : wave.shooters)+(story && !camps?.engaged ? 0 : Math.ceil((crew.list.length-1)*.75)))
+    foes.step(t,dt,battle.state === 'lost' ? 0 : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(crew.list.length) : wave.shooters)
   }
   return battle
 }

@@ -16,5 +16,10 @@ const GRADES = [
 export const gradeOf = n => GRADES[Math.max(1,Math.min(GRADES.length,Math.floor(n) || 1))-1]
 
 // The enemy comes in teams of so many, the next only once the last is down
-// and so many seconds have gone by, in which he gets back some of his health.
-export const TEAM = 3, LULL = 8
+// and so many seconds have gone by. For two players and more a team is twice
+// that; at a post no more than so many stand in all.
+export const TEAM = 4, LULL = 8, HELD = 16
+export const teamOf = players => players > 1 ? 2*TEAM : TEAM
+// How many more fire at a time for each player beside the first, and how many
+// at the most have the same one under fire.
+export const besides = players => Math.ceil(1.5*Math.max(0,players-1)), ATONCE = 4

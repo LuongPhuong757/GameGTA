@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {BREAKS,CAMP,WORKS,HILLS,TOWER,tower} from '../src/soldier/story/eiffel.js'
 import {ten} from '../src/soldier/story/ten.js'
+import {ATONCE} from '../src/soldier/growth.js'
 import {forceFor} from '../src/soldier/story/director.js'
 import {solids} from '../src/soldier/posts.js'
 import {eiffel} from '../src/island/sights/eiffel.js'
@@ -48,8 +49,10 @@ test('they come six at a time, one behind a shield, and TNT is at hand where it 
   for (const b of ten.beats.filter(b => ['fight','hold'].includes(b.kind))) {
     const f = forceFor(b.force)
     assert.deepEqual([f.team,f.shields],[6,1])
-    assert.ok(f.shooters <= 3)
+    assert.ok(f.shooters <= ATONCE)
   }
+  // He has two of his guard with him, as Vy says, whatever a team is.
+  assert.deepEqual(ten.beats.filter(b => b.kind === 'boss' && b.force).map(b => forceFor(b.force).team),[2,2])
   const arch = ten.beats.findIndex(b => b.gift?.kind === 'tnt'), post = ten.beats.findIndex(b => b.kind === 'post')
   assert.ok(arch >= 0 && arch < post)
   const [x,z] = ten.beats[arch].on, [gate] = BREAKS
