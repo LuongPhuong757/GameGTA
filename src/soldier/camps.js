@@ -148,7 +148,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const all = watches.get(c.id), spots = patches.get(c.id), mine = foes.men.filter(m => m.on && !m.dead && m.home === c)
     const far = spots.map(s => crew.off(s.x,s.z))
     for (const m of mine) if (c.owner !== 'foe' || far[all[m.post].team] > GONE) foes.dismiss(m)
-    if (c.owner !== 'foe') return
+    // Taken with some of them still awake, it would count as a fight for good.
+    if (c.owner !== 'foe') { for (const k of spots.keys()) woken.delete(c.id+k); return }
     // Someone has joined or left before any of them was met with.
     if (c.squad !== crew.list.length && !c.alert && c.team < 0) {
       const was = absent({...c}), own = c.down.filter(n => !all[n].more), gone = all.map((w,n) => n).filter(n => all[n].more && !left(all,own,all[n].team))
@@ -164,11 +165,19 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     }
     rouse(c,dt,here,far)
   }
+  // Room for a man there. They are put up from farther off than the ground
+  // about the player is known (ground.js): there, what is built has to do.
+  const around = []
+  function room(x, z) {
+    const i = Math.floor(x), j = Math.floor(z)
+    if (ground.known?.(i,j) ?? true) return ground.open(i,j)
+    return !motor.geo?.query(x-.5,z-.5,x+.5,z+.5,around,FLOOR+.1,FLOOR+1.75).some(s => s.player !== false && motor.geo.overlap(s,x,z,.45))
+  }
   // The more of them stand about those whose places are planned.
   function beside(w) {
     for (let k = 0; w.more && ground.settle && k < 12; k++) {
       const a = w.more*2.4+k*1.3, r = 1.7+.15*k, x = w.x+Math.cos(a)*r, z = w.z+Math.sin(a)*r
-      if (ground.open(Math.floor(x),Math.floor(z)) && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-x,m.march.position.z-z) > 1.2)) return {...w,x,z}
+      if (room(x,z) && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-x,m.march.position.z-z) > 1.2)) return {...w,x,z}
     }
     return w
   }

@@ -133,13 +133,16 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   }
   // Round the guns he has, for one button.
   function cycle() { if (gear.weapon !== 'rifle') return draw(rack.now); for (let k = 1; k < 3; k++) if (rack.slots[(rack.now+k)%3]) return draw((rack.now+k)%3) }
-  function pickUp(l) {
+  // `asked`: at his word, not in passing.
+  function pickUp(l, asked = false) {
     const {id} = l.item, {name} = GUNS[id], was = rack.held, bare = !rack.armed && GUNS[id].kind === 'main', got = rack.take(l.item)
     loot.list.splice(loot.list.indexOf(l),1)
     if (got.rounds !== undefined) { say('pick'); battle.news = {head:'+'+got.rounds+' viên '+name,line:'',time:1.2}; return }
     // The one it is changed for stays where this one lay.
     if (got.gave) loot.leave(got.gave,l.p)
-    if (got.gave === was || GUNS[id].rare || bare) { gear.weapon = 'rifle'; rack.now = -1; draw(got.slot) } else say('pick')
+    // In passing it goes on his back, if the dagger or a grenade is in his hand.
+    if (gear.weapon !== 'rifle' && !asked) { if (bare) { rack.now = rack.last = got.slot } say('pick') }
+    else if (got.gave === was || GUNS[id].rare || bare) { gear.weapon = 'rifle'; rack.now = -1; draw(got.slot) } else say('pick')
     battle.news = {head:'Đã nhặt '+name,line:GUNS[id].scope ? 'Giữ chuột phải để ngắm · lăn chuột phóng to · Shift nín thở' : GUNS[id].spin ? 'Giữ chuột trái, nòng quay một nhịp rồi mới bắn' : 'Bấm '+(got.slot+1)+' để cầm súng này',time:3}
     rack.save()
   }
@@ -614,7 +617,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     const take = (kind, n, l) => { if (WORN.includes(kind)) { if (!armour.better(l.item)) return 0; armour.wear(l.item); worn.push(l.item); return 1 } if (kind !== 'ammo') return pouch.take(kind,n); if (!rack.short) return 0; more += rack.refill(n); return n }
     const got = loot.step(dt,motor.position,player.down || gear.away ? null : take,open)
     guns()
-    if (gear.wants) { gear.wants = false; if (gear.offer) pickUp(gear.offer); gear.offer = null }
+    if (gear.wants) { gear.wants = false; if (gear.offer) pickUp(gear.offer,true); gear.offer = null }
     if (!got) return
     say('pick')
     // Rounds again: the dagger he took up for want of them goes back.
