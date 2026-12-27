@@ -92,7 +92,8 @@ export function createDirector(chapter, world) {
     else if (b.kind === 'go') over = near(b.within ?? NEAR)
     // Those who stand about a place are to be put down; a thing to be blown up.
     else if (b.kind === 'clear') over = !!world.cleared?.(b.place)
-    else if (b.kind === 'break') over = [b.what].flat().every(id => now.broken[id])
+    // Of men who come with it (`force`), the last is to be down too.
+    else if (b.kind === 'break') { if (b.force) now.beaten = world.progress().beaten; over = [b.what].flat().every(id => now.broken[id]) && (!b.force || world.won()) }
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       const all = squad.every((p,k) => now.votes[p.id ?? k])
@@ -112,6 +113,8 @@ export function createDirector(chapter, world) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
+    // `sets`: what is on record as done with once this is.
+    if (over && b.sets) now.broken[b.sets] = 1
     if (over) begin(now.at+1,squad.length)
   }
   return {now,chapter,step,get beat() { return beat() },get place() { return place() },

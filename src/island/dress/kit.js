@@ -110,7 +110,7 @@ export function poolMaterial(ctx) {
   const u = ctx?.u ?? {}
   return new ShaderMaterial({
     name:'Island lamp light',transparent:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{night:u.night ?? {value:0}},
+    uniforms:{night:u.night ?? {value:0},mains:u.mains ?? {value:1}},
     vertexShader:`
       attribute float fade;
       varying float vFade, vFar;
@@ -131,14 +131,14 @@ export function poolMaterial(ctx) {
         gl_Position=projectionMatrix*viewMatrix*world;
       }`,
     fragmentShader:`
-      uniform float night;
+      uniform float night,mains;
       varying float vFade, vFar;
       varying vec3 vTint;
       void main(){
         #ifdef CLEAR
-        float lamp=.95*night;
+        float lamp=.95*night*mains;
         #else
-        float lamp=.13+.17*night;
+        float lamp=(.13+.17*night)*mix(1.,mains,night);
         #endif
         float a=vFade*vFade*lamp*(1.-smoothstep(160.,320.,vFar));
         gl_FragColor=vec4(vTint*a,1.);

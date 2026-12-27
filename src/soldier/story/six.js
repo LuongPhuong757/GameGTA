@@ -5,7 +5,7 @@ import {WORKS,castle,place} from './castle.js'
 import {scene} from './six-scene.js'
 
 export const six = {
-  title:'Đường lên núi', number:6, left:'Còn 26 giờ', next:'Chương 8: Thành phố tối', post:'c', from:[60,-110], knows:['grenade','rocket'],
+  title:'Đường lên núi', number:6, left:'Còn 26 giờ', next:'Chương 7: Đường máu', post:'c', from:[60,-110], knows:['grenade','rocket'],
   works:WORKS, friend:{place:'lam',yaw:-Math.PI/2,seed:21}, scene,
   beats:[
     {kind:'talk',lines:[

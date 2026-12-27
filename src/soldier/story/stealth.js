@@ -8,27 +8,39 @@ import {createCrew} from '../../squad/crew.js'
 // from where he turns to look; how near men are there at all.
 export const SIGHT = 36, CONE = .95, SIDE = 1.45, TURNS = .4
 const REAL = 112, GONE = 136, SHOT = 75
+// In the dark he makes out no more than what is near, unless his torch falls
+// on it: how far that reaches, and to each side; and how much farther off
+// everything else seems.
+export const BEAM = [30,.34], DIM = 2.3
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v))
 // How far off a man moving so fast is heard: not at all at a walk. A car
 // is heard whatever its speed.
 export const heard = (speed, car = false) => car ? 32 : speed < 2.6 ? 0 : speed < 6.5 ? 7 : 17
 
+// How many times farther off `him` seems to `man` for the dark about him,
+// `him.dark` from 0 to 1.
+export function veiled(man, him) {
+  if (!him.dark) return 1
+  const dx = him.x-man.x, dz = him.z-man.z
+  return Math.hypot(dx,dz) < BEAM[0] && Math.abs(wrap(Math.atan2(-dx,-dz)-man.yaw)) < BEAM[1] ? 1 : 1+(DIM-1)*him.dark
+}
+
 /* How fast a guard's doubt grows, a second; 1 is certainty. `guard`: {x, z,
-   yaw}, looking along (-sin yaw, -cos yaw); `him`: {x, z, speed, car}; `clear`:
+   yaw}, looking along (-sin yaw, -cos yaw); `him`: {x, z, speed, car, dark}; `clear`:
    nothing stands between them. */
 export function notice(guard, him, clear) {
-  const dx = him.x-guard.x, dz = him.z-guard.z, d = Math.hypot(dx,dz)
+  const dx = him.x-guard.x, dz = him.z-guard.z, near = Math.hypot(dx,dz), d = near*veiled(guard,him)
   const off = Math.abs(wrap(Math.atan2(-dx,-dz)-guard.yaw))
   let rate = 0
-  if (clear && d < 2) rate = 3
+  if (clear && near < 2) rate = 3
   else if (clear && off < CONE && d < SIGHT) rate = .22+2.4*(1-d/SIGHT)**2
   else if (clear && off < SIDE && d < 13) rate = .5*(1-d/13)+.12
   // Someone who keeps still, or walks, is less easily made out; one who is
   // crouched less again, and one who lies flat hardly at all.
-  if (d >= 2) rate *= (him.speed < .4 ? .5 : him.speed < 2.6 ? .7 : 1)*[1,.65,.4][him.stance ?? 0]
+  if (near >= 2) rate *= (him.speed < .4 ? .5 : him.speed < 2.6 ? .7 : 1)*[1,.65,.4][him.stance ?? 0]
   const ear = heard(him.speed,him.car)
-  if (d < ear) rate = Math.max(rate,.35+.9*(1-d/ear))
+  if (near < ear) rate = Math.max(rate,.35+.9*(1-near/ear))
   return rate
 }
 
