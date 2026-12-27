@@ -16,10 +16,10 @@ const shortcuts = {
 // nothing swings, dances or races. M is the map, the radio is on U.
 const soldiering = {...shortcuts, KeyR:'reload'}
 for (const code of ['KeyF','KeyT','KeyG','KeyJ','KeyK','KeyV','Digit1','Digit2','Digit3']) delete soldiering[code]
-// 1 to 3: his guns, 4 the launcher, 5 a bandage, 6 the first-aid kit; G, T,
-// B and V: each a kind of grenade, a short press to pick it, held to aim it
+// 1 to 3: his guns, 4 the launcher, 5 a bandage, 6 the first-aid kit,
+// 7 TNT, 8 the shield he sets down; G, T, B and V: each a kind of grenade, a short press to pick it, held to aim it
 // and let go to throw it (ordnance/).
-Object.assign(soldiering,{Digit1:'gun1',Digit2:'gun2',Digit3:'gun3',Digit4:'launcher',Digit5:'bandage',Digit6:'medkit',KeyM:'map',KeyC:'crouch',KeyZ:'prone'})
+Object.assign(soldiering,{Digit1:'gun1',Digit2:'gun2',Digit3:'gun3',Digit4:'launcher',Digit5:'bandage',Digit6:'medkit',Digit7:'tnt',Digit8:'trench',KeyM:'map',KeyC:'crouch',KeyZ:'prone'})
 const NADES = ['KeyG','KeyT','KeyB','KeyV']
 const actions = {
   KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive'

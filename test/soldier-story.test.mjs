@@ -29,7 +29,7 @@ function stage(chapter = one) {
   const log = [], squad = [{x:0,z:0,down:false}], state = {fighting:false,n:0,waves:0,beaten:0}
   const director = createDirector(chapter,{
     pick:() => ({x:50*++state.n,y:-19.2,z:0}),
-    fight(f,post,done = 0) { log.push(f); Object.assign(state,{fighting:true,waves:f.waves,beaten:done,clock:0}) }, progress:() => ({beaten:state.beaten,share:state.beaten/state.waves}),won:() => !state.fighting,held:() => director.now.clock > 3,
+    fight(f,post,done = 0) { log.push(f); Object.assign(state,{fighting:true,waves:f.waves,beaten:done,clock:0}) }, progress:() => ({beaten:state.beaten,share:state.beaten/state.waves}),won:() => !state.fighting,held:() => director.now.clock > 3,cleared:() => director.now.clock > 2,
     spot:() => ({position:[squad[0].x,0,0],yaw:0})})
   const run = (until, most = 60*600) => {
     while (!until() && most-- > 0) {
@@ -37,6 +37,7 @@ function stage(chapter = one) {
       if (at) squad[0].x = at.x
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
+      if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
       director.step(1/60,squad)
     }
     assert.ok(most > 0,'the chapter came to a stop at beat '+director.now.at)
@@ -52,7 +53,7 @@ test('the chapter can be played from its first line to its end', () => {
 })
 
 test('the fallen come back to the last beat kept, its places and waves as they were', () => {
-  const {director,log,state,run} = stage(chapters[4])
+  const {director,log,state,run} = stage(chapterOf(8))
   run(() => director.beat?.kind === 'hold' && director.now.share >= .5)
   const places = structuredClone(director.now.places), called = log.length, {told} = director.now
   assert.equal(director.now.beaten,2)
@@ -113,23 +114,28 @@ test('every chapter can be played through, and is written as it should be', () =
     const {director,log,run} = stage(c)
     run(() => director.now.done)
     assert.equal(log.length,c.beats.filter(b => b.force).length,c.title)
-    assert.equal(c.number,n+1)
+    assert.ok(c.number > (chapters[n-1]?.number ?? 0))
+    // What it says comes next does.
+    if (chapters[n+1]) assert.equal(c.next,'Chương '+chapters[n+1].number+': '+chapters[n+1].title)
     const gifts = c.beats.filter(b => b.gift).map(b => b.gift.id)
     if (n) assert.equal(new Set(gifts).size,gifts.length)
     for (const b of c.beats) {
-      if (b.force) { assert.ok(b.force.waves >= 1 && b.force.waves <= [1,2,3,3,4,4][n] && b.force.shooters <= 3); assert.notEqual(b.kind,'post') }
+      if (b.force) { assert.ok(b.force.waves >= 1 && b.force.waves <= {1:1,2:2,3:2,4:3,6:3,8:4,10:4}[c.number] && b.force.shooters <= 3); assert.notEqual(b.kind,'post') }
       if (b.kind === 'hold') assert.ok(c.friend?.place === b.place || c.beats.some(o => o.prop && o.place === b.place))
-      // Khôi is not to be named before the castle of chapter 4.
-      const known = n > 3 || n === 3 && c.beats.indexOf(b) >= c.beats.findIndex(b => b.scene === 'khoi')
+      // Khôi is not to be named before the castle of chapter 6.
+      const known = c.number > 6 || c.number === 6 && c.beats.indexOf(b) >= c.beats.findIndex(b => b.scene === 'khoi')
       for (const [who,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok((known || !/Khôi/.test(who+line)) && line.length < 110,line)
-      if (n < 3) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
+      if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
     // Each has a post of its own to take, once.
-    assert.equal(c.post,(c.base ?? SITES[n]).id)
+    assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
     assert.equal(c.beats.filter(b => b.kind === 'post' && b.post === c.post).length,1)
   }
   assert.equal(chapterOf('3').number,3)
+  assert.equal(chapterOf('10').number,10)
+  // One that is still to be built: the next there is.
+  assert.equal(chapterOf('5').number,6)
   assert.equal(chapterOf('x'),one)
   // Marksmen from the third post on.
   assert.deepEqual(SITES.map(s => stations(s).filter(p => p[2] > 0).length),[0,0,0,2,2])
@@ -146,7 +152,7 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
   for (const s of works) assert.ok(feet.street(s.x,s.z) > -Infinity)
   // From one place of the story to the next, by way of a street corner where
   // they are too far apart for one look.
-  const [X,Z] = LAGOON, places = Object.fromEntries(chapters[1].beats.filter(b => b.on).map(b => [b.place,b.on]))
+  const [X,Z] = LAGOON, places = Object.fromEntries(chapterOf(2).beats.filter(b => b.on).map(b => [b.place,b.on]))
   const way = [places.gate,places.well,places.rialto,places.first,places.second,places.mark,[X+360,Z+440],places.third,places.lam]
   let high = -Infinity
   for (let k = 1; k < way.length; k++) {
@@ -163,14 +169,14 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
   for (const [x,z,y] of Object.values(places)) { ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(x,0,z)); if (x < X+440) assert.ok(Math.abs(ground.height(x,z)-y) < .1) }
 })
 
-test('chapter 3 can be walked through Kyoto, to the golden pavilion and up by the thousand gates', () => {
+test('chapter 4 can be walked through Kyoto, to the golden pavilion and up by the thousand gates', () => {
   const pond = brim(1), water = (x,z) => { let k = false; for (let i = 0, j = pond.length-2; i < pond.length; j = i, i += 2) if ((pond[i+1] > z) !== (pond[j+1] > z) && x < (pond[j]-pond[i])*(z-pond[i+1])/(pond[j+1]-pond[i+1])+pond[i]) k = !k; return k }
   const town = gardens({plain:true}).solids, works = solids(town3.WORKS), walls = geometry({shapes:town},new Vector3())
   for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in a wall: '+(s.x+815)+' '+(s.z+1034))
   const shapes = [...town,...works], geo = geometry({shapes},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,town3.HILLS)
   const know = (x,z) => { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,0,z)) }
   const open = (x,z) => ground.open(Math.floor(x),Math.floor(z)), {kyoto} = town3
-  const places = Object.fromEntries(chapters[2].beats.filter(b => b.on).map(b => [b.place,b.on]))
+  const places = Object.fromEntries(chapterOf(4).beats.filter(b => b.on).map(b => [b.place,b.on]))
   const way = [places.gate,kyoto(226,175),places.pagoda,kyoto(180,45),kyoto(112,40),places.ledger,kyoto(112,40),kyoto(165,100),kyoto(180,170),kyoto(212,204),places.gates,kyoto(330,214),kyoto(402,205),kyoto(402,184)]
   for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k]
@@ -241,13 +247,13 @@ test('a blast is heard as a shot is', () => {
   assert.equal(s.awake.size,1)
 })
 
-test('chapter 4 can be walked through the village, over the roofed bridge and into both courts', () => {
+test('chapter 6 can be walked through the village, over the roofed bridge and into both courts', () => {
   const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
   const water = (x,z) => inside(LAKE,x,z) && !inside(ROCK,x,z)
   const town = swiss({plain:true}).solids, works = solids(KEEP), walls = geometry({shapes:town},new Vector3())
   for (const s of works) assert.ok(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-18.4,-17).every(w => !walls.overlap(w,s.x,s.z,.2) || Math.abs(w.slope) > .5),'in a wall: '+s.x+' '+s.z)
   const geo = geometry({shapes:[...town,...works]},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,ALPS)
-  const {beats} = chapters[3], places = Object.fromEntries(beats.filter(b => b.on).map(b => [b.place,b.on]))
+  const {beats} = chapterOf(6), places = Object.fromEntries(beats.filter(b => b.on).map(b => [b.place,b.on]))
   const way = [[4109.5,-480],[4109.5,-420],places.square,[4200,-420],places.shore,[4338,-420],[4382,-388],[4420,-352],places.gate,castle(10,-3),places.court,places.lam,castle(10,-3),places.out]
   for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k], at = new Vector3((x0+x1)/2,0,(z0+z1)/2)
@@ -287,7 +293,7 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
 })
 
 test('the last chapter has two ends, each with its own words and card', () => {
-  const six = chapters[5], said = []
+  const six = chapterOf(10), said = []
   for (const wish of six.beats.find(b => b.kind === 'choose').options.map(o => o.id)) {
     const {director,state,run} = stage(six)
     state.wish = wish
@@ -350,13 +356,13 @@ test('his grenades are told of well before they go off, and he begins a part ane
   assert.ok(scene.boss.on && scene.boss.share === 0 && scene.boss.phase === 3)
 })
 
-test('chapter 6 can be walked from the avenue to the mast, and Khôi has room to stand', () => {
+test('chapter 10 can be walked from the avenue to the mast, and Khôi has room to stand', () => {
   assert.deepEqual([FOOT.x,FOOT.z],[TOWER.x,TOWER.z])
   const built = eiffel({plain:true}).solids, works = solids(CAMP), walls = geometry({shapes:built},new Vector3())
   for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in the way: '+s.x+' '+s.z)
   const geo = geometry({shapes:[...built,...works]},new Vector3()), ground = createGround(geo,body(geo,null),LAWN)
   const look = (x,z) => { ground.reset(); for (let n = 0; n < 400; n++) ground.step(new Vector3(x,0,z)) }
-  const way = [...new Map(chapters[5].beats.filter(b => b.on).map(b => [b.place,b.on])).values()]
+  const way = [...new Map(chapterOf(10).beats.filter(b => b.on).map(b => [b.place,b.on])).values()]
   // The lawn is longer than one look: half way first.
   way.splice(1,0,[-405,1279,-19.2])
   way.splice(3,0,[-520,1300,-19.2])

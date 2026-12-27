@@ -80,6 +80,8 @@ const SOLDIER = {
     ['Súng ngắm: nín thở cho đỡ rung (giữ)','Shift'],
     ['Băng gạc: nhanh, hồi 25% máu, vừa đi vừa băng được','5'],
     ['Túi cứu thương: đứng yên 4,5 giây, hồi 75% máu','6'],
+    ['TNT: đặt dưới chân, 5 giây sau nổ, phá vật có dấu vàng','7'],
+    ['Khiên dựng: đặt trước mặt để chắn đạn, ngồi sau khiên','8'],
     ['Lên hoặc xuống xe','F'],
     ['Trong xe: ga và phanh, lái','W','S','A','D'],
     ['Trong xe: phanh tay','Space'],

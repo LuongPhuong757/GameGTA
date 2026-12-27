@@ -12,6 +12,7 @@ import {createTraces,spies} from './hunt.js'
 import {createCrew} from '../squad/crew.js'
 import {createTrack} from '../squad/track.js'
 import {MODES} from '../squad/mates.js'
+import {PLATE,createPlates,shielded} from './riot.js'
 
 export const MOST = 8
 const BODIES = 20, EYE = 1.55, RATE = 60/640
@@ -45,11 +46,12 @@ export function strikes(o, d, most, a, b, r) {
    who play together (squad/crew.js), of whom each man is after one.
    Of several machines one runs the men; at the others they are `following`,
    that is, only drawn as they are told of (`pack`, `follow`, `fell`). */
-export function createFoes(ctx, kit, {ground, player, marks, say, crew = createCrew({motor:player.motor,player,ground})}) {
+export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, crew = createCrew({motor:player.motor,player,ground})}) {
   const {motor} = player, {geo} = motor, {self} = crew
   const paint = {body:soldierPaint(ctx,kit,true,true),steel:soldierPaint(ctx,kit,false,true)}
   const men = [], a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), eye = new T.Vector3(), chest = new T.Vector3(), o1 = new T.Vector3(), d1 = new T.Vector3()
   const turn = new T.Quaternion(), point = new T.Vector3()
+  const plates = steel ? createPlates(ctx,steel) : null
   let clock = 0, thinker = 0
   // Where those sent after the squad believe each of it to be (hunt.js).
   const traces = createTraces()
@@ -130,12 +132,12 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
      `high`: how far over the street a marksman stands; `patch` {x, z, r}: the
      part of the post he keeps to; `chief`: what the commander of one can take. One who is `calm` stands his watch and
      leaves the player be (camps.js). */
-  function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0} = {}) {
+  function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false} = {}) {
     const man = men.find(m => !m.on) ?? men.filter(m => m.dead).sort((p,q) => q.gone-p.gone)[0]
     if (!man) return null
-    return raise(man,{x,z},skill,{trail,home,post,camp,fresh,high,patch,chief})
+    return raise(man,{x,z},skill,{trail,home,post,camp,fresh,high,patch,chief,plate})
   }
-  function raise(man, {x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0} = {}) {
+  function raise(man, {x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false} = {}) {
     const prey = crew.nearest(x,z), q = prey.position, {ground} = prey
     man.gen++
     man.track.clear()
@@ -143,7 +145,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       flinch:0,daze:0,adrift:0,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
-      turn:null,halt:false,aim:false,safe:false,trace:-1,sure:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+      turn:null,halt:false,aim:false,safe:false,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+    // Behind a shield he comes closer.
+    if (man.plate) man.range = any(7,12)
     man.place.set(x,0,z)
     // Sent after him: they were told about where he is.
     if (!home && traces.of(prey).t > 10) traces.mark(prey,8)
@@ -216,13 +220,13 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // One who watches a post keeps to it: somewhere in it from which he sees
   // the player, if there is such a place.
   function keep(man) {
-    const {ground} = man.prey, home = man.patch, p = man.march.position, wide = home.r
+    const {ground} = man.prey, home = man.patch, p = man.march.position, q = man.prey.position, wide = home.r
     let best = null
     for (let k = 0; k < 10; k++) {
       const x = Math.floor(home.x+any(-wide,wide))+.5, z = Math.floor(home.z+any(-wide,wide))+.5
       if (!ground.open(Math.floor(x),Math.floor(z))) continue
       if (men.some(m => m !== man && m.on && !m.dead && Math.hypot((m.spot?.x ?? m.march.position.x)-x,(m.spot?.z ?? m.march.position.z)-z) < 2.4)) continue
-      let score = any(0,2)-.15*Math.hypot(x-p.x,z-p.z)-(foes.hot(x,z) ? 30 : 0)
+      let score = any(0,2)-.15*Math.hypot(x-p.x,z-p.z)-(foes.hot(x,z) ? 30 : 0)-(man.home.chase && Math.hypot(x-q.x,z-q.z) < 7 ? 8 : 0)
       a.set(x,ground.height(x,z)+EYE,z)
       if (man.away < 80 && clear(a,playerChest(chest,man.prey))) score += 6
       if (!best || score > best.score) best = {x,z,score,paved:false}
@@ -348,14 +352,14 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const want = dazed ? man.yaw+Math.sin(clock*2.1+man.name)*.16 : man.turn !== null ? man.turn : man.home && (man.calm || !man.seen) && !x && !z ? man.home.yaw+Math.PI+.7*Math.sin(clock*.35+man.post*2)
       : trace && !x && !z ? (gap > 3 ? Math.atan2(p.x-trace.x,p.z-trace.z) : man.bearing)+1.5*Math.sin(clock*1.1+man.name*2)
       : ready || !x && !z ? Math.atan2(-d.x,-d.z) : Math.atan2(-x,-z)
-    man.yaw += wrap(want-man.yaw)*(1-Math.exp(-(ready ? 7 : 9)*dt))
+    man.yaw += wrap(want-man.yaw)*(1-Math.exp(-(man.plate > 0 ? 2.4 : ready ? 7 : 9)*dt))
     man.pitch += ((ready ? Math.atan2(-d.y,flat) : 0)-man.pitch)*(1-Math.exp(-8*dt))
     const l = Math.hypot(x,z)
     if (l > 1) { x /= l; z /= l }
     // Out of sight and far he runs; hit, he falters.
-    haste = man.flinch > 0 ? .3 : ready ? .92 : 1
+    haste = (man.flinch > 0 ? .3 : ready ? .92 : 1)*(man.plate > 0 ? .78 : 1)
     const s = Math.sin(man.yaw), c = Math.cos(man.yaw)
-    march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:!ready && !man.home && (gap > 16 || road),walk:man.calm},man.yaw)
+    march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:!ready && !(man.plate > 0) && (!man.home || man.home.chase && !man.calm) && ((man.home ? flat : gap) > 16 || road),walk:man.calm},man.yaw)
     figure.root.position.copy(p)
     figure.root.rotation.y = march.yaw
     figure.root.updateMatrixWorld(true)
@@ -469,6 +473,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     b.copy(from).addScaledVector(d,end)
     marks.trace(from,b)
     foes.told?.shot(man,b,hit === Infinity && met < 159 ? street ? 2 : 1 : 0)
+    if (hit === Infinity && met < 159 && !street) foes.felt?.(b,man)
     const f = flash[lamp = (lamp+1)%flash.length]
     f.show(man.figure.gun.matrixWorld)
     say('distant',from,prey.me ? away : from.distanceTo(ctx.camera.position))
@@ -499,6 +504,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
         const t = strikes(o1,d1,best?.d ?? most,spots[id[from]],spots[id[to]],r)
         if (t !== Infinity) best = {d:t,man,damage,part}
       }
+      const t = man.plate > 0 && !(man.daze > .2) ? shielded(o,way,best?.d ?? most,p,man.yaw) : Infinity
+      if (t !== Infinity) best = {d:t,man,damage:34,part:'plate'}
     }
     if (best) best.at = new T.Vector3().copy(o).addScaledVector(way,best.d)
     return best
@@ -508,9 +515,16 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (man.safe) return false
     // Another machine has them: it is told, and says in time if he falls.
     if (foes.following) {
-      man.flinch = Math.max(man.flinch,.34)
-      man.jolt = 7
+      if (part !== 'plate') { man.flinch = Math.max(man.flinch,.34); man.jolt = 7 }
       foes.told?.hit(man,damage,at,part,way)
+      return false
+    }
+    if (part === 'plate') {
+      man.plate -= damage
+      man.stung = true
+      man.aware = Math.max(man.aware,1.2)
+      // It gives, and he reels.
+      if (man.plate <= 0) { man.plate = 0; man.flinch = 1.1; man.jolt = 9; man.range = any(9,24); say('crash',at,at.distanceTo(ctx.camera.position)) }
       return false
     }
     man.hp -= damage*any(.92,1.08)
@@ -613,19 +627,19 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       if (!m.on || m.dead) continue
       const p = m.march.position, {action} = m.march
       const bits = (m.pose.ready ? 1 : 0)+(action.back ? 2 : 0)+(m.seen ? 4 : 0)+(m.calm ? 8 : 0)+(m.safe ? 16 : 0)+(m.high ? 32 : 0)+(m.home ? 64 : 0)+128*Math.max(0,MODES.indexOf(action.mode))
-      list.push([m.name,m.gen,bits,cut(p.x),cut(p.y),cut(p.z),cut(m.march.yaw),cut(m.yaw),cut(m.pitch),cut(m.march.runSpeed),cut(action.twist),cut(action.push),m.prey.id,cut(m.mark),cut(Math.max(0,m.daze))])
+      list.push([m.name,m.gen,bits,cut(p.x),cut(p.y),cut(p.z),cut(m.march.yaw),cut(m.yaw),cut(m.pitch),cut(m.march.runSpeed),cut(action.twist),cut(action.push),m.prey.id,cut(m.mark),cut(Math.max(0,m.daze)),0,0,Math.round(m.plate)])
     }
     return list
   }
   // `t`: when that was, on the other's clock.
   function follow(list, t) {
     const told = new Set()
-    for (const [name,gen,bits,x,y,z,faces,aims,pitch,speed,twist,push,prey,mark,daze = 0] of list) {
+    for (const [name,gen,bits,x,y,z,faces,aims,pitch,speed,twist,push,prey,mark,daze = 0,low = 0,reload = 0,plate = 0] of list) {
       const man = men[name]
       if (!man) continue
       told.add(man)
       if (!man.on || man.dead || man.told !== gen) { raise(man,{x,z},1); man.told = gen; man.march.position.set(x,y,z) }
-      Object.assign(man,{bits,mark,daze,seen:!!(bits&BITS.seen),calm:!!(bits&BITS.calm),safe:!!(bits&BITS.safe),high:bits&BITS.high ? 1 : 0,home:bits&BITS.home ? elsewhere : null,
+      Object.assign(man,{bits,mark,daze,plate,seen:!!(bits&BITS.seen),calm:!!(bits&BITS.calm),safe:!!(bits&BITS.safe),high:bits&BITS.high ? 1 : 0,home:bits&BITS.home ? elsewhere : null,
         prey:crew.list.find(c => c.id === prey) ?? self})
       man.track.push(t,[x,y,z,faces,aims,pitch,speed,twist,push])
     }
@@ -680,6 +694,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.known = 1
     man.place.copy(man.march.position)
     marks.trace(from,end)
+    if (struck === 1) foes.felt?.(end,man)
     flash[lamp = (lamp+1)%flash.length].show(man.figure.gun.matrixWorld)
     say('distant',from,from.distanceTo(ctx.camera.position))
     d.subVectors(end,from).normalize()
@@ -711,6 +726,7 @@ void main(){
   ctx.scene.add(shade)
   const m4 = new T.Matrix4(), low = new T.Vector3(), across = new T.Vector3(), over = new T.Vector3(0,1,0)
   function shadows() {
+    plates?.draw(men)
     const sun = ctx.u.sun.value
     let n = 0
     for (const man of men) {
@@ -753,12 +769,13 @@ void main(){
     strays = 0
     traces.clear()
     shade.visible = false
+    if (plates) plates.mesh.visible = false
     for (const f of flash) f.off()
     for (const r of rays) r.visible = false
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
   const foes = {men,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
-    following:false,told:null,pack,follow,shoot,veil:() => false,hot:() => false,
+    following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,hot:() => false,
     // The moment of the other's to show them at; and one of them has fallen.
     now(t) { moment = t },fell(man, at, way) { if (man.on && !man.dead) fell(man,at,way) },
     dismiss(man) { man.on = false; man.figure.root.visible = false },

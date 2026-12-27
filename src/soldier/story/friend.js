@@ -2,14 +2,15 @@
 // those who used to walk its pavements (world/sidewalk), waiting where the
 // story has them. `who`: {place, yaw, seed, hide, hurt}: which of a chapter's
 // places they are at; the beats, by their kind, in which they keep low; and
-// the one from which they hold their arms about them, badly hurt.
+// the one from which they hold their arms about them, badly hurt; `gone`: the
+// one from which they have left; `dx`, `dz`: how far they are from the place.
 import * as T from 'three'
 import {bodies} from '../../world/sidewalk/bodies.js'
 import {paletteRow} from '../../world/sidewalk/company.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
 const SIT = .3, GIRTH = .5, STEP = .42
-export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = Infinity}) {
+export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, dx:aside = 0, dz:along = 0}) {
   const data = new Float32Array(256), sheet = new T.DataTexture(data,64,1,T.RGBAFormat,T.FloatType)
   sheet.name = 'Friend · gestures and dyes'
   // An even seed is a woman's, an odd one a man's (bodies.js).
@@ -37,7 +38,7 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
   return {actor,
     step(dt, now, body, eye) {
       clock += dt
-      const at = now.places[place], far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
+      const spot = now.places[place], at = spot && now.at < gone ? {x:spot.x+aside,y:spot.y,z:spot.z+along} : null, far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
       const seen = far < 160
       shade.visible = luggage.visible = seen
       if (!real) return

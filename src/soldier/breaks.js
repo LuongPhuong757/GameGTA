@@ -1,0 +1,94 @@
+// What stands in the squad's way, or is the enemy's to lose, and gives only
+// to TNT: walls already cracked, gates, stores, a supply ship. A chapter
+// lists its own (`breaks`), {id, kind, x, z, yaw, w, d, h, y}, y its foot.
+// Which are gone is the story's to know (story/director.js, `broken`), so
+// that it is kept and sent with the rest.
+import * as T from 'three'
+import {shape} from './story/props.js'
+import {createSlots,gap} from './slots.js'
+
+// The least blast that counts, and how near it must be to the thing itself.
+export const LEAST = 1.7, WITHIN = 4.6
+const BURNS = 14
+
+// [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow, 2 concrete, 3 lamp,
+// 4 brick, 5 olive, 6 rust red, 7 white, 8 black crack.
+const bars = (w, h) => Array.from({length:Math.max(2,Math.round(w/.32))},(_,k,n = Math.max(2,Math.round(w/.32))) => [-w/2+.12+k*(w-.24)/(n-1),h/2,0,.05,h-.1,.05,0])
+const mark = (w, h, d) => [-1,1].flatMap(s => [[0,h*.52,s*(d/2+.012),.72,.72,.02,1],[0,h*.52,s*(d/2+.026),.5,.12,.02,8],[0,h*.52,s*(d/2+.026),.12,.5,.02,8]])
+const SHAPES = {
+  wall:({w,h,d}) => [...Array.from({length:Math.ceil(h/.42)},(_,k,n = Math.ceil(h/.42)) => [k%2 ? .04 : -.04,(k+.5)*h/n,0,w-.1,h/n-.03,d-(k%3)*.03,4]),[0,h-.06,0,w+.1,.14,d+.1,2],
+    ...[-1,1].flatMap(s => [[-.7,h*.62,s*(d/2+.004),.06,h*.6,.02,8],[-.5,h*.36,s*(d/2+.004),.42,.06,.02,8],[.62,h*.3,s*(d/2+.004),.06,h*.5,.02,8],[.8,h*.56,s*(d/2+.004),.36,.05,.02,8]]),...mark(w,h,d)],
+  gate:({w,h,d}) => [[-w/2+.1,h/2,0,.2,h,.2,0],[w/2-.1,h/2,0,.2,h,.2,0],[0,h-.08,0,w,.14,.12,0],[0,.14,0,w,.12,.12,0],[0,h*.52,0,w,.1,.1,0],...bars(w,h),...mark(w,h,Math.min(d,.14))],
+  store:({w,h,d}) => [...[0,1].flatMap(k => Array.from({length:Math.max(1,Math.round(w/1.15))},(_,i,n = Math.max(1,Math.round(w/1.15))) => [-w/2+(i+.5)*w/n+(k ? .06 : 0),(k+.5)*h/2,(i%2 ? .05 : -.05),w/n-.06,h/2-.05,d-.14,i%3 === 1 ? 0 : 5])),
+    [0,h*.98,0,w*.7,.05,d,5],...mark(w,h,d)],
+  block:({w,h,d}) => [[0,h*.2,0,w,h*.4,d,2],[0,h*.55,0,w*.98,h*.34,d*.6,2],[0,h*.86,0,w*.96,h*.28,d*.4,2],...mark(w,h,d*.6)],
+  // Her bow along +x.
+  ship:({w,h,d}) => [[0,h*.24,0,w*.8,h*.48,d,6],[w*.44,h*.27,0,w*.12,h*.42,d*.6,6],[w*.5,h*.31,0,w*.05,h*.34,d*.26,6],[0,h*.5,0,w*.82,.12,d+.1,7],[w*.45,h*.5,0,w*.12,.12,d*.62,7],
+    [-w*.27,h*.66,0,w*.2,h*.32,d*.7,7],[-w*.27,h*.88,0,w*.14,h*.22,d*.56,7],[-w*.2,h*.9,0,.05,h*.1,d*.5,0],[-w*.3,h*1.08,0,1,h*.24,1,0],[-w*.27,h*1.25,0,.1,h*.4,.1,0],
+    ...[-.06,.08,.22,.34].flatMap((x,i) => [-1,1].map(s => [w*x,h*.6,s*d*.2,w*.12,h*.2,d*.34,i%2 ? 5 : 0])),...mark(w,h*.62,d)]
+}
+// What is left of it: slabs lying about, low enough to walk over.
+const rubble = ({kind,w,d}, k) => kind === 'ship' ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' ? 0 : kind === 'wall' ? 4 : 2] })
+
+// For the city's list, before the march: one place for each.
+export const breakSolids = (ctx, list) => createSlots(ctx,list.length,'break')
+
+/* `slots`: from breakSolids; `on(thing)`: one has just gone up. */
+export function createBreaks(ctx, list, {slots, blaze, on = () => {}}) {
+  const paint = new T.ShaderMaterial({name:'Breaks',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
+    vertexShader:'attribute float part; varying vec3 n_,p_; varying float part_; void main(){ part_=part; p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_; varying float part_;
+float h1(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5); }
+void main(){
+  vec3 n=normalize(n_);
+  vec3 base=part_<.5?vec3(.075,.08,.09):part_<1.5?vec3(.80,.52,.05):part_<2.5?vec3(.40,.39,.37):part_<3.5?vec3(.4,1.,.6):part_<4.5?vec3(.34,.17,.12):part_<5.5?vec3(.17,.20,.10):part_<6.5?vec3(.34,.09,.06):part_<7.5?vec3(.66,.66,.62):vec3(.02);
+  base*=.86+.28*h1(floor(p_*vec3(3.,6.,3.)));
+  float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
+  gl_FragColor=vec4(base*light*mix(1.2,.5,night),1.);
+}`})
+  const mesh = (parts, o, name) => {
+    const m = new T.Mesh(shape(parts),paint)
+    m.name = 'Break '+name
+    m.position.set(o.x,o.y,o.z)
+    m.rotation.y = o.yaw ?? 0
+    m.userData.dynamic = true
+    ctx.scene.add(m)
+    return m
+  }
+  const all = list.map((o,k) => ({...o,y:o.y ?? -19.2,gone:false,t:0,whole:mesh(SHAPES[o.kind](o),{...o,y:o.y ?? -19.2},o.id),left:mesh(rubble(o,k),{...o,y:o.y ?? -19.2},o.id+' left')}))
+  const at = new T.Vector3()
+  function show(b) {
+    b.whole.visible = !b.gone || b.kind === 'ship' && b.t < 9
+    b.left.visible = b.gone && b.kind !== 'ship'
+    slots.put(all.indexOf(b),b.gone ? null : b)
+  }
+  function lose(b, loud = true) {
+    b.gone = true
+    b.t = loud ? 0 : 99
+    show(b)
+    if (loud) on(b)
+  }
+  function restore(broken = {}) {
+    for (const b of all) { b.gone = !!broken[b.id]; b.t = b.gone ? 99 : 0; b.whole.rotation.set(0,b.yaw ?? 0,0); b.whole.position.y = b.y; show(b) }
+  }
+  restore()
+  return {all,restore,
+    // A blast at `p`: what of these it takes with it.
+    blast(p, size) { if (size >= LEAST) for (const b of all) if (!b.gone && Math.abs(p.y-b.y) < b.h+2.5 && gap(b,p.x,p.z) < WITHIN) lose(b) },
+    // The one that TNT set down here would take, or null.
+    near:(x, z, r = WITHIN-.6) => all.find(b => !b.gone && gap(b,x,z) < r) ?? null,
+    step(dt, broken) {
+      for (const b of all) {
+        // Told of at another machine, or before this one came in.
+        if (broken?.[b.id] && !b.gone) lose(b,false)
+        if (!b.gone || b.t > BURNS) continue
+        b.t += dt
+        blaze?.burn(at.set(b.x,b.y+(b.kind === 'ship' ? 2.4 : .5),b.z),dt,Math.max(0,1-b.t/BURNS),3)
+        if (b.kind !== 'ship') continue
+        // She heels over and goes down by the stern.
+        b.whole.position.y = b.y-Math.min(9,b.t*b.t*.14)
+        b.whole.rotation.set(Math.min(.5,b.t*.06),b.yaw ?? 0,Math.min(.35,b.t*.045))
+        b.whole.visible = b.t < 9
+      }
+    }}
+}

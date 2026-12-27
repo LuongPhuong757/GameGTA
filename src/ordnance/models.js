@@ -103,3 +103,8 @@ void main(){
   float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
   gl_FragColor=vec4(base*light*mix(1.25,.5,night)+base*.06,1.);
 }`})
+// Four sticks of TNT bound together, a clock on them with a red light.
+export const tnt = () => join([
+  ...[-.075,-.025,.025,.075].map(x => [new T.CylinderGeometry(.026,.026,.26,14).rotateX(Math.PI/2).translate(x,.03,0),7]),
+  ...[-.05,0,.05].map(x => [new T.CylinderGeometry(.026,.026,.26,14).rotateX(Math.PI/2).translate(x,.074,0),7]),
+  [box(0,.05,-.07,.215,.125,.03),0],[box(0,.05,.07,.215,.125,.03),0],[box(0,.118,0,.11,.036,.075),0],[box(-.012,.138,0,.066,.006,.04),4],[box(.042,.14,0,.012,.012,.012),5]])

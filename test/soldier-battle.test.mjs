@@ -19,9 +19,9 @@ test('men come three at a time, never more, and only get better at it', () => {
 
 test('every chapter gives more health, rounds and room than the last', () => {
   assert.equal(gradeOf(1).health,150)
-  assert.equal(gradeOf(6).health,300)
-  for (let n = 1; n < 6; n++) { const a = gradeOf(n), b = gradeOf(n+1); assert.ok(b.health > a.health && b.rounds > a.rounds && b.grenade > a.grenade && b.rocket >= a.rocket) }
-  assert.deepEqual(gradeOf(9),gradeOf(6))
+  assert.equal(gradeOf(10).health,300)
+  for (let n = 1; n < 10; n++) { const a = gradeOf(n), b = gradeOf(n+1); assert.ok(b.health > a.health && b.rounds > a.rounds && b.grenade >= a.grenade && b.rocket >= a.rocket) }
+  assert.deepEqual(gradeOf(13),gradeOf(10))
 })
 
 // A fight without a city: men appear when called and fall when hit.
