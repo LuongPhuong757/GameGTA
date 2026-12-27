@@ -6,6 +6,8 @@ import {ten} from '../src/soldier/story/ten.js'
 import {ATONCE} from '../src/soldier/growth.js'
 import {forceFor} from '../src/soldier/story/director.js'
 import {solids} from '../src/soldier/posts.js'
+import {createCamps} from '../src/soldier/camps.js'
+import {createPatrols} from '../src/soldier/patrol.js'
 import {eiffel} from '../src/island/sights/eiffel.js'
 import {createGround} from '../src/soldier/ground.js'
 import {geometry} from '../src/game/motion/geometry.js'
@@ -58,4 +60,37 @@ test('they come six at a time, one behind a shield, and TNT is at hand where it 
   const [x,z] = ten.beats[arch].on, [gate] = BREAKS
   assert.ok(Math.hypot(x-gate.x,z-gate.z) < 40)
   assert.equal(ten.beats.at(-1).if,'silence')
+})
+
+const crewOf = list => ({list,up:() => list,off:(x, z) => Math.min(...list.map(c => Math.hypot(x-c.position.x,z-c.position.z))),nearest(x, z) { return list.reduce((a,b) => Math.hypot(a.position.x-x,a.position.z-z) <= Math.hypot(b.position.x-x,b.position.z-z) ? a : b) }})
+test('the camp\'s extra guards, put up from far off, stand on no one and in nothing; once it is taken no one is awake', () => {
+  const geo = geometry({shapes:[...built,...put]},new Vector3()), feet = body(geo,null), men = [], at = new Vector3(TOWER.x+88,-19.2,TOWER.z)
+  const foes = {men,following:false,get hunters() { return 0 },dismiss(m) { m.on = false },
+    enlist({x,z}, skill, more) { const m = {name:men.length,on:true,dead:false,aware:0,march:{position:new Vector3(x,-19.2+(more.high ?? 0),z)},...more}; men.push(m); return m }}
+  const crew = crewOf([{position:at},{position:at.clone()}])
+  // Nothing of the ground is known as yet, as when he comes from afar.
+  const camps = createCamps({shapes:[],scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}},{motor:{geo,feet,position:at},foes,crew,sites:[CAMP],on() {},ground:{known:() => false,open:() => false,settle:() => null}})
+  for (let t = 0; t < 6; t += .05) camps.step(.05,false)
+  assert.ok(men.length > 12,'more than are planned: '+men.length)
+  for (const m of men) {
+    const p = m.march.position
+    for (const o of men) assert.ok(o === m || Math.hypot(o.march.position.x-p.x,o.march.position.z-p.z) > 1,'two on one spot')
+    if (!m.high) assert.ok(!geo.query(p.x-.4,p.z-.4,p.x+.4,p.z+.4,[],-19,-17.5).some(s => geo.overlap(s,p.x,p.z,.35)),'in a wall')
+  }
+  men[0].stung = true
+  camps.step(.05,false)
+  assert.ok(camps.engaged)
+  Object.assign(camps.list[0],{owner:'mine',team:-1})
+  camps.step(.05,false)
+  assert.ok(!camps.engaged)
+})
+test('a patrol finds its way where a canal or a house lies in line with the goal', () => {
+  // Only the goal itself can be walked to; what is in line with it is water.
+  const men = [], goal = {x:0,y:0,z:-80}, position = new Vector3(0,0,0), wet = (x, z) => Math.abs(x) < 12 && z > -70 && z < -8
+  const ground = {ready:true,open:(x, z) => !wet(x,z),height:() => 0,settle:(x, z) => wet(x,z) ? null : [Math.floor(x),Math.floor(z)],route:(a, b, x, z) => wet(x,z) ? null : [30,-10,30,-70,x,z]}
+  const foes = {men,hunters:0,gate:() => ({x:-40,z:20}),dismiss() {},enlist({x,z}, skill, more) { const m = {name:men.length,on:true,dead:false,seen:false,yaw:0,wait:0,way:null,march:{position:new Vector3(x,0,z)},...more}; men.push(m); return m }}
+  const p = createPatrols({foes,ground,motor:{position,velocity:new Vector3()},crew:crewOf([{shots:0,position,velocity:new Vector3()}]),battle:{state:'calm'},say() {}})
+  for (let t = 0; t < 3; t += .1) p.step(.1,{at:0},{kind:'go',patrol:1},goal)
+  assert.equal(p.teams.length,1)
+  assert.ok(p.teams[0].ends[0][0] > 20,'round by the side')
 })
