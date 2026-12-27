@@ -14,10 +14,10 @@ export const BREAKS = [JAMMER]
 // Where the levers are, by the hut's long side.
 export const LEVERS = (p => [p.x,p.z,STREET])(out(STATION,-1.6,-1.75))
 
-// The headquarters in this chapter alone: four yards, a team of five in each,
-// two of the men up on its towers. In the dark they are not drawn from as far
-// off (`drawn`), so that not all twenty are there at once.
-export const MANNED = {d:{drawn:74,
-  teams:[[[-4.5,103.6],[5,102],[-10.4,107.4,1],[13.6,93.6],[-4.2,91]],[[5,70.6],[-1.6,67.4],[6.8,63.6],[1.4,75.4],[-5.6,72.4]],[[3.4,42.6],[-1.4,37.6],[-9,48],[2.4,50.4],[3.4,33.6]],[[-3.6,12.8],[4.4,10.2],[10,14.6,1],[-1.4,17.6],[2.6,3.4]]],
+// The headquarters in this chapter alone: four yards, a team of four in each,
+// two of the men up on its towers: with that it is as full as a post gets
+// (../growth.js, HELD). In the dark they are not drawn from as far off.
+export const MANNED = {d:{drawn:86,
+  teams:[[[-4.5,103.6],[5,102],[-10.4,107.4,1],[13.6,93.6]],[[5,70.6],[-1.6,67.4],[6.8,63.6],[-5.6,72.4]],[[3.4,42.6],[-1.4,37.6],[-9,48],[2.4,50.4]],[[-3.6,12.8],[4.4,10.2],[10,14.6,1],[-1.4,17.6]]],
   // The commander is the second man of the last yard.
-  tasks:[{kind:'card',guard:16},{kind:'flag',time:30,rush:{waves:2,shooters:3,skill:1.02,size:5,shields:1}}]}}
+  tasks:[{kind:'card',guard:13},{kind:'flag',time:30,rush:{waves:2,shooters:3,skill:1.02,size:5,shields:1}}]}}

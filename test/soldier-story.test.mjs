@@ -90,13 +90,14 @@ test('a place is held once the last wave is down and one of the squad is there',
 
 test('more come at a time for a squad, within what the city holds', () => {
   const base = {waves:3,shooters:2,skill:1}
-  assert.deepEqual(forceFor(base,1),{...base,team:3})
+  assert.deepEqual(forceFor(base,1),{...base,shooters:3,team:4})
+  assert.equal(forceFor(base,2).team,8)
   for (let n = 2; n <= 4; n++) {
     const f = forceFor(base,n), g = forceFor(base,n-1)
     assert.ok(f.waves === 3 && f.team >= g.team && f.team <= 8 && f.shooters <= f.team)
   }
   const mild = forceFor(base,1,3)
-  assert.ok(mild.team === 3 && mild.skill < base.skill && mild.shooters === 1)
+  assert.ok(mild.team === 4 && mild.skill < base.skill && mild.shooters === 2)
 })
 
 test('a place is on open pavement, a way off, and can be walked to', () => {

@@ -9,7 +9,7 @@
 // the way to its place, of `size` men each; `captors`: how many stand round it;
 // `sides`: where a team waits at the kerb, [x, z], for who drives by: they
 // have been told of him, and fire as soon as he is near.
-import {TEAM} from './growth.js'
+import {TEAM,teamOf} from './growth.js'
 import {createCrew} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
 
@@ -51,44 +51,62 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   const drop = t => { for (const m of alive(t)) foes.dismiss(m); teams.splice(teams.indexOf(t),1) }
 
   // ---- where they walk --------------------------------------------------
+  // Some way on towards `goal`, by the streets he would take: straight at it
+  // there are houses in between.
+  function ahead(goal) {
+    const p = motor.position, dx = goal.x-p.x, dz = goal.z-p.z, l = Math.hypot(dx,dz) || 1, near = Math.min(1,60/l)
+    const way = ground.route(p.x,p.z,p.x+dx*near,p.z+dz*near,9000)
+    if (!way) { const far = Math.min(34,l*.5); return [p.x+dx/l*far,p.z+dz/l*far] }
+    let all = 0, x = p.x, z = p.z
+    for (let k = 0; k < way.length; k += 2) all += Math.hypot(way[k]-(way[k-2] ?? p.x),way[k+1]-(way[k-1] ?? p.z))
+    let left = Math.min(34,all*.5)
+    for (let k = 0; k < way.length; k += 2) {
+      const step = Math.hypot(way[k]-x,way[k+1]-z)
+      if (step >= left) return [x+(way[k]-x)*left/(step || 1),z+(way[k+1]-z)*left/(step || 1)]
+      left -= step; x = way[k]; z = way[k+1]
+    }
+    return [x,z]
+  }
   // Between a place out of sight and one across the player's way.
-  function walkers(goal, shields, size = TEAM) {
+  // As many as are after a squad of this size; `own`: of a beat whose teams
+  // are not the usual ones.
+  const size = (own = TEAM) => Math.min(8,Math.round(own*teamOf(crew.list.length)/TEAM))
+  function walkers(goal, shields, n = size()) {
     const from = foes.gate(camera ?? {position:motor.position,quaternion:{x:0,y:0,z:0,w:1}},true)
     if (!from || crew.off(from.x,from.z) < 30) return
-    const p = motor.position, dx = goal ? goal.x-p.x : from.x-p.x, dz = goal ? goal.z-p.z : from.z-p.z, l = Math.hypot(dx,dz) || 1, far = Math.min(34,l*.5)
-    const to = ground.settle(p.x+dx/l*far+(Math.random()-.5)*14,p.z+dz/l*far+(Math.random()-.5)*14)
+    const [x,z] = ahead(goal ?? from), to = ground.settle(x+(Math.random()-.5)*8,z+(Math.random()-.5)*8)
     if (!to || Math.hypot(to[0]-from.x,to[1]-from.z) < 18) return
     const way = ground.route(from.x,from.z,to[0]+.5,to[1]+.5,7000)
     if (!way) return
     const places = [{x:from.x,z:from.z}]
-    for (let k = 0; k < 16 && places.length < size; k++) {
-      const a = k*2.1, s = ground.settle(from.x+Math.cos(a)*2,from.z+Math.sin(a)*2)
+    for (let k = 0; k < 32 && places.length < n; k++) {
+      const a = k*2.1, r = 2+k*.09, s = ground.settle(from.x+Math.cos(a)*r,from.z+Math.sin(a)*r)
       if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 1.3)) places.push({x:s[0]+.5,z:s[1]+.5})
     }
     return raise(places,{ends:[[to[0]+.5,to[1]+.5],[from.x,from.z]],shields})
   }
   // In a row at the kerb, between the parked cars, once he is on his way there.
   const AHEAD = 105, HAIL = 58
-  function kerb([x, z], shields, size = TEAM) {
-    const places = Array.from({length:size},(_,k) => ({x:x+(k-(size-1)/2)*2.4,z}))
+  function kerb([x, z], shields, n) {
+    const places = Array.from({length:n},(_,k) => ({x:x+(k-(n-1)/2)*2.4,z}))
     return raise(places,{ends:[[x,z]],side:true,shields})
   }
   // Round a place, their backs to it.
   function captors(place, name, n, shields) {
     const places = []
-    for (let k = 0; k < 40 && places.length < n; k++) {
+    for (let k = 0; k < 60 && places.length < n; k++) {
       const a = k*2.4+.6, r = 2.8+k*.09, x = Math.floor(place.x+Math.cos(a)*r), z = Math.floor(place.z+Math.sin(a)*r)
       if (!ground.open(x,z) || Math.abs(ground.height(x+.5,z+.5)-place.y) > .8 || places.some(q => Math.hypot(q.x-x-.5,q.z-z-.5) < 2)) continue
       places.push({x:x+.5,z:z+.5,yaw:Math.atan2(-(x+.5-place.x),-(z+.5-place.z))})
     }
-    return places.length === n ? raise(places,{place:name,shields}) : null
+    return places.length >= Math.min(n,3) ? raise(places,{place:name,shields}) : null
   }
 
   // ---- what they do -----------------------------------------------------
   const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors
-  function rouse(t, where) {
-    // No more at him than one team.
-    if (busy() || teams.some(o => o !== t && o.mode === 'chase')) return false
+  function rouse(t, where, hit = false) {
+    // No more at him than one team; but who is shot at fights.
+    if (!hit && (busy() || teams.some(o => o !== t && o.mode === 'chase'))) return false
     const again = t.mode === 'search'
     t.mode = 'chase'
     t.t = 0
@@ -157,7 +175,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       t.doubt.set(m,s)
       if (rate) { s.v = Math.min(1,s.v+rate*dt); s.calm = 1.6; s.last = where } else if ((s.calm -= dt) < 0) s.v = Math.max(0,s.v-.28*dt)
       if (m.stung || loud && d < SHOT) { const q = crew.nearest(p.x,p.z).position; s.v = 1; s.calm = 3; s.last = {x:q.x,z:q.z} }
-      if (s.v >= 1) { if (rouse(t,s.last)) { t.last = s.last; return } s.v = .95 }
+      if (s.v >= 1) { if (rouse(t,s.last,m.stung)) { t.last = s.last; return } s.v = .95 }
       const wonder = s.v >= WONDER
       s.t = wonder ? s.t+dt : 0
       m.halt = wonder && s.t < LOOK
@@ -193,20 +211,20 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (d > GONE || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (!t.place && !t.side) spent.delete(t.key); drop(t) }
       }
       wait -= dt
-      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors,beat.shields)
+      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields)
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         const mine = teams.filter(t => t.beat === at && !t.place && !t.side).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
         if (n < beat.patrol && mine < beat.patrol) {
           wait = .5
-          const t = walkers(place,beat.shields,beat.size)
+          const t = walkers(place,beat.shields,size(beat.size))
           if (t) { t.key = key+':'+clock; spent.add(t.key); wait = 6 }
         }
       }
       for (const [k,s] of (beat?.sides ?? []).entries()) {
         const key = at+':side'+k, d = crew.off(...s)
         if (spent.has(key) || d > AHEAD || d < 34) continue
-        const t = kerb(s,beat.shields,beat.size)
+        const t = kerb(s,beat.shields,size(beat.size))
         if (t) { t.key = key; spent.add(key) }
       }
       for (const t of [...teams]) {

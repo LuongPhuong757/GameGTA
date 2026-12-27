@@ -68,8 +68,8 @@ test('those in the dark carry torches, those in the light and the fallen none', 
   assert.ok(s.ctx.lamps.filter(l => l.intensity > 0).length <= 6)
 })
 
-test('four yards of five, all standing clear, the commander in the last', () => {
-  assert.deepEqual(D.teams.map(t => t.length),[5,5,5,5])
+test('four yards of four, all standing clear, the commander in the last', () => {
+  assert.deepEqual(D.teams.map(t => t.length),[4,4,4,4])
   const own = solids([D]), all = stations(D)
   for (const [x,z,up] of all) { const p = out(D,x,z); if (!up) assert.ok(own.every(s => gap(s,p.x,p.z) > .3),`${x} ${z}`) }
   const c = chiefOf(D)
@@ -89,7 +89,7 @@ test('the lorry and the levers can be got at, with cover near', () => {
 test('the beats: sneaking, the lorry, the power off and on, teams of five', () => {
   const {beats} = eight, k = f => beats.findIndex(f)
   assert.ok(k(b => b.patrol) < k(b => b.kind === 'break') && k(b => b.sets === 'dien-d') < k(b => b.kind === 'post') && k(b => b.kind === 'post') < k(b => b.sets === 'may-phat'))
-  for (const b of beats) { if (b.force) assert.deepEqual([b.force.size,b.force.shields],[5,1]); if (b.patrol) assert.equal(b.size,5); if (b.captors) assert.equal(b.captors,5) }
+  for (const b of beats) { if (b.force) assert.deepEqual([b.force.size,b.force.shields],[5,1]); if (b.patrol) assert.equal(b.size,5); if (b.captors) assert.equal(b.captors,4,'one more is added') }
   const world = {pick:b => ({x:b.on[0],y:-19.2,z:b.on[1]}),fight() {},won:() => true,progress:() => ({beaten:0,share:0}),spot:() => null}
   const d = createDirector({...eight,beats:[{...beats[k(b => b.sets === 'dien-d')],on:LEVERS}]},world)
   for (let t = 0; t < 14 && !d.now.done; t += .1) d.step(.1,[{x:LEVERS[0],z:LEVERS[1],down:false}])

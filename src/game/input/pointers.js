@@ -36,10 +36,20 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
   // right one `aim`; the click that captures the mouse fires nothing.
   const cursor = {x:0, y:0, on:false, down:false, pressed:false, locked:false, aim:false}
   const cross = soldier ? .5 : CROSS
+  // Whether the soldier's button went down since it was last told of:
+  // a click over between two ticks still counts, and so does letting go.
+  let pressed = false, told = false
+  function trigger() {
+    if (pressed && told) return told = false
+    told = pressed || cursor.down
+    pressed = false
+    return told
+  }
   let turning = false, restore = false, exited = -Infinity, captureStart
   const captured = () => !!canvas.requestPointerLock && document.pointerLockElement === canvas
   // What the mouse moved, without the odd move no hand made.
-  const hand = steady()
+  // The soldier aims with it, and a jump of the browser's spoils more there.
+  const hand = steady(soldier ? {floor:60} : {})
   function centre() {
     cursor.x = innerWidth/2
     cursor.y = innerHeight*cross
@@ -67,6 +77,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
   on(document,'pointerlockchange',()=>{
     hand.reset()
     cursor.down = false
+    pressed = false
     if (!captured()) cursor.aim = false
     if (captured()) {
       if (state.paused) return document.exitPointerLock()
@@ -151,11 +162,12 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
       if (e.button) { cursor.aim = soldier; return }
       centre()
       cursor.down = true
+      pressed = true
       return shoot()
     }
     if (soldier) {
       cursor.aim = e.button === 2
-      return lock(e,()=>{ if (!e.button) cursor.down = true; else drag(true) })
+      return lock(e,()=>{ if (!e.button) { cursor.down = true; pressed = true } else drag(true) })
     }
     if (e.button) return drag(true)
     cursor.x = e.clientX
@@ -458,11 +470,12 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
     for (const p of active.values()) release(p)
     dx = dy = zoom = backX = backY = 0
     spill.length = 0
-    cursor.down = cursor.pressed = cursor.aim = false
+    cursor.down = cursor.pressed = cursor.aim = told = false
+    pressed = false
     drag(false)
   }
   return {
-    look, reset, lock, pauseChanged, get restore(){return restore},
+    look, reset, lock, pauseChanged, trigger, get restore(){return restore},
     get justExited(){return performance.now()-exited < 200}, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
     get aiming(){return !!swing}, cursor,
     dispose(){
