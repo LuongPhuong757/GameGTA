@@ -11,7 +11,7 @@ import { nearby } from './nearby.js'
 // Shafts and apertures in mist, and much weaker broken-up light on damp
 // asphalt. All vehicles share one twelve-quad rig driven by the fleet poses.
 const vertexShader=`
-  uniform float time,night;
+  uniform float time,night,mains;
   #ifdef VEHICLE
   attribute vec4 car;
   attribute vec4 chassis;
@@ -126,6 +126,9 @@ const vertexShader=`
     }
     float fade=1.-smoothstep(35.,floorLight ? 152. : 303.,range);
     radiance=rgb*power*(.49+.51*fade)*fade*(1.+.51*night);
+    #ifndef VEHICLE
+    radiance*=mix(1.,mains,night);
+    #endif
     #ifdef CLEAR
     // By day only the signals are seen lit.
     if(!trafficSignal)radiance*=night*2.4;
@@ -203,7 +206,7 @@ function addRig(ctx,geo,vehicle) {
   const defines=vehicle ? {VEHICLE:1} : {}
   if(strokeSheet)defines.BRUSH=1
   const material=new ShaderMaterial({
-    uniforms:{time,night,strokeSheet:strokeSheet??{value:null}},
+    uniforms:{time,night,mains:ctx.u.mains??{value:1},strokeSheet:strokeSheet??{value:null}},
     defines,
     vertexShader,fragmentShader,
     // Add only radiance. Even the clear corners of the bulb quad can

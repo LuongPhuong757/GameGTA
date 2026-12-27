@@ -9,6 +9,7 @@ import {newArms} from './rifle.js'
 import {chestAt,feetAt,headAt} from './stance.js'
 import {ATONCE} from './growth.js'
 import {createTraces,spies} from './hunt.js'
+import {veiled} from './story/stealth.js'
 import {createCrew} from '../squad/crew.js'
 import {createTrack} from '../squad/track.js'
 import {MODES} from '../squad/mates.js'
@@ -30,6 +31,8 @@ const REST = 1.8
 const ARC = 4.2, OUTING = 46
 // How far a marksman sees, and how long he aims.
 const FAR = 105, AIM = 1.9
+// And a guard whose post has lost its lights (home.dark).
+const DIM = 36
 const {clamp} = T.MathUtils
 const any = (a,b) => a+(b-a)*Math.random()
 // Where a round counts: joints it passes near, how near, and what it does
@@ -306,7 +309,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (man.hid) eye.set(man.spot.x,p.y+EYE,man.spot.z)
     const had = man.seen, hunts = !man.home && !man.high && !man.sure
     // One sent after him has only his own eyes; a guard at his post is told.
-    man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length()},had) : away < (man.high ? FAR : 75)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))
+    man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:foes.gloom(q.x,q.z)},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:foes.gloom(q.x,q.z)}) < (man.high ? FAR : man.home?.dark ? DIM : 75)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))
     man.away = away
     if (hunts && (man.seen || man.stung)) { traces.mark(man.prey,man.seen ? 0 : 4); man.trace = man.seen ? traces.of(man.prey).n : -1 }
     if (hunts) man.stung = false
@@ -907,7 +910,9 @@ void main(){
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
   const foes = {men,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
-    following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,hot:() => false,
+    following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,
+    // How dark it is about a place, 0 to 1 (blackout.js).
+    gloom:() => 0,hot:() => false,
     // The moment of the other's to show them at; and one of them has fallen.
     now(t) { moment = t },fell(man, at, way) { if (man.on && !man.dead) fell(man,at,way) },
     dismiss(man) { man.on = false; man.figure.root.visible = false },
