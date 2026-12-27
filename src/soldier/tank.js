@@ -35,10 +35,10 @@ const SPEED = 1.9, TURN = .42, SLEW = .8, SWEEP = 3.4
 // was seen is still worth a shell, and is remembered at all.
 const LOAD = 6, NEAR = 8, BLIND = 5.2, FAR = 76, WORTH = 3.5, KEEPS = 26
 // The shell: how large a blast (wrecks.js), and what of its harm is left.
-export const SHELL = {size:.8,share:.72}
+export const SHELL = {size:.8,share:1.15}
 // The gun beside the great one: rounds in a burst, between two of them, how
 // wide it scatters, what one does.
-const ROUNDS = 4, GAP = .13, WIDE = .034, STING = 3.2, MILD = [3.2,5.2]
+const ROUNDS = 4, GAP = .13, WIDE = .034, STING = 6, MILD = [3.2,5.2]
 const SHOT = 90, WRECK = 45
 const {clamp} = T.MathUtils
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))

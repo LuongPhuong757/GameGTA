@@ -111,7 +111,7 @@ test('the small gun is mild', () => {
   const w = world()
   w.run(20)
   const all = w.me.hurts.reduce((s,[n]) => s+n,0)
-  assert.ok(w.me.hurts.every(([,how]) => how === 'round') && all < 40,`${all}`)
+  assert.ok(w.me.hurts.every(([,how]) => how === 'round') && all < 70,`${all}`)
 })
 
 test('three rockets, or TNT and one, and a rifle does nothing', () => {
