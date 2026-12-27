@@ -7,12 +7,12 @@
 // till the squad has voted; a beat with `if` is only for those who chose
 // that. `endings`: what the last card says then. `base`: a post of its own,
 // after those of the city, which are the squad's. `start`: just where he stands at first.
-import {CAMP,WORKS,STANDS,tower} from './eiffel.js'
+import {BREAKS,CAMP,WORKS,STANDS,tower} from './eiffel.js'
 import {createBoss} from './boss.js'
 
 export const ten = {
   title:'Tháp Eiffel', number:10, left:'Còn 1 giờ', next:'Hết truyện', post:'e', base:CAMP, start:{position:[-290,-19.15,1278],yaw:Math.PI/2,pitch:-.09}, dark:true, knows:['grenade','rocket'],
-  works:WORKS, glow:[-556,40,1277,1], friend:{place:'vy',yaw:.9,seed:22}, scene:env => createBoss(env,STANDS),
+  works:WORKS, breaks:BREAKS, glow:[-556,40,1277,1], friend:{place:'vy',yaw:.9,seed:22}, scene:env => createBoss(env,STANDS),
   beats:[
     {kind:'talk',lines:[
       ['Cắt','Vy, tôi thấy tháp rồi. Cô còn nghe không?'],
@@ -20,13 +20,16 @@ export const ten = {
       ['Khôi','Một giờ nữa, luật sẽ gọi nơi này là đất bỏ hoang. Cậu tới muộn rồi, Cắt.'],
       ['Cắt','Ông dạy tôi đừng bao giờ bỏ người ở lại.'],
       ['Khôi','Tôi cũng dạy cậu đọc kỹ trước khi ký.']]},
-    {kind:'go',save:true,goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'},lines:[
-      ['Vy','Bãi cỏ dẫn thẳng vào giữa hai chân tháp. Có lính sau hai hàng cây.']]},
-    {kind:'fight',save:true,cut:true,goal:'Phá tuyến gác trên bãi cỏ',force:{waves:2,shooters:3,skill:1.05},lines:[
-      ['Vy','Chúng thấy anh rồi! Bãi cỏ trống lắm, nấp sau bao cát!']]},
-    {kind:'go',save:true,goal:'Tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'rocket',id:'six-r'},lines:[
-      ['Cắt','Bãi cỏ sạch. Tôi vào giữa hai chân tháp.']]},
+    {kind:'go',save:true,patrol:1,goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'},lines:[
+      ['Vy','Bãi cỏ dẫn thẳng vào giữa hai chân tháp. Có một tốp đang đi tuần, nấp cho họ qua hoặc hạ cả tốp.']]},
+    {kind:'fight',save:true,cut:true,goal:'Phá tuyến gác trên bãi cỏ',gift:{kind:'rocket',id:'six-r'},force:{waves:2,size:6,shields:1,shooters:3,skill:1.05},lines:[
+      ['Vy','Chúng biết anh ở đây rồi! Mỗi toán sáu tên, có một tên cầm khiên. Vòng ra sau lưng hắn!']]},
+    {kind:'go',save:true,patrol:2,shields:1,goal:'Tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t',by:'arch'},lines:[
+      ['Cắt','Hai toán xong. Tôi vào giữa hai chân tháp.'],
+      ['Vy','Còn lính đi tuần dọc bãi cỏ. Họ chưa biết anh ở đâu, đi thấp thôi.']]},
     {kind:'post',save:true,goal:'Chiếm trại dưới tháp',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
+      ['Vy','Có hai lối vào. Cổng chính ngay trước mặt, chúng canh kỹ. Bên trái là cổng phụ, khóa chặt, có dấu vàng.'],
+      ['Vy','Trong thùng gần anh có TNT. Phá cổng phụ là vào được bên hông chúng.'],
       ['Khôi','Cả tổ, giữ vòng trong. Đừng coi thường, tôi đã huấn luyện cậu ta.'],
       ['Vy','Bốn máy phá sóng, mỗi chân tháp một cái. Chúng còn chạy thì không gì phát đi được.'],
       ['Vy','Cắt một máy là ba máy kia dò lại. Dọn lính trước, rồi cắt cả bốn trong một lượt!']],
@@ -42,7 +45,7 @@ export const ten = {
     {kind:'use',save:true,goal:'Mở phòng máy bằng thẻ của Lâm',place:'radio',prop:'case',on:tower(-22,22),time:6,gift:{kind:'grenade',id:'six-g'},lines:[
       ['Vy','Máy ở dưới chân cột, phía tây nam. Phải có thẻ mới mở được.'],
       ['Cắt','Lâm đưa thẻ cho tôi. Anh ấy muốn mọi người về nhà.']]},
-    {kind:'hold',save:true,goal:'Giữ cột phát sóng',place:'radio',within:17,force:{waves:3,shooters:3,skill:1.15},lines:[
+    {kind:'hold',save:true,goal:'Giữ cột phát sóng',place:'radio',within:17,force:{waves:3,size:6,shields:1,shooters:3,skill:1.15},lines:[
       ['Vy','Máy cần thời gian để nóng. Họ kéo tới kìa, đừng rời cột!']],
       at:[[.35,['Vy','Một phần ba rồi. Đèn trên đỉnh tháp sáng lên rồi kìa!']],[.7,['Khôi','Đủ rồi. Tránh ra hết, để tôi.']]]},
     {kind:'boss',phase:1,save:true,cut:true,goal:'Hạ Đại tá Khôi',gift:{kind:'rocket',id:'six-k'},force:{waves:1,shooters:3,skill:1.1,beside:1},lines:[
