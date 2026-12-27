@@ -74,6 +74,19 @@ The pill at the top right names the course raced now: the city's name on the cit
 - **Vite** builds the client. The paintings ([`art/`](art)) and the character are packed into one binary scene file.
 - **Cloudflare Worker** ([`worker/`](worker)) serves the build. Scene blocks are sent only to same-origin POSTs and encrypted per request with ephemeral ECDH and AES-GCM ([`src/delivery.js`](src/delivery.js)). It also accepts optional, anonymous play counts (see [Play counts](#play-counts)).
 
+## Chạy nhanh / Quick start
+
+Cần [Node 24](https://nodejs.org/) trở lên (`node -v`). Không cần Blender hay FFmpeg: cảnh, âm thanh và nhân vật tạm đã có sẵn trong `out/`.
+
+```sh
+git clone https://github.com/LuongPhuong757/GameGTA.git
+cd GameGTA
+npm ci
+npm run dev     # build rồi mở server
+```
+
+Mở <http://127.0.0.1:4173/>. Chơi cùng wifi: `npm run build` rồi `npm run lan` (cổng 4180).
+
 ## Build it yourself
 
 You need Node 24, npm, FFmpeg with `libmp3lame`, and a browser with hardware-accelerated WebGL 2. To build the character you also need Blender 5.2 and ImageMagick.
@@ -84,7 +97,7 @@ npm ci
 
 ### 1. Get the character model
 
-The character model is not included in this repository. It is built from two free models by [Renderpeople](https://renderpeople.com/free-3d-people/), used under their [terms](https://renderpeople.com/general-terms-and-conditions/). Download the FBX archives `rp_carla_rigged_001_FBX.zip` and `rp_nathan_animated_003_walking_FBX.zip` into one directory. The [rig script](scripts/rig.py) transfers the walk onto the rigged model and writes `out/scans/Carla.glb`, which the game uses:
+This repository ships a stand-in character, `out/scans/Carla.glb`, made by [scripts/standin.py](scripts/standin.py), so this step is optional. The original character model is not included. It is built from two free models by [Renderpeople](https://renderpeople.com/free-3d-people/), used under their [terms](https://renderpeople.com/general-terms-and-conditions/). Download the FBX archives `rp_carla_rigged_001_FBX.zip` and `rp_nathan_animated_003_walking_FBX.zip` into one directory. The [rig script](scripts/rig.py) transfers the walk onto the rigged model and writes `out/scans/Carla.glb`, which the game uses:
 
 ```sh
 ARCHIVES=/path/to/the/zips
@@ -285,7 +298,7 @@ npx wrangler d1 execute swing-play --remote --command "INSERT OR IGNORE INTO rac
 | `scripts/` | Pack, rig, audio recorder, local server and replay tool |
 | `worker/` | Cloudflare Worker, play counter, race leaderboard and their schemas |
 | `test/` | Unit and browser tests |
-| `out/` | Everything generated or downloaded (ignored by git) |
+| `out/` | Everything generated or downloaded (ignored by git, but for `pack.bin`, `sound/` and the stand-in character) |
 
 ## License
 

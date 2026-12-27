@@ -3,7 +3,14 @@ node_modules/
 
 # Local inputs and every generated file: the character model (out/scans/),
 # scene pack, audio, builds, screenshots and replays.
-out/
+out/*
+# Kept, so a fresh clone builds at once: the packed scene, the audio and our own
+# stand-in character (scripts/standin.py). Never commit the Renderpeople scan.
+!out/pack.bin
+!out/sound/
+!out/scans/
+out/scans/*
+!out/scans/Carla.glb
 
 # Cloudflare
 .wrangler/
