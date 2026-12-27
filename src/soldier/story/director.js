@@ -6,12 +6,12 @@
 // world: {pick(beat) → {x, y, z} or null, fight(force, post, done), won() → the
 // men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to}
 
-import {TEAM} from '../growth.js'
+import {TEAM,besides,teamOf} from '../growth.js'
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
 export const span = text => Math.min(7,1.5+text.length*.056)
-// A chapter's force is written for one: so many `waves` of three, one after
+// A chapter's force is written for one: so many `waves` of a team, one after
 // another. More of them come at a time for a squad, and work together better,
 // but each takes no more to bring down. `tries`: how often the squad has
 // fallen to it already, which makes it a little milder.
@@ -19,8 +19,8 @@ export const span = text => Math.min(7,1.5+text.length*.056)
 // `size`: how many come at once, where it is not the usual team.
 // `shields`: how many of a wave come behind a shield (../riot.js).
 export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM}, squad = 1, tries = 0, most = 8) {
-  const more = Math.max(0,squad-1), team = Math.min(most,size+2*more)-beside
-  return {waves,team,...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+Math.ceil(more*.75))-(tries > 1 ? 1 : 0)),
+  const more = Math.max(0,squad-1), team = Math.min(most,Math.round(size*teamOf(squad)/TEAM))-beside
+  return {waves,team,...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))-(tries > 1 ? 1 : 0)),
     skill:Math.max(.5,Math.min(2.2,skill+.05*more)-.08*tries)}
 }
 

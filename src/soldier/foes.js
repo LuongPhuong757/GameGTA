@@ -7,7 +7,7 @@ import {createFall} from './fall.js'
 import {soldierPaint} from './paint.js'
 import {newArms} from './rifle.js'
 import {chestAt,feetAt,headAt} from './stance.js'
-import {TEAM} from './growth.js'
+import {ATONCE} from './growth.js'
 import {createTraces,spies} from './hunt.js'
 import {createCrew} from '../squad/crew.js'
 import {createTrack} from '../squad/track.js'
@@ -160,7 +160,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.gen++
     man.track.clear()
     Object.assign(man,{prey,on:true,dead:false,hp:chief || 100,chief:!!chief,gone:0,first:true,way:null,spot:null,wait:any(0,.4),burst:0,next:0,seen:false,aware:0,lost:0,stuck:0,
-      flinch:0,daze:0,adrift:0,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
+      flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
       turn:null,halt:false,aim:false,safe:false,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
@@ -555,7 +555,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const f = flash[lamp = (lamp+1)%flash.length]
     f.show(man.figure.gun.matrixWorld)
     say('distant',from,prey.me ? away : from.distanceTo(ctx.camera.position))
-    if (hit !== Infinity) prey.struck(man.high ? 24+4*man.skill : 3.6+1.2*man.skill,man,'round')
+    if (hit !== Infinity) prey.struck(man.high ? 24+4*man.skill : 4.2+1.2*man.skill,man,'round')
     else {
       if (met < 159) marks.hit(b,street ? a.set(0,1,0) : a.copy(d).negate(),{small:true})
       // Past his ear.
@@ -661,6 +661,17 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     root.updateMatrixWorld(true)
   }
 
+  // While others fire he does not sit and wait: round to a side he goes, and
+  // closer, till it is his turn.
+  function bide(man, dt, turn) {
+    if (turn || man.way || !man.seen || man.high || man.calm || man.halt || man.turn !== null || man.daze > 0 || man.change > 0) { man.bide = 0; return }
+    if ((man.bide += dt) < man.patience) return
+    const q = man.prey.position, p = man.march.position
+    man.bide = man.duck = man.wait = 0
+    man.patience = any(1.2,2.6)
+    man.bearing = Math.atan2(p.z-q.z,p.x-q.x)+(man.name%2 ? 1 : -1)*any(.5,1.2)
+    man.range = clamp(man.away*any(.65,.95),8,22)
+  }
   function step(t, dt, shooters) {
     clock += dt
     if (foes.following) return shadow(dt)
@@ -671,10 +682,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // Who shoots: one in the middle of a burst first, then the near and
     // those who have waited longest. The rest move and wait.
     for (const m of alive) m.rank = m.away-m.since*6-(m.burst > 0 ? 500 : 0)
-    // Never more than three have the same one under fire, a marksman being
+    // Never more than so many have the same one under fire, a marksman being
     // one of them.
     const above = c => alive.filter(m => m.prey === c && m.seen && m.high && !m.calm).length
-    const room = new Map(crew.list.map(c => [c,Math.min(shooters,TEAM-above(c))])), turns = []
+    const room = new Map(crew.list.map(c => [c,Math.min(shooters,ATONCE-above(c))])), turns = []
     for (const m of alive.filter(m => m.seen && !m.high && !m.calm).sort((p,q) => p.rank-q.rank)) {
       if (turns.length >= shooters) break
       if (!(room.get(m.prey) > 0)) continue
@@ -684,7 +695,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     for (const man of men) {
       if (!man.on) continue
       if (man.dead) lie(man,dt)
-      else live(man,t,dt,turns.includes(man))
+      else { const turn = turns.includes(man); bide(man,dt,turn); live(man,t,dt,turn) }
       // Left far behind, in the water, or with no way to go: he comes back from elsewhere.
       const lost = !man.dead && man.march.action.mode === 'swim' || !man.dead && !man.seen && !man.home && (man.trail ? man.march.runSpeed < .4 : man.away > 85 || !man.way)
       man.adrift = lost ? man.adrift+dt : 0
