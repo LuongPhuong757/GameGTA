@@ -100,8 +100,9 @@ export function createSight(camera, motor, ctx, arms) {
     // With something against his right side, a van or a wall, the eye goes over
     // his left shoulder, and comes back once the right has been free a while.
     const good = Math.min(want,1.5), over = behind(1,want,true), to1 = low && Math.abs(low.lean) > .15 && !lens.fallen ? Math.sign(low.lean) : 0
-    // Leaning out, it looks over the shoulder on that side, if it can.
-    if (to1 && (to1 > 0 ? over : behind(-1,want,true)) >= good) { hand = to1; settled = 0 }
+    // Leaning out, it looks over the shoulder on that side, as far out as
+    // there is room: over the other one it would be behind the corner again.
+    if (to1 && behind(to1,want) >= Math.min(good,.9)) { hand = to1; settled = 0 }
     else if (over >= good) { if ((settled += dt) > .5) hand = 1 }
     else {
       settled = 0
