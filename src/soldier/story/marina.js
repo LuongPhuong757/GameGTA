@@ -1,0 +1,29 @@
+// The marina on the river as the story uses it (../../coast/shore/marina.js):
+// a post of the enemy's own in its yard, what they have put up on the quay,
+// and what is to be blown up there. All of it is on the level of the street.
+const FLOOR = -19.2
+export const quay = (x, z, y = FLOOR) => [x,z,y]
+
+// The stores of the port, its front to the west, where the road comes in: a
+// post of this chapter alone, taken like the first (../posts.js, `after`:
+// how many of the city's are the squad's before it).
+export const PORT = {id:'m',letter:'K',name:'Kho cảng',after:2,x:152,z:-1930,yaw:-Math.PI/2,men:4,r:11,gate:[0,15],w:30,d:26,mid:[0,1],flag:[1.4,-3.3,7.4,1.15],
+  walls:[[-9,11,9],[9,11,9]],
+  bags:[[-6.4,4.4,5],[6.6,4.4,5],[0,-.1,2.5],[-12,.6,4.2,1],[12.4,1,4.2,1]],
+  barriers:[[-3.4,8],[3.4,8]],tents:[[-6.4,-5.4,5.4,3.2,2.4],[10,-6.6,5.2,3.2,2.4]],boxes:[[-12.4,-6.4]],crates:[[8.6,-1.6]],lamps:[[13.4,-3.6],[-13.4,8.6]],
+  teams:[[[-6.2,7],[5.8,6.8],[-1.8,2.6]],[[3,1.4],[-4.4,-.4],[2,-1.7]]],
+  tasks:[{kind:'card',guard:5},{kind:'console',at:[[-1,-4.4]],time:3}]}
+
+const work = (id, x, z, more) => ({id,name:'Port '+id,x,z,yaw:0,watch:[],bags:[],barriers:[],tents:[],crates:[],lamps:[],stack:false,...more})
+export const WORKS = [
+  // Round the boatmen, on the empty side of the quay.
+  work('west',0,-1950,{w:40,d:34,bags:[[-6,7,4.2],[7,-7,4.2],[17,2,4.2,1]],crates:[[-7,-6]]}),
+  // Before the ship, with ammunition: where he waits for the fuse.
+  work('edge',46,-1974,{w:30,d:16,stack:true,bags:[[0,-3,4.2],[-9,1,4.2,1],[10,2,4.2,1]]})
+]
+// What gives to TNT alone (../breaks.js).
+export const BREAKS = [
+  {id:'ammo',kind:'store',x:147,z:-1984,yaw:0,w:5.6,d:2.6,h:2.6,y:FLOOR,done:'Kho đạn đã nổ'},
+  {id:'ship',kind:'ship',x:38,z:-1997,yaw:0,w:26,d:7,h:7,y:-22,done:'Tàu tiếp tế đang chìm'},
+  {id:'pier',kind:'gate',x:78,z:-1990.6,yaw:0,w:4.4,d:.3,h:2.7,y:FLOOR,done:'Cổng cầu tàu đã mở'}
+]

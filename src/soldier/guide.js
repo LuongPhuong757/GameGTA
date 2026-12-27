@@ -22,6 +22,7 @@ export function seek({story, battle, p}, last = null) {
   if (camp) return {...post(camp,battle,p),name:beat.goal}
   const at = story.place
   if (!at) return null
+  if (beat.kind === 'clear' && battle.prowl?.engaged) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}

@@ -2,7 +2,8 @@
 // guns put down for others, and boxes, till they are emptied.
 import * as T from 'three'
 import {BOX} from './supply.js'
-import {bandage,bottle,can,crate,grenade,helmet,medkit,rocket,rounds,stunner,vest,BORE,MUZZLE} from './models.js'
+import {bandage,bottle,can,crate,grenade,helmet,medkit,rocket,rounds,stunner,tnt,vest,BORE,MUZZLE} from './models.js'
+import {folded} from './cover.js'
 import {dressGun} from './armory.js'
 import {WORN,piece} from './armour.js'
 
@@ -14,7 +15,7 @@ const shapeOf = l => WORN.includes(l.kind) ? l.kind+l.item.level : l.kind
 // `first`, `plain`: the shapes and paints of guns (armory.js).
 export function createLoot(ctx, material, {first, plain} = {}) {
   const shapes = {grenade:grenade().scale(4.2,4.2,4.2),fire:bottle().scale(2.4,2.4,2.4),smoke:can().scale(2.8,2.8,2.8),flash:stunner().scale(3.2,3.2,3.2),rocket:rocket().translate(-BORE[0],-BORE[1],-MUZZLE-.12).scale(1.5,1.5,1.5),
-    ammo:rounds().scale(1.35,1.35,1.35),bandage:bandage().scale(1.7,1.7,1.7),medkit:medkit().scale(1.1,1.1,1.1),box:crate(),
+    ammo:rounds().scale(1.35,1.35,1.35),bandage:bandage().scale(1.7,1.7,1.7),medkit:medkit().scale(1.1,1.1,1.1),tnt:tnt().scale(1.7,1.7,1.7),cover:folded().scale(1.05,1.05,1.05),box:crate(),
     ...Object.fromEntries([1,2,3].flatMap(n => [['vest'+n,vest(n).scale(1.15,1.15,1.15)],['helmet'+n,helmet(n).scale(1.5,1.5,1.5)]]))}
   const meshes = Object.fromEntries(Object.entries(shapes).map(([name,g]) => {
     const mesh = new T.InstancedMesh(g,material,MOST)

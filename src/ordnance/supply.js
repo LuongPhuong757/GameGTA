@@ -4,14 +4,14 @@ import {trial} from '../soldier/trial.js'
 import {RARE,common} from './guns.js'
 import {WORN} from './armour.js'
 
-export const MOST = {grenade:5,fire:3,smoke:3,flash:3,rocket:4,bandage:8,medkit:3}
-export const BLASTS = ['grenade','fire','smoke','flash','rocket'], NADES = ['grenade','fire','smoke','flash']
-export const NAMES = {grenade:'lựu đạn nổ',fire:'lựu đạn lửa',smoke:'lựu đạn khói',flash:'lựu đạn choáng',rocket:'tên lửa',bandage:'băng gạc',medkit:'túi cứu thương',ammo:'hộp đạn'}
+export const MOST = {grenade:5,fire:3,smoke:3,flash:3,rocket:4,tnt:3,cover:2,bandage:8,medkit:3}
+export const BLASTS = ['grenade','fire','smoke','flash','rocket','tnt'], NADES = ['grenade','fire','smoke','flash']
+export const NAMES = {grenade:'lựu đạn nổ',fire:'lựu đạn lửa',smoke:'lựu đạn khói',flash:'lựu đạn choáng',rocket:'tên lửa',tnt:'khối TNT',cover:'khiên dựng',bandage:'băng gạc',medkit:'túi cứu thương',ammo:'hộp đạn'}
 // What the story puts in a box of its own.
-export const BOX = {grenade:{grenade:2,smoke:1,flash:1,ammo:1},rocket:{rocket:1,grenade:1,ammo:1}}
+export const BOX = {grenade:{grenade:2,smoke:1,flash:1,ammo:1},rocket:{rocket:1,grenade:1,ammo:1},tnt:{tnt:2,ammo:1},cover:{cover:2,ammo:1}}
 // What heals that everyone sets out with, and has again after a fall:
 // nothing else gives him his health back.
-export const AID = {bandage:3,medkit:1}
+export const AID = {bandage:3,medkit:1,cover:2}
 
 // What heals: seconds it takes, how much of a hundred, and whether he must
 // stand still for it and leave off when hit.
@@ -22,7 +22,7 @@ export const AIDS = {bandage:{time:1.6,mend:25,still:false},medkit:{time:4.5,men
 export const knownOf = allowed => allowed.includes('grenade') ? [...new Set([...allowed,'fire','smoke','flash'])] : allowed
 
 // A share of luck for each kind; what is left over is nothing at all.
-const SPOILS = [['rocket',.02],['gun',.05],['armour',.06],['fire',.025],['smoke',.025],['flash',.03],['grenade',.06]]
+const SPOILS = [['rocket',.02],['gun',.05],['armour',.06],['fire',.025],['smoke',.025],['flash',.03],['grenade',.06],['cover',.02]]
 // What a man shot down leaves for `luck`, 0 to 1: a kind, or null. `allowed`:
 // the explosives the story has come to.
 export function leaves(luck, allowed = BLASTS) {
@@ -45,10 +45,12 @@ export const MARKSMAN = .25
 export function parcel(place, allowed = BLASTS, chance = Math.random) {
   const holds = {ammo:place === 'post' ? 2 : 1}, more = place === 'post' ? 2 : 1, add = (kind,n = 1) => { holds[kind] = (holds[kind] ?? 0)+n }
   for (let k = 0; k < more; k++) {
-    const kinds = allowed.filter(k => k !== 'rocket')
+    const kinds = allowed.filter(k => k !== 'rocket' && k !== 'tnt')
     if (kinds.length && chance() < .6) add(kinds[Math.floor(chance()*kinds.length)])
     if (chance() < .5) add('bandage')
     if (chance() < .12) add('medkit')
+    if (chance() < .25) add('cover')
+    if (allowed.includes('tnt') && place === 'post' && chance() < .5) add('tnt')
     if (allowed.includes('rocket') && chance() < .12) add('rocket')
   }
   const luck = chance(), pick = list => list[Math.floor(chance()*list.length)]

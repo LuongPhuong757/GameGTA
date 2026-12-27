@@ -29,7 +29,7 @@ test('no more is carried than there is room for, and the fallen lose what blows 
   assert.ok(p.spend('rocket') && p.now.rocket === 3)
   p.take('fire',2); p.take('medkit'); p.spend('bandage')
   p.empty()
-  assert.deepEqual(p.now,{grenade:0,fire:0,smoke:0,flash:0,rocket:0,bandage:AID.bandage,medkit:2})
+  assert.deepEqual(p.now,{grenade:0,fire:0,smoke:0,flash:0,rocket:0,tnt:0,cover:AID.cover,bandage:AID.bandage,medkit:2})
   // Later chapters give him room for more.
   p.most.grenade = 9
   assert.equal(p.take('grenade',12),9)
@@ -42,7 +42,7 @@ test('one man in four leaves something, and only what the story has come to', ()
   assert.ok(of('armour') > 40)
   // Before the first grenades only guns and armour.
   const early = new Set(Array.from({length:n},(_,i) => leaves((i+.5)/n,[])))
-  assert.deepEqual([...early].sort(),['armour','gun',null].sort())
+  assert.deepEqual([...early].sort(),['armour','cover','gun',null].sort())
   assert.deepEqual(knownOf([]),[])
   assert.deepEqual(knownOf(['grenade']),['grenade','fire','smoke','flash'])
 })
@@ -141,13 +141,13 @@ test('chapter 1 hands out grenades first and rockets only from the mast on, each
 
 test('a trial pouch starts with what the address asks for, and has it again after a fall', () => {
   const p = createPouch(10)
-  const full = {grenade:10,fire:10,smoke:10,flash:10,rocket:10,bandage:10,medkit:10}
+  const full = {grenade:10,fire:10,smoke:10,flash:10,rocket:10,tnt:10,cover:10,bandage:10,medkit:10}
   assert.deepEqual(p.now,full)
   assert.equal(p.room('grenade'),0)
   assert.equal(p.take('grenade',2),0)
   p.spend('rocket'); p.empty()
   assert.deepEqual(p.now,full)
-  assert.deepEqual(createPouch().now,{grenade:0,fire:0,smoke:0,flash:0,rocket:0,...AID})
+  assert.deepEqual(createPouch().now,{grenade:0,fire:0,smoke:0,flash:0,rocket:0,tnt:0,...AID})
 })
 
 test('the trial is only for an address that asks for it', () => {

@@ -40,7 +40,8 @@ export function createSight(camera, motor, ctx, arms) {
   }
   function look({dx = 0,dy = 0,zoom:change = 0} = {}) {
     // Fine aim with the sights on, by as much as they bring things closer.
-    const fine = arms.scoped ? 1.05/arms.power : lerp(1,.58,arms.sightsNow ?? 0)
+    // The player's own speed for it comes on top (game/input/sense.js).
+    const fine = (arms.scoped ? 1.05/arms.power : lerp(1,.52,arms.sightsNow ?? 0))*lerp(1,arms.sense?.aim ?? 1,arms.scoped ? 1 : arms.sightsNow ?? 0)
     lens.yaw += dx*fine
     lens.pitch = clamp(lens.pitch+dy*fine,-1.15,1.2)
     // At the scope the wheel is the scope's.

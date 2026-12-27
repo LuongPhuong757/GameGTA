@@ -1,4 +1,4 @@
-// What chapter 4 has besides its fights: marksmen on the castle's walls,
+// What chapter 6 has besides its fights: marksmen on the castle's walls,
 // Khôi on his balcony, and the shot that Lâm steps into.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'

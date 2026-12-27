@@ -5,7 +5,8 @@
 import * as T from 'three'
 
 // 0 black steel, 1 olive, 2 brown wood, 3 bare metal, 4 yellow, 5 lit,
-// 6 white cloth, 7 red, 8 green, 9 brown glass, 10 orange, 11 slate, 12 blue.
+// 6 white cloth, 7 red, 8 green, 9 brown glass, 10 orange, 11 slate, 12 blue,
+// 13 polished steel.
 export function join(list) {
   const pos = [], nor = [], part = [], index = []
   for (const [g,k] of list) {
@@ -99,7 +100,12 @@ void main(){
   if(part_>4.5&&part_<5.5){ gl_FragColor=vec4(1.,.78,.24,1.); return; }
   vec3 n=normalize(n_);
   vec3 base=part_<.5?vec3(.055,.058,.065):part_<1.5?vec3(.17,.19,.10):part_<2.5?vec3(.30,.15,.07):part_<3.5?vec3(.30,.31,.33):part_<4.5?vec3(.62,.45,.08)
-    :part_<6.5?vec3(.86,.84,.78):part_<7.5?vec3(.70,.06,.05):part_<8.5?vec3(.10,.42,.24):part_<9.5?vec3(.30,.13,.04):part_<10.5?vec3(1.25,.52,.10):part_<11.5?vec3(.115,.135,.165):vec3(.10,.42,.78);
+    :part_<6.5?vec3(.86,.84,.78):part_<7.5?vec3(.70,.06,.05):part_<8.5?vec3(.10,.42,.24):part_<9.5?vec3(.30,.13,.04):part_<10.5?vec3(1.25,.52,.10):part_<11.5?vec3(.115,.135,.165):part_<12.5?vec3(.10,.42,.78):vec3(.66,.69,.74);
   float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
   gl_FragColor=vec4(base*light*mix(1.25,.5,night)+base*.06,1.);
 }`})
+// Four sticks of TNT bound together, a clock on them with a red light.
+export const tnt = () => join([
+  ...[-.075,-.025,.025,.075].map(x => [new T.CylinderGeometry(.026,.026,.26,14).rotateX(Math.PI/2).translate(x,.03,0),7]),
+  ...[-.05,0,.05].map(x => [new T.CylinderGeometry(.026,.026,.26,14).rotateX(Math.PI/2).translate(x,.074,0),7]),
+  [box(0,.05,-.07,.215,.125,.03),0],[box(0,.05,.07,.215,.125,.03),0],[box(0,.118,0,.11,.036,.075),0],[box(-.012,.138,0,.066,.006,.04),4],[box(.042,.14,0,.012,.012,.012),5]])

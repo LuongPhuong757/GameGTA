@@ -7,6 +7,7 @@
 import {Vector3} from 'three'
 import {createLink} from './link.js'
 import {createMates,F,MODES} from './mates.js'
+import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
 import {NAMES} from './crew.js'
 import {ROOM,codeOf,tidy} from './room.js'
@@ -28,8 +29,8 @@ export function addressOf(href, mode, code) {
   const url = new URL(href)
   for (const key of ['chapter','endless','thu','phong']) url.searchParams.delete(key)
   if (mode[0] === 'e') url.searchParams.set('endless','')
-  else url.searchParams.set('chapter',mode[0])
-  if (mode[1] === 't') url.searchParams.set('thu','')
+  else url.searchParams.set('chapter',parseInt(mode))
+  if (mode.endsWith('t')) url.searchParams.set('thu','')
   if (code) url.searchParams.set('phong',code)
   url.hash = ''
   return url.href.replace(/=(?=&|$)/g,'')
@@ -143,7 +144,7 @@ export function createSquad(env) {
     for (const m of foes.men) if (m.prey === mate) m.prey = self
   }
   const tell = (head, line = '') => { battle.news = {head,line,time:3} }
-  function follow(on) { foes.following = battle.following = guests.following = on; if (camps) camps.following = on; foes.clear() }
+  function follow(on) { foes.following = battle.following = guests.following = env.patrols.following = on; if (camps) camps.following = on; foes.clear() }
   // The enemies are this machine's from now on: from the last beat kept.
   function alone() {
     squad.lead = true
@@ -161,6 +162,9 @@ export function createSquad(env) {
   wrecks.told = o => all({wreck:o})
   if (camps) camps.told = o => send(host,{work:{p:o.p.map(cut),power:cut(o.power)}})
   gear.told = o => all({thrown:{...o,p:o.p.map(cut),v:o.v.map(cut)}})
+  gear.settled = o => all({settled:{...o,p:o.p.map(cut),yaw:cut(o.yaw)}})
+  gear.id = () => self.id
+  if (gear.covers) gear.covers.broke = c => { if (c.by === self.id) all({uncover:c.id}) }
   gear.poured = o => all({poured:{kind:o.kind,p:o.p.map(cut)}})
   // Men burnt by what someone threw are his.
   gear.blame = (by, act) => { credit = by; act(); credit = 0 }
@@ -188,6 +192,14 @@ export function createSquad(env) {
     if (gear.weapon === 'rocket' && gear.load >= 0) o.l = cut(gear.load)
     if (gear.held) o.w = cut(gear.wind)
     if (gear.fling >= 0) o.g = cut(gear.fling)
+    // What he has in his right hand alone, a grenade (1 to 4) or the dagger
+    // (5), and how far a cut with it has gone.
+    const {knife} = gear
+    if (gear.weapon === 'nade') o.i = NADES.indexOf(gear.nade)+1
+    if (gear.weapon === 'knife') o.i = 5
+    if (knife.slash >= 0) o.x = cut(knife.slash)
+    if (knife.held) o.w = cut(knife.wind)
+    if (knife.fling >= 0) o.g = cut(knife.fling)
     if (arms.low.stance || arms.low.lean) o.k = [arms.low.stance,cut(arms.low.lean),cut(arms.low.slope)]
     if (car) o.s = ['car',wrecks.keyOf(car),drive.seat]
     else if (boats?.place) o.s = ['boat',...boats.place]
@@ -197,6 +209,7 @@ export function createSquad(env) {
     const o = {t:cut(now()),e:epoch,b:battle.pack(),f:foes.pack(),g:guests.pack()}
     if (shots.length) o.s = shots.splice(0)
     if (scene?.pack) o.c = scene.pack()
+    if (env.patrols.shown.length) o.p = env.patrols.pack()
     return o
   }
   // The end of the tick.
@@ -230,8 +243,10 @@ export function createSquad(env) {
     }
     if (m.away) { mate.away = true; if (lead) { heard = now(); squad.held = squad.following } }
     if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
-    if (m.thrown && ['grenade','fire','smoke','flash','rocket'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
+    if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
+    if (m.settled && ['tnt','cover'].includes(m.settled.kind) && m.settled.p?.length === 3 && m.settled.p.every(fine) && fine(m.settled.yaw)) gear.settledBy(m.settled,who)
+    if (m.uncover) { const c = gear.covers?.list.find(c => c.id === m.uncover && c.by === who); if (c) gear.covers.drop(c) }
     if (m.up && player.down) battle.rise()
     if (m.rolling) roll(who,m.rolling)
     if (squad.lead) {
@@ -267,6 +282,7 @@ export function createSquad(env) {
     battle.follow(o.b)
     foes.follow(o.f,o.t)
     guests.follow(o.g)
+    env.patrols.watch(o.p)
     for (const [n,x,y,z,s] of o.s ?? []) if (foes.men[n]) foes.shoot(foes.men[n],muzzle.set(x,y,z),s)
   }
   function struck(who, m) {
@@ -352,7 +368,7 @@ export function createSquad(env) {
     press = !!input.seat && !drive.on
     if (squad.near) input.lean = 0
     if (squad.helping || squad.near && press) { input.x = input.y = input.jump = input.trigger = 0 }
-    if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','use','seat']) input[key] = 0
+    if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','knife','use','seat']) input[key] = 0
   }
   // For the maps.
   squad.marks = () => squad.mates.filter(m => m.known && !m.out).map(m => ({kind:'mate',x:m.position.x,z:m.position.z,down:m.down}))

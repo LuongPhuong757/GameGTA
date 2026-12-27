@@ -65,6 +65,8 @@ test('codes and links are easy to read out', () => {
   assert.equal(tidy(' ab-c2 '),'ABC2')
   assert.equal(modeOf({endless:false,chapter:3,trial:true}),'3t')
   assert.equal(addressOf('http://192.168.1.9:4180/?chapter=1&phong=ABCD','2','ABCD'),'http://192.168.1.9:4180/?chapter=2&phong=ABCD')
+  assert.equal(modeOf({endless:false,chapter:10,trial:true}),'10t')
+  assert.equal(addressOf('http://a.b/?chapter=8&thu','10t',null),'http://a.b/?chapter=10&thu')
   assert.equal(addressOf('http://a.b/?endless&phong=ABCD','1',null),'http://a.b/?chapter=1')
 })
 

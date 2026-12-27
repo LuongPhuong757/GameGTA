@@ -40,6 +40,7 @@ import {splitMode,wideMode} from './island/perf/runs.js'
 import {earlyMode} from './island/perf/early.js'
 import {livePill,courseButton,mapPanel,hold} from './game/live.js'
 import {controlsPanel} from './game/input/guide.js'
+import {speedRows} from './game/input/speeds.js'
 import {dancer} from './game/dances.js'
 import {atlas} from './game/routes/atlas.js'
 import {door} from './game/routes/plot.js'
@@ -245,6 +246,8 @@ function realtime(ctx,game,wardrobe){
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
   const {state,race,soldier}=game
+  // For tools/soldier/play.mjs, in its own build alone.
+  if(import.meta.env?.MODE==='trial')globalThis.__m={game,soldier,ctx}
   // Jelly Games' card (jelly/), in a build that has it, once loaded, and the
   // seconds of play on this visit, which it asks for.
   let jelly=null,played=0
@@ -271,7 +274,7 @@ function realtime(ctx,game,wardrobe){
     sound,
     soldier:!!soldier,
     // R: a fresh magazine.
-    reload(){if(!state.paused&&soldier?.over)return this.reset();if(!state.paused&&soldier?.gear.weapon!=='rocket')soldier?.rifle.reload()},
+    reload(){if(!state.paused&&soldier?.over)return this.reset();if(!state.paused&&soldier?.gear.weapon==='rifle')soldier?.rifle.reload()},
     // 1 to 4: what he holds; 5 and 6: what heals.
     gun1(){if(!state.paused)soldier?.gear.draw(0)},
     gun2(){if(!state.paused)soldier?.gear.draw(1)},
@@ -279,6 +282,8 @@ function realtime(ctx,game,wardrobe){
     launcher(){if(!state.paused)soldier?.gear.hold('rocket')},
     bandage(){if(!state.paused)soldier?.gear.heal('bandage')},
     medkit(){if(!state.paused)soldier?.gear.heal('medkit')},
+    tnt(){if(!state.paused)soldier?.gear.plant()},
+    trench(){if(!state.paused)soldier?.gear.trench()},
     // C and Z: crouched, lying down, or back on his feet.
     crouch(){if(!state.paused)soldier?.lower('crouch')},
     prone(){if(!state.paused)soldier?.lower('prone')},
@@ -642,6 +647,7 @@ function realtime(ctx,game,wardrobe){
     make:()=>actions.maker()}},look:()=>actions.look(),resume}),'map')
   // Controls: every control, for the device in use first.
   ui.menu.offer(controlsPanel({device:()=>ui.device,sense,soldier:!!soldier}),'controls')
+  if(soldier){soldier.arms.sense=sense;ui.menu.sliders(speedRows(sense))}
   if(!proof)remember()
   // Courses players make: the maker, and a course a link brings, loaded the
   // first time either is wanted and never before.

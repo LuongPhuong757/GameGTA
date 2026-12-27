@@ -16,20 +16,21 @@ const shortcuts = {
 // nothing swings, dances or races. M is the map, the radio is on U.
 const soldiering = {...shortcuts, KeyR:'reload'}
 for (const code of ['KeyF','KeyT','KeyG','KeyJ','KeyK','KeyV','Digit1','Digit2','Digit3']) delete soldiering[code]
-// 1 to 3: his guns, 4 the launcher, 5 a bandage, 6 the first-aid kit; G, T,
-// B and V: each a kind of grenade, a short press to pick it, held to aim it
-// and let go to throw it (ordnance/).
-Object.assign(soldiering,{Digit1:'gun1',Digit2:'gun2',Digit3:'gun3',Digit4:'launcher',Digit5:'bandage',Digit6:'medkit',KeyM:'map',KeyC:'crouch',KeyZ:'prone'})
+// 1 to 3: his guns, 4 the launcher, 5 a bandage, 6 the first-aid kit,
+// 7 TNT, 8 the shield he sets down; G, T,
+// B and V take a kind of grenade in hand, X the dagger: the left button then
+// aims while it is held, and throws (ordnance/).
+Object.assign(soldiering,{Digit1:'gun1',Digit2:'gun2',Digit3:'gun3',Digit4:'launcher',Digit5:'bandage',Digit6:'medkit',Digit7:'tnt',Digit8:'trench',KeyM:'map',KeyC:'crouch',KeyZ:'prone'})
 const NADES = ['KeyG','KeyT','KeyB','KeyV']
 const actions = {
   KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive'
 }
-// G, T, B and V are the soldier's grenades, F takes a car and E another seat in it,
+// G, T, B and V are the soldier's grenades, X his dagger, F takes a car and E another seat in it,
 // and on foot Q and E lean out to the sides;
 // elsewhere G is the dance above, and F and E the lines.
 const directions = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight',
-  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyG','KeyT','KeyB','KeyV','KeyF','KeyE','KeyQ'
+  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyG','KeyT','KeyB','KeyV','KeyF','KeyE','KeyQ','KeyX'
 ])
 
 // A quick tap between simulation steps must still get one full tick, even
@@ -193,7 +194,7 @@ export function controls(canvas, config) {
     // the right one, or the button that dives, brings the sights up.
     if (soldier) return {
       x:x/length, y:y/length, walk:false, lean:(keys.has('KeyE') ? 1 : 0)-(keys.has('KeyQ') ? 1 : 0) || pad.lean,
-      nade:NADES.findIndex(code => keys.has(code) || tapped(code))+1,
+      nade:NADES.findIndex(code => keys.has(code) || tapped(code))+1, knife:keys.has('KeyX') || tapped('KeyX') || pad.knife,
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
       jump:jump.tick(), jumpDown:jump.value && !jumped,
       trigger:pointer.cursor.down || swing, sights:pointer.cursor.aim || plunge,

@@ -11,7 +11,7 @@ const touch = (role, label) => `
   </button>`
 
 // What the soldier's keys do (src/soldier).
-const soldiering = [['WASD','Di chuyển'],['Shift','Giữ: chạy · Bấm: ngồi'],['Space','Nhảy'],['Z','Nằm'],['Q E','Nghiêng người'],['Chuột phải','Ngắm'],['Chuột trái','Bắn'],['R','Thay đạn'],['1 2 3','Đổi súng'],['4','Tên lửa'],['G T B V','Lựu đạn nổ, lửa, khói, choáng'],['5 6','Băng bó'],['F','Lên xe, nhặt súng'],['M','Bản đồ']]
+const soldiering = [['WASD','Di chuyển'],['Shift','Giữ: chạy · Bấm: ngồi'],['Space','Nhảy'],['Z','Nằm'],['Q E','Nghiêng người'],['Chuột phải','Ngắm'],['Chuột trái','Bắn'],['R','Thay đạn'],['1 2 3','Đổi súng'],['4','Tên lửa'],['G T B V','Cầm lựu đạn nổ, lửa, khói, choáng'],['X','Dao'],['5 6','Băng bó'],['F','Lên xe, nhặt súng'],['M','Bản đồ']]
   .map(([k,what]) => `<span>${key(k)} ${what}</span>`).join('')
 
 function markup(options) {
@@ -158,6 +158,7 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
   // had it before.
   function home() {
     if (!menu.open || panel.hidden) return false
+    rows?.paint()
     if (origin === 'race') view('race')
     else view('menu', __JELLY__ && !tiles[showing] ? had : tiles[showing] || leaders)
     origin = 'menu'
@@ -177,7 +178,12 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
   // Get Updates, in the card's stub, in a build that has it. Once the
   // address is on the list it says so instead.
   const signup = __SIGNUP__ ? fill(get('article .stub'), 'menu') : null
-  let raceKeys = null
+  let raceKeys = null, rows = null
+  // The soldier's look speeds under the settings (speeds.js).
+  function sliders(given) {
+    rows = given
+    settings.after(rows.node)
+  }
   // The Leaderboard is a tile when there is one. A setting shows only to
   // the players it is for (a touch screen's own while touch is in use) and
   // where the device can do it. They share one row, or two when there are
@@ -251,6 +257,7 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
       if (state.paused) {
         arrange()
         swatch()
+        rows?.paint()
         menu.showModal()
         place()
       }
@@ -376,7 +383,7 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
     if (entry) entry.name = entry.label = name
     paint()
   }
-  return {pad, update, say, rename, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, back, home, keep, dock,
+  return {pad, update, say, rename, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, sliders, back, home, keep, dock,
     // Whether the pause card itself is up: not the results, a board or a panel.
     get card(){return menu.open && !pauseCard.hidden},
     raceCard, atlasCard, set raceKeys(fn){raceKeys=fn}, set rumbles(fn){rumbles=fn; arrange()},

@@ -1,6 +1,6 @@
 // Colonel Khôi: the soldier's own body in charcoal long worn, the falcon
 // gone from it, with the same dark red on arm and helmet as those he
-// trained. In chapter 4 he only stands out of reach, speaks and goes in.
+// trained. In chapter 6 he only stands out of reach, speaks and goes in.
 import * as T from 'three'
 import {createFigure} from '../figure.js'
 import {soldierPaint} from '../paint.js'

@@ -40,7 +40,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const p = new Vector3()
   // The next chapter; after the last, the war for the posts by itself.
   // Each is a page of its own.
-  const after = story && chapters.find(c => c.number === story.chapter.number+1)
+  const after = story && chapters.find(c => c.number > story.chapter.number)
   const endless = () => {
     const url = new URL(location.href)
     if (after) url.searchParams.set('chapter',after.number)
@@ -128,7 +128,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   function result() {
     if (story) {
       const {now,chapter} = story, minutes = Math.floor(now.time/60), seconds = Math.floor(now.time%60)
-      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
+      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
       text(card.querySelector('p'),now.done ? chapter.next : 'Trở lại: '+(chapter.beats[now.save?.at]?.goal ?? 'đầu chương'))
       const end = now.done && chapter.endings?.[now.choice]
       if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
@@ -211,7 +211,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (now.line) { text(line.children[0],now.line.who); text(line.children[1],now.line.text) }
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
-      text(wave.children[0],beat.goal)
+      const left = Math.ceil(now.limit)
+      text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
+      wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
         : beat.kind === 'post' ? siege(battle.camp)
         : beat.kind === 'fight' || beat.kind === 'hold' || beat.kind === 'boss' && beat.force ? fight() : ' ')
@@ -276,8 +278,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${at.way.toFixed(2)}rad)`
     })
     // Over guards who wonder, or have just made sure (story/stealth.js).
+    const signs = [...battle.signs ?? [],...battle.prowl?.shown ?? []]
     senses.forEach((node,i) => {
-      const sign = down ? null : battle.signs?.[i]
+      const sign = down ? null : signs[i]
       hide(node,!sign)
       if (!sign) return
       const at = locate(p.copy(sign.at).setY(sign.at.y+2.15))

@@ -4,7 +4,7 @@
 // others are to follow by snapshot() and follow(), which are plain data.
 //
 // world: {pick(beat) → {x, y, z} or null, fight(force, post, done), won() → the
-// men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, taken(post) → how far that is, 0 to 1, spot() → where to come back to}
+// men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to}
 
 import {TEAM} from '../growth.js'
 
@@ -16,9 +16,11 @@ export const span = text => Math.min(7,1.5+text.length*.056)
 // but each takes no more to bring down. `tries`: how often the squad has
 // fallen to it already, which makes it a little milder.
 // `beside`: how many fight along with them who are no part of it (boss.js).
-export function forceFor({waves, shooters, skill, beside = 0}, squad = 1, tries = 0, most = 8) {
-  const more = Math.max(0,squad-1), team = Math.min(most,TEAM+2*more)-beside
-  return {waves,team,shooters:Math.max(1,Math.min(team,shooters+Math.ceil(more*.75))-(tries > 1 ? 1 : 0)),
+// `size`: how many come at once, where it is not the usual team.
+// `shields`: how many of a wave come behind a shield (../riot.js).
+export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM}, squad = 1, tries = 0, most = 8) {
+  const more = Math.max(0,squad-1), team = Math.min(most,size+2*more)-beside
+  return {waves,team,...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+Math.ceil(more*.75))-(tries > 1 ? 1 : 0)),
     skill:Math.max(.5,Math.min(2.2,skill+.05*more)-.08*tries)}
 }
 
@@ -39,7 +41,7 @@ export const PATIENCE = 30
 export function createDirector(chapter, world) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const now = {at:-1,clock:0,share:0,places:{},line:null,queue:[],said:0,told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null}
+  const now = {at:-1,clock:0,share:0,places:{},line:null,queue:[],said:0,told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},limit:0,late:false}
   const beat = () => beats[now.at] ?? null
   const place = () => now.places[beat()?.place] ?? null
 
@@ -52,6 +54,10 @@ export function createDirector(chapter, world) {
     const b = beat()
     if (!b) { now.done = true; now.queue = []; now.line = null; return }
     if (b.cut) { now.queue = []; now.line = null }
+    // So many seconds for it, and for those after it that are `timed`.
+    if (b.limit) now.limit = b.limit*(1+.2*Math.min(3,now.tries))
+    else if (!b.timed) now.limit = 0
+    now.late = false
     // Lines once heard are not told again to someone who comes back.
     if (!again) now.queue.push(...(b.lines ?? []))
     if (b.save && !again) { now.save = {at,spot:world.spot()}; now.tries = 0 }
@@ -72,6 +78,8 @@ export function createDirector(chapter, world) {
     const b = beat()
     if (!b) return
     now.clock += dt
+    if (now.late) return
+    if (now.limit > 0 && (now.limit -= dt) <= 0) { now.limit = 0; now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b)
       if (!found) return
@@ -82,6 +90,9 @@ export function createDirector(chapter, world) {
     let over = false
     if (b.kind === 'talk') over = quiet
     else if (b.kind === 'go') over = near(b.within ?? NEAR)
+    // Those who stand about a place are to be put down; a thing to be blown up.
+    else if (b.kind === 'clear') over = !!world.cleared?.(b.place)
+    else if (b.kind === 'break') over = [b.what].flat().every(id => now.broken[id])
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       const all = squad.every((p,k) => now.votes[p.id ?? k])
@@ -123,6 +134,6 @@ export function createDirector(chapter, world) {
     snapshot:() => structuredClone(now),
     follow(state) { Object.assign(now,structuredClone(state)) }}
   function restart() {
-    Object.assign(now,{at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,votes:{},revives:{},choice:null})
+    Object.assign(now,{at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,votes:{},revives:{},choice:null,broken:{},limit:0,late:false})
   }
 }

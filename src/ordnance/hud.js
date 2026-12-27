@@ -24,13 +24,17 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
   const row = (key, name, extra = '') => `<button type="button" tabindex="-1" aria-label="${name}" class="${extra}"><kbd>${key}</kbd><small>${name}</small><strong>0</strong></button>`
   root.innerHTML = `${row(1,'Súng','gun')}${row(2,'Súng','gun')}${row(3,'Súng','gun')}${row(4,'Tên lửa','tube')}
     <div class="nades">${NADES.map(k => row(KEYS[k],LABEL[k],'nade '+k)).join('')}</div>
+    ${row('X','Dao','dagger')}
     <div class="pair">${row(5,'Băng gạc','aid')}${row(6,'Cứu thương','aid')}</div>
+    <div class="pair">${row(7,'TNT','tnt')}${row(8,'Khiên dựng','cover')}</div>
     ${'<div class="item" hidden><i></i><span> </span></div>'.repeat(ITEMS)}
+    <div class="item knife" hidden><i></i><span> </span></div>
     <button type="button" tabindex="-1" class="offer" hidden><kbd>F</kbd><b> </b><small> </small></button>
     <div class="worn" role="img">${WORN.map(k => `<i class="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="all" d="${SHAPES[k]}"/><path class="left" d="${SHAPES[k]}"/></svg><b> </b></i>`).join('')}</div>
     ${'<div class="dazed" hidden><s></s></div>'.repeat(DAZED)}
     <div class="stands"><svg viewBox="0 0 26 28" aria-hidden="true"><path/></svg>${[['Q','◀'],['C','Ngồi'],['Z','Nằm'],['E','▶']].map(([k,name]) => `<button type="button" tabindex="-1" aria-label="${{Q:'Nghiêng trái',E:'Nghiêng phải'}[k] ?? name}"><b>${name}</b></button>`).join('')}</div>
-    <div class="aiding" hidden><b> </b><div><u></u></div><small> </small></div>`
+    <div class="aiding" hidden><b> </b><div><u></u></div><small> </small></div>
+    <div class="fuse" hidden><b> </b><div><u></u></div></div>`
   // Off-white, and never flickering: under the menus, over all the rest.
   const blind = document.createElement('div')
   blind.className = 'gear-blind'
@@ -39,16 +43,17 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
   document.body.append(root,blind)
   root.classList.toggle('touch',matchMedia('(pointer: coarse)').matches)
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
-  const guns = all('.gun'), tube = get('.tube'), nades = NADES.map(k => get('.nade.'+k)), worn = WORN.map(k => get('.worn .'+k)), stars = all('.dazed'), aids = all('.aid'), items = all('.item'), offer = get('.offer'), aiding = get('.aiding'), p = new Vector3()
+  const guns = all('.gun'), tube = get('.tube'), nades = NADES.map(k => get('.nade.'+k)), worn = WORN.map(k => get('.worn .'+k)), stars = all('.dazed'), aids = all('.aid'), tnt = get('.tnt'), cover = get('.cover'), fuse = get('.fuse'), items = all('.item:not(.knife)'), blade = get('.dagger'), mark = get('.item.knife'), offer = get('.offer'), aiding = get('.aiding'), p = new Vector3()
   const own = (node, type, act) => node.addEventListener(type,e => { e.preventDefault(); e.stopPropagation(); act(e) })
-  // As their keys do: a tap picks one, held it is aimed.
   nades.forEach((node,k) => {
-    own(node,'pointerdown',e => { node.setPointerCapture?.(e.pointerId); gear.finger = NADES[k] })
-    for (const type of ['pointerup','pointercancel','lostpointercapture']) own(node,type,() => { if (gear.finger === NADES[k]) gear.finger = null })
+    own(node,'pointerdown',() => gear.wield(NADES[k]))
   })
+  own(blade,'pointerdown',() => gear.wield('knife'))
   guns.forEach((node,k) => own(node,'pointerdown',() => gear.draw(k)))
   own(tube,'pointerdown',() => gear.hold(gear.weapon === 'rocket' ? 'rifle' : 'rocket'))
   aids.forEach((node,k) => own(node,'pointerdown',() => gear.heal(k ? 'medkit' : 'bandage')))
+  own(tnt,'pointerdown',() => gear.plant())
+  own(cover,'pointerdown',() => gear.trench())
   own(offer,'pointerdown',() => { gear.wants = true })
   // A rare gun, or armour of the best: worth a mark from afar.
   const best = l => l.kind === 'gun' ? !!GUNS[l.item.id].rare : l.item?.level === 3
@@ -66,7 +71,7 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
     set('off',!!off,v => { root.hidden = v })
     const pale = off ? 0 : white(gear.dazed.left,gear.dazed.full)
     set('pale',Math.round(pale*50)/50,v => { blind.hidden = !v; blind.style.opacity = v })
-        if (off) { gear.finger = null; gear.leaning = 0; return }
+    if (off) { gear.leaning = 0; return }
     set('stance',stands.low.stance,v => { figure.setAttribute('d',FIGURES[v]); crouch.classList.toggle('on',v === 1); prone.classList.toggle('on',v === 2) })
     set('leaned',Math.round(stands.low.lean*12),v => { figure.parentNode.style.transform = `rotate(${v}deg)` })
     const {pouch:{now},rack} = gear, rocket = gear.weapon === 'rocket'
@@ -74,14 +79,30 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
       const s = rack.slots[k], g = s && GUNS[s.id]
       set('name'+k,g?.name ?? 'Trống',v => { node.children[1].textContent = v; node.classList.toggle('none',!g) })
       set('left'+k,!s ? '' : s.rounds+s.left,v => { node.lastChild.textContent = v })
-      set('on'+k,!rocket && rack.now === k,v => node.classList.toggle('on',v))
+      set('on'+k,gear.weapon === 'rifle' && rack.now === k,v => node.classList.toggle('on',v))
       set('out'+k,!!s && s.rounds+s.left < 1,v => node.classList.toggle('out',v))
     })
     count('r',tube,now.rocket)
     set('ron',rocket,v => tube.classList.toggle('on',v))
     NADES.forEach((k,i) => count('g'+k,nades[i],now[k]))
-    set('nade',gear.nade,v => nades.forEach((node,i) => node.classList.toggle('on',NADES[i] === v)))
+    set('nade',gear.weapon === 'nade' ? gear.nade : null,v => nades.forEach((node,i) => node.classList.toggle('on',NADES[i] === v)))
     set('gon',gear.held,v => nades.forEach(node => node.classList.toggle('held',v)))
+    // The dagger: in his belt, or how far off it lies.
+    const {knife} = gear, lies = knife.flying?.rest
+    set('dagger',knife.home ? '1' : lies ? Math.round(knife.far)+'m' : '…',v => { blade.lastChild.textContent = v; blade.classList.toggle('none',v !== '1') })
+    set('blade',gear.weapon === 'knife',v => blade.classList.toggle('on',v))
+    set('dry',rack.dry && knife.home,v => blade.classList.toggle('needed',v))
+    let spot = null
+    if (lies) {
+      p.copy(knife.flying.p).setY(knife.flying.p.y+.45).applyMatrix4(camera.matrixWorldInverse)
+      const behind = p.z > 0
+      p.applyMatrix4(camera.projectionMatrix)
+      spot = place(p.x,p.y,behind,innerWidth,innerHeight,46)
+      const text = 'Dao · '+Math.round(knife.far)+' m'
+      if (mark.lastChild.textContent !== text) mark.lastChild.textContent = text
+      mark.style.transform = `translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px)`
+    }
+    if (mark.hidden !== !spot) mark.hidden = !spot
     // What he wears, how good it is, and how much of it is left.
     WORN.forEach((k,i) => {
       const o = gear.armour[k], node = worn[i]
@@ -91,6 +112,17 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
     set('struck',gear.armour.hit > .4,v => worn[0].parentNode.classList.toggle('hit',v))
     count('b',aids[0],now.bandage)
     count('m',aids[1],now.medkit)
+    count('t',tnt,now.tnt)
+    count('c',cover,now.cover)
+    // TNT burning near by; or something before him that it would break.
+    const lit = gear.fuse, may = !lit && gear.mark
+    if (fuse.hidden !== !(lit || may)) fuse.hidden = !(lit || may)
+    if (lit || may) {
+      set('fuse',lit ? (lit.close ? 'Chạy xa ra! ' : 'TNT nổ sau ')+Math.max(1,Math.ceil(lit.t)) : now.tnt ? 'Bấm 7 để đặt TNT' : 'Cần TNT để phá',v => { fuse.children[0].textContent = v })
+      set('close',!!lit?.close,v => fuse.classList.toggle('close',v))
+      fuse.querySelector('u').style.transform = `scaleX(${lit ? Math.max(0,lit.t/lit.all).toFixed(3) : 0})`
+      set('burning',!!lit,v => { fuse.children[1].hidden = !v })
+    }
     set('aid',gear.aid?.kind ?? null,v => { aids[0].classList.toggle('on',v === 'bandage'); aids[1].classList.toggle('on',v === 'medkit') })
     // A gun at his feet.
     const l = gear.offer
