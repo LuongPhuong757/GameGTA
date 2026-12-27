@@ -135,6 +135,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const battle = createBattle({ctx,motor,lens,foes,ground,kits,player,say,story:!endless,camps,crew})
   drums.use(ground,motor.feet)
   const blaze = createBlaze(ctx), wrecks = createWrecks({ctx,motor,lens,foes,player,drums,blaze,hit:battle.hit,say})
+  // Boats of the chapter's own, beside those of the city's moorings.
+  if (!endless && chapter.boats) ctx.moorings = [...ctx.moorings ?? [],...chapter.boats]
   const cars = createDrive({ctx,motor,lens,arms,foes,player,wrecks,drums,solids:kerb,battle,say,voice})
   const drive = withBoats(cars,createBoats({ctx,kit:kit.boats,motor,lens,arms,player,cars,wrecks,blaze,solids:hulls,battle,voice}))
   crew.drive = drive

@@ -424,7 +424,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     if (o.kind === 'flash') { stun(o.p); gear.poured?.({kind:o.kind,p:o.p.toArray()}); return }
     if (o.kind === 'fire' || o.kind === 'smoke') { clouds.add(o.kind,o.p); gear.poured?.({kind:o.kind,p:o.p.toArray()}); return }
     const at = o.p.clone()
-    at.y = Math.max(at.y+(o.kind === 'grenade' ? .25 : 0),FLOOR+.2)
+    // Never under the street; on a beach and out on the water it is lower.
+    at.y = Math.max(at.y+(o.kind === 'grenade' ? .25 : 0),(motor.street(at.x,at.z) === -Infinity ? -22.2 : FLOOR)+.2)
     if (o.kind === 'rocket') {
       const car = wrecks.cars.at(o.p,.35)
       // A car it strikes goes up with it.
