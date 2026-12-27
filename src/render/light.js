@@ -25,10 +25,14 @@ export function paintStudio(ctx) {
   }
   // Only the six nearest lights reach the shader. Keep them in order as the
   // list is read, instead of sorting every light in the city each frame.
-  const nearest=[]
+  const nearest=[],none=[]
   ctx.tick((t,dt,camera,p)=>{
     nearest.length=0
-    for(const s of lights){
+    // `ctx.lamps`: lights of the moment, {p, radius, c, intensity, rank}, that
+    // burn whatever becomes of the city's power (soldier/blackout.js).
+    const mains=u.mains?.value??1
+    for(const list of [mains>.02?lights:none,ctx.lamps??none])for(const s of list){
+      s.power=list===lights?mains:1
       const rank=s.rank=s.p.distanceToSquared(p)/(s.radius+.2)
       if(nearest.length===6&&rank>=nearest[5].rank)continue
       let i=Math.min(nearest.length,5)
@@ -39,7 +43,7 @@ export function paintStudio(ctx) {
     for(let i=0;i<n;i++){
       const {c,intensity,p,radius}=nearest[i]
       u.lantern.value[i].set(p.x,p.y,p.z,1/(radius*radius))
-      u.flare.value[i].set(c.r,c.g,c.b,intensity)
+      u.flare.value[i].set(c.r,c.g,c.b,intensity*nearest[i].power)
     }
   })
   // The values every surface shares go to the graphics card once a frame

@@ -1,4 +1,4 @@
-uniform float time, wind, paint, night, coverage, cutoff;
+uniform float time, wind, paint, night, mains, coverage, cutoff;
 uniform vec3 sun;
 uniform vec4 tone, grade;
 uniform sampler2D strokeSheet;
@@ -171,6 +171,8 @@ void main(){
   float glow=vSurface.y;
   if(k==15&&glow==0.)glow=1.;
   if(glow<0.)glow=-glow*mix(.35,1.,night);
+  // Nothing shines by itself with the power cut.
+  glow*=mix(1.,mains,night);
   float spec=finish[k]*(w.a*1.58+.21);
   float glass=k==8?1.:0.;
 #ifdef CLEAR
@@ -389,6 +391,8 @@ void main(){
   vec3 dim=vec3(.0125,.0165,.0290)*(.55+.75*openSky)+vec3(.0040,.0060,.0110)*max(0.,dot(n,vec3(-.42,.72,.55)));
   dim+=vec3(.165,.100,.046)*streetB;
   if(k==12)dim+=vec3(.150,.088,.038);
+  // With the power cut (mains) there is the moon instead.
+  dim+=(1.-mains)*(vec3(-.135,-.056,.028)*streetB-(k==12?vec3(.140,.074,.012):vec3(0.)));
   // Sun through the leaves.
   fill+=(1.-night)*silk*.42*shadow*smoothstep(.05,.6,-sunDot)*vec3(1.,1.,.55);
 #ifdef OPEN_AIR
@@ -410,6 +414,7 @@ void main(){
 #ifdef MUTED
   // A great city's own light at night: up from the avenues, down off the haze.
   dim+=vec3(.052,.036,.024)*exp(-max(0.,p.y+19.)*.016)*(.65+.35*(1.-abs(n.y)))+vec3(.0085,.0090,.0135)*(.4+.6*seenB);
+  dim-=(1.-mains)*vec3(.039,.019,-.002)*exp(-max(0.,p.y+19.)*.016)*(.65+.35*(1.-abs(n.y)));
 #endif
 #endif
   vec3 sum=fill*(1.-night)+dim*night+key*facing;

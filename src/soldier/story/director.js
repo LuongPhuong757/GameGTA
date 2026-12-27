@@ -113,6 +113,8 @@ export function createDirector(chapter, world) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
+    // `sets`: what is on record as done with once this is.
+    if (over && b.sets) now.broken[b.sets] = 1
     if (over) begin(now.at+1,squad.length)
   }
   return {now,chapter,step,get beat() { return beat() },get place() { return place() },

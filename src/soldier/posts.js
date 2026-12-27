@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {things} from './tasks.js'
 
-const STREET = -19.2
+export const STREET = -19.2
 // Each in an open lot by the street, the larger ones out over the pavement
 // and the road before it. `yaw`: which way its front faces. `men`: how many
 // it can send out before only its guards are left. `w`, `d`: how large it is,
@@ -280,7 +280,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`
 const fragmentShader = /* glsl */`
-uniform float night,mine;
+uniform float night,mine,lit;
 uniform vec3 sun;
 uniform vec4 flag;
 uniform vec3 lamps[8];
@@ -343,7 +343,7 @@ void main(){
   }else if(part_>9.5){
     base=mix(vec3(.5,.06,.045),vec3(.6,.59,.55),step(.5,fract(p_.y*.22)));
   }else{
-    gl_FragColor=vec4(mix(vec3(.62,.63,.60),vec3(1.7,1.55,1.2),night),1.);
+    gl_FragColor=vec4(mix(vec3(.62,.63,.60),mix(vec3(.09,.10,.12),vec3(1.7,1.55,1.2),lit),night),1.);
     return;
   }
   // Dirt off the ground, and the dark where things meet it.
@@ -351,7 +351,7 @@ void main(){
   float day=1.-night,light=.40+.20*n.y+.95*max(0.,dot(n,sun))*day;
   // The post's own lamp at night.
   float lamp=0.;
-  for(int i=0;i<8;i++){vec3 l=lamps[i]-p_;lamp+=night*4.5/(1.+dot(l,l)*.10);}
+  for(int i=0;i<8;i++){vec3 l=lamps[i]-p_;lamp+=lit*night*4.5/(1.+dot(l,l)*.10);}
   float hot=pow(max(0.,dot(n,normalize(v+sun))),30.)*shine*day;
   vec3 c=base*light*mix(1.2,.42,night)+base*vec3(1.,.86,.6)*lamp*.30+hot;
   gl_FragColor=vec4(c,1.);
@@ -397,11 +397,11 @@ export function createPosts(ctx, sites = SITES) {
   const time = {value:0}
   const mark = ctx.mark ?? (m => Object.assign(m,{transparent:true,depthWrite:false}))
   return sites.map(site => {
-    const mine = {value:0}, [fx,,fh,fk] = site.flag ?? [0,0,1,1], flag = {value:new T.Vector4(fx,0,fh,fk)}, {map,w,d,mx,mz} = shade(site)
+    const mine = {value:0}, lit = {value:1}, [fx,,fh,fk] = site.flag ?? [0,0,1,1], flag = {value:new T.Vector4(fx,0,fh,fk)}, {map,w,d,mx,mz} = shade(site)
     const lamps = {value:[0,1,2,3,4,5,6,7].map(k => site.lamps[k] ? new T.Vector3(site.lamps[k][0],3.4,site.lamps[k][1]+.2) : new T.Vector3(0,-900,0))}
     // `y`: how far over the street its ground is.
     const floor = STREET+(site.y ?? 0)+.012
-    const mesh = new T.Mesh(build(site),new T.ShaderMaterial({name:'Enemy post',side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,mine,flag,lamps}}))
+    const mesh = new T.Mesh(build(site),new T.ShaderMaterial({name:'Enemy post',side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,mine,lit,flag,lamps}}))
     const dirt = new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(mx,0,mz),mark(new T.ShaderMaterial({name:'Post ground',uniforms:{night:ctx.u.night,dark:{value:map},size:{value:new T.Vector2(w,d)},mid:{value:new T.Vector2(mx,mz)}},
       vertexShader:'uniform vec2 mid; varying vec2 at_; void main(){ at_=position.xz-mid; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:groundFragment})))
     Object.assign(dirt.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3})
@@ -413,6 +413,6 @@ export function createPosts(ctx, sites = SITES) {
       o.userData.dynamic = true
       ctx.scene.add(o)
     }
-    return {site,hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,off(v) { mesh.visible = dirt.visible = !v }}
+    return {site,light(v) { lit.value = v },hold(ours, dt) { mine.value += (+ours-mine.value)*(1-Math.exp(-2.5*dt)) },time,off(v) { mesh.visible = dirt.visible = !v }}
   })
 }

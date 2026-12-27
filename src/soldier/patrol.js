@@ -150,7 +150,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       const p = m.march.position, d = crew.off(p.x,p.z)
       let rate = 0, where = null
       for (const c of crew.up()) {
-        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
+        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
         if (n > rate) { rate = n; where = {x:q.x,z:q.z} }
       }
       const s = t.doubt.get(m) ?? {v:0,calm:0,t:0,last:null}

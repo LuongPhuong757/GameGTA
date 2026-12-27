@@ -17,6 +17,7 @@ import {createFall} from './fall.js'
 import {createBlaze} from './blaze.js'
 import {createDrums} from './drums.js'
 import {createCamps} from './camps.js'
+import {createBlackout} from './blackout.js'
 import {createTaskProps} from './taskprops.js'
 import {SITES,createPosts,out,solids} from './posts.js'
 import {radar} from '../game/routes/minimap.js'
@@ -85,8 +86,9 @@ export function streetStart(near, motor, sun = null) {
 export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = {}) {
   const chapter = chapterOf(number)
   // The posts in the city: all, or the chapter's own and those before it.
-  // `base`: one of its own, no part of the war for the posts.
-  const known = chapter.base ? [...SITES.slice(0,chapter.base.after),chapter.base] : SITES, sites = endless ? SITES : known.slice(0,known.findIndex(s => s.id === chapter.post)+1)
+  // `base`: one of its own, no part of the war for the posts; `manned`:
+  // what differs at one of the others, by its id.
+  const known = chapter.base ? [...SITES.slice(0,chapter.base.after),chapter.base] : SITES, sites = endless ? SITES : known.slice(0,known.findIndex(s => s.id === chapter.post)+1).map(s => ({...s,...chapter.manned?.[s.id]}))
   const arms = newArms()
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   const voice = {play:null}
@@ -182,6 +184,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,skill:.7+.035*chapter.number})
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
   const objects = camps ? createTaskProps(ctx,{camps,sites,blaze,loud}) : null
+  // A chapter with the city's power cut.
+  const blackout = !endless && chapter.power ? createBlackout(ctx,chapter.power,{sites,foes,geo:motor.geo,crew,loud,light:camps?.light,tell:(head,line) => { battle.news = {head,line,time:3.6} }}) : null
   // The houses that stand open, and who is in them (rooms/).
   const open = createRooms(ctx), guests = createGarrisons({foes,motor,ground,gear,battle,camps,crew,say,skill:endless ? .8 : .684+.036*chapter.number})
   const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks})
@@ -218,6 +222,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     patrols.step(dt,now,story.beat,story.place)
     breaks.step(dt,now.broken)
     tanks.step(dt,now,story.beat)
+    blackout?.step(dt,now)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
     if (barricades.length) barricades[0].time.value += dt
@@ -413,7 +418,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       if (!story) return
       if (squad.following) { breaks.restore(story.now.broken); tanks.reset(story.now); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
       // Back at the last beat kept, or at the first once the chapter is over.
-      if (done || story.now.at < 0) { story.restart(); camps?.reset(); spots.reset(); tally.kills = tally.heads = 0 }
+      if (done || story.now.at < 0) { story.restart(); blackout?.reset(); camps?.reset(); spots.reset(); tally.kills = tally.heads = 0 }
       else { tally.kills += kills; tally.heads += heads; story.back(crew.list.length,down) }
       breaks.restore(story.now.broken)
       tanks.reset(story.now)

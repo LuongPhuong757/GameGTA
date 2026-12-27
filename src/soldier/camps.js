@@ -113,7 +113,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const far = spots.map(s => crew.off(s.x,s.z))
     for (const m of mine) if (c.owner !== 'foe' || far[all[m.post].team] > GONE) foes.dismiss(m)
     if (c.owner !== 'foe') return
-    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < REAL && !c.down.includes(k) && here.every(m => m.post !== k))
+    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < (site(c).drawn ?? REAL) && !c.down.includes(k) && here.every(m => m.post !== k))
     if (k >= 0) {
       const chief = k === chiefOf(site(c)), man = foes.enlist(all[k],skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0})
       if (chief && man) c.chief = man.name ?? -1
@@ -132,7 +132,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     if (hit && more <= TEAM && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
-      if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
+      if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE*(1-.5*(foes.gloom?.(c.x,c.z) ?? 0)) && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
     }
     const next = c.team < 0 ? far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1) : c.team
     c.few = all.filter((w,n) => w.team === next && !c.down.includes(n)).length
@@ -254,7 +254,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const all = watches.get(c.id), next = c.team >= 0 ? c.team : patches.get(c.id).reduce((a,s,k) => all.some((w,n) => w.team === k && !c.down.includes(n)) && (a < 0 || crew.off(s.x,s.z) < crew.off(patches.get(c.id)[a].x,patches.get(c.id)[a].z)) ? k : a,-1)
     return aim(site(c),c,p,all,patches.get(c.id)[next] ?? c)
   }
-  const camps = {following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
+  const camps = {light:(id, v) => posts[sites.findIndex(s => s.id === id)]?.light(v),following:false,told:null,at:null,hit,blast,target,site,ask:c => ask(site(c),c),doing:c => doing(site(c),c),commander:man => list.some(c => c.chief >= 0 && c.chief === man.name),pack,follow,list,step,send,killed,marks,reset,regroup,nearest,active,
     // Set while others are on their way to the player (battle.js): the guards
     // leave him to them.
     busy:false,

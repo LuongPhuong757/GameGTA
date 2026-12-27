@@ -48,7 +48,10 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
   const scene=new T.Scene(),ticks=[],shapes=[]
   const u={time:prop(0),night:prop(0),sun:prop(new T.Vector3(.26,.225,-.94).normalize()),
     focus:prop(4.65),wind:prop(.55),lit:prop(1),paint:prop(1),sunRay:prop(new T.Vector3()),
-    dusk:prop(0),vision:prop(0),weave:prop(swatches(sheets?.shares.weave,photo?LAYERS:undefined))}
+    dusk:prop(0),
+    // The city's power: 1, or toward 0 where a chapter of the soldier's has it
+    // cut (soldier/blackout.js). Windows, signs and street lamps go by it.
+    mains:prop(1),vision:prop(0),weave:prop(swatches(sheets?.shares.weave,photo?LAYERS:undefined))}
   // Clear: a bright day and a dark night in plain light (render/clear.js), in
   // place of the painted evening. The sun stands where the islands' shadows
   // are cast from (island/look/index.js).
