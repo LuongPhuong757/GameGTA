@@ -33,6 +33,7 @@ import {createFriend} from './story/friend.js'
 import {createSpots} from './story/spots.js'
 import {createPatrols} from './patrol.js'
 import {breakSolids,createBreaks} from './breaks.js'
+import {createTanks,tankSolids} from './tank.js'
 import {MARKSMAN,ROUND,coverSolids,createCovers,SIZE as COVER} from '../ordnance/cover.js'
 import {chapterOf} from './story/chapters.js'
 import {shelves} from '../ordnance/guns.js'
@@ -93,7 +94,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // Before the march: the drums are solids of the street's.
   const drums = createDrums(ctx), kerb = looseSolids(ctx), hulls = hullSolids(ctx)
   const works = endless ? [] : chapter.works ?? [], hurdles = endless ? [] : chapter.breaks ?? []
-  const stood = coverSolids(ctx), barred = breakSolids(ctx,hurdles)
+  const stood = coverSolids(ctx), barred = breakSolids(ctx,hurdles), armoured = endless ? [] : chapter.tanks ?? [], hulks = tankSolids(ctx,armoured)
   ctx.shapes.push(...walls())
   if (sites.length+works.length) ctx.shapes.push(...solids([...sites,...works]))
   const motor = createMarch(ctx,arms), lens = createSight(ctx.camera,motor,ctx,arms)
@@ -138,7 +139,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const stance = createStance({low:arms.low,motor,arms}), go = motor.step
   motor.step = (t, dt, input = {}, yaw = 0, pitch = 0) => { if (dt > 0) stance.step(dt,input,yaw); return go(t,dt,input,yaw,pitch) }
   cars.crew = crew
-  rifle.use(motor,lens,marks,foes,battle.hit,(at,power) => camps?.hit(at,power) || drive.boats.hit(at,power) || wrecks.struck(at,power))
+  rifle.use(motor,lens,marks,foes,battle.hit,(at,power) => tanks.struck(at) || camps?.hit(at,power) || drive.boats.hit(at,power) || wrecks.struck(at,power))
   const loud = (name, at, reach) => {
     const eye = ctx.camera.position, d = at.distanceTo(eye), l = Math.hypot(at.x-eye.x,at.z-eye.z) || 1
     if (d < reach) say(name,1-d/reach,((at.x-eye.x)*Math.cos(lens.yaw)-(at.z-eye.z)*Math.sin(lens.yaw))/l*Math.min(1,l/6))
@@ -152,8 +153,11 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const covers = createCovers({ctx,material,slots:stood,below:(x,y,z) => motor.feet.below(x,y,z,2.4)?.y ?? null,
     free:(x, y, z, yaw) => [-.8,0,.8].every(u => { const a = x+Math.cos(yaw)*u, b = z-Math.sin(yaw)*u; return !motor.geo.query(a-.12,b-.12,a+.12,b+.12,[],y+.3,y+COVER.h).some(s => s.player !== false && motor.geo.overlap(s,a,b,.1)) }),
     burst:c => loud('crash',point.set(c.x,c.y+.6,c.z),60)})
+  // What a rifle does nothing to (tank.js).
+  const tanks = createTanks(ctx,armoured,{slots:hulks,geo:motor.geo,crew,foes,wrecks,blaze,marks,loud,covers:() => covers.list,tell:(head,line,time) => { battle.news = {head,line,time} },
+    on:t => { if (story) story.now.broken[t.id] = 1; battle.news = {head:'Đã phá hủy xe tăng',line:'',time:3} }})
   foes.felt = (at,man) => covers.struck(at,man.high ? MARKSMAN : ROUND)
-  wrecks.felt = (at,size) => { camps?.blast(at,size); breaks.blast(at,size); covers.blast(at,d => harm(d,size)) }
+  wrecks.felt = (at,size,foe) => { if (!foe) { camps?.blast(at,size); breaks.blast(at,size); tanks.blast(at,size) } covers.blast(at,d => harm(d,size)) }
   // The story keeps to the streets: no place of its is picked indoors.
   const streets = Object.create(ground,{paved:{value:(i,j) => !houses.some(r => indoors(r,i,j,1.5)) && ground.paved(i,j)}})
   // The story, and what of it is in the city.
@@ -173,15 +177,15 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => battle.state !== 'fight' && battle.state !== 'gap',
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
-  const gear = createOrdnance({covers,breaks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
+  const gear = createOrdnance({covers,breaks,tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,skill:.7+.035*chapter.number})
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
   const objects = camps ? createTaskProps(ctx,{camps,sites,blaze,loud}) : null
   // The houses that stand open, and who is in them (rooms/).
   const open = createRooms(ctx), guests = createGarrisons({foes,motor,ground,gear,battle,camps,crew,say,skill:endless ? .8 : .684+.036*chapter.number})
-  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx})
-  radar.read = () => [...squad.marks(),...guide.marks(),...guests.marks(),...camps?.marks() ?? [],...battle.marks()]
+  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks})
+  radar.read = () => [...squad.marks(),...guide.marks(),...guests.marks(),...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
   function grow() {
@@ -213,6 +217,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)
     patrols.step(dt,now,story.beat,story.place)
     breaks.step(dt,now.broken)
+    tanks.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
     if (barricades.length) barricades[0].time.value += dt
@@ -249,7 +254,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const feet = [new T.Vector3(),new T.Vector3()], eyes = new T.Vector3(), wrists = [new T.Vector3(),new T.Vector3()]
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
-  const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,player,marks,far,say,figure,fired,
+  const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
   const dipped = [true,true]
   let input = {}, pressed = false, landed = 0, sink = 0, height = null
@@ -365,7 +370,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; return createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad) },
+  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; return createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks) },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -406,11 +411,12 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       up = true
       squad.reset()
       if (!story) return
-      if (squad.following) { breaks.restore(story.now.broken); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
+      if (squad.following) { breaks.restore(story.now.broken); tanks.reset(story.now); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
       // Back at the last beat kept, or at the first once the chapter is over.
       if (done || story.now.at < 0) { story.restart(); camps?.reset(); spots.reset(); tally.kills = tally.heads = 0 }
       else { tally.kills += kills; tally.heads += heads; story.back(crew.list.length,down) }
       breaks.restore(story.now.broken)
+      tanks.reset(story.now)
       scene?.reset?.(story.now)
       beat = -1
     }}

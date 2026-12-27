@@ -428,7 +428,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     for (const m of quests) if (m.way) route(m.way)
     const fading = names(dt)
     for (const m of seen) if (m.kind === 'post') shield(m)
-      else if (m.kind === 'foe') dot(m)
+      else if (m.kind === 'foe' || m.kind === 'tank') dot(m)
       else if (m.kind === 'raid') raid(m)
     for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
     marker()
