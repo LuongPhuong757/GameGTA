@@ -49,12 +49,27 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   const drop = t => { for (const m of alive(t)) foes.dismiss(m); teams.splice(teams.indexOf(t),1) }
 
   // ---- where they walk --------------------------------------------------
+  // Some way on towards `goal`, by the streets he would take: straight at it
+  // there are houses in between.
+  function ahead(goal) {
+    const p = motor.position, dx = goal.x-p.x, dz = goal.z-p.z, l = Math.hypot(dx,dz) || 1, near = Math.min(1,60/l)
+    const way = ground.route(p.x,p.z,p.x+dx*near,p.z+dz*near,9000)
+    if (!way) { const far = Math.min(34,l*.5); return [p.x+dx/l*far,p.z+dz/l*far] }
+    let all = 0, x = p.x, z = p.z
+    for (let k = 0; k < way.length; k += 2) all += Math.hypot(way[k]-(way[k-2] ?? p.x),way[k+1]-(way[k-1] ?? p.z))
+    let left = Math.min(34,all*.5)
+    for (let k = 0; k < way.length; k += 2) {
+      const step = Math.hypot(way[k]-x,way[k+1]-z)
+      if (step >= left) return [x+(way[k]-x)*left/(step || 1),z+(way[k+1]-z)*left/(step || 1)]
+      left -= step; x = way[k]; z = way[k+1]
+    }
+    return [x,z]
+  }
   // Between a place out of sight and one across the player's way.
   function walkers(goal, shields) {
     const from = foes.gate(camera ?? {position:motor.position,quaternion:{x:0,y:0,z:0,w:1}},true)
     if (!from || crew.off(from.x,from.z) < 30) return
-    const p = motor.position, dx = goal ? goal.x-p.x : from.x-p.x, dz = goal ? goal.z-p.z : from.z-p.z, l = Math.hypot(dx,dz) || 1, far = Math.min(34,l*.5)
-    const to = ground.settle(p.x+dx/l*far+(Math.random()-.5)*14,p.z+dz/l*far+(Math.random()-.5)*14)
+    const [x,z] = ahead(goal ?? from), to = ground.settle(x+(Math.random()-.5)*8,z+(Math.random()-.5)*8)
     if (!to || Math.hypot(to[0]-from.x,to[1]-from.z) < 18) return
     const way = ground.route(from.x,from.z,to[0]+.5,to[1]+.5,7000)
     if (!way) return
