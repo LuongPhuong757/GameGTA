@@ -40,6 +40,8 @@ export const SHELL = {size:.8,share:1.15}
 // wide it scatters, what one does.
 const ROUNDS = 4, GAP = .13, WIDE = .034, STING = 6, MILD = [3.2,5.2]
 const SHOT = 90, WRECK = 45
+// From how near the squad is told of it at all.
+const KNOWN = 130
 const {clamp} = T.MathUtils
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const near = (v, to, most) => v+clamp(to-v,-most,most)
@@ -388,7 +390,7 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   // wreck, and the word when it first comes.
   function show(t, dt) {
     t.scan += dt
-    if (t.on && !t.shown) { t.shown = true; tell('Xe tăng!','Chỉ tên lửa hoặc TNT mới phá được',3.4) }
+    if (t.on && !t.shown && crew.off(t.x,t.z) < KNOWN) { t.shown = true; tell('Xe tăng!','Chỉ tên lửa hoặc TNT mới phá được',3.4) }
     if (t.on && t.lay >= 0 && (t.beep -= dt) <= 0) {
       const share = t.lay/LAY
       t.beep = t.lay > LAY-LOCK ? .07 : .34-.24*share
@@ -470,10 +472,10 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   const tanks = {all,following:false,clock:0,step,blast,struck,pack,watch,
     // The one that lives and is here, or null; its bar (status.js).
     get now() { return all.find(t => t.on) ?? null },
-    get boss() { const t = tanks.now; return t && {name:NAME,on:true,share:1-t.hp/HP,parts:1,phase:1} },
+    get boss() { const t = all.find(t => t.on && t.shown && crew.off(t.x,t.z) < KNOWN+30) ?? null; return t && {name:NAME,on:true,share:1-t.hp/HP,parts:1,phase:1} },
     // The one that TNT set down here would tear open, or null.
     near:(x, z, r = 3.2) => all.find(t => t.on && off(t,x,t.y,z) < r) ?? null,
-    marks:() => all.filter(t => t.on).map(t => ({kind:'tank',x:t.x,z:t.z,yaw:t.yaw,alpha:1})),
+    marks:() => all.filter(t => t.on && t.shown).map(t => ({kind:'tank',x:t.x,z:t.z,yaw:t.yaw,alpha:1})),
     // Back to the last beat kept: it is where it began, no better than it was;
     // `now.at` before the first, all of it over again.
     reset(now) {

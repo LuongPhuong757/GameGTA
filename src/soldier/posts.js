@@ -14,6 +14,7 @@ export const STREET = -19.2
 // About (0, 1.7) and by the crates at (4.2, -1.7) it is always clear.
 //   bags      [x, z, length, 1 when along z]      sandbags, chest high
 //   walls     [x, z, length, 1 when along z]      baskets of earth, higher
+//   slabs     [x, z, length, 1 when along z]      concrete, higher than a man
 //   barriers  [x, z]      tents [x, z, w, d, h]     boxes [x, z, turned]
 //   towers    [x, z]      nets  [x, z, w, d]        lamps [x, z], eight at most
 //   flag [x, z, height, size], if it has one; `stack: false`: without the
@@ -94,13 +95,14 @@ const STACK = [[4.2,-3,1.25,.75,.6,0],[4.25,-3,1.1,.7,.55,.6],[5.6,-2.9,.95,.95,
 const HEAP = [[0,0,1.2,.8,.62,0],[.1,0,1,.7,.5,.62],[-1.1,.1,.8,.8,.7,0]]
 const BOX = [6.06,2.44,2.59], DECK = 4.3, SPAN = 1.25
 const crates = site => [...site.stack === false ? [] : STACK,...site.crates.flatMap(([x,z]) => HEAP.map(([a,b,...rest]) => [x+a,z+b,...rest]))]
+const SLAB = 3
 const long = (list = [], thick, h) => list.map(([x,z,l,side]) => side ? [x,z,thick,l,h] : [x,z,l,thick,h])
 const boxes = site => (site.boxes ?? []).map(([x,z]) => [x,z,...BOX])
 
 // What stops a man or a round: [x, z, w, d, h, y]. What is worked at there
 // may stand turned.
 const worked = site => things(site).map(o => { const [w,d,h] = o.size, side = Math.abs(Math.sin(o.turn)) > .5; return [o.x,o.z,side ? d : w,side ? w : d,h] })
-const blocks = site => [...worked(site),...long(site.bags,.52,1),...long(site.walls,1.1,1.38),...site.barriers.map(([x,z]) => [x,z,2.1,.5,.86]),...site.tents,...boxes(site),...crates(site),
+const blocks = site => [...worked(site),...long(site.bags,.52,1),...long(site.walls,1.1,1.38),...long(site.slabs,.5,SLAB),...site.barriers.map(([x,z]) => [x,z,2.1,.5,.86]),...site.tents,...boxes(site),...crates(site),
   ...(site.towers ?? []).flatMap(([x,z]) => [[x,z,2*SPAN+.6,2*SPAN+.6,.14,DECK-.07],...[-1,1].flatMap(a => [[x+a*(SPAN+.06),z,.4,2*SPAN+.5,.86,DECK+.07],[x,z+a*(SPAN+.06),2*SPAN+.5,.4,.86,DECK+.07]]),...[-1,1].flatMap(a => [-1,1].map(b => [x+a*SPAN,z+b*SPAN,.2,.2,DECK]))])]
 // Where its guards stand: [x, z, how high, which team].
 export const stations = site => site.teams.flatMap((team,k) => team.map(([x,z,up]) => [x,z,up ? DECK+.07 : 0,k]))
@@ -185,6 +187,14 @@ function build(site) {
       }
       cell.computeVertexNormals()
       add(cell,7,place(x+(side ? 0 : s),h/2,z+(side ? s : 0),(side ? Math.PI/2 : 0)+(luck()-.5)*.03,0,(luck()-.5)*.02),luck())
+    }
+  }
+  // A wall of slabs, each on a foot of its own.
+  for (const [x,z,w,d,h] of long(site.slabs,.5,SLAB)) {
+    const l = Math.max(w,d), side = d > w, n = Math.round(l/1.6), g = l/n
+    for (let k = 0; k < n; k++) {
+      const s = -l/2+(k+.5)*g, seed = luck(), at = place(x+(side ? 0 : s),0,z+(side ? s : 0),side ? Math.PI/2 : 0)
+      for (const [t,low,high] of [[.5,0,.34],[.3,.34,h]]) add(box(g-.05,high-low,t).translate(0,(low+high)/2,0),1,at,seed)
     }
   }
   for (const [x,z,w,d,h] of boxes(site)) {

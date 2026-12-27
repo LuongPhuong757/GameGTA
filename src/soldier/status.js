@@ -5,9 +5,10 @@ import {place} from '../action/hud.js'
 import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
+import {standing} from './guide.js'
 import './status.css'
 
-const ARCS = 4, BAGS = 4, SIGNS = 7
+const ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
 export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
   const root = document.createElement('div')
@@ -20,6 +21,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     ${'<div class="bag" hidden><i></i><span> </span></div>'.repeat(BAGS)}
     <div class="wave" hidden><b> </b><span> </span></div>
     <div class="post" hidden><i> </i><span> </span></div>
+    ${'<div class="post more" hidden><i> </i><span> </span></div>'.repeat(OPEN)}
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
     <div class="take" hidden><b> </b><div><u></u></div></div>
     <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
@@ -33,7 +35,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   document.body.append(root)
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
   const red = get('.hurt'), wave = get('.wave'), life = get('.life'), banner = get('.banner'), card = get('.card')
-  const arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
+  const others = all('.more'), arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
   const text = (node,value) => { if (node.firstChild.data !== value) node.firstChild.data = value }
   const hide = (node,value) => { if (node.hidden !== value) node.hidden = value }
   const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on')
@@ -108,6 +110,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const guard = c => { const n = c.all; return 'Cụm '+(n-c.teams+1)+'/'+n+' · Còn '+c.few+' lính' }
   // The team that is next, or those who came to win it back, and the task.
   const siege = c => !c ? ' ' : (battle.state === 'fight' || battle.state === 'gap' ? fight()+' · ' : c.guards ? guard(c)+' · ' : '')+battle.camps.ask(c)
+  // Of a beat with several places open (story/director.js): how many of them
+  // are done with; by one of them, how that one stands.
+  const abroad = () => {
+    const {beat,now} = story, c = battle.camp, n = beat.open.length
+    if (c && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) < 75) return c.name+' · '+siege(c)
+    return (battle.state === 'calm' ? '' : fight()+' · ')+'Đã phá '+beat.open.filter(o => now.broken[o.id]).length+'/'+n+' căn cứ xung quanh'
+  }
   // `from`: where men come from, told by which side of the player it is.
   function say({head, line, time, from}) {
     if (from) head += ' từ '+side(motor.position,from,lens.yaw)
@@ -215,11 +224,21 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
-        : beat.kind === 'post' ? siege(battle.camp)
+        : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break') && beat.force ? fight() : ' ')
     }
     lead(down)
     ask()
+    // Those that are open and he is not on his way to, from a way off.
+    const open = down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
+    others.forEach((node,k) => {
+      const c = open[k], at = c && locate(p.set(c.x,-19.2+14,c.z))
+      hide(node,!c || at.out)
+      if (!c || at.out) return
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      text(node.children[0],c.letter)
+      text(node.children[1],c.name+' '+Math.round(Math.hypot(c.x-motor.position.x,c.z-motor.position.z))+' m')
+    })
     posts(down,beat?.kind === 'post')
   }
   function draw(dt, off) {
