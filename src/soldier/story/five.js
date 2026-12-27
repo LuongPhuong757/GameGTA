@@ -55,7 +55,7 @@ export const five = {
     {kind:'go',save:true,patrol:1,goal:'Ra chỗ hai kỹ sư ở cầu tàu',place:'pier',on:isle(13,36,-21.1),within:7,lines:[
       ['Người lái thuyền','Tôi thấy họ rồi. Cho tôi hai phút, tôi đang vòng qua đá ngầm.'],
       ['Vy','Còn một tốp đi lùng trong rừng dừa. Tránh hoặc hạ, tùy anh.']]},
-    {kind:'hold',save:true,goal:'Giữ cầu tàu chờ thuyền vào',place:'pier',within:20,gift:{kind:'rocket',id:'isle-p'},force:{waves:2,size:4,shields:1,shooters:3,skill:.94},lines:[
+    {kind:'hold',save:true,goal:'Giữ cầu tàu chờ thuyền vào',place:'pier',within:20,gift:{kind:'rocket',id:'isle-p'},force:{waves:2,size:4,shields:1,shooters:2,skill:.94},lines:[
       ['Vy','Toán cuối cùng trên đảo. Đừng cho chúng ra tới nước!']],
       at:[[.5,['Người lái thuyền','Tôi thấy cầu tàu rồi!']]]},
     {kind:'go',save:true,goal:'Lấy ca nô ở đầu cầu tàu, rời đảo',place:'sea',on:isle(20,262,-22),within:44,lines:[

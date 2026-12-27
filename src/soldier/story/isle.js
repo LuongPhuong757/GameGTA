@@ -38,7 +38,7 @@ export const WORKS = [
   // Down the jetty, on one side and the other, to come up it from box to box.
   work('jetty',JETTY.u,76,{y:BOARDS,w:5,d:70,bags:[[-.75,24,1.7],[.75,14,1.7],[-.75,4,1.7],[.75,-6,1.7],[-.75,-16,1.7],[.75,-26,1.7]]}),
   // Where it meets the sand; and a way round by the beach on either side.
-  work('landing',JETTY.u,20,{w:60,d:22,stack:true,bags:[[-7,5,4.2],[7,5,4.2],[-16,3,4.2,1],[17,2,4.2,1],[0,-5,4.2],[-24,6,4.2],[26,-2,4.2]],crates:[[-10,-5.6],[12,-4],[-20,-3]]}),
+  work('landing',JETTY.u,20,{w:60,d:28,stack:true,bags:[[-7,5,4.2],[7,5,4.2],[-16,3,4.2,1],[17,2,4.2,1],[0,-5,4.2],[-24,6,4.2],[26,-2,4.2],[-9.6,12.4,4.2],[6.4,12.4,4.2]],crates:[[-10,-5.6],[12,-4],[-20,-3]]}),
   // The prison: three containers about a yard, its front all bars.
   work('left',-.3,-18.4,{yaw:PLACE.yaw+Math.PI/2,w:7,d:3,boxes:[[0,0]]}),work('right',8.3,-18.4,{yaw:PLACE.yaw+Math.PI/2,w:7,d:3,boxes:[[0,0]]}),
   work('cells',4,-16,{bare:false,w:26,d:22,boxes:[[0,-6.7]],bags:[[-10,2,4.2,1],[10,1,4.2,1],[-5.4,7.4,4.2],[5.6,7.6,4.2],[-10.4,-7,4.2]],crates:[[9.6,-6.4]],lamps:[[-7.8,2.6],[7.8,2.6]]}),
