@@ -18,6 +18,8 @@ const STREET = -19.2
 //   towers    [x, z]      nets  [x, z, w, d]        lamps [x, z], eight at most
 //   flag [x, z, height, size], if it has one; `stack: false`: without the
 //             ammunition every post has at (4.2, -3)
+//   held      the most guards in it, for a squad; real: from how near they are
+//             there: both for posts near one another (else camps.js has them)
 //   teams     its guards, never more than three together: where each stands,
 //             [x, z, 1 when up on the tower there]. A team fights by itself
 //             (camps.js), so those are the steps in which a post is taken.

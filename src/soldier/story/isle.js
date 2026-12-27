@@ -19,13 +19,13 @@ const at = (u, v) => { const [x,z] = world(u,v); return {x,z} }
 // Two camps, taken in either order: the first has the card that opens the
 // prison, the second the radios by which help is called.
 export const CAMPS = [
-  {id:'n',letter:'D',name:'Trại Dừa',after:3,...at(-70,-6),y:SAND,yaw:PLACE.yaw+Math.PI/2,men:0,r:9,gate:[0,8],w:20,d:17,mid:[0,-.4],flag:[1.4,-3.3,5.4,.85],
+  {id:'n',letter:'D',name:'Trại Dừa',after:3,...at(-70,-6),y:SAND,yaw:PLACE.yaw+Math.PI/2,men:0,held:10,real:90,r:9,gate:[0,8],w:20,d:17,mid:[0,-.4],flag:[1.4,-3.3,5.4,.85],
     walls:[[-9.4,-2,6,1],[9.6,-3,5,1]],
     bags:[[-5.6,4.8,4.8],[5.6,4.8,4.8],[-9.4,3.6,3,1],[9.6,2.8,3.6,1],[0,-.1,2.5],[-4.6,.4,2.4]],
     barriers:[[-3.2,7],[3.2,7]],tents:[[-5.6,-5.2,5,3.2,2.4]],crates:[[7.2,-6.4]],lamps:[[8.4,-.6]],
     teams:[[[-4.6,3.2],[4.8,3.2],[-1.8,2.6]],[[2,-1.7],[-2.2,-2.4]]],
     tasks:[{kind:'card',guard:3},{kind:'console',at:[[-1,-4.6]],time:3}]},
-  {id:'s',letter:'S',name:'Trại Sóng',after:3,...at(76,-8),y:SAND,yaw:PLACE.yaw-Math.PI/2,men:0,r:9,gate:[0,8],w:20,d:17,mid:[0,-.4],flag:[1.4,-3.3,5.4,.85],
+  {id:'s',letter:'S',name:'Trại Sóng',after:3,...at(76,-8),y:SAND,yaw:PLACE.yaw-Math.PI/2,men:0,held:10,real:90,r:9,gate:[0,8],w:20,d:17,mid:[0,-.4],flag:[1.4,-3.3,5.4,.85],
     walls:[[-9.6,-3,5,1],[0,-8,8]],
     bags:[[-5.4,4.6,4.8],[5.6,4.8,4.8],[9.4,1.4,4.2,1],[-9.6,3,3.6,1],[0,-.1,2.5],[7.2,.4,2.4]],
     barriers:[[-3.2,7],[3.2,7]],tents:[[-5.4,-4.6,5,3.2,2.4]],crates:[[-7.6,.6]],lamps:[[-8.2,-6.6]],

@@ -7,6 +7,7 @@ import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids,out,stations} from '../src/soldier/posts.js'
+import {createCamps} from '../src/soldier/camps.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {five} from '../src/soldier/story/five.js'
@@ -122,4 +123,23 @@ test('a guard in doubt goes to see; a team that loses him searches, and goes bac
   const beat = [men[1].march.position.x,men[1].march.position.z]
   run(20)
   assert.ok(Math.hypot(men[1].march.position.x-3,men[1].march.position.z+3) < 1.6,'back: '+beat+' '+men[1].march.position.toArray())
+})
+
+test('both camps and the watch are never more men than there are bodies, for one or for four; a taken camp has him no more', () => {
+  const geo = geometry({shapes:[...town,...works]},new Vector3()), feet = body(geo,() => false)
+  for (const [n,most] of [[1,8],[4,10]]) {
+    const men = [], position = new Vector3(...[world(3,0)].map(([x,z]) => [x,-20.6,z])[0]), crew = {list:Array.from({length:n},(_,id) => ({id,position})),off:(x,z) => Math.hypot(position.x-x,position.z-z),up:() => crew.list,nearest:() => crew.list[0]}
+    const foes = {men,MOST:8,following:false,hunters:0,enlist({x,z},skill,more) { const m = {name:men.length,on:true,dead:false,known:1,place:new Vector3(x,0,z),aware:0,away:99,march:{position:new Vector3(x,-20.6,z)},...more}; men.push(m); return m },dismiss(m) { m.on = false }}
+    const ctx = {shapes:[],scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}}
+    const camps = createCamps(ctx,{motor:{geo,feet,position},foes,ground:{},crew,sites:CAMPS,on() {}}), run = s => { for (let t = 0; t < s; t += .05) camps.step(.05,false) }
+    run(3)
+    const here = CAMPS.map(c => men.filter(m => m.on && m.home.id === c.id).length)
+    assert.ok(here.every(k => k === most),here.join())
+    men.find(m => m.home.id === 'n').stung = true
+    run(.2)
+    assert.ok(camps.engaged)
+    Object.assign(camps.list.find(c => c.id === 'n'),{owner:'mine',guards:0,team:-1})
+    run(.2)
+    assert.ok(!camps.list.some(c => c.id === 'n' && c.team >= 0))
+  }
 })

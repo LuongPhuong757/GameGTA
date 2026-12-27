@@ -1,0 +1,53 @@
+// Whether the player can get to everything a chapter asks of him, in the city
+// as it is built: no post, place, crate or thing to blow up lies inside a
+// house or under a roof, or where no way leads. play.mjs does not see this.
+//
+//   node tools/soldier/reach.mjs 3 [4 …]     (after: npx vite build --mode trial)
+import {open} from './play.mjs'
+
+const chapters = process.argv.slice(2)
+let bad = 0
+for (const n of chapters) {
+  const {ev,wait,close,errors} = await open(`?chapter=${n}&thu&quality=low`,{w:480,h:270})
+  await ev(() => { setInterval(() => { const s = __m.soldier; s.battle.health = 100; s.foes.clear?.() },200) })
+  const list = await ev(() => {
+    const s = __m.soldier, {chapter} = s.story, out = []
+    for (const [k,b] of chapter.beats.entries()) if (b.on) out.push({what:`beat ${k} ${b.place}`,x:b.on[0],z:b.on[1],y:b.on[2] ?? -19.2,r:b.within ?? 2.6})
+    const turn = (c, u, v) => ({x:c.x+u*Math.cos(c.yaw ?? 0)+v*Math.sin(c.yaw ?? 0),z:c.z-u*Math.sin(c.yaw ?? 0)+v*Math.cos(c.yaw ?? 0)})
+    const bases = [chapter.base ?? s.sites?.find?.(c => c.id === chapter.post)].flat()
+    for (const base of bases) if (base) {
+      out.push({what:'post '+base.letter,...turn(base,0,2),y:-19.2+(base.y ?? 0),r:3},{what:'its gate',...turn(base,...base.gate),y:-19.2+(base.y ?? 0),r:3})
+      for (const t of base.tasks ?? []) for (const [k,a] of (t.at ?? []).entries()) out.push({what:`${t.kind} ${k}`,...turn(base,a[0],a[1]),y:-19.2+(base.y ?? 0),r:3})
+      for (const [k,g] of base.teams.flat().entries()) if (!g[2] || g[2] < 1) out.push({what:'guard '+k,...turn(base,g[0],g[1]),y:-19.2+(base.y ?? 0),r:2})
+    }
+    for (const w of chapter.works ?? []) for (const [k,c] of (w.crates ?? []).entries()) out.push({what:`crate ${w.id} ${k}`,...turn(w,c[0],c[1]),y:-19.2+(w.y ?? 0),r:3})
+    for (const b of chapter.breaks ?? []) out.push({what:'break '+b.id,x:b.x,z:b.z,y:b.y ?? -19.2,r:Math.max(b.w,b.d)/2+4})
+    return out
+  })
+  console.log(`chapter ${n}: ${list.length} places`)
+  for (const o of list) {
+    // Near enough for the houses about to be loaded, then a look.
+    await ev(o => { const {motor} = __m.soldier; if (Math.hypot(motor.position.x-o.x,motor.position.z-o.z) > 12) motor.reset(motor.position.clone().set(o.x,o.y+45,o.z),0) },o)
+    let said = null
+    for (let k = 0; k < 12; k++) {
+      await wait(350)
+      const got = await ev(o => {
+        const s = __m.soldier, {feet} = s.motor, free = []
+        for (let a = 0; a < 16; a++) for (const r of [0,.5,1]) {
+          const x = o.x+Math.cos(a*Math.PI/8)*o.r*r, z = o.z+Math.sin(a*Math.PI/8)*o.r*r, top = feet.below(x,o.y+70,z,90)?.y, at = feet.below(x,o.y+1.6,z,4)?.y
+          if (at !== undefined && Math.abs(at-o.y) < 1.6) free.push([x,z,top === undefined ? 0 : top-at])
+        }
+        return {ready:s.ground.ready,near:free.length,open:free.filter(f => f[2] < 1.2).length}
+      },o)
+      said = got
+      if (got.ready && k > 3) break
+    }
+    const roofed = said.open < 6
+    if (roofed) bad++
+    console.log(`  ${roofed ? 'BAD ' : 'ok  '} ${o.what} (${o.x.toFixed(0)}, ${o.z.toFixed(0)}) open ${said.open}/${said.near} of 48`)
+  }
+  if (errors.length) console.log('  page errors',errors.length,errors[0])
+  await close()
+}
+console.log(bad ? bad+' to look at' : 'all can be reached')
+process.exit(bad ? 1 : 0)

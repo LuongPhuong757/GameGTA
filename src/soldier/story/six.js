@@ -53,7 +53,7 @@ export const six = {
       ['Vy','Bẫy đấy! Lính bắn tỉa trên tường thành phía bắc!']]},
     {kind:'go',save:true,goal:'Vào sân trong tìm Lâm',place:'court',on:castle(-1,12.4),within:4,bar:PASS,gift:{kind:'tnt',id:'four-w'},lines:[
       ['Cắt','Sân trước sạch. Còn một sân nữa phía sau tháp chính.'],
-      ['Vy','Lối chính bên trái tháp có ba tên chặn, một tên mang khiên.'],
+      ['Vy','Lối chính bên trái tháp có một toán chặn, có cả khiên.'],
       ['Cắt','Kỹ sư Hà nói còn một đoạn tường nứt, dấu vàng.'],
       ['Vy','Ở sân nhỏ phía tây. Từ cổng, men theo tường ngoài mà vào, đặt TNT là đổ. Lối nào tùy anh.']]},
     {kind:'talk',scene:'khoi',lines:[

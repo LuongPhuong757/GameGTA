@@ -24,7 +24,7 @@ export const five = {
     {kind:'go',goal:'Chạy ra Đảo San Hô',place:'reef',on:isle(20,228,-22),within:46,lines:[
       ['Người lái thuyền','Quanh đảo toàn đá ngầm. Vào đúng luồng nước sẫm, thẳng hướng cầu tàu.']],
       at:[[.2,['Cắt','Sao chúng không thủ tiêu hai người đó?']],[.22,['Vy','Vì mỗi giờ vẫn phải có số đo mới. Giả cũng phải có người biết cách giả.']],
-        [.55,['Vy','Trên đảo có hai trại nhỏ và một nhà giam. Lính đông hơn trước, mỗi toán bốn tên.']],[.57,['Cắt','Có đường nào vào mà chúng không thấy không?']],[.6,['Vy','Cầu tàu có thùng hàng che. Hoặc cho ca nô ủi thẳng lên bãi cát phía tây.']]]},
+        [.55,['Vy','Trên đảo có hai trại nhỏ và một nhà giam. Lính ở đó đông hơn trước.']],[.57,['Cắt','Có đường nào vào mà chúng không thấy không?']],[.6,['Vy','Cầu tàu có thùng hàng che. Hoặc cho ca nô ủi thẳng lên bãi cát phía tây.']]]},
     {kind:'go',save:true,back:HEAD,watch:true,goal:'Đổ bộ lên bãi cát',place:'sand',on:isle(20,33),within:17,gift:{kind:'grenade',id:'isle'},lines:[
       ['Vy','Chúng chưa biết anh tới. Trên bãi có hai tốp canh.'],
       ['Vy','Ở đầu cầu tàu luôn có ca nô neo sẵn. Khi nào cần rời đảo, cứ ra đó.']]},
@@ -34,9 +34,9 @@ export const five = {
       ['Cắt','Mỗi trại một nửa. Đánh trại nào trước cũng thế.']],
       at:[[.5,['Vy','Một trại rồi. Trại kia ở đầu bên kia của đảo.']],[1,['Vy','Cả hai trại im rồi. Nhà giam ở giữa đảo, sau mấy thùng thép.']]]},
     {kind:'fight',save:true,goal:'Chặn toán lính phản công',gift:{kind:'grenade',id:'isle-f'},force:{waves:2,size:4,shields:1,shooters:2,skill:.9},lines:[
-      ['Vy','Bốn tên, một tên mang khiên! Vòng ra sau, bắn vào chân, hoặc ném lựu đạn.']]},
+      ['Vy','Chúng kéo ra rồi, có tên mang khiên! Vòng ra sau, bắn vào chân, hoặc ném lựu đạn.']]},
     {kind:'clear',save:true,captors:3,goal:'Hạ bọn canh nhà giam',place:'lock',on:isle(4,-11.6),lines:[
-      ['Vy','Ba tên trước cổng. Chúng không biết hai trại đã mất.'],
+      ['Vy','Một toán trước cổng. Chúng không biết hai trại đã mất.'],
       ['Cắt','Càng tốt.']]},
     {kind:'use',save:true,opens:'cage',goal:'Quẹt thẻ, mở cổng nhà giam',place:'lock',time:3,within:3.4,lines:[
       ['Kỹ sư Hà','Có người... Anh Tín, có người tới!']]},

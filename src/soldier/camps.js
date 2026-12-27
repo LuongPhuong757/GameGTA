@@ -1,7 +1,7 @@
 // The enemy's posts at war: who is left in each, the squads on their way
 // from them, and how one is taken. The state is plain data (`list`), so that
 // a story or other players can be told of it.
-import {LULL,TEAM} from './growth.js'
+import {HELD,LULL,TEAM,teamOf} from './growth.js'
 import {createPlan} from './plan.js'
 import {createCrew} from '../squad/crew.js'
 import {SITES,createPosts,out,stations,within} from './posts.js'
@@ -14,6 +14,9 @@ const REAL = 118, GONE = 140, PACE = 4.9, FRESH = 12, FLOOR = -19.2
 // How near a team of its guards the player must come to have them on him; and
 // how near, to have them at once, with no breath taken since the last.
 const WAKE = 52, CLOSE = 6, PATCH = 6
+// How long after one team of them has him the others near by take up their
+// rifles too, from where they stand; and how near that is.
+const STIR = 3, HEARD = 46
 
 // `on`: told of what happens, (name, camp): 'spotted' by its guards, 'bare'
 // once they are all down, 'team' once one team of them is, 'chief' its
@@ -28,8 +31,22 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   const list = sites.map(s => ({id:s.id,letter:s.letter,name:s.name,...out(s,...s.core ?? [0,0]),r:s.r,yaw:s.yaw,owner:'foe',men:0,guards:0,down:[],team:-1,few:0,lull:0,teams:0,all:s.teams.length,share:0,alert:false,bare:false,held:false,
     // What is to be done there (tasks.js); `chief`: which man is its commander.
     step:0,work:[],timer:0,doing:-1,card:null,chief:-1,rushed:false}))
-  const watches = new Map(sites.map(s => [s.id,stations(s).map(([x,z,high,team]) => ({...out(s,x,z),high,team}))]))
-  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:PATCH} })]))
+  // After those of its own plan, more for each team (`more`, the how manieth):
+  // `more` counts among the fallen until the squad is large enough for him.
+  const watches = new Map(sites.map(s => {
+    const own = stations(s).map(([x,z,high,team]) => ({...out(s,x,z),high,team,more:0}))
+    const extra = Array.from({length:2*TEAM},(_,n) => s.teams.map((t,team) => { const all = own.filter(w => w.team === team && !w.high); return all.length && {...all[n%all.length],team,more:n+1+t.length} })).flat().filter(Boolean)
+    return [s.id,[...own,...extra]]
+  }))
+  // Those there is no need of, for so many players.
+  function absent(c) {
+    const all = watches.get(c.id), size = teamOf(crew.list.length)
+    let room = (site(c).held ?? HELD)-all.filter(w => !w.more).length
+    return new Set(all.flatMap((w,n) => w.more && (w.more > size || room-- <= 0) ? [n] : []))
+  }
+  const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:PATCH} })]))
+  // Which teams have him, by post and number, beside the first (stir).
+  const woken = new Set()
   let squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -39,12 +56,14 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
 
   const site = c => sites.find(s => s.id === c.id)
   function fill(c) {
-    Object.assign(c,{men:site(c).men+TEAM*(round-1),guards:watches.get(c.id).length,down:[],team:-1,few:0,lull:0,teams:site(c).teams.length,share:0,alert:false,bare:false,held:false,card:null,chief:-1,rushed:false})
+    Object.assign(c,{men:site(c).men+TEAM*(round-1),down:[...absent(c)],squad:crew.list.length,team:-1,few:0,lull:0,teams:site(c).teams.length,share:0,alert:false,bare:false,held:false,card:null,chief:-1,rushed:false})
+    c.guards = watches.get(c.id).length-c.down.length
     begin(site(c),c)
   }
   // Everything from the start, for a harder round; or, the player having
   // fallen, only the teams of which some were left.
   function reset(next = 1) {
+    woken.clear()
     round = next
     squads = []
     for (const [k,c] of list.entries()) {
@@ -54,6 +73,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     }
   }
   function regroup() {
+    woken.clear()
     squads = squads.filter(s => s.camp)
     for (const c of active()) {
       c.men += squads.reduce((n,s) => n+(s.camp === c.id ? s.n : 0),0)
@@ -61,7 +81,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       // A commander whose card they have does not get up again.
       const chief = chiefOf(site(c)), done = c.step > 0
       c.down = c.down.filter(n => !left(all[n].team) || n === chief && done)
-      Object.assign(c,{guards:all.length-c.down.length,team:-1,lull:0,alert:false,held:false,chief:-1})
+      for (const n of absent(c)) if (!c.down.includes(n)) c.down.push(n)
+      Object.assign(c,{squad:crew.list.length,guards:all.length-c.down.length,team:-1,lull:0,alert:false,held:false,chief:-1})
       if (!c.down.includes(chief)) c.card = null
       again(site(c),c)
     }
@@ -107,18 +128,36 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     // The player has gone on: after him.
     if (!s.way.length && clock > retry) { retry = clock+1; const {position:q} = crew.nearest(s.x,s.z); s.way = plan.route(s.x,s.z,q.x,q.z) ?? [] }
   }
+  const left = (all, down, team) => all.some((w,n) => w.team === team && !w.more && !down.includes(n))
   // Those who watch the place are there while the player is near enough.
   function watch(c, dt) {
-    const all = watches.get(c.id), spots = patches.get(c.id), mine = foes.men.filter(m => m.on && !m.dead && m.home === c)
+    const all = watches.get(c.id), spots = patches.get(c.id), {real = REAL} = site(c), gone = real+GONE-REAL, mine = foes.men.filter(m => m.on && !m.dead && m.home === c)
     const far = spots.map(s => crew.off(s.x,s.z))
-    for (const m of mine) if (c.owner !== 'foe' || far[all[m.post].team] > GONE) foes.dismiss(m)
-    if (c.owner !== 'foe') return
-    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < REAL && !c.down.includes(k) && here.every(m => m.post !== k))
+    for (const m of mine) if (c.owner !== 'foe' || far[all[m.post].team] > gone) foes.dismiss(m)
+    // Taken, none of its teams has him any more.
+    if (c.owner !== 'foe') { for (const k of spots.keys()) woken.delete(c.id+k); return }
+    // Someone has joined or left before any of them was met with.
+    if (c.squad !== crew.list.length && !c.alert && c.team < 0) {
+      const was = absent({...c}), own = c.down.filter(n => !all[n].more), gone = all.map((w,n) => n).filter(n => all[n].more && !left(all,own,all[n].team))
+      c.squad = crew.list.length
+      c.down = [...new Set([...own,...was,...gone])]
+      c.guards = all.length-c.down.length
+      for (const m of mine) if (c.down.includes(m.post)) foes.dismiss(m)
+    }
+    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < real && !c.down.includes(k) && here.every(m => m.post !== k))
     if (k >= 0) {
-      const chief = k === chiefOf(site(c)), man = foes.enlist(all[k],skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0})
+      const chief = k === chiefOf(site(c)), man = foes.enlist(beside(all[k]),skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0})
       if (chief && man) c.chief = man.name ?? -1
     }
     rouse(c,dt,here,far)
+  }
+  // The more of them stand about those whose places are planned.
+  function beside(w) {
+    for (let k = 0; w.more && ground.settle && k < 12; k++) {
+      const a = w.more*2.4+k*1.3, r = 1.7+.15*k, x = w.x+Math.cos(a)*r, z = w.z+Math.sin(a)*r
+      if (ground.open(Math.floor(x),Math.floor(z)) && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-x,m.march.position.z-z) > 1.2)) return {...w,x,z}
+    }
+    return w
   }
   // One team of them at a time has the player: the nearest, once no one else
   // is after him, or the one he fires on. The rest stand their watch.
@@ -127,17 +166,28 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     c.lull = Math.max(0,c.lull-dt)
     if (c.team >= 0 && (!left(c.team) || far[c.team] > GONE)) c.team = -1
     const hit = here.find(m => m.stung && team(m) !== c.team)
-    // Not while that would make more than three of them at him.
+    // Not while that would make more than one team of them at him.
     const more = hit ? foes.hunters+squads.reduce((n,s) => n+s.n,0)+here.filter(m => team(m) === team(hit)).length : 0
-    if (hit && more <= TEAM && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
+    if (hit && more <= teamOf(crew.list.length) && (c.team < 0 || !here.some(m => team(m) === c.team && m.seen))) c.team = team(hit)
+    stir(c,dt,here,far,team,left)
     if (c.team < 0) {
       const next = far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1)
       if (next >= 0 && !camps.busy && !foes.hunters && far[next] < WAKE && (c.lull <= 0 || far[next] < CLOSE)) c.team = next
     }
     const next = c.team < 0 ? far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1) : c.team
     c.few = all.filter((w,n) => w.team === next && !c.down.includes(n)).length
-    for (const m of here) { m.calm = team(m) !== c.team; m.stung = false }
+    for (const m of here) { m.calm = team(m) !== c.team && !woken.has(c.id+team(m)); m.stung = false }
     if (!c.alert && c.team >= 0 && here.some(m => !m.calm && m.aware > .5)) { c.alert = true; on('spotted',c) }
+  }
+  // No one stands and looks on while he is shot at, or for long while his
+  // own are: how many fire at a time is settled elsewhere (battle.js).
+  function stir(c, dt, here, far, team, left) {
+    c.heat = c.team >= 0 ? (c.heat ?? 0)+dt : 0
+    for (const m of here) if (m.stung) woken.add(c.id+team(m))
+    for (const [k,d] of far.entries()) {
+      if (c.heat > STIR && d < HEARD && left(k)) woken.add(c.id+k)
+      if (d > GONE || !left(k)) woken.delete(c.id+k)
+    }
   }
   function step(dt, down) {
     clock += dt
@@ -262,7 +312,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     latest:() => squads.length ? {x:squads.at(-1).x,z:squads.at(-1).z} : null,
     get round() { return round },
     // Whether some post's guards have the player now.
-    get engaged() { return list.some(c => c.team >= 0) },
+    get engaged() { return list.some(c => c.team >= 0) || woken.size > 0 },
     get marching() { return squads.reduce((n,s) => n+s.n,0) },
     // Where one who falls comes back: the post's front, facing the street.
     start(c) { const at = out(site(c),0,1.7); return {position:[at.x,FLOOR+(site(c).y ?? 0)+.02,at.z],yaw:c.yaw+Math.PI,pitch:.04} }}

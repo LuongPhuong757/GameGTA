@@ -15,7 +15,7 @@ export const four = {
       ['Cắt','Ai giữ cổng vào?'],
       ['Vy','Chốt B. To hơn chốt trước, có hai lớp tường và ba cụm lính. Hạ từng cụm một.']]},
     {kind:'fight',save:true,goal:'Hạ toán tuần tra',gift:{kind:'grenade',id:'three'},force:{waves:2,size:4,shooters:2,skill:0.88},lines:[
-      ['Vy','Tuần tra! Gần anh lắm. Từ giờ mỗi toán có bốn tên.']]},
+      ['Vy','Tuần tra! Gần anh lắm.']]},
     {kind:'post',save:true,goal:'Chiếm Chốt B',post:'b',gift:{kind:'rocket',id:'three-r'},lines:[
       ['Cắt','Chúng bọc sườn đúng bài tôi được học.'],
       ['Vy','Vậy anh biết chúng sẽ làm gì tiếp theo. Tới Chốt B đi.'],

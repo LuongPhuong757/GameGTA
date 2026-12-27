@@ -173,8 +173,8 @@ export function createRifle(ctx, arms, sound = () => {}) {
     if (!down) burst = 0
     // The barrel has to be up before a round leaves it.
     const up = arms.up > .82
-    // One round for each press. One a little early still counts, and a click
-    // with the gun down brings it up first.
+    // One round for each press, however short, whatever the gun. One a little
+    // early still counts, and a click with the gun down brings it up first.
     if (down && !held) pull = up || arms.reload >= 0 ? .18 : .8
     held = down
     if (spec.spin) {
@@ -182,7 +182,7 @@ export function createRifle(ctx, arms, sound = () => {}) {
       arms.spin = clamp(arms.spin+(down && up && !swim && arms.reload < 0 && arms.rounds > 0 ? dt/spec.spin : -dt/.9),0,1)
       if (arms.spin > 0 && Math.floor(arms.spin*6) !== Math.floor(was*6)) sound('spin',arms.spin)
     } else arms.spin = 0
-    while ((spec.auto ? down : pull > 0) && up && !swim && arms.reload < 0 && arms.rounds > 0 && wait <= 0 && (!spec.spin || arms.spin >= 1)) {
+    while ((spec.auto && down || !spec.spin && pull > 0) && up && !swim && arms.reload < 0 && arms.rounds > 0 && wait <= 0 && (!spec.spin || arms.spin >= 1)) {
       fire(gun)
       pull = 0
       wait = Math.max(wait,-dt)+spec.rate

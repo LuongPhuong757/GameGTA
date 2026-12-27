@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3,ShaderMaterial} from 'three'
 import {createSlots,gap} from '../src/soldier/slots.js'
 import {breakSolids,createBreaks,LEAST} from '../src/soldier/breaks.js'
+import {TEAM} from '../src/soldier/growth.js'
 import {coverSolids,createCovers,HP,MOST,OWN,ROUND} from '../src/ordnance/cover.js'
 import {PLATE,shielded} from '../src/soldier/riot.js'
 import {createPatrols,LOSE,SEARCH} from '../src/soldier/patrol.js'
@@ -88,7 +89,7 @@ function streets() {
 test('a team walks its round; found out, it hunts, loses him, searches and goes back to it', () => {
   const s = streets(), beat = {kind:'go',patrol:1}, goal = {x:0,y:0,z:-60}
   s.run(beat,goal,4)
-  assert.equal(s.men.length,3)
+  assert.equal(s.men.length,TEAM)
   assert.equal(s.p.engaged,false)
   s.men[0].seen = true
   s.men[0].yaw = Math.atan2(-(0-s.men[0].march.position.x),-(60-s.men[0].march.position.z))
@@ -105,18 +106,24 @@ test('a team walks its round; found out, it hunts, loses him, searches and goes 
   // One team, not one after another without end.
   for (const m of s.men) { m.dead = true; m.home.quiet(m) }
   s.run(beat,goal,20)
-  assert.deepEqual([s.p.teams.length,s.men.length],[0,3])
+  assert.deepEqual([s.p.teams.length,s.men.length],[0,TEAM])
 })
 
 test('those who stand guard keep off while others fight, and their place is clear once they are down', () => {
   const s = streets(), beat = {kind:'clear',captors:3,place:'here'}, place = {x:0,y:0,z:20}
   s.battle.state = 'fight'
   s.run(beat,place,1)
-  assert.equal(s.men.length,3)
+  assert.equal(s.men.length,TEAM)
   assert.ok(s.men.every(m => Math.hypot(m.march.position.x,m.march.position.z-20) < 8))
   s.crew.list[0].shots++
   s.run(beat,place,.2)
   assert.equal(s.p.engaged,false)
+  // Shot at himself he does not stand and look on.
+  s.men[1].stung = true
+  s.run(beat,place,.2)
+  assert.equal(s.p.engaged,true)
+  s.p.reset(true); s.men.length = 0
+  s.run(beat,place,1)
   s.battle.state = 'calm'
   s.crew.list[0].shots++
   s.run(beat,place,.2)
@@ -124,11 +131,18 @@ test('those who stand guard keep off while others fight, and their place is clea
   for (const m of s.men) { assert.ok(!s.p.cleared.has('here')); m.dead = true; m.home.quiet(m) }
   assert.ok(s.p.cleared.has('here') && !s.p.engaged)
   s.run(beat,place,2)
-  assert.equal(s.men.length,3)
+  assert.equal(s.men.length,TEAM)
   s.p.reset()
   assert.ok(s.p.cleared.has('here'))
   s.p.reset(true)
   assert.equal(s.p.cleared.size,0)
+})
+
+test('for two players a team is twice as large', () => {
+  const s = streets(), beat = {kind:'clear',captors:3,place:'here'}
+  s.crew.list.push({...s.crew.list[0],id:2})
+  s.run(beat,{x:0,y:0,z:20},1)
+  assert.equal(s.men.length,2*TEAM)
 })
 
 test('time runs over all that is timed; once it is up the squad goes back, with a little more', () => {
