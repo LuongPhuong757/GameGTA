@@ -25,6 +25,10 @@ const ON_MAG = V(.072,-.085,-.055), POUCH = V(.2,1.03,.15)
 // the elbow points at each.
 const THROW = [V(-.20,.17,-.25),V(-.10,.49,.10),V(.10,.10,.50),V(.30,-.34,.27)]
 const ELBOW = [V(-.92,-.05,-.38),V(-.95,.15,.10),V(-.75,-.55,.10),V(-.70,-.40,.15)]
+// A cut with a blade in the right hand: from out to the right, across before
+// him, and down to the left.
+const SLASH = [V(-.36,.16,.06),V(-.20,.10,.44),V(.16,-.08,.52),V(.34,-.30,.24)]
+const BENDS = [V(-.80,-.55,-.25),V(-.80,-.60,.05),V(-.55,-.80,.10),V(-.55,-.60,.10)]
 // The rifle on the back, for swimming.
 const SLUNG = new Matrix4().compose(V(.02,1.27,-.24),new Quaternion().setFromUnitVectors(Z,V(.45,-.89,0).normalize()),ONE)
 
@@ -151,7 +155,7 @@ export function createRig({bones,grip,ease}) {
   // ---- what the pose is made of, eased from tick to tick ---------------
   const state = {phase:0,move:0,run:0,air:0,land:0,swim:0,crawl:0,ready:0,sights:0,twist:0,yaw:0,pitch:0,lean:0,kick:0,tuck:0,lead:0,time:0,vy:0,toss:0,sit:0,hurry:0,stroke:0,haul:0}
   const matrices = bones.map(() => new Matrix4()), gun = new Matrix4(), mag = new Matrix4()
-  const out = {matrices,gun,mag,back:new Matrix4(),palm:id.hand_l,reach:V(),spots,turns,magazine:true,soles:[V(),V()],strike:0,head:id.head,state}
+  const out = {matrices,gun,mag,back:new Matrix4(),palm:id.hand_l,reach:V(),grip:Q(),spots,turns,magazine:true,soles:[V(),V()],strike:0,head:id.head,state}
   const down = [true,true], ankle = V(), flat = Q()
   let bench = null
 
@@ -369,8 +373,8 @@ export function createRig({bones,grip,ease}) {
     // The chest between the clip's own and square to the target.
     // A throw: `wind` 0 to 1 is how far back the arm is, `fling` 0 to 1, or
     // -1, how much of it is over. The shoulders wind up with it, and follow.
-    const f = s.fling ?? -1, tossing = ease1('toss',s.wind > 0 || f >= 0 && f < .74 ? 1 : 0,15,9)
-    const side1 = s.hold === 'pistol', hip1 = s.hold === 'hip'
+    const cuts = (s.slash ?? -1) >= 0, f = cuts ? s.slash : s.fling ?? -1, tossing = ease1('toss',s.wind > 0 || f >= 0 && f < .74 ? 1 : 0,15,9)
+    const one1 = s.hold === 'one', side1 = one1 || s.hold === 'pistol', hip1 = s.hold === 'hip'
     // How the stride swings him: +1 with the left foot ahead, -1 the right.
     const sway = clamp((spots[legs[0].foot].z-spots[legs[1].foot].z)*1.25,-1,1)*move*g*(1-swim)
     const hurry = ease1('hurry',ground && !s.ready && !s.back && !tossing1(s) ? smooth(6,8.2,s.speed) : 0,7,10)
@@ -542,7 +546,7 @@ export function createRig({bones,grip,ease}) {
         q1.copy(arms[1].turn).multiply(back[arms[1].hand])
         hands[0].copy(gunTurn).multiply(q2.set(q1.x,-q1.y,-q1.z,q1.w)).multiply(restQ[l.hand])
         // Running, or throwing, the left one is free.
-        const free = Math.max(pump,tossing*(1-pump))
+        const free = one1 ? 1 : Math.max(pump,tossing*(1-pump))
         if (free > .001) {
           if (tossing > pump) e4.set(.10,-.16+.18*wound,.36).applyQuaternion(chest).add(spots[l.upper])
           else pumped(0,-sway,chest,e4)
@@ -570,13 +574,14 @@ export function createRig({bones,grip,ease}) {
           mag.multiplyMatrices(magHand,magBack)
         }
       }
+      out.grip.copy(gunTurn)
       // The rifle hangs from the left hand, and the right throws.
       pole.set(-.62,-.72,-.32)
       if (pump > .001) pole.lerp(e4.set(-.30,-.35,-1),pump)
       pole.applyQuaternion(chest)
       if (tossing > .001) {
         const k = f < 0 ? 0 : 3*clamp((f-.04)/.62,0,1), n0 = Math.min(2,Math.floor(k)), t = k-n0
-        const P = n => THROW[clamp(n,0,3)]
+        const path = cuts ? SLASH : THROW, bends = cuts ? BENDS : ELBOW, P = n => path[clamp(n,0,3)]
         // A smooth way through the four.
         on.set(0,0,0)
         for (const [n,c] of [[n0-1,-.5*t+t*t-.5*t*t*t],[n0,1-2.5*t*t+1.5*t*t*t],[n0+1,.5*t+2*t*t-1.5*t*t*t],[n0+2,-.5*t*t+.5*t*t*t]]) on.addScaledVector(P(n),c)
@@ -588,13 +593,15 @@ export function createRig({bones,grip,ease}) {
         // On its way up from the grip it goes round, not through, the chest.
         on.addScaledVector(e1.set(-.16,-.05,.10).applyQuaternion(q1),Math.sin(Math.PI*mine)*(f < 0 ? 1 : 0))
         wrists[1].lerp(on,mine)
-        e4.copy(ELBOW[n0]).lerp(ELBOW[n0+1],t).applyQuaternion(q1)
+        e4.copy(bends[n0]).lerp(bends[n0+1],t).applyQuaternion(q1)
         pole.lerp(e4,mine)
         // Palm ahead, the fingers up, then down over the ball.
-        q1.multiply(q2.setFromAxisAngle(Y,-1.1*(1-clamp(k/2,0,1)))).multiply(q2.setFromAxisAngle(X,-1.75+.62*k))
+        if (cuts) q1.multiply(q2.setFromAxisAngle(Y,-.35+.55*k)).multiply(q2.setFromAxisAngle(X,.35+.25*k))
+        else q1.multiply(q2.setFromAxisAngle(Y,-1.1*(1-clamp(k/2,0,1)))).multiply(q2.setFromAxisAngle(X,-1.75+.62*k))
         hands[1].slerp(hold1.copy(q1).multiply(arms[1].turn),mine)
-        out.reach.set(.03,-.005,.085).applyQuaternion(q1)
+        out.grip.slerp(q1,mine)
       }
+      out.reach.set(.03,-.005,.085).applyQuaternion(out.grip)
       if (steer) for (const [k,l] of arms.entries()) {
         // Both as the right one holds the rifle's grip, the left in a mirror.
         wrists[k].fromArray(bench.hands[k])
@@ -646,7 +653,7 @@ export function createRig({bones,grip,ease}) {
     for (const [j,c] of [[i-1,-.5*t+t*t-.5*t*t*t],[i,1-2.5*t*t+1.5*t*t*t],[i+1,.5*t+2*t*t-1.5*t*t*t],[i+2,-.5*t*t+.5*t*t*t]]) into.addScaledVector(P(j),c)
     return into
   }
-  const tossing1 = s => s.wind > 0 || (s.fling ?? -1) >= 0
+  const tossing1 = s => s.wind > 0 || (s.fling ?? -1) >= 0 || (s.slash ?? -1) >= 0
   const back3 = rest[id.spine_03].clone().invert(), e0 = Q()
   return {step,out,id,at,parents,order}
 }

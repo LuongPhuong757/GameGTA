@@ -5,6 +5,7 @@
 // and gamepad.js bind them.
 import { head } from './ink.js'
 import { SLOWEST, FASTEST, STEP } from './sense.js'
+import { slide, speeds, times } from './speeds.js'
 
 // [what it does, ...keys]. A key is a <kbd>; words (a gesture) are plain.
 export const GUIDE = {
@@ -70,9 +71,12 @@ const SOLDIER = {
     ['Ngắm (giữ)','Chuột phải'],
     ['Bắn (giữ để bắn liên tục)','Chuột trái'],
     ['Thay đạn','R'],
-    ['Lựu đạn nổ, lửa, khói, choáng','G','T','B','V'],
-    ['Bấm nhanh để chọn; giữ để nhắm, thả để ném','~Cả bốn phím trên'],
-    ['Đang giữ lựu đạn: thôi không ném','Chuột phải'],
+    ['Cầm lựu đạn nổ, lửa, khói, choáng','G','T','B','V'],
+    ['Cầm lựu đạn: giữ để nhắm, thả để ném','Chuột trái'],
+    ['Cầm lựu đạn: thôi không ném','Chuột phải'],
+    ['Rút dao, cất dao','X'],
+    ['Cầm dao: bấm để chém, từ sau lưng thì hạ ngay','Chuột trái'],
+    ['Cầm dao: giữ để nhắm, thả để phi, lại gần để nhặt lại','Chuột trái'],
     ['Hai súng chính, súng lục','1','2','3'],
     ['Súng phóng tên lửa','4'],
     ['Nhặt súng dưới chân, đổi với súng đang cầm','F'],
@@ -95,7 +99,7 @@ const SOLDIER = {
     ['Ngày hoặc đêm','L'],
     ['Ẩn chữ trên màn hình','H'],
     ['Tạm dừng','Esc','P']
-  ], note:'Chế độ Chiếm khu: khiên đỏ trên bản đồ là chốt địch, chấm đỏ là lính bị phát hiện. Tia đỏ là lính bắn tỉa đang ngắm: chạy hoặc nấp. Hạ lính canh rồi đứng trong chốt 10 giây để chiếm. Máu không tự hồi: phải dùng băng gạc hoặc túi cứu thương. Hạ lính và mở thùng gỗ để tìm đạn, lựu đạn, băng gạc, súng. Súng hiếm (AWM, súng 6 nòng) chỉ có trong thùng ở chốt địch và ở tên chỉ huy. Đạn có hạn, hết thì nhặt hộp đạn hoặc súng cùng loại. Áo giáp đỡ đạn vào người, mũ đỡ đạn vào đầu: cấp 1, 2, 3 đỡ 30, 40, 50% và mòn dần; cấp 3 chỉ có ở chốt địch và chỉ huy. Gục ngã vẫn giữ súng, mất bớt đạn, mất giáp và mũ. Khói che mắt lính, lửa đốt ai đứng trong đó, lựu đạn choáng làm mù tạm thời ai nhìn thấy nó, kể cả đồng đội và bạn. Bấm vào game để dùng chuột ngắm; Esc để thả chuột.'},
+  ], note:'Chế độ Chiếm khu: khiên đỏ trên bản đồ là chốt địch, chấm đỏ là lính bị phát hiện. Tia đỏ là lính bắn tỉa đang ngắm: chạy hoặc nấp. Hạ lính canh rồi đứng trong chốt 10 giây để chiếm. Máu không tự hồi: phải dùng băng gạc hoặc túi cứu thương. Hạ lính và mở thùng gỗ để tìm đạn, lựu đạn, băng gạc, súng. Súng hiếm (AWM, súng 6 nòng) chỉ có trong thùng ở chốt địch và ở tên chỉ huy. Đạn có hạn, hết thì nhặt hộp đạn hoặc súng cùng loại, hoặc dùng dao. Áo giáp đỡ đạn vào người, mũ đỡ đạn vào đầu: cấp 1, 2, 3 đỡ 30, 40, 50% và mòn dần; cấp 3 chỉ có ở chốt địch và chỉ huy. Gục ngã vẫn giữ súng, mất bớt đạn, mất giáp và mũ. Khói che mắt lính, lửa đốt ai đứng trong đó, lựu đạn choáng làm mù tạm thời ai nhìn thấy nó, kể cả đồng đội và bạn. Bấm vào game để dùng chuột ngắm; Esc để thả chuột.'},
   touch: {name:'Cảm ứng', rows:[
     ['Di chuyển','~Kéo góc dưới bên trái'],
     ['Nhìn','~Kéo chỗ khác'],
@@ -133,8 +137,8 @@ export const list = device => {
     `<p class="note">${escape(note)}</p>`
 }
 
-// A look speed as the page shows it: 1×, 0.75×, 2.5×.
-export const times = speed => `${+speed.toFixed(2)}×`
+// A look speed as the page shows it: 1×, 0.75×, 2.5× (speeds.js).
+export { times }
 
 // The camera's settings under the lists (sense.js), the same on every tab:
 // the vertical look the other way round, and how fast every look turns.
@@ -147,6 +151,13 @@ export const camera = ({invert = false, speed = 1} = {}) =>
   `<output for="look-speed">${times(speed)}</output></div>`+
   `<p class="note">For the mouse, touch, the arrow keys and a gamepad's stick. 1× is the game's own.</p></section>`
 
+// The soldier's, in his own language, with the look through the sights too.
+const soldierCamera = sense =>
+  `<section class="camera" aria-labelledby="camera-title"><h3 id="camera-title">Chuột và góc nhìn</h3>${speeds(sense)}`+
+  `<div class="row"><span id="invert-label">Đảo chiều nhìn lên xuống</span>`+
+  `<button type="button" class="flip" data-act="invert" aria-pressed="${!!sense.invert}" aria-labelledby="invert-label">${sense.invert ? 'Bật' : 'Tắt'}</button></div>`+
+  `<p class="note">Thấp hơn 1× thì tâm súng đi chậm và dễ ngắm hơn. Áp dụng cho cả cảm ứng và tay cầm.</p></section>`
+
 // The page, on `device` ('keyboard', 'touch' or 'gamepad'). `direct`: opened
 // straight from play, with an X back to the game. `sense`: the camera's
 // settings, shown under the list when given.
@@ -154,7 +165,7 @@ export const markup = (device, direct = false, sense = null) => head('controls-t
   `<div class="tabs" role="tablist" aria-label="Device">${DEVICES.map(d=>
     `<button type="button" role="tab" id="controls-${d}" data-device="${d}" aria-selected="${d === device}" aria-controls="controls-list">${guide[d].name}</button>`).join('')}</div>`+
   `<div class="list" id="controls-list" role="tabpanel" tabindex="0" aria-labelledby="controls-${device}">${list(device)}</div>`+
-  (sense ? camera(sense) : '')
+  (sense ? guide === SOLDIER ? soldierCamera(sense) : camera(sense) : '')
 
 // For the menu (overlay.js offer(…, 'controls')): `device()`, the one in use;
 // `sense`, the camera's settings (sense.js), changed here and kept at once.
@@ -171,11 +182,7 @@ export function controlsPanel({device, sense = null, soldier = false}) {
   }
   // The slider moves the view's speed as it goes, and says it.
   node.addEventListener('input',e=>{
-    if (e.target.dataset?.act !== 'speed' || !sense) return
-    sense.setSpeed(e.target.value)
-    const said = times(sense.speed)
-    e.target.setAttribute('aria-valuetext',said)
-    node.querySelector('output[for="look-speed"]').textContent = said
+    if (sense) slide(e.target,sense)
   })
   node.addEventListener('click',e=>{
     const hit = e.target.closest('button')
@@ -185,7 +192,7 @@ export function controlsPanel({device, sense = null, soldier = false}) {
     if (hit.dataset.act === 'invert' && sense) {
       sense.setInvert(!sense.invert)
       hit.setAttribute('aria-pressed',String(sense.invert))
-      hit.textContent = sense.invert ? 'On' : 'Off'
+      hit.textContent = soldier ? sense.invert ? 'Bật' : 'Tắt' : sense.invert ? 'On' : 'Off'
       return
     }
     if (hit.dataset.device && hit.dataset.device !== shown) {

@@ -38,6 +38,9 @@
 .gear .item.arm i{background:#f4f3ee;clip-path:polygon(0 35%,100% 35%,100% 58%,46% 58%,38% 100%,18% 100%,26% 58%,0 58%)}
 .gear .item.guard i{background:#d8d5cb;clip-path:polygon(10% 0,34% 12%,66% 12%,90% 0,100% 32%,84% 44%,84% 100%,16% 100%,16% 44%,0 32%)}.gear .item.top i{background:#ff7a2f}
 .gear .item.rare i{background:#ff7a2f;clip-path:polygon(50% 0,63% 36%,100% 38%,71% 61%,81% 100%,50% 77%,19% 100%,29% 61%,0 38%,37% 36%);left:-12px;top:-12px;width:24px;height:24px}
+.gear .item.knife i{background:#7fe0ff;clip-path:polygon(50% 0,68% 22%,68% 58%,88% 58%,88% 68%,62% 68%,62% 100%,38% 100%,38% 68%,12% 68%,12% 58%,32% 58%,32% 22%);left:-11px;top:-14px;width:22px;height:28px}
+.gear .item.knife span{top:18px;color:#bdefff}
+.gear .dagger.needed{border-color:#ff6a5c;background:linear-gradient(90deg,transparent,rgba(120,20,16,.55))}
 .gear .offer{position:fixed;left:50%;bottom:27%;transform:translateX(-50%);padding:9px 16px;border:0;background:rgba(16,18,22,.72);gap:10px}
 .gear .offer b{font:700 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}
 .gear .offer.rare b{color:#ff9a5c}

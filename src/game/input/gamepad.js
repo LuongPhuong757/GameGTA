@@ -7,7 +7,7 @@ const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 export function gamepad(on, state, held, ui, invoke) {
   let index, frame, previous = 0, blocked = 0
   let lastMode = '', lastMove = null
-  const pad = {x:0,y:0,run:false,use:false,seat:false,lean:0,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
+  const pad = {x:0,y:0,run:false,use:false,seat:false,knife:false,lean:0,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
 
   // The pad in use, if it can rumble.
   function actuator() {
@@ -119,6 +119,7 @@ export function gamepad(on, state, held, ui, invoke) {
     pad.use = !!(bits & UP)
     // On foot left and right lean out, down and the left stick get him low.
     pad.seat = !!(bits & RIGHT)
+    pad.knife = !!(bits & RS)
     pad.lean = !!(bits & RIGHT) - !!(bits & LEFT)
     if (down & LS) invoke('crouch')
     if (down & DOWN) invoke('prone')

@@ -123,6 +123,11 @@ export const sounds = {
   // The pin, the throw, a grenade on stone, the launcher, and what is found.
   pin(bell, out) { click(bell,out,0,3100,.2); click(bell,out,.09,2300,.14) },
   toss(bell, out) { burst(bell,out,{type:'bandpass',from:500,to:1500,q:.8,length:.2,level:.16,attack:.05}) },
+  // The dagger: out of its sheath, through the air, into a man, into a wall.
+  draw(bell, out) { burst(bell,out,{type:'bandpass',from:2600,to:5200,q:3,length:.13,level:.10,attack:.03}) },
+  slash(bell, out) { burst(bell,out,{type:'bandpass',from:900,to:3000,q:1.1,length:.17,level:.20,attack:.07,delay:.05}) },
+  stab(bell, out, near = 1, side = 0) { const to = beside(bell,out,side); burst(bell,to,{from:700,to:130,length:.12,level:.45*near}); burst(bell,to,{type:'bandpass',from:2400,to:1100,q:1.4,length:.07,level:.16*near}) },
+  stuck(bell, out, near = 1, side = 0) { const to = beside(bell,out,side); burst(bell,to,{from:1500,to:240,length:.07,level:.34*near}); tone(bell,to,{type:'triangle',from:1150,to:1080,length:.22,level:.09*near}) },
   clink(bell, out, near = 1, side = 0) {
     const to = beside(bell,out,side)
     tone(bell,to,{type:'triangle',from:2100+500*Math.random(),to:1500,length:.07,level:.16*near})

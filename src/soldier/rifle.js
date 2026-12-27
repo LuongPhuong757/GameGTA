@@ -205,7 +205,7 @@ export function createRifle(ctx, arms, sound = () => {}) {
     arms.sightsNow += ((arms.sights ? 1 : 0)-arms.sightsNow)*(1-Math.exp(-13*dt))
     arms.kick *= Math.exp(-15*dt)
     const moving = clamp(motor.runSpeed/PACE1,0,1), air = motor.action.mode === 'air' || motor.action.mode === 'jump' ? 1 : 0
-    let want = ((arms.sights ? .0016+.004*moving : .0085+.011*moving)+Math.min(burst,12)*(arms.sights ? .00035 : .0011))*(!arms.sights || spec.scope && !arms.scoped ? spec.wide : spec.fine)+.022*air+(arms.scoped ? .003*moving : 0)
+    let want = ((arms.sights ? .0014+.0032*moving : .0072+.009*moving)+Math.min(burst,12)*(arms.sights ? .0003 : .0009))*(!arms.sights || spec.scope && !arms.scoped ? spec.wide : spec.fine)+.022*air+(arms.scoped ? .003*moving : 0)
     // The lower he is the steadier.
     want *= 1-.2*arms.low.crouch-.25*arms.low.prone
     want += .045*arms.shaky
