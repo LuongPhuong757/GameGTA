@@ -47,7 +47,7 @@ void main(){ far_=-position.z; mat4 o=modelMatrix*instanceMatrix; vec4 w=o*vec4(
 void main(){ float a=.20*pow(max(0.,1.-far_),1.5)*pow(rim_,1.7)*smoothstep(.4,2.2,length(cameraPosition-w_)); gl_FragColor=vec4(vec3(.86,.93,1.)*a,a); }`})),MOST)
   const pools = new T.InstancedMesh(quad().rotateX(-Math.PI/2),glow(new T.ShaderMaterial({name:'Torch pool',polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
     vertexShader:'varying vec2 at_; void main(){ at_=position.xz; gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }',
-    fragmentShader:'varying vec2 at_; void main(){ float r=dot(at_,at_),a=.30*pow(max(0.,1.-r),1.6); gl_FragColor=vec4(vec3(.80,.90,1.)*a,a*.6); }'})),MOST)
+    fragmentShader:'varying vec2 at_; void main(){ float r=dot(at_,at_),a=.20*pow(max(0.,1.-r),1.6); gl_FragColor=vec4(vec3(.80,.90,1.)*a,a*.6); }'})),MOST)
   const flares = new T.InstancedMesh(quad(),glow(new T.ShaderMaterial({name:'Glare',
     vertexShader:`varying vec2 at_; varying float power_; void main(){ at_=position.xy; vec3 c=instanceMatrix[3].xyz; power_=instanceMatrix[1].y; float d=length(cameraPosition-c),s=instanceMatrix[0].x*(.6+min(1.6,d*.02));
   vec3 v=(cameraPosition-c)/max(.01,d); gl_Position=projectionMatrix*(viewMatrix*vec4(c+v*min(.5,d*.2),1.)+vec4(position.xy*s,0.,0.)); }`,
@@ -78,7 +78,7 @@ void main(){ float a=.20*pow(max(0.,1.-far_),1.5)*pow(rim_,1.7)*smoothstep(.4,2.
       to.copy(at).addScaledVector(way,foot).setY(p.y+.035)
       pools.setMatrixAt(n,m.compose(to,turn.setFromAxisAngle(size.set(0,1,0),yaw),size.set(1.5+foot*.12,1,Math.min(foot,3.4+foot*.2))))
       flares.setMatrixAt(f++,m.makeScale(.42,.85,1).setPosition(at))
-      if (n < LAMPS) { near[n].p.copy(at).addScaledVector(way,Math.min(long-.5,5)); near[n].intensity = 1.25 }
+      if (n < LAMPS) { near[n].p.copy(at).addScaledVector(way,Math.min(long-.5,5)); near[n].intensity = .8 }
       n++
     }
     for (const l of floods) { l.intensity = 1.7*state.post; if (state.post > .02 && state.city < .5) {
