@@ -11,7 +11,8 @@
 // [{id, lines}, ...], each done with, in any order or never, once `id` is in
 // `now.broken`, whoever put it there; the beat itself ends as others of its
 // kind do. What is told of each, and then by how many there are (`count`),
-// follows the order in which they fell, `now.fallen`; and the next start is
+// follows the order in which they fell, `now.fallen` (`after`: [id, lines],
+// what is told instead if that was broken before it); and the next start is
 // from there. `near`: {on, within, lines, each}: what is told once they come
 // near a place, `each` {id: [while it stands, once it has fallen]}.
 // `unless`: a beat passed over once that is broken.
@@ -85,7 +86,7 @@ export function createDirector(chapter, world) {
     for (const o of b.open ?? []) {
       if (!now.broken[o.id] || now.fallen.includes(o.id)) continue
       now.fallen.push(o.id)
-      now.queue.push(...o.lines ?? [],...b.count?.[now.fallen.length-1] ?? [])
+      now.queue.push(...(o.after && now.broken[o.after[0]] ? o.after[1] : o.lines) ?? [],...b.count?.[now.fallen.length-1] ?? [])
     }
     if (now.kept < now.fallen.length && (world.quiet?.() ?? true)) { now.kept = now.fallen.length; now.save = {at:now.at,spot:world.spot()}; now.tries = 0 }
     const n = b.near

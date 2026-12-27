@@ -32,7 +32,8 @@ export const nine = {
       open:[
         {id:'fuel',lines:[
           [who,'Kho xăng xong rồi! Xe tăng của họ không còn giọt nào, nó nằm im trong xưởng.'],
-          ['Khôi','Xe tăng chỉ để dọa người chưa được tôi dạy.']]},
+          ['Khôi','Xe tăng chỉ để dọa người chưa được tôi dạy.']],
+          after:['tank9',[[who,'Kho xăng xong rồi! Xe tăng cháy, xăng cũng hết: họ không còn gì để chạy nữa.']]]},
         {id:'radar',lines:[
           [who,'Radar tắt rồi. Lính bắn tỉa đang bị gọi xuống khỏi tháp, họ không còn thấy gì nữa.']]},
         {id:'barracks',lines:[
