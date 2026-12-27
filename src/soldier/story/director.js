@@ -16,9 +16,10 @@ export const span = text => Math.min(7,1.5+text.length*.056)
 // but each takes no more to bring down. `tries`: how often the squad has
 // fallen to it already, which makes it a little milder.
 // `beside`: how many fight along with them who are no part of it (boss.js).
+// `size`: how many come at once, where it is not the usual team.
 // `shields`: how many of a wave come behind a shield (../riot.js).
-export function forceFor({waves, shooters, skill, beside = 0, shields = 0}, squad = 1, tries = 0, most = 8) {
-  const more = Math.max(0,squad-1), team = Math.min(most,TEAM+2*more)-beside
+export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM}, squad = 1, tries = 0, most = 8) {
+  const more = Math.max(0,squad-1), team = Math.min(most,size+2*more)-beside
   return {waves,team,...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+Math.ceil(more*.75))-(tries > 1 ? 1 : 0)),
     skill:Math.max(.5,Math.min(2.2,skill+.05*more)-.08*tries)}
 }
