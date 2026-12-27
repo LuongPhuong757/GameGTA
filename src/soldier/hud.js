@@ -79,7 +79,7 @@ export function createHud(arms, camera) {
     }
     aim.style.opacity = arms.reload >= 0 ? .35 : 1
     // With the launcher up, the rockets left (ordnance/).
-    const other = arms.other ?? null, left1 = other ?? arms.rounds, spare = other !== null ? 'tên lửa' : '/ '+(arms.slot?.left ?? 0)
+    const other = arms.other ?? null, left1 = other ?? arms.rounds, spare = other !== null ? arms.called : '/ '+(arms.slot?.left ?? 0)
     if (spare !== shown) { shown = spare; count = -1; rounds.querySelector('span').textContent = spare }
     if (left1 !== count) {
       count = left1

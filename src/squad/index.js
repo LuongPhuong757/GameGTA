@@ -7,6 +7,7 @@
 import {Vector3} from 'three'
 import {createLink} from './link.js'
 import {createMates,F,MODES} from './mates.js'
+import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
 import {NAMES} from './crew.js'
 import {ROOM,codeOf,tidy} from './room.js'
@@ -188,6 +189,14 @@ export function createSquad(env) {
     if (gear.weapon === 'rocket' && gear.load >= 0) o.l = cut(gear.load)
     if (gear.held) o.w = cut(gear.wind)
     if (gear.fling >= 0) o.g = cut(gear.fling)
+    // What he has in his right hand alone, a grenade (1 to 4) or the dagger
+    // (5), and how far a cut with it has gone.
+    const {knife} = gear
+    if (gear.weapon === 'nade') o.i = NADES.indexOf(gear.nade)+1
+    if (gear.weapon === 'knife') o.i = 5
+    if (knife.slash >= 0) o.x = cut(knife.slash)
+    if (knife.held) o.w = cut(knife.wind)
+    if (knife.fling >= 0) o.g = cut(knife.fling)
     if (arms.low.stance || arms.low.lean) o.k = [arms.low.stance,cut(arms.low.lean),cut(arms.low.slope)]
     if (car) o.s = ['car',wrecks.keyOf(car),drive.seat]
     else if (boats?.place) o.s = ['boat',...boats.place]
@@ -230,7 +239,7 @@ export function createSquad(env) {
     }
     if (m.away) { mate.away = true; if (lead) { heard = now(); squad.held = squad.following } }
     if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
-    if (m.thrown && ['grenade','fire','smoke','flash','rocket'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
+    if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
     if (m.up && player.down) battle.rise()
     if (m.rolling) roll(who,m.rolling)
@@ -352,7 +361,7 @@ export function createSquad(env) {
     press = !!input.seat && !drive.on
     if (squad.near) input.lean = 0
     if (squad.helping || squad.near && press) { input.x = input.y = input.jump = input.trigger = 0 }
-    if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','use','seat']) input[key] = 0
+    if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','knife','use','seat']) input[key] = 0
   }
   // For the maps.
   squad.marks = () => squad.mates.filter(m => m.known && !m.out).map(m => ({kind:'mate',x:m.position.x,z:m.position.z,down:m.down}))

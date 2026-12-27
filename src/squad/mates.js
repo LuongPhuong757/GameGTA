@@ -4,7 +4,8 @@ import * as T from 'three'
 import {createFigure} from '../soldier/figure.js'
 import {createFall} from '../soldier/fall.js'
 import {soldierPaint} from '../soldier/paint.js'
-import {launcher,paint as steelPaint} from '../ordnance/models.js'
+import {bottle,can,grenade,launcher,stunner,paint as steelPaint} from '../ordnance/models.js'
+import {dagger,inHand,LET} from '../ordnance/knife.js'
 import {GUNS} from '../ordnance/guns.js'
 import {createClock,createTrack} from './track.js'
 import {NAMES} from './crew.js'
@@ -17,7 +18,7 @@ export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:
 const TURNS = [3,4], wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
 export function createMates(ctx, kit, {marks, say, floor}) {
-  let paint = null, tubePaint = null
+  let paint = null, tubePaint = null, shapes = null
   const seat = new T.Matrix4(), shift = new T.Matrix4()
   const muzzle = new T.Vector3(), point = new T.Vector3(), turn = new T.Quaternion(), hit = new T.Vector3(), way = new T.Vector3()
   function recruit(id) {
@@ -31,9 +32,11 @@ export function createMates(ctx, kit, {marks, say, floor}) {
     const body = soldierPaint(ctx,kit,true)
     Object.assign(body.uniforms,{flash:{value:0},drench:{value:0}})
     const figure = createFigure(ctx,kit,{...paint,body},paint.plain), {root,rig} = figure, fall = createFall(rig)
+    shapes ??= [null,grenade(),bottle(),can(),stunner(),dagger()]
     const tube = Object.assign(new T.Mesh(launcher(),tubePaint),{matrixAutoUpdate:false,frustumCulled:false,visible:false})
-    tube.userData.dynamic = true
-    root.add(tube)
+    const blade = Object.assign(new T.Mesh(shapes[5],tubePaint),{matrixAutoUpdate:false,frustumCulled:false,visible:false})
+    tube.userData.dynamic = blade.userData.dynamic = true
+    root.add(tube,blade)
     root.name = 'Teammate'
     root.visible = false
     ctx.scene.add(root)
@@ -91,7 +94,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
           begin = false
           figure.gun.matrixWorldNeedsUpdate = true
         }
-        tube.visible = false
+        tube.visible = blade.visible = false
         root.updateMatrixWorld(true)
         return
       }
@@ -105,9 +108,10 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       const up = !!(f&F.rocket), gun = GUNS[Object.hasOwn(GUNS,s.q ?? '') ? s.q : 'rifle']
       figure.wear(gun.id)
       figure.dress((s.v ?? 0) >> 2,(s.v ?? 0)&3)
-      pose.hold = up ? 'rifle' : gun.hold
+      const has = shapes[s.i] ? s.i : 0
+      pose.hold = up ? 'rifle' : has ? 'one' : gun.hold
       Object.assign(pose,{speed:v[9],twist:v[10],push:v[11],back:!!(f&F.back),mode:MODES[s.m] ?? 'ground',vy:v[7],yaw:T.MathUtils.clamp(wrap(v[4]+Math.PI-v[3]),-1.9,1.9),pitch:v[5],
-        ready:!!(f&F.ready),sights:!!(f&F.sights),reload:s.l ?? -1,kick:pose.kick*Math.exp(-15*dt),wind:s.w ?? 0,fling:s.g ?? -1,crouch:low.crouch,prone:low.prone,side:low.lean})
+        ready:!!(f&F.ready),sights:!!(f&F.sights),reload:s.l ?? -1,kick:pose.kick*Math.exp(-15*dt),wind:s.w ?? 0,fling:s.g ?? -1,slash:s.x >= 0 && s.x <= 1 ? s.x : -1,crouch:low.crouch,prone:low.prone,side:low.lean})
       pose.glance = Math.abs(pose.yaw) < 1.7 ? T.MathUtils.clamp(pose.yaw,-.75,.75)*.6 : 0
       root.updateMatrixWorld(true)
       pose.point = pose.ready && s.o ? root.worldToLocal(point.fromArray(s.o)) : null
@@ -115,9 +119,11 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       const out = figure.step(pose,dt,first), seen = !(f&F.within)
       first = false
       figure.body.visible = seen
-      figure.gun.visible = seen && !up
-      if (!seen || up) figure.mag.visible = false
+      figure.gun.visible = seen && !up && !has
+      if (!seen || up || has) figure.mag.visible = false
       tube.visible = seen && up
+      blade.visible = seen && has > 0 && !(s.g > LET)
+      if (blade.visible) { blade.geometry = shapes[has]; inHand(blade,out) }
       if (up) { tube.matrix.copy(out.gun); tube.matrixWorldNeedsUpdate = true }
       root.updateMatrixWorld(true)
       // His rounds since the last word of him.

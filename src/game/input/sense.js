@@ -4,8 +4,9 @@
 // them: the mouse, a finger dragged on the game or on the swing button,
 // the arrow keys and a gamepad's right stick, since they all reach the view
 // through the one look (controls.js). Untouched, they leave the look exactly
-// as it is: not inverted, at a speed of 1.
-const INVERT = 'swing-invert-y', SPEED = 'swing-look-speed'
+// as it is: not inverted, at a speed of 1. The soldier has one more, for the
+// look through his sights, on top of the other (soldier/sight.js).
+const INVERT = 'swing-invert-y', SPEED = 'swing-look-speed', AIM = 'swing-aim-speed'
 export const SLOWEST = .25, FASTEST = 3, STEP = .05
 
 // A speed as it is kept: within the slider's ends, on its steps, 1 for
@@ -17,10 +18,11 @@ export const speedOf = value => {
 }
 
 export function lookSettings(storage=()=>localStorage) {
-  let invert = false, speed = 1
+  let invert = false, speed = 1, aim = 1
   try {
     invert = storage().getItem(INVERT) === 'on'
     speed = speedOf(storage().getItem(SPEED))
+    aim = speedOf(storage().getItem(AIM))
   } catch { /* Storage unavailable. This page only. */ }
   const keep = (key,value) => {
     try {
@@ -31,6 +33,7 @@ export function lookSettings(storage=()=>localStorage) {
   return {
     get invert() { return invert },
     get speed() { return speed },
+    get aim() { return aim },
     setInvert(value) {
       invert = !!value
       keep(INVERT,invert ? 'on' : null)
@@ -38,6 +41,10 @@ export function lookSettings(storage=()=>localStorage) {
     setSpeed(value) {
       speed = speedOf(value)
       keep(SPEED,speed === 1 ? null : String(speed))
+    },
+    setAim(value) {
+      aim = speedOf(value)
+      keep(AIM,aim === 1 ? null : String(aim))
     },
     // A look as controls.js gives it, turned by the settings in place:
     // {dx, dy, pointer: {dx, dy}}. At the defaults it is left as it came.

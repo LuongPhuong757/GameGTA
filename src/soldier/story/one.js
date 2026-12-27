@@ -22,7 +22,7 @@ export const one = {
       ['Vy','Anh còn đó không? Nói gì đi.'],
       ['Cắt','Còn. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],
       ['Vy','Chúng đánh rơi súng đấy, nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],
-      ['Vy','Có thùng lựu đạn gần anh. Giữ G để nhắm, thả ra để ném. Đừng đứng gần.'],
+      ['Vy','Có thùng lựu đạn gần anh. Bấm G để cầm, giữ chuột trái để nhắm, thả ra để ném. Đừng đứng gần.'],
       ['Vy','Chúng còn để lại một thùng máy. Tôi nghe được sóng của nó.']]},
     {kind:'use',goal:'Nghe bộ đàm',place:'case',time:7,lines:[
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],

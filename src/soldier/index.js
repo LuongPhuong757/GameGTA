@@ -304,7 +304,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     arms.up = out.state.ready*(1-out.state.tuck*.0)
     root.updateMatrixWorld(true)
     if (dt) {
-      rifle.step(dt,gear.weapon === 'rocket' ? {...asked,trigger:false} : asked,figure.gun.matrixWorld,figure.mag.matrixWorld)
+      rifle.step(dt,gear.weapon !== 'rifle' ? {...asked,trigger:false} : asked,figure.gun.matrixWorld,figure.mag.matrixWorld)
       battle.step(t,dt,input)
       drive.step(dt)
       wrecks.step(dt)
@@ -357,7 +357,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       const still = player.down || !!story?.now.done || battle.state === 'won'
       if (over && press && !pressed && battle.clock > 2.4) battle.again = true
       pressed = press
-      if (still) { arms.ready = arms.sights = false; for (const key of ['x','y','jump','jumpDown','run','walk','trigger','sights','nade','use','seat']) next[key] = 0 }
+      if (still) { arms.ready = arms.sights = false; for (const key of ['x','y','jump','jumpDown','run','walk','trigger','sights','nade','knife','use','seat']) next[key] = 0 }
       arms.down = player.down
       next.lean ||= gear.leaning || 0
       squad.read(next)
@@ -366,7 +366,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       // In a car his hands are on the wheel; in another seat he has the rifle.
       if (drive.on) {
         gear.hold('rifle')
-        gear.finger = null
+        next.knife = 0
         gear.held = false; gear.wind = 0; gear.aid = null
         next.throw = next.nade = next.run = 0
         if (drive.steering) next.trigger = next.sights = 0

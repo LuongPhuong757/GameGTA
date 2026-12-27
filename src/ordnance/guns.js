@@ -2,16 +2,15 @@
 // two long ones and one at his side. What they look like is in armory.js, how
 // they fire in soldier/rifle.js.
 //
-// `rate` seconds between rounds; `power` against the first rifle's 1, which
-// does some 36 to the body; `size` of a magazine; `left` rounds that come with
-// one found, `most` that can be carried; `wide`,
-// `fine`, `kick`: how it scatters from the hip and with the sights on, and how
-// it jumps, against the rifle's; `far` [from, to, share]: where it weakens and
+// `rate` seconds between rounds; `power`: 1 does some 36 to the body;
+// `size` of a magazine; `left` rounds that come with one found, `most` that
+// can be carried; `wide`, `fine`, `kick`: how it scatters from the hip and
+// with the sights on, and how it jumps, 1 being middling; `far` [from, to, share]: where it weakens and
 // to what; `muzzle` in the rifle's own frame.
 const FAR = [70,200,.7]
 export const GUNS = {
-  rifle:{name:'M4',kind:'main',auto:true,rate:60/750,power:1,size:30,left:60,most:210,reload:2.35,wide:1,fine:1,kick:1,far:FAR,muzzle:[0,.057,.46],voice:'rifle'},
-  ak:{name:'AK-47',kind:'main',auto:true,rate:.1,power:1.35,size:30,left:90,most:210,reload:2.6,wide:1.15,fine:1.25,kick:1.4,far:FAR,muzzle:[0,.057,.50],voice:'heavy'},
+  rifle:{name:'M4',kind:'main',auto:true,rate:.13,power:1.25,size:30,left:60,most:210,reload:2.35,wide:.85,fine:.8,kick:.75,far:FAR,muzzle:[0,.057,.46],voice:'rifle'},
+  ak:{name:'AK-47',kind:'main',auto:true,rate:.16,power:1.7,size:30,left:90,most:210,reload:2.6,wide:1,fine:1,kick:1.05,far:FAR,muzzle:[0,.057,.50],voice:'heavy'},
   smg:{name:'MP5',kind:'main',auto:true,rate:60/880,power:.74,size:30,left:120,most:240,reload:2,wide:.62,fine:1.1,kick:.6,far:[20,70,.5],muzzle:[0,.057,.30],voice:'light'},
   shotgun:{name:'M870',kind:'main',rate:.82,power:.55,pellets:9,scatter:.042,size:8,left:24,most:56,reload:3,wide:.5,fine:.5,kick:3.2,far:[9,34,.12],muzzle:[0,.057,.52],voice:'shotgun',pump:.36},
   kar:{name:'Kar98k',kind:'main',rate:1.35,power:2.9,size:5,left:25,most:55,reload:3,wide:4.2,fine:.05,kick:3,scope:[3,6],muzzle:[0,.057,.67],voice:'sniper',pump:.5},
