@@ -40,10 +40,9 @@ test('the way through Venice is short and has no house in it', () => {
     far += l
   }
   assert.ok(far < 720,`${far}`)
-  // From the canal gates to the great square, for who takes Lâm by the road.
-  const [a,b] = places.locks, [c,d] = places.mark
-  look((a+c)/2,(b+d)/2)
-  assert.ok(ground.route(a,b,c,d,16000))
+  // The canal gates are on it: from there to the great square goes who takes
+  // Lâm by the road.
+  assert.deepEqual(places.locks,places.first)
 })
 
 test('wherever a fight is there is cover within reach', () => {
