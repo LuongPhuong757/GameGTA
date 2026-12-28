@@ -678,10 +678,12 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
       dressGun(o,s.id,first,plain)
       o.matrix.copy(out.back)
       if (k) o.matrix.multiply(beside)
+      figure.over?.(o.matrix)
     })
     tube.visible = seen && (up || pouch.now.rocket > 0 && others.length < 2)
     round.visible = up && seen && pouch.now.rocket > 0 && (gear.load < 0 || gear.load > .55)
     tube.matrix.copy(up ? out.gun : out.back)
+    if (!up) figure.over?.(tube.matrix)
     round.matrix.copy(out.gun)
     hand.visible = seen && gear.weapon === 'nade' && gear.fling < LET
     if (hand.visible) hand.geometry = inHand[gear.nade]

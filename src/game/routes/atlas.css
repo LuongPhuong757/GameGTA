@@ -144,6 +144,7 @@
 .ink-controls .atlas .legend li {display:flex;align-items:center;gap:9px}
 .ink-controls .atlas .legend i {flex:none;width:18px;height:11px;box-sizing:border-box;border-radius:2px;box-shadow:0 0 0 1.5px var(--ink)}
 .ink-controls .atlas .legend .you {background:#ff6a32;clip-path:polygon(50% 0,85% 100%,50% 75%,15% 100%);height:15px;box-shadow:none}
+.ink-controls .atlas .legend .mate {background:linear-gradient(90deg,#1fd9c4 50%,#e8249c 50%);clip-path:polygon(50% 0,85% 100%,50% 75%,15% 100%);height:15px;box-shadow:none}
 .ink-controls .atlas .legend .goal, .ink-controls .atlas .legend .sight {width:11px;margin:0 3.5px;border-radius:50%}
 .ink-controls .atlas .legend .quest {background:#ffd21f;height:6px}
 .ink-controls .atlas .legend .foe {width:12px;height:14px;margin:0 3px;background:#c92f28;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);box-shadow:none}
