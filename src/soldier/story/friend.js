@@ -5,17 +5,20 @@
 // the one from which they hold their arms about them, badly hurt; `gone`: the
 // one from which they have left; `dx`, `dz`: how far they are from the place.
 import * as T from 'three'
-import {bodies} from '../../world/sidewalk/bodies.js'
-import {paletteRow} from '../../world/sidewalk/company.js'
+import {attire,bodies} from '../../world/sidewalk/bodies.js'
+import {company,paletteRow} from '../../world/sidewalk/company.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
 const SIT = .3, GIRTH = .5, STEP = .42
-export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, dx:aside = 0, dz:along = 0}) {
+// One of the city's people by himself: `actor` is how he stands
+// (world/sidewalk/pose.js), `draw(clock)` shows him so; with a `role` and how
+// much of it, 0 to 1, he is that far on his way from the one to the other.
+export function createPerson(ctx, seed, yaw = 0) {
   const data = new Float32Array(256), sheet = new T.DataTexture(data,64,1,T.RGBAFormat,T.FloatType)
   sheet.name = 'Friend · gestures and dyes'
   // An even seed is a woman's, an odd one a man's (bodies.js).
   const actor = {design:0,role:'wait',x:0,y:0,z:0,yaw,scale:1,side:1,phase:0,seed:seed/7919+1e-6,distance:0,coverage:1,aside:0,glance:0,notice:0,lookSide:0,lookHeight:0,posture:0,phase0:0}
-  const list = [actor], shade = new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),(ctx.mark ?? (m => Object.assign(m,{transparent:true,depthWrite:false})))(new T.ShaderMaterial({name:'Friend shade',
+  const list = [actor], other = new Float32Array(256), shade = new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),(ctx.mark ?? (m => Object.assign(m,{transparent:true,depthWrite:false})))(new T.ShaderMaterial({name:'Friend shade',
     vertexShader:'varying vec2 at_; void main(){ at_=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:'varying vec2 at_; void main(){ gl_FragColor=vec4(.03,.03,.05,.5*(1.-smoothstep(.08,.6,length(at_)))); }'})))
   Object.assign(shade.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})
@@ -23,6 +26,39 @@ export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = I
   shade.visible = false
   shade.userData.dynamic = true
   ctx.scene.add(shade)
+  let real = null, plain = null
+  // On the low setting there are no detailed bodies: the drawn ones do.
+  if (!ctx.kit) { attire(actor,Math.floor(actor.seed*7919)); plain = company({...ctx,crowdTiers:() => [1,0,0]}) }
+  ctx.kit?.then(kit => { if (kit) { real = bodies(ctx,kit,sheet,1); real.dress(list,1) } })
+  return {actor,shade,get ready() { return !!(real ?? plain) },
+    hide() { shade.visible = false; real?.draw(list,0); plain?.update(0,[],() => {}) },
+    draw(clock, role = null, share = 0) {
+      const was = actor.role
+      shade.visible = true
+      shade.position.set(actor.x,actor.y+.015,actor.z)
+      if (plain) {
+        const far = actor.distance
+        if (role && share > .5) actor.role = role
+        actor.distance = 0
+        plain.update(clock,list,() => {})
+        Object.assign(actor,{role:was,distance:far})
+        return
+      }
+      if (!real) return
+      if (role && share >= 1) actor.role = role
+      paletteRow(actor,0,data,clock)
+      if (role && share > 0 && share < 1) {
+        actor.role = role
+        paletteRow(actor,0,other,clock)
+        for (let k = 0; k < 256; k++) data[k] += (other[k]-data[k])*share
+      }
+      actor.role = was
+      sheet.needsUpdate = true
+      real.draw(list,1)
+    }}
+}
+export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, dx:aside = 0, dz:along = 0}) {
+  const person = createPerson(ctx,seed,yaw), {actor,shade} = person
   const luggage = new T.Mesh(new T.BoxGeometry(.66,.3,.34).translate(0,.15,-.08),new T.ShaderMaterial({name:'Friend luggage',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
     vertexShader:'varying vec3 n_,p_; void main(){ p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_;
@@ -33,16 +69,15 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
   luggage.visible = false
   luggage.userData.dynamic = true
   ctx.scene.add(luggage)
-  let real = null, clock = 0, forward = STEP, hit = 0
-  ctx.kit?.then(kit => { if (kit) { real = bodies(ctx,kit,sheet,1); real.dress(list,1) } })
+  let clock = 0, forward = STEP, hit = 0
   return {actor,
     step(dt, now, body, eye) {
       clock += dt
       const spot = now.places[place], at = spot && now.at < gone ? {x:spot.x+aside,y:spot.y,z:spot.z+along} : null, far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
       const seen = far < 160
       shade.visible = luggage.visible = seen
-      if (!real) return
-      if (!seen) return real.draw(list,0)
+      if (!person.ready) return
+      if (!seen) return person.hide()
       const low = hide.includes(now.at)
       forward += ((low ? .06 : STEP)-forward)*(1-Math.exp(-6*dt))
       luggage.position.set(at.x,at.y,at.z)
@@ -58,10 +93,7 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
       const dx = body.x-at.x, dz = body.z-at.z, l = Math.hypot(dx,dz)
       const want = !low && l < 9 ? Math.atan2(dx,dz) : yaw, d = Math.atan2(Math.sin(want-actor.yaw),Math.cos(want-actor.yaw))
       actor.yaw += d*(1-Math.exp(-4*dt))
-      paletteRow(actor,0,data,clock)
-      sheet.needsUpdate = true
-      real.draw(list,1)
-      shade.position.set(actor.x,at.y+.015,actor.z)
+      person.draw(clock)
       if (l < GIRTH && Math.abs(body.y-at.y) < 1.5) { body.x = at.x+(l > .01 ? dx/l : 1)*GIRTH; body.z = at.z+(l > .01 ? dz/l : 0)*GIRTH }
     }}
 }

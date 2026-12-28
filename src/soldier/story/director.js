@@ -237,11 +237,14 @@ export function createDirector(chapter, world, random = Math.random) {
     // `sets`: what is on record as done with once this is.
     if (over && b.sets) now.broken[b.sets] = 1
     if (over) put(now.facts,b.facts)
-    if (over && b.kind === 'go' && b.force) world.ease?.()
+    if (over && (b.kind === 'go' || b.kind === 'chase') && b.force) world.ease?.()
     if (over && b.kind === 'solve') now.solved = {at:now.at,well:true}
     if (over) begin(now.at+1,squad.length)
   }
-  return {now,chapter,step,get beat() { return beat() },get place() { return place() },
+  return {now,chapter,step,get beat() { return beat() },
+    // Which beat follows, as things stand.
+    get next() { let k = now.at+1; while (beats[k] && skipped(beats[k])) k++; return k },
+    get place() { return place() },
     // Back to the last beat kept: `fell`, the squad being down, or as asked.
     back(squad = 1, fell = true) {
       if (!now.save) return restart()

@@ -423,7 +423,7 @@ test('what is settled is remembered, and undone with the beat it was settled in'
 test('out of time a mission fails, or where it may the story goes on another way', () => {
   const squad = [{id:0,x:0,z:0,down:false}], make = (b, more = {}) => { const log = [], d = createDirector({beats:[{save:true,...b},{kind:'talk',lines:[['A','x']]}]},{spot:() => null,pick:() => ({x:9,y:0,z:0}),fight() {},won:() => false,progress:() => ({beaten:0}),late:() => log.push('late'),...more}); return {d,log} }
   const hard = make({kind:'go',place:'a',limit:[2,4]})
-  for (let k = 0; k < 50; k++) hard.d.step(.1,squad)
+  for (let k = 0; k < 60; k++) hard.d.step(.1,squad)
   assert.ok(hard.d.now.late && hard.d.now.at === 0 && hard.log.length === 1)
   // More time at the next try.
   hard.d.back(1)

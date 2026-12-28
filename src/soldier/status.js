@@ -145,7 +145,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   function result() {
     if (story) {
       const {now,chapter} = story, minutes = Math.floor(now.time/60), seconds = Math.floor(now.time%60)
-      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
+      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? story.beat?.kind === 'chase' && !story.beat.limit ? 'Để mất dấu' : 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
       text(card.querySelector('p'),now.done ? chapter.next : 'Trở lại: '+(chapter.beats[now.save?.at]?.goal ?? 'đầu chương'))
       const end = now.done && chapter.endings?.[now.choice]
       if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
@@ -230,8 +230,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (beat?.goal) {
       const left = Math.ceil(now.limit)
       text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
-      wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
-      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
+      const runs = beat.kind === 'chase' && guide?.quarry
+      wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
+      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : ' ')
     }

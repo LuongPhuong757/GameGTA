@@ -54,6 +54,16 @@ export function createBanks(ctx, geo, far = farShores()) {
     found.nx = nx/l; found.nz = nz/l; found.depth = min(.3,.07*n)
     return found
   }
+  // Whether a solid is one a hull is stopped by.
+  const stands = (s, x, z, r) => s.player !== false && s.tag !== 'skiff' && !(s.slope && s.tag !== 'bridge') && !strip(s)
+    && geo.top(s,x,z) >= WATER+SAND && geo.bottom(s,x,z,r) <= WATER+HEAD
+  // Whether a circle on the water meets nothing at all but other small boats:
+  // for one who has to look ahead (../quarry.js).
+  function free(x, z, r) {
+    if (shore(x,z,r) !== null) return false
+    for (const s of geo.query(x-r,z-r,x+r,z+r,list,WATER+.1,WATER+HEAD)) if (stands(s,x,z,r) && geo.overlap(s,x,z,r)) return false
+    return !(ctx.shipping ?? []).some(s => { const c = cos(s.yaw), q = -sin(s.yaw), dx = x-s.x, dz = z-s.z; return s.on && abs(dx*c+dz*q) < s.long+r && abs(dz*c-dx*q) < s.wide+r })
+  }
   // A boat that has just moved, from (x0, z0): put back out of whatever it
   // meets, and turned or stopped by it. Hands back how hard it struck.
   function meet(b, x0, z0, yaw0) {
@@ -71,8 +81,7 @@ export function createBanks(ctx, geo, far = farShores()) {
       }
       const x = b.x+ax, z = b.z+az
       for (const s of geo.query(x-r,z-r,x+r,z+r,list,WATER+.1,WATER+HEAD)) {
-        if (s.player === false || s.tag === 'skiff' || s.slope && s.tag !== 'bridge' || strip(s)) continue
-        if (geo.top(s,x,z) < WATER+SAND || geo.bottom(s,x,z,r) > WATER+HEAD) continue
+        if (!stands(s,x,z,r)) continue
         const hit = geo.overlap(s,b.x+ax,b.z+az,r)
         if (!hit) continue
         b.x += hit.nx*hit.depth; b.z += hit.nz*hit.depth
@@ -120,5 +129,5 @@ export function createBanks(ctx, geo, far = farShores()) {
     }
     return most
   }
-  return {wet,bed,meet,touch,far}
+  return {wet,bed,meet,touch,far,free}
 }

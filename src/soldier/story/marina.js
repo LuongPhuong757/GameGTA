@@ -30,3 +30,12 @@ export const BREAKS = [
   {id:'ship',kind:'ship',x:38,z:-1997,yaw:0,w:26,d:7,h:7,y:-22,done:'Tàu tiếp tế đang chìm'},
   {id:'pier',kind:'gate',x:78,z:-1990.6,yaw:0,w:4.4,d:.3,h:2.7,y:FLOOR,done:'Cổng cầu tàu đã mở'}
 ]
+
+// The ways an enemy speedboat takes out of the harbour (../quarry.js), its
+// moorings' mouth first: down along the west shore and its piers; out and
+// round to the west beach; and over the river to the far side.
+export const RUNS = [
+  [[118,-2080],[112,-2130],[96,-2200],[-40,-2290],[-300,-2230],[-540,-2110],[-760,-2170],[-990,-2075]],
+  [[118,-2080],[112,-2130],[90,-2220],[-60,-2410],[-320,-2480],[-560,-2350],[-560,-2170],[-380,-2075]],
+  [[118,-2080],[112,-2130],[100,-2210],[40,-2430],[-110,-2650],[-360,-2760],[-600,-2690],[-700,-2560]]
+]

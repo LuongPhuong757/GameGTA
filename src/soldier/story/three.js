@@ -6,8 +6,7 @@
 // marina.js for the ground. `breaks`: what TNT brings down; a beat of kind
 // 'break' lasts till `what` of it is gone. One of kind 'clear': till those who
 // stand guard at its place (`captors`, ../patrol.js) are down.
-import {BREAKS,PORT,WORKS,quay} from './marina.js'
-import {ESCAPES} from '../quarry.js'
+import {BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
 // What is to be blown up in the yard, by the dice: the first of them unseen
 // if they can, the second with a team after them.
@@ -73,7 +72,7 @@ export const three = {
       ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
     {kind:'break',save:true,limit:[80,105],goal:'Phá cổng cầu tàu',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},lines:[
       ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, rồi nhảy lên chiếc ca nô nào cũng được!']]},
-    ...ESCAPES.map((way,k) => ({kind:'chase',save:true,roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way},facts:{proof:'+1'},lines:[
+    ...RUNS.map((way,k) => ({kind:'chase',save:true,back:{position:[78,-19.1,-1986],yaw:0,pitch:0},roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way},facts:{proof:'+1'},lines:[
       ['Vy','Hắn chạy rồi! Bám sát rồi bắn vào máy, hoặc húc thẳng vào hắn!']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
     {kind:'go',save:true,goal:'Cập bờ phía tây',place:'beach',on:quay(-195,-1950),within:22,lines:[

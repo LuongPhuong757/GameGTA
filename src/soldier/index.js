@@ -36,6 +36,7 @@ import {createRiddles} from './riddle/panel.js'
 import {createFriend} from './story/friend.js'
 import {createSpots} from './story/spots.js'
 import {createPatrols} from './patrol.js'
+import {berths,createQuarry} from './chase.js'
 import {breakSolids,createBreaks} from './breaks.js'
 import {createTanks,tankSolids} from './tank.js'
 import {MARKSMAN,ROUND,coverSolids,createCovers,SIZE as COVER} from '../ordnance/cover.js'
@@ -141,7 +142,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // What those of the enemy who throw grenades throw with (roles.js).
   foes.arm({trace:(o,way,most) => rifle.trace(o,way,most),burst:(...o) => wrecks.burst(...o)})
   // Boats of the chapter's own, beside those of the city's moorings.
-  if (!endless && chapter.boats) ctx.moorings = [...ctx.moorings ?? [],...chapter.boats]
+  if (!endless) ctx.moorings = [...ctx.moorings ?? [],...chapter.boats ?? [],...berths(chapter)]
   const cars = createDrive({ctx,motor,lens,arms,foes,player,wrecks,drums,solids:kerb,battle,say,voice})
   const drive = withBoats(cars,createBoats({ctx,kit:kit.boats,motor,lens,arms,player,cars,wrecks,blaze,solids:hulls,battle,voice}))
   crew.drive = drive
@@ -184,20 +185,22 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
     pick:b => b.on ? {x:b.on[0],y:b.on[2] ?? -19.2,z:b.on[1]} : b.spot ? {...out(sites.find(s => s.id === b.post),...b.spot),y:-19.2} : spots.pick(b.place,b.far,motor.position),
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),quarry:b => scene?.quarry?.(b) ?? null,progress:() => ({beaten:battle.beaten,share:battle.share}),
+    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => battle.state !== 'fight' && battle.state !== 'gap',
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
   const gear = createOrdnance({covers,breaks,tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,skill:.7+.035*chapter.number})
+  // Whoever runs from them (quarry.js).
+  const quarry = endless ? null : createQuarry(ctx,{chapter,motor,crew,foes,boats:drive.boats,battle,blaze,say})
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
   const objects = camps ? createTaskProps(ctx,{camps,sites,blaze,loud}) : null
   // A chapter with the city's power cut.
   const blackout = !endless && chapter.power ? createBlackout(ctx,chapter.power,{sites,foes,geo:motor.geo,crew,loud,light:camps?.light,tell:(head,line) => { battle.news = {head,line,time:3.6} }}) : null
   // The houses that stand open, and who is in them (rooms/).
   const open = createRooms(ctx), guests = createGarrisons({foes,motor,ground,gear,battle,camps,crew,say,skill:endless ? .8 : .684+.036*chapter.number})
-  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks})
+  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry})
   radar.read = () => [...squad.marks(),...guide.marks(),...guests.marks(),...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
@@ -233,6 +236,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     patrols.step(dt,now,story.beat,story.place)
     breaks.step(dt,now.broken)
     tanks.step(dt,now,story.beat)
+    quarry?.step(dt,now,story)
     blackout?.step(dt,now)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
@@ -270,7 +274,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const feet = [new T.Vector3(),new T.Vector3()], eyes = new T.Vector3(), wrists = [new T.Vector3(),new T.Vector3()]
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
-  const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,player,marks,far,say,figure,fired,
+  const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
@@ -388,7 +392,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,quarry,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -429,6 +433,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       gear.reset(won,down && !won)
       up = true
       squad.reset()
+      quarry?.reset()
       if (!story) return
       if (squad.following) { breaks.restore(story.now.broken); tanks.reset(story.now); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
       // Back at the last beat kept, or at the first once the chapter is over.

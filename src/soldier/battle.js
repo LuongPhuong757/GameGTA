@@ -243,6 +243,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (mine && battle.following) { battle.tick = 1; battle.kill = true; say('kill') }
     battle.score += head ? 150 : 100
     since++
+    // What falls into the river is gone.
+    if (man.aboard) return
     battle.fallen?.(man)
     if (drops(battle.health,since,Math.random(),kits.carried)) { kits.add(at.copy(p).setY(man.high ? -19.2 : man.floor),aidOf(battle.health,Math.random())); since = 0 }
   }

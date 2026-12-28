@@ -196,11 +196,12 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
-      turn:null,halt:false,aim:false,safe:false,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+      turn:null,halt:false,aim:false,safe:false,aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
     // Behind a shield he comes closer.
     if (man.plate) man.range = any(7,12)
     if (role === 'rush') man.mag = SHOT.size
     special.dress(man)
+    man.pose.seat = null
     man.place.set(x,0,z)
     // Sent after him: they were told about where he is.
     if (!home && traces.of(prey).t > 10) traces.mark(prey,8)
@@ -345,7 +346,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // One of a post, or of a team on its round, who goes about him as well.
     const roams = !!man.home && man.seen && !man.chief && !man.calm && (man.home.chase || man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING)
     if (roams) traces.mark(man.prey,0)
-    if (man.high || man.calm) return
+    if (man.high || man.calm || man.aboard) return
     // Whether what he is behind still does him any good.
     if (!man.way && man.spot?.behind) {
       playerChest(chest,man.prey)
@@ -480,7 +481,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const far = !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || man.home.chase && !man.calm) && ((man.home ? flat : gap) > 26 || road)
     haste = (man.flinch > 0 ? .3 : man.calm ? 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : 1)
     const s = Math.sin(man.yaw), c = Math.cos(man.yaw)
-    march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:far,walk:man.calm},man.yaw)
+    // In a boat he is where his seat is (chase.js).
+    if (man.aboard) man.aboard(man)
+    else march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:far,walk:man.calm},man.yaw)
     figure.root.position.copy(p)
     figure.root.rotation.y = march.yaw
     figure.root.updateMatrixWorld(true)
@@ -726,7 +729,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.arms.ready = false
     const {root} = man.figure, back = turn.copy(root.quaternion).invert()
     const base = root.position.y
-    man.floor = motor.feet.below(root.position.x,base+.3,root.position.z,30)?.y ?? base
+    man.floor = motor.feet.below(root.position.x,base+.3,root.position.z,30)?.y ?? (man.aboard ? base-1.2 : base)
     man.fall.start(a.copy(man.march.velocity).setY(Math.min(0,man.march.velocity.y)).applyQuaternion(back),
       b.copy(way).setY(way.y*.3).applyQuaternion(back).multiplyScalar(any(1.7,2.5)),
       root.worldToLocal(o1.copy(at)),() => man.floor-base)

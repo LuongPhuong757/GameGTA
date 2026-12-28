@@ -5,12 +5,11 @@
 // (../posts.js), which is to be got past and may be left alone. `on`: a place
 // in the city, [x, z, y]. `works`: what the enemy has put up about the city;
 // `friend`: who waits there (friend.js).
-import {WORKS,venice} from './venice.js'
-import {FLIGHTS} from '../quarry.js'
+import {FLIGHTS,WORKS,venice} from './venice.js'
 
 export const two = {
   title:'Nước đứng', number:2, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
-  works:WORKS, friend:{place:'lam',yaw:0,seed:21},
+  works:WORKS, friend:{place:'locks',yaw:0,seed:21,dx:-1.6,dz:.9},
   beats:[
     {kind:'talk',lines:[
       ['Vy','Lâm trốn ở khu Venice, và chúng đang lục từng nhà. Có một chốt chặn ngay trên phố, tránh nó ra.'],
@@ -31,7 +30,7 @@ export const two = {
     {kind:'use',goal:'Xem dấu phấn trên miệng giếng',place:'well',time:3,lines:[
       ['Cắt','Có dấu phấn, còn mới. Khoan... có người sau cột kia.']]},
 
-    ...FLIGHTS.map((way,k) => ({kind:'chase',save:true,roll:['flight',k],goal:'Đuổi theo Lâm',quarry:{who:'lam',way},gift:{kind:'grenade',id:'two-v'+k},force:{waves:1,size:3,shooters:1,skill:.8,roles:['rush']},lines:[
+    ...FLIGHTS.map((way,k) => ({kind:'chase',save:true,roll:['flight',k],goal:'Đuổi theo Lâm',quarry:{who:'lam',way,seed:21},gift:{kind:'grenade',id:'two-v'+k},force:{waves:1,size:3,shooters:1,skill:.8,roles:['rush']},lines:[
       ['Lâm','Tránh xa tôi ra! Tôi không về với các người đâu!'],
       ['Vy','Là Lâm! Anh ấy tưởng anh là lính của chúng. Bám theo, đừng bắn!']],
       at:[[.35,['Cắt','Tôi không phải người của chúng! Vy cử tôi tới!']],[.7,['Vy','Chúng cũng đuổi theo Lâm đấy. Đừng để mất dấu!']]]})),
@@ -40,8 +39,9 @@ export const two = {
       ['Cắt','Tôi từng là người của chúng. Giờ thì không.'],
       ['Lâm','Báo cáo khí độc là giả. Số đo thật tôi chép tay trong một cuốn sổ, giấu ở khu Kyoto.']]},
 
-    {kind:'solve',save:true,riddle:'locks',level:1,limit:[130,165],goal:'Mở cổng kênh theo sơ đồ',place:'locks',prop:'valve',on:venice(0,0),force:{waves:1,size:3,shooters:1,skill:.8},facts:{canal:'open'},lines:[
-      ['Vy','Muốn đưa Lâm ra thì phải có nước chảy. Chúng khoá hết cổng kênh rồi.'],
+    {kind:'go',save:true,goal:'Cùng Lâm tới cổng kênh',place:'locks',prop:'valve',on:venice(360.5,232),within:4,gift:{kind:'rocket',id:'two-l'},lines:[
+      ['Lâm','Theo lối tắt của tôi, gặp nhau ở cổng kênh. Phải có nước chảy thì thuyền mới ra được.']]},
+    {kind:'solve',save:true,riddle:'locks',level:1,limit:[130,165],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:1,size:3,shooters:1,skill:.8},facts:{canal:'open'},lines:[
       ['Lâm','Tôi có sơ đồ. Gạt cần sai thì nước tràn chỗ khác. Lính đang tới, làm nhanh lên!']],
       fail:{facts:{canal:'shut',route:'road'},lines:[['Lâm','Kẹt cứng rồi! Không thuyền nào qua được nữa.'],['Vy','Vậy chỉ còn đường bộ. Đi ngay!']]}},
     {kind:'choose',id:'route',when:{canal:'open'},save:true,goal:'Chọn đường đưa Lâm đi',options:[
