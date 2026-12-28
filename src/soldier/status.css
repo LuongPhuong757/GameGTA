@@ -118,7 +118,7 @@
 .war .boss u {background:var(--red)}
 .war .vote {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:16px;width:min(760px,92vw)}
 /* What he carries stands in its way at the right. */
-body:has(.war .vote:not([hidden])) .gear {visibility:hidden}
+body:has(.war .vote:not([hidden])) :is(.gear,.ink-radio) {visibility:hidden}
 .war .vote::before {content:attr(data-left);position:absolute;left:0;right:0;top:-30px;text-align:center;font:600 16px/1 Barlow,sans-serif;color:var(--pale);text-shadow:0 1px 3px #000}
 .war .vote button {flex:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:0;border-top:3px solid var(--red);padding:20px 22px 22px;text-align:left;color:var(--pale);background:rgba(16,18,22,.88)}
 .war .vote button:hover {background:rgba(44,48,56,.94)}
