@@ -181,7 +181,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // `glow`: what lights men up at night there, [x, y, z, strength].
   if (chapter.glow) (ctx.beacon ??= {value:new T.Vector4()}).value.fromArray(chapter.glow)
   // Set below, once there is something to leave: his own gun, or a rare one.
-  const spoil = id => gear.spoil(id)
+  const spoil = (id, tell) => gear.spoil(id,tell)
   const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
@@ -195,7 +195,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,skill:.7+.035*chapter.number})
   // Whoever runs from them (quarry.js).
-  const quarry = endless ? null : createQuarry(ctx,{chapter,motor,crew,foes,boats:drive.boats,battle,blaze,say})
+  const quarry = endless ? null : createQuarry(ctx,{chapter,kit,marks,motor,crew,foes,boats:drive.boats,battle,blaze,say})
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
   const objects = camps ? createTaskProps(ctx,{camps,sites,blaze,loud}) : null
   // A chapter with the city's power cut.

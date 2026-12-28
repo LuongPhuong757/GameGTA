@@ -133,6 +133,29 @@
 .riddle .bad small {font-weight:500;color:#fff;background:var(--red);padding:0 .35em}
 .riddle .levers+.lead {padding-top:.6em;text-align:center}
 
+/* The safe: one lock, or the two beside one another. */
+.riddle .safe {display:flex;flex-wrap:wrap;justify-content:center;gap:.6em 1em}
+.riddle .lock {display:flex;flex-direction:column;align-items:center;flex:1;max-width:20em;padding:.5em .6em .6em;background:#0c0e11;box-shadow:inset 0 0 0 1px #30363d}
+.riddle .lock.on {box-shadow:inset 0 0 0 .18em var(--amber)}
+.riddle .lock>strong {font-size:1.5em;line-height:1.1;color:var(--amber)}
+.riddle .shows {display:flex;gap:1.1em;padding-top:.4em}
+.riddle .shows span {display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.2em}
+.riddle .shows small {color:var(--pale);white-space:nowrap}
+.riddle .shows .glyph {width:2.5em;height:2.5em}
+.riddle .shows b {font-size:2.6em;line-height:1}
+.riddle .shows .lamp {width:1.9em;height:1.9em;margin-bottom:.3em}
+.riddle .lock .state {padding-top:.5em}
+.riddle .lock .state.set {color:#6dff9f}
+.riddle .safe .lead {flex-basis:100%;text-align:center}
+.riddle .pairs {display:flex;flex-direction:column;gap:.28em}
+.riddle .pairs .row {gap:.8em;padding:.2em .5em!important}
+.riddle .pairs .row .glyph {width:1.4em;height:1.4em}
+.riddle .pairs .sign {display:flex;align-items:center;gap:.5em;flex:1;min-width:6em;white-space:nowrap}
+.riddle .pairs .sign small {color:var(--pale)}
+.riddle .pairs .two {display:flex;align-items:baseline;gap:.5em;min-width:5.6em;white-space:nowrap}
+.riddle .pairs .two b {font-size:1.35em!important;line-height:1.1;color:var(--amber)}
+.riddle .pairs .two b small {font:500 .62em/1 Barlow,sans-serif}
+
 /* The sheet's rows; the one that would be sent has a bar at its side. */
 .riddle .row {display:flex;align-items:center;gap:.55em;padding:.34em .5em!important;font-size:1.06em!important;line-height:1.28!important;background:rgba(244,243,238,.07)!important;box-shadow:inset .2em 0 0 transparent}
 .riddle .row.on {background:rgba(255,200,61,.2)!important;box-shadow:inset .2em 0 0 var(--amber)}

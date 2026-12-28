@@ -203,3 +203,52 @@ test('from another machine only a plain move is taken, and only from one who is 
   story.step(.1,[{id:1,x:0,z:0}])
   assert.ok(may(story,{cut:1},{x:3,z:0}) && !may(story,{cut:1},{x:9,z:0}) && may(story,{say:'a'},{x:900,z:0}) && !may(story,null,{x:0,z:0}))
 })
+
+test('the safe: what one lock shows and the other reads is enough, and only both together open it', () => {
+  each('safe',(R,r,level) => {
+    assert.equal(r.steps.length,level > 2 ? 3 : 2)
+    const s = R.fresh(r)
+    for (const [n] of r.steps.entries()) {
+      // Each by the words of the two: what is on his own, what the other reads.
+      const two = [0,1].map(side => {
+        const told = R.tell(r,s,side), read = R.rows(r,s,1-side)
+        assert.ok(told.startsWith('Ổ '+(side+1)) && !told.includes('Ổ '+(2-side)) && !read.join().includes('Ổ '+(2-side)))
+        for (const line of [...read,...R.rows(r,s),R.tell(r,s)]) assert.ok(line.length <= 90 && !/undefined|null|NaN/.test(line),line)
+        const [,sign,,number,,lamp] = /hình (.+?)(, số (\d))?(, đèn (.+))?$/.exec(told), rows = read.filter(l => l.startsWith(sign+': '))
+        assert.equal(rows.length,1)
+        const [,a,b] = / = (\d) và (.+)$/.exec(rows[0]), by = /^số ghi (cộng|trừ) (\d)$/.exec(b)
+        const out = [+a,by ? +number+(by[1] === 'cộng' ? 1 : -1)*by[2] : +b], swap = /^Đèn (.+): đổi/.exec(read.at(-1))?.[1]
+        return lamp && lamp === swap ? out.reverse() : out
+      })
+      // One that is wrong lets both go, whichever was first.
+      for (const first of [0,1]) {
+        assert.equal(R.act(r,s,{dial:[first,...two[first]]}),'ok')
+        assert.equal(R.act(r,s,{dial:[1-first,two[1-first][0],(two[1-first][1]+1)%10]}),'miss')
+        assert.deepEqual(s,{step:n,set:[null,null]})
+      }
+      for (const junk of [{dial:[2,1,1]},{dial:[0,10,1]},{dial:[0,1]},{dial:'011'}]) assert.equal(R.act(r,s,junk),null)
+      const last = n === r.steps.length-1
+      assert.equal(R.act(r,s,{dial:[1,...two[1]]}),'ok')
+      assert.equal(R.act(r,s,{dial:[0,...two[0]]}),last ? 'done' : 'ok')
+    }
+  })
+})
+test('the safe: each of two has a lock and reads for the other; one alone has both', () => {
+  const beat = {kind:'solve',riddle:'safe',level:2,place:'safe',panel:'second',on:[0,0,0],panelOn:[8,0,0],limit:90}
+  const story = createDirector({beats:[beat,{kind:'talk',lines:[]}]},world()), at = (...list) => list.map(([id,x,down]) => ({id,x,z:0,down:!!down}))
+  story.step(.1,at([1,20],[2,30]))
+  const say = squad => { appoint(story,squad); return squad.map(p => { const {hand,sheet,seek,side} = part(story,squad,p.id); return (hand && sheet ? 'h'+(side ?? '') : '')+(seek ? '>' : '') }).join() }
+  assert.equal(say(at([1,20],[2,30])),',')
+  assert.equal(say(at([1,1],[2,30])),'h0,>')
+  assert.equal(say(at([1,1],[2,8])),'h0,h1')
+  assert.equal(say(at([1,1],[2,8],[3,7])),'h0,h1,')
+  assert.equal(say(at([1,1],[2,8,true])),'h,','the other being down he sees both')
+  assert.equal(say(at([1,8],[2,30])),'h1,')
+  assert.equal(say(at([1,1])),'h')
+  assert.ok(may(story,{dial:[1,2,3]},{x:9,z:0}) && !may(story,{dial:[1,2,3]},{x:20,z:0}))
+  assert.deepEqual(tidy({dial:[1,2,3],more:1}),{dial:[1,2,3]})
+  assert.equal(tidy({dial:[1,2,12]}),null)
+  // Whoever is alone and his hint: it opens.
+  for (let n = 0; n < 4; n++) story.act(1,story.hint())
+  assert.equal(story.now.riddle.done,true)
+})

@@ -29,18 +29,42 @@ export function khoiPaint(ctx, kit, body) {
   return m
 }
 
-// `at`: {x, y, z, yaw, door}: where he stands, facing +z turned by yaw, and
-// the z of the door he leaves by.
-export function createKhoi(ctx, kit, at) {
-  const figure = createFigure(ctx,kit), {root} = figure
-  const old = [figure.body.material,figure.gun.material], paint = [khoiPaint(ctx,kit,true),khoiPaint(ctx,kit,false)]
+const STILL = () => ({speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0})
+function dressed(ctx, kit) {
+  const figure = createFigure(ctx,kit), old = [figure.body.material,figure.gun.material], paint = [khoiPaint(ctx,kit,true),khoiPaint(ctx,kit,false)]
   figure.body.material = paint[0]
   for (const o of [figure.gun,figure.mag,figure.shade]) o.material = paint[1]
   for (const m of old) m.dispose()
+  figure.root.visible = false
+  ctx.scene.add(figure.root)
+  return figure
+}
+
+// Khôi on the run (../chase.js), told how he stands as one of the city's
+// people is (friend.js, createPerson); `speed`, `vy` and `air` besides.
+export function createRunner(ctx, kit) {
+  const figure = dressed(ctx,kit), {root} = figure, pose = STILL(), actor = {x:0,y:0,z:0,yaw:0,phase:0,speed:0,air:false,vy:0,dt:0,glance:0}
+  root.name = 'Khôi · on the run'
+  let first = true
+  return {actor,ready:true,
+    hide() { root.visible = false; first = true },
+    draw() {
+      root.position.set(actor.x,actor.y,actor.z)
+      root.rotation.y = actor.yaw
+      root.visible = true
+      root.updateMatrixWorld(true)
+      Object.assign(pose,{speed:actor.speed,mode:actor.air ? 'air' : 'ground',vy:actor.vy,glance:T.MathUtils.clamp(actor.glance,-.9,.9)})
+      figure.step(pose,actor.dt,first)
+      first = false
+      root.updateMatrixWorld(true)
+    }}
+}
+
+// `at`: {x, y, z, yaw, door}: where he stands, facing +z turned by yaw, and
+// the z of the door he leaves by.
+export function createKhoi(ctx, kit, at) {
+  const figure = dressed(ctx,kit), {root} = figure, pose = STILL()
   root.name = 'Khôi'
-  root.visible = false
-  ctx.scene.add(root)
-  const pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0}
   const khoi = {root,state:'away',step,show,leave}
   let first = true, z = at.z, turn = at.yaw, clock = 0
   function show() {

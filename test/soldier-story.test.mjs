@@ -154,10 +154,10 @@ test('every chapter can be played through, and is written as it should be', () =
       if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
-    // Each has a post of its own to take, once; the first three go round theirs.
+    // Each has a post of its own to take, once; the first three and the sixth go round theirs.
     // (Chapter 5 has two for one beat, in either order.)
     assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
-    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 ? 0 : 1)
+    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 || c.number === 6 ? 0 : 1)
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)
@@ -280,7 +280,7 @@ test('chapter 6 can be walked through the village, over the roofed bridge and in
   for (const s of works) assert.ok(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-18.4,-17).every(w => !walls.overlap(w,s.x,s.z,.2) || Math.abs(w.slope) > .5),'in a wall: '+s.x+' '+s.z)
   const geo = geometry({shapes:[...town,...works]},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,ALPS)
   const {beats} = chapterOf(6), places = Object.fromEntries(beats.filter(b => b.on).map(b => [b.place,b.on]))
-  const way = [[4109.5,-480],[4109.5,-420],places.square,[4200,-420],places.shore,[4338,-420],[4382,-388],[4420,-352],places.gate,castle(10,-3),places.court,places.lam,castle(10,-3),places.out]
+  const way = [places.village,places.hide,[4109.5,-290],places.square,[4200,-420],places.shore,[4338,-420],[4382,-388],[4420,-352],places.gate,castle(10,-3),places.court,places.lam,castle(10,-3),places.gate]
   for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k], at = new Vector3((x0+x1)/2,0,(z0+z1)/2)
     ground.reset()
@@ -290,7 +290,7 @@ test('chapter 6 can be walked through the village, over the roofed bridge and in
   }
   for (const [x,z,y] of Object.values(places)) { ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(x,0,z)); assert.ok(Math.abs(ground.height(x+.01,z+.01)-y) < .2,x+' '+z) }
   // The marksmen stand on the walls, and Khôi on his balcony.
-  for (const w of WALLS) assert.ok(Math.abs(feet.below(w.x,-19.1+w.high+.3,w.z,2).y-(-19.2+w.high)) < .2,w.court)
+  for (const w of [...WALLS.north,...WALLS.south]) assert.ok(Math.abs(feet.below(w.x,-19.1+w.high+.3,w.z,2).y-(-19.2+w.high)) < .2,w.hint)
   assert.ok(Math.abs(feet.below(BALCONY.x,BALCONY.y+.3,BALCONY.z,1).y-BALCONY.y) < .02)
 })
 
