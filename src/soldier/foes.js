@@ -37,6 +37,9 @@ const AIM = 1.9
 // apart they keep on their way, and where they stand: a grenade is for one or
 // two of them, not for all.
 export const FIELD = 140
+// So much nearer one of the squad's friends has to be to be shot at before it;
+// but every third man would rather have him.
+const AIDE = 9
 const SPACE = 4.4, STAND = 2.6, PACED = 2.4
 // And a guard whose post has lost its lights (home.dark).
 const DIM = 36
@@ -124,14 +127,17 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
   const clear = (p, q) => { if (foes.veil(p,q)) return false; const l = p.distanceTo(q); return geo.cast(p,q,.03,false) > l-.02 }
   const playerChest = (into, prey) => chestAt(into,prey.position,prey.low)
   const spared = prey => prey.down || prey.away
+  // Those whom they may be after: the squad, and those who fight along with it
+  // (story/allies.js), who count for nothing else that is asked of the squad.
+  const targets = () => foes.aides.length ? [...crew.list,...foes.aides] : crew.list
   // Whom he is after: the nearest who can still fight, but for a little
   // the one he already has.
   function pick(man) {
     const p = man.march.position
     let best = null, least = Infinity
-    for (const c of crew.list) {
+    for (const c of targets()) {
       if (spared(c)) continue
-      const d = Math.hypot(c.position.x-p.x,c.position.z-p.z)-(c === man.prey ? 6 : 0)
+      const d = Math.hypot(c.position.x-p.x,c.position.z-p.z)-(c === man.prey ? 6 : 0)+(c.aide ? man.name%3 ? 2*AIDE : -AIDE : 0)
       if (d < least) { least = d; best = c }
     }
     if (!best || best === man.prey) return
@@ -183,7 +189,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
      of his own (roles.js). One who is `calm` stands his watch and
      leaves the player be (camps.js). */
   function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
-    const man = men.find(m => !m.on) ?? men.filter(m => m.dead).sort((p,q) => q.gone-p.gone)[0]
+    // One is `kept` for someone the story has yet to bring (story/boss.js).
+    const man = men.find(m => !m.on && !m.kept) ?? men.filter(m => m.dead && !m.kept).sort((p,q) => q.gone-p.gone)[0]
     if (!man) return null
     return raise(man,{x,z},skill,{trail,home,post,camp,fresh,high,patch,chief,plate,role})
   }
@@ -791,7 +798,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (foes.following) return shadow(dt)
     const alive = men.filter(m => m.on && !m.dead)
     surround(alive,dt)
-    traces.step(dt,crew.list,alive.filter(m => !m.home).map(m => m.march.position))
+    traces.step(dt,targets(),alive.filter(m => !m.home).map(m => m.march.position))
     for (let k = 0; k < Math.min(1,alive.length); k++) think(alive[(thinker+k)%alive.length])
     thinker = (thinker+1)%Math.max(1,alive.length)
     special.step(dt,alive)
@@ -803,7 +810,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const above = c => alive.filter(m => m.prey === c && m.seen && m.high && !m.calm).length
     // One who has just fired leaves a pause behind him, however many wait.
     const spent = c => alive.filter(m => (!c || m.prey === c) && !m.high && m.burst <= 0 && m.since < REST).length
-    const room = new Map(crew.list.map(c => [c,Math.min(shooters,ATONCE-above(c))-spent(c)])), turns = []
+    const room = new Map(targets().map(c => [c,Math.min(shooters,ATONCE-above(c))-spent(c)])), turns = []
     shooters -= spent()
     for (const m of alive.filter(m => m.seen && !m.high && !m.calm && !special.busy(m) && !(m.role === 'rush' && m.away > SHOT.reach+2)).sort((p,q) => p.rank-q.rank)) {
       if (turns.length >= shooters) break
@@ -859,7 +866,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       told.add(man)
       if (!man.on || man.dead || man.told !== gen) { raise(man,{x,z},1,{role:special.kind(more)}); man.told = gen; man.march.position.set(x,y,z) }
       Object.assign(man,{bits,mark,daze,lower:low,changing:change,plate,seen:!!(bits&BITS.seen),calm:!!(bits&BITS.calm),safe:!!(bits&BITS.safe),high:bits&BITS.high ? 1 : 0,home:bits&BITS.home ? elsewhere : null,
-        prey:crew.list.find(c => c.id === prey) ?? self})
+        prey:targets().find(c => c.id === prey) ?? self})
       special.heed(man,more)
       man.track.push(t,[x,y,z,faces,aims,pitch,speed,twist,push])
     }
@@ -946,7 +953,7 @@ void main(){
   float reach=long_*2.-.45, thin=mix(.20,.30,clamp(along/reach,0.,1.));
   float thrown=(1.-smoothstep(thin*.4,thin,abs(wide)))*smoothstep(-.1,.15,along)*(1.-smoothstep(reach*.55,reach,along));
   gl_FragColor=vec4(.03,.03,.05,max(foot*.55,thrown*.5*(1.-night)));
-}`})),BODIES+3)
+}`})),BODIES+6)
   Object.assign(shade.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})
   shade.name = 'Hired shade'
   shade.frustumCulled = false
@@ -978,7 +985,7 @@ void main(){
       shade.setMatrixAt(n++,m4)
     }
     // And under the teammates, on their feet.
-    for (const c of crew.list) {
+    for (const c of targets()) {
       if (c.me || !c.root?.visible || c.down || !c.figure.body.visible) continue
       const {position:at} = c.root, far = clamp(1.7*Math.hypot(sun.x,sun.z)/Math.max(.15,sun.y),.4,3.4), half = (far+.45)/2
       low.set(-sun.x,0,-sun.z)
@@ -1006,7 +1013,7 @@ void main(){
     for (const r of rays) r.visible = false
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
-  const foes = {men,special,hardy:HARDY,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
+  const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
     following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,
     // How dark it is about a place, 0 to 1 (blackout.js).
     gloom:() => 0,hot:() => false,

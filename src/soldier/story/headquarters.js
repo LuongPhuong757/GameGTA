@@ -47,26 +47,33 @@ export const HQ = lay({id:'h',letter:'H',name:'Tổng hành dinh',x:X,z:Z,front:
     [[-7,-13.6],[7,-.8],[0,-22.2],[-21,-2.8],[2.4,8.2],[-8.2,-21.6,1]]],
   // The first is passed over once there is another way in (nine-scene.js).
   tasks:[{kind:'console',at:[[9.6,-45]],time:3,ask:'Mở cổng trong ở bảng điều khiển'},{kind:'card',guard:16}]})
-// Where the tank goes up and down, and what it guards (./nine.js).
-export const TRACK = [-124,-66].map(v => [X,Z+v])
+// Where the tank goes up and down, and what it guards (./nine.js); and, while
+// the bases round about are fought for, the street between them.
+export const TRACK = [-124,-66].map(v => [X,Z+v]), PATROL = [[-672,708],[-748,708]]
+// The drain that comes up inside the inner yard, behind the general's tent;
+// where those who come along wait, by who they are; where all gather before
+// the north gate; the street west of it, by the side gate; and the avenue where
+// the horns are, to draw off who hears them.
+export const DRAIN = {hole:[X-37,Z+6],out:hq(-14.5,24.4)}
+export const MEET = {brother:[-588,551],boatmen:[-745,556],folk:[-664,556],alone:[-588,551]}
+export const CORNER = [-636,705], WEST = [X-35,Z-8], HORNS = [-668,624]
 
-// The fuel store: taken like any post, or its tanks blown up, by whoever gets
-// to them.
+// The fuel store: broken once its tanks are blown up, or all its men are down.
 const fuel = lay({id:'fuel',letter:'X',name:'Kho xăng',ask:'Đặt TNT ở bồn xăng hoặc hạ hết lính',x:-783,z:636,w:42,d:58,mid:[0,-6],r:11,gate:[0,24.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
   walls:[[-12,20,14],[12,20,14],[-19,8,12,1],[-19,-20,14,1],[19,4,12,1],[19,-21,14,1],[-11,-33.4,13],[11.6,-33.4,12]],
   bags:[[0,-.1,2.5],[-8,12,4],[8,11,4],[-8.6,2.6,4],[12.4,3,4],[-13,-8,4],[12.6,-9,4],[0,-9,3],[-7,-25,4],[8,-26,4]],
   barriers:[[-3.4,16],[3.4,16]],tents:[[-14,-14.4,5.2,3.2,2.4]],boxes:[[14,-15.4],[-13.6,-28.6]],crates:[[14.4,-2.4],[-14.6,7]],towers:[],nets:[[14,-20,6,4.6]],
   lamps:[[16.6,14],[-16.6,14],[6.6,-10.6],[-6.6,-10.6],[14.4,-28],[-6.6,-30]],
   teams:[[[-8,9.8],[8,8.8],[-8.6,.4],[12.4,.8]],[[-9.4,-10.2],[9.4,-11.2],[-7,-22.8],[8,-23.8]]]})
-// The radar: its three amplifiers stand apart, each behind something, and are
-// to be shot or blown up. Whoever is still about then no longer matters.
-const radar = lay({id:'radar',letter:'R',name:'Trạm radar',x:-704,z:484,w:38,d:62,mid:[0,-9],r:11,gate:[0,23.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
+// The radio: its three sets stand apart, each behind something, and are to be
+// shot or blown up. Whoever is still about then no longer matters.
+const radar = lay({id:'radar',letter:'R',name:'Đài liên lạc',x:-704,z:484,w:38,d:62,mid:[0,-9],r:11,gate:[0,23.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
   walls:[[-11,18.6,12],[11,18.6,12],[-18.4,6,12,1],[18.4,4,12,1],[-18.4,-22,14,1],[18.4,-24,14,1],[-9,-39,14],[10.6,-39,12]],
   bags:[[0,-.1,2.5],[-7.4,11.4,4],[7.4,10,4],[-8.6,1.4,4],[11.6,1.6,4],[-10,-9.4,4],[9.4,-9,4],[-8,-24,4],[8,-25,4],[0,-32,4]],
   barriers:[[-3.4,15],[3.4,15]],tents:[[-13,-31.4,5.2,3.2,2.4]],boxes:[[0,-17],[-13.4,-14.4],[13.6,-14],[13,-33.6]],crates:[[14,7],[-14.4,6.4]],
   towers:[[-13.4,-4.6],[13.4,-20.4]],lamps:[[15.4,13.6],[-15.4,13.6],[5,-13],[-5,-13],[5.6,-36],[-6,-28]],
   teams:[[[-7.4,9],[7.4,7.6],[-8.6,-1],[-13.4,-4.6,1]],[[9.4,-11.4],[-8,-21.6],[8,-22.6],[13.4,-20.4,1]]],
-  tasks:[{kind:'radio',at:[[-13.4,-17.2,Math.PI],[14,-10.8],[4.4,-34.4,Math.PI]],ask:'Bắn phá máy radar'}]})
+  tasks:[{kind:'radio',at:[[-13.4,-17.2,Math.PI],[14,-10.8],[4.4,-34.4,Math.PI]],ask:'Bắn phá máy liên lạc'}]})
 // The power house: three breakers, one by each transformer.
 const power = lay({id:'power',letter:'Đ',name:'Trạm điện',x:-952,z:990,w:42,d:58,mid:[0,-6],r:11,gate:[0,24.5],flag:[1.4,-3.3,7.4,1.15],patch:8,
   walls:[[-12,20,14],[12,20,14],[-20,6,12,1],[-20,-22,14,1],[20,8,12,1],[20,-18,14,1],[-11.6,-33.4,12],[11,-33.4,13]],
@@ -76,14 +83,14 @@ const power = lay({id:'power',letter:'Đ',name:'Trạm điện',x:-952,z:990,w:4
   teams:[[[-7.6,10],[8.4,9.6],[-8,1.2],[14.4,-3.4,1]],[[-9,-9.8],[9,-10.8],[-9.4,-21.8],[7.6,-22.8]]],
   tasks:[{kind:'breaker',at:[[-17.6,-14.6,Math.PI/2],[16.4,-15.6],[2,-17]],time:3}]})
 // The barracks, under the trees of a park: the most men of the four, and
-// they come back for it; so it is taken, and then held.
+// their arms are what is to go: a charge set at the store, and away from it.
 const barracks = lay({id:'barracks',letter:'L',name:'Doanh trại',x:-548,z:803,front:-1,w:48,d:62,mid:[0,-10],r:11,gate:[0,-43],flag:[1.4,3.3,8.4,1.3],patch:8,men:12,
   walls:[[-13,-37,13],[12.4,-37,12],[-23,-24,14,1],[22,-24,14,1],[-23,7,10,1],[22,6,12,1]],
   bags:[[0,.1,2.5],[-7,-30,4],[8.5,-30,4],[-12,-20,4],[12.4,-19,4],[0,-21,4],[-9.5,-8,4],[9.4,-7.4,4],[-12,4,4],[11,4.4,4],[0,17.4,4]],
   barriers:[[-3.4,-34],[3.4,-35]],tents:[[-16.6,-14.4,5.2,3.2,2.4],[17,-30.4,5.2,3.2,2.4],[-17,-2.4,5.2,3.2,2.4],[17.4,-4,5.2,3.2,2.4]],boxes:[[-14,14.4],[12.6,13.6]],crates:[[-18.6,-31]],towers:[],
   lamps:[[6,-37],[-6,-37],[-10.4,-24.6],[9.6,-13],[-8.2,-14],[7.4,-1.6],[-9,8],[17,9]],
   teams:[[[-7,-27.6],[8.5,-27.6],[-12,-17.6],[0,-18.7]],[[12.4,-16.6],[-9.5,-5.6],[9.4,-5],[5.4,-3]],[[-12,6.4],[11,6.8],[-7,2.4],[1.6,3.6]]],
-  tasks:[{kind:'flag',time:25,rush:{waves:1,size:6,shooters:3,skill:1.05,shields:1}}]})
+  tasks:[{kind:'charge',at:[[-17,9.4]],time:4,fuse:10}]})
 export const OUTPOSTS = [fuel,radar,barracks,power]
 
 // What gives to TNT (../breaks.js). `depot` is the fuel store's; the gates

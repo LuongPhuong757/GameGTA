@@ -6,70 +6,208 @@ import {WATER,world,local,inland} from '../src/coast/isle/layout.js'
 import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
-import {solids,out,stations} from '../src/soldier/posts.js'
-import {createCamps} from '../src/soldier/camps.js'
+import {solids,out} from '../src/soldier/posts.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
-import {five} from '../src/soldier/story/five.js'
-import {isle,CAMPS,WORKS,BREAKS,HILLS,HEAD,WATCH} from '../src/soldier/story/isle.js'
+import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quarters.js'
+import {five,heldIn} from '../src/soldier/story/five.js'
+import {isle,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,PRISON_ROOMS,RUNS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
+import {createBanks} from '../src/soldier/afloat/banks.js'
+import {along,fresh,helm,pursue,road} from '../src/soldier/quarry.js'
+import {advance,launch,sail} from '../src/soldier/afloat/hull.js'
+import {shore,outlines} from '../src/coast/shore/index.js'
+import {SHORE} from '../src/island/water/shore-data.js'
+import {ISLES} from '../src/island/water/isles.js'
+import {inside} from '../src/island/polygon.js'
 
-const town = island(true).solids, works = solids([...CAMPS,...WORKS])
+const town = island(true).solids, works = solids(WORKS)
 const shut = b => ({x:b.x,z:b.z,y:b.y+b.h/2,w:b.w,d:b.d,h:b.h,yaw:b.yaw,tag:'break'})
 const lay = more => { const geo = geometry({shapes:[...town,...works,...more]},new Vector3()); return createGround(geo,body(geo,(x,z) => inland(...local(x,z)) < 0),HILLS) }
 const know = (g,x,z) => { g.reset(); for (let n = 0; n < 700; n++) g.step(new Vector3(x,0,z)) }
-const open = (g,x,z) => g.open(Math.floor(x),Math.floor(z))
-const places = Object.fromEntries(five.beats.filter(b => b.on).map(b => [b.place,b.on]))
+const near = (g,x,z) => { const s = g.settle(x,z); return s && Math.hypot(s[0]+.5-x,s[1]+.5-z) < 1.3 ? [s[0]+.5,s[1]+.5] : null }
+const beats = f => five.beats.filter(f)
 
 test('what the enemy has put up on the island stands in nothing, and on its sand', () => {
   const walls = geometry({shapes:town},new Vector3())
   for (const s of works) {
     const [u,v] = local(s.x,s.z)
+    // The raft lies out in the river.
+    if (v > 290) { assert.ok(Math.abs(s.y+s.h/2-WATER-1.15) < .1); continue }
     assert.ok(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],s.y-s.h/2+.3,s.y+s.h/2).every(w => w.tag === 'pier' || !walls.overlap(w,s.x,s.z,.3)),`in something: ${u} ${v}`)
     assert.ok(Math.abs(s.y-s.h/2-isle(0,0)[2]) < 3.2)
   }
 })
 
-test('the island can be walked from the jetty to both camps, the prison, the station and back', () => {
-  const g = lay(BREAKS.map(shut)), camp = c => [c.x,c.z]
-  const way = [world(20,60),places.sand,camp(CAMPS[0]),places.lock,camp(CAMPS[1]),places.lock,places.station,places.pier]
-  for (let k = 1; k < way.length; k++) {
+test('the island can be walked from every landing to the prison, both bombs, both houses and off again', () => {
+  const g = lay(BREAKS.map(shut)), gate = GATE.slice(0,2)
+  const west = world(-68,8), east = world(78,8), bar = [[-60,22],[-100,20],[-140,22],[-170,34],[-200,48]].map(([u,v]) => world(u,v))
+  const ways = [[world(20,60),LANDINGS[0],gate],[LANDINGS[1],world(-46,20),gate],[LANDINGS[2],world(50,14),gate],[gate,STATION],[gate,CELL],[gate,west,HELD.w],[gate,world(44,6),east,HELD.e],[HELD.w,west,...bar,HIDDEN],[HELD.e,east,world(44,14),LANDINGS[0],world(20,66),world(20,100)]]
+  for (const [n,way] of ways.entries()) for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k]
     know(g,(x0+x1)/2,(z0+z1)/2)
     const a = g.settle(x0,z0), b = g.settle(x1,z1)
-    assert.ok(a && b,'shut: '+k)
-    assert.ok(g.route(a[0]+.5,a[1]+.5,b[0]+.5,b[1]+.5,16000),'no way: '+k)
+    assert.ok(a && b && g.route(a[0]+.5,a[1]+.5,b[0]+.5,b[1]+.5,16000),`no way: ${n} ${k}`)
   }
-  for (const name of ['sand','lock','station','pier']) {
-    const [x,z,y] = places[name]
-    know(g,x,z)
-    assert.ok(open(g,x,z) || g.settle(x,z),name)
-    assert.ok(Math.abs(g.height(x,z)-y) < .3,name+' '+g.height(x,z)+' '+y)
-  }
-  // The men in the camps stand where a man can; and the watch on the beach.
-  for (const c of CAMPS) { know(g,c.x,c.z); for (const [u,v] of stations(c)) { const p = out(c,u,v); assert.ok(g.settle(p.x,p.z),c.id+' '+u+' '+v) } }
+  for (const [x,z,y] of [GATE,CELL,CAPTIVES,STATION,HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
   for (const m of WATCH.flatMap(t => t.men)) for (let k = 0; k < m.beat.length; k++) {
     const [x,z] = m.beat[k], [u,v] = m.beat[Math.max(0,k-1)]
     know(g,x,z)
-    assert.ok(open(g,x,z) && g.straight(u,v,x,z),'beat: '+local(x,z))
+    assert.ok(near(g,x,z) && g.straight(u,v,x,z),'beat: '+local(x,z))
   }
 })
 
-test('the prison is shut till the card opens it', () => {
-  const [x,z] = places.cells, [a,b] = places.lock, way = more => { const g = lay(more); know(g,x,z); const to = g.settle(x,z); return to && g.route(a,b,to[0]+.5,to[1]+.5,16000) }
-  assert.ok(!way(BREAKS.map(shut)))
-  assert.ok(way([]))
-  assert.equal(five.beats.find(b => b.sets)?.sets,'cage')
+test('the rooms are rooms: no sight through a house, a way into each, and round by another; men stand where a man can', () => {
+  const geo = geometry({shapes:[...town,...works]},new Vector3()), g = lay([]), a = new Vector3(), b = new Vector3()
+  for (const h of HOUSES) {
+    know(g,h.x,h.z)
+    const from = out(h,0,h.Z+4.5), y = isle(0,0)[2]+1.5, mid = h.rooms.map(([,x0,z0,x1,z1]) => out(h,(x0+x1)/2,(z0+z1)/2))
+    const clear = (p,q) => geo.cast(a.set(p.x,y,p.z),b.set(q.x,y,q.z),.03,false) > Math.hypot(p.x-q.x,p.z-q.z)-.05
+    // From the middle of a room no other's is in sight, but one here and there.
+    let seen = 0, all = 0
+    for (let i = 0; i < mid.length; i++) for (let j = 0; j < i; j++) { all++; if (clear(mid[i],mid[j])) seen++ }
+    assert.ok(seen/all < .2,h.id+' '+seen+'/'+all)
+    for (const [id,...box] of h.rooms) {
+      assert.ok(box[2]-box[0] < 12 && box[3]-box[1] < 11,'short sight lines')
+      for (const [x,z] of h.men[id]) {
+        assert.ok(inRoom([id,...box],[x,z],-.5),id)
+        const p = out(h,x,z), to = near(g,p.x,p.z), o = g.settle(from.x,from.z)
+        assert.ok(to && g.route(o[0]+.5,o[1]+.5,to[0],to[1],9000),`${id}: ${x} ${z}`)
+        const [u,v] = into(h,p.x,p.z)
+        assert.ok(Math.hypot(u-x,v-z) < 1e-6)
+      }
+    }
+  }
+  assert.deepEqual([PRISON_ROOMS.length,WEST.length,EAST.length],[6,4,4])
+  assert.equal(new Set([...PRISON_ROOMS,...WEST,...EAST]).size,14)
 })
 
-test('no one is left on the island, or on the water, without a boat', () => {
-  // The moorings are at the jetty's head, to which the fallen come back.
+test('no one is left on the island, or on the water, without a boat; and the one that gets away has open water', () => {
   const [u,v] = local(HEAD.position[0],HEAD.position[2])
-  assert.ok(Math.abs(u-20) < 1 && v > 100 && v < 118)
-  assert.ok(HEAD.position[1] > WATER+1.2)
-  // Two at the cove, afloat and not aground on each other.
-  const [a,b] = five.boats
-  assert.ok(Math.hypot(a.x-b.x,a.z-b.z) > 5)
-  assert.ok(Math.hypot(a.x-five.start.position[0],a.z-five.start.position[2]) < 60)
+  assert.ok(Math.abs(u-20) < 1 && v > 100 && v < 118 && HEAD.position[1] > WATER+1.2)
+  const plots = [[SHORE],...Object.values(ISLES).map(r => [r]),...outlines().flatMap(o => o.rings.map(r => [r]))]
+  const river = geometry({shapes:[...shore(true).flatMap(p => p.solids),...town,...works]},new Vector3())
+  const banks = createBanks({waterAt:(x,z) => inland(...local(x,z)) < 0 && !plots.some(r => inside(r,x,z))},river)
+  for (const b of BOATS) assert.ok(banks.free(b.x,b.z,2),'aground: '+local(b.x,b.z))
+  for (const [a,b,p,far] of [[BOATS[0],BOATS[1],START.position,9],[BOATS[2],BOATS[3],HIDDEN,24]]) { assert.ok(Math.hypot(a.x-b.x,a.z-b.z) > 5); for (const o of [a,b]) assert.ok(Math.hypot(o.x-p[0],o.z-(p.length === 3 && p === HIDDEN ? p[1] : p[2])) < far) }
+  // The trip over is short: a dozen seconds at speed.
+  assert.ok(Math.hypot(START.position[0]-HEAD.position[0],START.position[2]-HEAD.position[2]) < 230)
+  for (const [k,way] of RUNS.entries()) {
+    const r = road(way)
+    assert.ok(r.long > 900 && r.long < 1250,k+': '+r.long)
+    assert.deepEqual(way[0],RUNS[0][0],'one berth')
+    for (let s = 0; s <= r.long; s += 3) { const p = along(r,s); assert.ok(banks.free(p.x,p.z,s < 60 ? 7 : 25),`${k}: at ${s} m, ${local(p.x,p.z)}`) }
+  }
+})
+
+test('the captain keeps to his way and touches nothing; one who sets out late from the jetty still has him, one who stays has not', () => {
+  const plots = [[SHORE],...Object.values(ISLES).map(r => [r]),...outlines().flatMap(o => o.rings.map(r => [r]))], DT = 1/60
+  const banks = createBanks({waterAt:(x,z) => inland(...local(x,z)) < 0 && !plots.some(r => inside(r,x,z))},geometry({shapes:[...shore(true).flatMap(p => p.solids),...town,...works]},new Vector3()))
+  const chase = (way, late) => {
+    const r = road(way), q = fresh({who:'boat',way},r), p = along(r,0), b = launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw}), [x,z] = world(37,112), me = launch({kind:'boat',x,z,yaw:Math.atan2(p.x-x,p.z-z)})
+    let t = 0, hard = 0
+    for (; !q.caught && !q.lost && t < 200; t += DT) {
+      const {x,z,yaw} = b, u = me.x, v = me.z, w = me.yaw
+      sail(b,DT,helm(q,r,b,DT,banks.free)); advance(b,DT); hard = Math.max(hard,banks.meet(b,x,z,yaw))
+      if (t > late) { const a = Math.atan2(b.x-me.x,b.z-me.z)-me.yaw, off = Math.atan2(Math.sin(a),Math.cos(a)); sail(me,DT,{x:Math.max(-1,Math.min(1,-off*2)),y:Math.abs(off) > .9 || q.d < 9 ? .5 : .92}); advance(me,DT); banks.meet(me,u,v,w) }
+      pursue(q,r,b,DT,[{x:me.x,z:me.z}])
+    }
+    return {q,t,hard}
+  }
+  for (const [k,way] of RUNS.entries()) {
+    const late = chase(way,14), none = chase(way,Infinity)
+    assert.ok(late.q.caught && late.hard === 0,`${k}: ${late.t} s, struck ${late.hard}`)
+    assert.ok(none.q.lost && none.t > 15 && none.hard === 0,`${k}: ${none.t} s`)
+  }
+})
+
+test('the chapter: one riddle in two places, one of two engineers, and no more than one way of each', () => {
+  assert.ok(!beats(b => b.kind === 'hold' || b.kind === 'post').length)
+  const [solve] = beats(b => b.kind === 'solve')
+  assert.ok(solve.twin && Math.hypot(solve.on[0]-solve.twin.on[0],solve.on[1]-solve.twin.on[1]) > 30)
+  for (const k of [0,1]) assert.notEqual(heldIn('radio',k),heldIn('power',k))
+  for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) {
+    const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer}, met = b => Object.entries(b.when ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
+    const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b))
+    assert.ok(run.length >= 12 && run.length <= 17,run.length+' beats')
+    const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off')
+    assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
+    assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
+    assert.ok(end.force && end.limit)
+    // Whoever is saved tells of the wall that chapter 6 needs.
+    assert.ok(free.lines.some(([,l]) => /tường nứt, dấu vàng/.test(l)))
+    assert.equal(run.filter(b => b.force).length,bombs === 'lost' ? 3 : 2)
+  }
+})
+
+// ---- the rooms at work ----------------------------------------------------------
+function barracks(n = 1) {
+  const men = [], h = HOUSES[1], motor = {position:new Vector3(h.x,-20.7,h.z+60),velocity:new Vector3()}, told = [], list = Array.from({length:n},(_,id) => ({id,me:!id,position:motor.position,down:false,shots:0}))
+  const crew = {list,up:() => list}, battle = {told:m => told.push(m)}, marks = {shot() {},trace() {}}, wrecks = {bangs:0,felt() {}}
+  const foes = {men,following:false,enlist({x,z},skill,{home,post,role}) { const m = {on:true,dead:false,calm:true,stung:false,seen:false,away:99,home,post,role,march:{position:new Vector3(x,-20.7,z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const held = {x:0,y:0,z:0}, rooms = createQuarters({foes,crew,battle,say() {},marks,wrecks,motor},{houses:HOUSES,held:() => [held]})
+  const now = {broken:{},limit:100}, beat = {kind:'break',what:WEST}, story = {beat,next:1,chapter:{beats:[beat]}}
+  const step = (s = .1) => { for (let t = 0; t < s; t += .05) rooms.step(.05,now,story) }
+  const stand = (x,z) => { const p = out(h,x,z); motor.position.set(p.x,-20.7,p.z) }
+  return {men,rooms,now,story,step,stand,told,crew,battle,marks,wrecks,held,foes,alive:id => men.filter(m => m.on && !m.dead && m.home.id === 'room-'+id),kill:m => { m.dead = true; m.home.killed(m) }}
+}
+test('men are put in their rooms, know of no one till he is in the door, and one room after another is done with', () => {
+  const w = barracks()
+  w.step(1)
+  assert.equal(w.men.length,7,'two to a room, and one by whoever is held')
+  assert.ok(w.men.every(m => m.calm) && !w.rooms.engaged)
+  // Into the first room: that one, and no other.
+  w.stand(-7,5); w.step()
+  assert.ok(w.alive('w1').every(m => !m.calm) && ['w2','w3','w4'].every(id => w.alive(id).every(m => m.calm)))
+  w.men.forEach(m => { m.away = 9 })
+  assert.ok(w.rooms.engaged)
+  const first = w.rooms.toward(w.now,w.story.beat)
+  assert.ok(inRoom(HOUSES[1].rooms[0],into(HOUSES[1],first.x,first.z)))
+  w.alive('w1').forEach(w.kill); w.step()
+  assert.equal(w.now.broken.w1,1)
+  assert.match(w.battle.news.line,/3 phòng/)
+  // Fallen, and back: what is done stays done, the others are at their posts.
+  w.men.forEach(m => { m.on = false })
+  w.stand(0,30); w.rooms.reset(w.now); w.step(1)
+  assert.deepEqual(WEST.map(id => w.alive(id).length),[0,2,2,1])
+  // A shot, and the rest hold their rifles up; one seen in the door has him.
+  w.crew.list[0].shots++; w.step()
+  assert.ok(w.alive('w3').every(m => m.aim && m.calm))
+  Object.assign(w.alive('w3')[0],{seen:true,away:6}); w.step(.6)
+  assert.ok(w.alive('w3').every(m => !m.calm))
+  // Too long over one, and the next comes to help.
+  w.step(14)
+  assert.ok([...w.alive('w2'),...w.alive('w4')].some(m => !m.calm && m.home.chase))
+  // The beat over, no one is left behind.
+  Object.assign(w.now.broken,{w2:1,w3:1,w4:1}); w.step()
+  assert.ok(w.men.every(m => m.dead || !m.on))
+})
+test('for a squad there are more to a room, never more than there is room for', () => {
+  const w = barracks(3)
+  w.story.beat.what = PRISON_ROOMS
+  const h = HOUSES[0], p = out(h,0,16)
+  w.crew.list[0].position.set(p.x,-20.7,p.z)
+  w.step(3)
+  assert.ok(w.men.length > 11 && w.men.length <= 14,String(w.men.length))
+})
+test('a round through those they came for, or a grenade beside them, costs time; one past them does not', () => {
+  const at = {x:0,y:0,z:0}, p = (x,y,z) => new Vector3(x,y,z)
+  assert.ok(grazes(p(-5,1.4,0),p(5,.6,0),at) && !grazes(p(-5,1.4,.6),p(5,1.4,.6),at) && !grazes(p(-5,1.4,0),p(-1,1.4,0),at) && !grazes(p(-5,2.2,0),p(5,2.2,0),at))
+  const w = barracks(2)
+  Object.assign(w.crew.list[1],{me:false,position:new Vector3(-5,0,0)})
+  w.step(2)
+  w.marks.shot(p(-5,1,0),p(5,1,0))
+  assert.equal(w.now.limit,100-COSTS)
+  assert.match(w.battle.news.head,/Trúng/)
+  w.marks.shot(p(-5,1,0),p(5,1,0))
+  assert.equal(w.now.limit,100-COSTS,'one burst counts once')
+  w.step(2); w.marks.trace(p(20,1,0),p(-20,1,0))
+  assert.equal(w.now.limit,100-COSTS,'the enemy\'s own do not count')
+  w.marks.trace(p(-5,1,0),p(5,1,0))
+  assert.equal(w.now.limit,100-2*COSTS,'a mate\'s do')
+  w.step(2); w.wrecks.felt(p(1,0,1),1,1)
+  assert.equal(w.now.limit,100-2*COSTS)
+  w.wrecks.felt(p(1,0,1),1)
+  assert.equal(w.now.limit,100-3*COSTS)
 })
 
 test('what the director does for this chapter: words on the way, a place to come back to, a door, two posts', () => {
@@ -123,23 +261,4 @@ test('a guard in doubt goes to see; a team that loses him searches, and goes bac
   const beat = [men[1].march.position.x,men[1].march.position.z]
   run(20)
   assert.ok(Math.hypot(men[1].march.position.x-3,men[1].march.position.z+3) < 1.6,'back: '+beat+' '+men[1].march.position.toArray())
-})
-
-test('both camps and the watch are never more men than there are bodies, for one or for four; a taken camp has him no more', () => {
-  const geo = geometry({shapes:[...town,...works]},new Vector3()), feet = body(geo,() => false)
-  for (const [n,most] of [[1,8],[4,10]]) {
-    const men = [], position = new Vector3(...[world(3,0)].map(([x,z]) => [x,-20.6,z])[0]), crew = {list:Array.from({length:n},(_,id) => ({id,position})),off:(x,z) => Math.hypot(position.x-x,position.z-z),up:() => crew.list,nearest:() => crew.list[0]}
-    const foes = {men,MOST:8,following:false,hunters:0,enlist({x,z},skill,more) { const m = {name:men.length,on:true,dead:false,known:1,place:new Vector3(x,0,z),aware:0,away:99,march:{position:new Vector3(x,-20.6,z)},...more}; men.push(m); return m },dismiss(m) { m.on = false }}
-    const ctx = {shapes:[],scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}}
-    const camps = createCamps(ctx,{motor:{geo,feet,position},foes,ground:{},crew,sites:CAMPS,on() {}}), run = s => { for (let t = 0; t < s; t += .05) camps.step(.05,false) }
-    run(3)
-    const here = CAMPS.map(c => men.filter(m => m.on && m.home.id === c.id).length)
-    assert.ok(here.every(k => k === most),here.join())
-    men.find(m => m.home.id === 'n').stung = true
-    run(.2)
-    assert.ok(camps.engaged)
-    Object.assign(camps.list.find(c => c.id === 'n'),{owner:'mine',guards:0,team:-1})
-    run(.2)
-    assert.ok(!camps.list.some(c => c.id === 'n' && c.team >= 0))
-  }
 })

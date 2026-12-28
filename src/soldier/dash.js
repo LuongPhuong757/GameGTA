@@ -26,7 +26,9 @@ export function createDash(drive) {
     set('on',on,v => { speed.hidden = other.hidden = !v; root.classList.toggle('in',v) })
     if (!on) return
     set('name',nameOf(drive.car?.type),v => { badge.textContent = v })
-    set('ride',drive.riding,v => { root.classList.toggle('ride',v); other.lastChild.textContent = v ? 'Đổi ghế' : 'Sang ghế bắn' })
+    set('ride',drive.riding,v => { other.lastChild.textContent = v ? 'Đổi ghế' : 'Sang ghế bắn' })
+    // Beside the rounds of his gun, where he can use it.
+    set('gun',drive.riding || !!drive.armed,v => root.classList.toggle('ride',v))
     set('v',Math.round(drive.speed*3.6),v => { digits.textContent = v })
     set('hp',Math.round(drive.health),v => { bar.style.width = v+'%'; bar.classList.toggle('low',v < 35) })
   }

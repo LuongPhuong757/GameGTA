@@ -19,6 +19,9 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
   // Someone who runs is where he is; no line is drawn to him (`runs`).
   if (beat.kind === 'chase') { const q = quarry?.at; return q ? {x:q.x,y:q.y+2.5,z:q.z,name:beat.goal,arrow:true,way:false,runs:true} : null }
+  // Up a tower: the next stairs on the way there, as the chapter knows them.
+  const up = story.ahead?.(p)
+  if (up) return {x:up.x,y:up.y+2.6,z:up.z,name:up.name ?? beat.goal,arrow:true,way:false}
   const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
@@ -28,7 +31,7 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   const tank = !at && beat.kind === 'break' && tanks?.now
   if (tank) return {x:tank.x,y:tank.y+4.2,z:tank.z,name:beat.goal,arrow:true,way:false}
   if (!at) return null
-  if (beat.kind === 'clear' && battle.prowl?.engaged) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
+  if (beat.kind === 'clear' && (battle.prowl?.engaged || battle.guards?.engaged)) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
@@ -41,14 +44,17 @@ function nearest(list, ids, p) {
 // Where several places are open at once (story/director.js): those of the
 // others that still stand, and which of them all he is sent to. The nearest
 // of the small ones, and to the great one once he has gone there by himself
-// or no other is left; what he is on his way to is not lightly changed.
+// or no other is left; what he is on his way to is not lightly changed. Where
+// there is no great one, first those that the beat asks for.
 export const standing = ({beat, now}, battle) => (beat.open ?? []).filter(o => !now.broken[o.id]).map(o => battle.camps?.list.find(c => c.id === o.id)).filter(Boolean)
 const CLOSE = 110
 export function ahead(story, battle, p, last = null) {
-  const main = battle.camps?.list.find(c => c.id === story.beat.post), small = standing(story,battle), off = c => Math.hypot(c.x-p.x,c.z-p.z)
+  const main = battle.camps?.list.find(c => c.id === story.beat.post), all = standing(story,battle), must = main ? [] : [story.beat.what].flat(), asked = all.filter(c => must.includes(c.id)), small = asked.length ? asked : all, off = c => Math.hypot(c.x-p.x,c.z-p.z)
   const near = c => c === main ? small.length && off(c) > (last?.id === c.id ? CLOSE+30 : CLOSE) ? Infinity : off(c)*(small.length ? .5 : 1) : off(c)
-  return [main,...small].reduce((a,b) => near(b)*(last?.id === b.id ? .7 : 1) < near(a)*(last?.id === a.id ? .7 : 1) ? b : a)
+  return [main,...small].filter(Boolean).reduce((a,b) => a && near(b)*(last?.id === b.id ? .7 : 1) >= near(a)*(last?.id === a.id ? .7 : 1) ? a : b,null)
 }
+// The other one of two riddles at once, while it is not done.
+const other = (story, goal) => { const {now, beat} = story ?? {}; return now?.twin ? [[now.riddle,beat?.place],[now.twin,beat?.twin?.place]].filter(([r]) => !r.done).map(([,name]) => ({...now.places[name],name:goal.name})).filter(at => at.x !== undefined && Math.hypot(at.x-goal.x,at.z-goal.z) > 1) : [] }
 // At a post the arrow is over what is to be done there next (tasks.js), or
 // over the next of its guards; from afar over the post itself.
 function post(c, battle, p) {
@@ -108,7 +114,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
     const {goal,way} = guide
     if (!goal) return []
     // The others that are open have a pin too, without a way.
-    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c.id !== goal.id) : []
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : other(story,goal)
     return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {createDirector} from '../src/soldier/story/director.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
-import {BREAKS,HQ,OUTPOSTS,TRACK,hq} from '../src/soldier/story/headquarters.js'
-import {RELIEF} from '../src/soldier/story/nine-scene.js'
+import {BREAKS,CORNER,DRAIN,HORNS,HQ,MEET,OUTPOSTS,PATROL,TRACK,WEST,hq} from '../src/soldier/story/headquarters.js'
+import {RELIEF,missing} from '../src/soldier/story/nine-scene.js'
+import {temper} from '../src/soldier/story/nine.js'
+import {AIM,SIDES,between,chance} from '../src/soldier/story/allies.js'
 import {SITES,out,solids,stations,within} from '../src/soldier/posts.js'
 import {things} from '../src/soldier/tasks.js'
 import {createCamps} from '../src/soldier/camps.js'
@@ -13,12 +15,13 @@ import {standing,ahead,seek} from '../src/soldier/guide.js'
 import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
 
-const nine = chapterOf(9), IDS = OUTPOSTS.map(s => s.id), ALL = [HQ,...OUTPOSTS]
+const nine = chapterOf(9), IDS = OUTPOSTS.map(s => s.id), ALL = [HQ,...OUTPOSTS], WINGS = ['fuel','radar','barracks']
+const at = is => nine.beats.findIndex(is), POST = at(b => b.kind === 'post'), BOTH = w => at(b => b.open && b.when.wing === w)
 const shapes = solids(ALL), geo = geometry({shapes},new Vector3()), feet = body(geo)
 
 // The chapter as the game runs it, without a picture: the posts, what ties
 // them together and the story, and a player who can do anything.
-function stage({told = null, tanks = {}} = {}) {
+function stage({told = null, tanks = {}, facts = {}, rolls = {tank:0}} = {}) {
   const men = [], position = new Vector3(-588,-19.18,430), squad = [{x:-588,z:430,down:false}], calls = [], bursts = [], lamps = {}
   const foes = {men,MOST:8,following:false,get hunters() { return men.filter(m => m.on && !m.dead && !m.home).length },
     enlist({x,z},skill,more) { const m = {name:men.length,on:true,dead:false,known:1,place:new Vector3(x,0,z),aware:0,march:{position:new Vector3(x,-19.2,z)},...more}; men.push(m); return m },dismiss(m) { m.on = false }}
@@ -26,12 +29,12 @@ function stage({told = null, tanks = {}} = {}) {
   const news = [], camps = createCamps(ctx,{motor:{geo,feet,position},foes,ground:{},sites:ALL,about:nine.about,on:(name,c,more) => news.push([name,c.id,more])})
   const {light} = camps
   camps.light = (id, v) => { lamps[id] = v; light(id,v) }
-  const battle = {state:'calm',call:(force,from) => { calls.push({...force,from}); battle.state = 'fight' },heard() {}}
-  const crew = {list:[{}],off:(x, z) => Math.hypot(position.x-x,position.z-z)}
+  const battle = {state:'calm',call:(force,from) => { calls.push({...force,from}); battle.state = 'fight' },heard() {},ease() { battle.state = 'calm' }}
+  const crew = {list:[{}],up:() => [],off:(x, z) => Math.hypot(position.x-x,position.z-z)}
   const scene = nine.scene({ctx,camps,battle,foes,crew,wrecks:{burst:p => bursts.push(p.clone())},tanks})
-  const director = createDirector(nine,{pick:b => b.on ? {x:b.on[0],y:-19.2,z:b.on[1]} : null,fight:battle.call,progress:() => ({beaten:0,share:0}),won:() => battle.state === 'calm',
+  const director = createDirector(nine,{pick:b => b.on ? {x:b.on[0],y:-19.2,z:b.on[1]} : null,fight:battle.call,progress:() => ({beaten:0,share:0}),won:() => battle.state === 'calm',quarry:() => ({share:0,caught:false}),
     held:id => camps.list.find(c => c.id === id).owner === 'mine',taken:id => camps.list.find(c => c.id === id).share,quiet:() => battle.state === 'calm' && !camps.engaged,
-    spot:() => ({position:position.toArray(),yaw:0})})
+    spot:() => ({position:position.toArray(),yaw:0}),saga:() => facts,run:of => of ?? {seed:7,rolls}})
   if (told) director.follow(told)
   const go = (x, z) => { position.set(x,-19.18,z); Object.assign(squad[0],{x,z}) }
   const run = s => { for (let t = 0; t < s; t += .1) { camps.busy = battle.state === 'fight'; camps.step(.1,false); scene.step(.1,director.now,director); director.step(.1,squad) } }
@@ -49,67 +52,120 @@ function stage({told = null, tanks = {}} = {}) {
       else if (t.kind === 'card') { if (c.card) go(...c.card); run(.2) }
       else if (t.kind === 'radio') { for (const [x,z] of t.at) { const p = out(s,x,z); camps.blast(new Vector3(p.x,-18.4,p.z),1.7) } run(.2) }
       else for (const [n,[x,z]] of t.at.entries()) if (c.step === s.tasks.indexOf(t) && !(c.work[n] >= 1)) { const p = out(s,x,z); go(p.x,p.z); run(t.time+.2) }
-      if (IDS.includes(id) && director.now.broken[id] && id !== 'barracks') break
+      if (IDS.includes(id) && director.now.broken[id]) break
     }
     assert.ok(id === 'h' ? c.owner === 'mine' : director.now.broken[id] || c.owner === 'mine',id+' could not be taken')
     run(.3)
   }
   // Till the beat after the headquarters, once all is said.
-  const onward = () => { for (let k = 0; k < 60 && director.now.at === 2; k++) run(1) }
-  function start() { run(60); go(-588,551); run(20); assert.equal(director.now.at,2) }
+  const onward = () => { for (let k = 0; k < 90 && (director.now.at === POST || !director.beat.goal); k++) run(1) }
+  // From a beat on, as if all before it had been.
+  function start(k = POST) { director.now.save = {at:k,spot:{position:position.toArray(),yaw:0},facts:{ally:'alone',wing:'fuel',...director.now.facts,...facts}}; director.back(1,false); run(.3); assert.equal(director.now.at,k) }
   return {director,camps,camp,battle,scene,squad,position,men,calls,bursts,lamps,news,go,run,take,slay,start,onward}
 }
-const orders = l => l.length ? l.flatMap((x,k) => orders([...l.slice(0,k),...l.slice(k+1)]).map(r => [x,...r])) : [[]]
-const linesOf = b => [...b.lines ?? [],...(b.open ?? []).flatMap(o => [...o.lines,...o.after?.[1] ?? []]),...(b.count ?? []).flat(),...b.near?.lines ?? [],...Object.values(b.near?.each ?? {}).flat(2),...(b.at ?? []).map(a => a[1])]
+const linesOf = b => [...b.lines ?? [],...(b.open ?? []).flatMap(o => [...o.lines,...o.after?.[1] ?? []]),...(b.count ?? []).flat(),...b.near?.lines ?? [],...Object.values(b.near?.each ?? {}).flat(2).filter(Boolean),...b.fail?.lines ?? [],...(b.at ?? []).map(a => a[1])]
+// The chapter run by a player who does all that is asked, at once: the beats
+// he comes by. `pick`: which option each vote gets.
+function walk({facts = {}, rolls = {}, pick = {}, late = () => false}) {
+  const seen = [], where = {x:-588,z:430}, d = createDirector(nine,{pick:b => ({x:b.on[0],y:0,z:b.on[1]}),fight() {},progress:() => ({beaten:9,share:1}),won:() => true,held:() => true,waiting:() => false,quiet:() => true,quarry:() => ({share:1,caught:true}),
+    saga:() => facts,run:of => of ?? {seed:5,rolls},spot:() => ({position:[0,0,0],yaw:0})})
+  for (let t = 0; t < 4000 && !d.now.done; t += .25) {
+    d.step(.25,[where])
+    const b = d.beat
+    if (!b) break
+    if (seen.at(-1) !== b) seen.push(b)
+    if (b.on) Object.assign(where,{x:b.on[0],z:b.on[1]})
+    if (b.kind === 'choose') d.vote(0,pick[b.id] ?? b.options[0].id)
+    if (b.kind === 'break' && !late(b)) for (const id of [b.what].flat()) d.now.broken[id] = 1
+  }
+  assert.ok(d.now.done)
+  return {d,seen,goals:seen.filter(b => b.goal)}
+}
 
-test('the small bases may fall in any order, and each is told of once', () => {
-  const post = nine.beats[2]
-  for (const order of orders(IDS)) {
-    const said = [], d = createDirector(nine,{pick:b => ({x:b.on[0],y:0,z:b.on[1]}),fight() {},progress:() => ({beaten:0,share:0}),won:() => true,held:() => false,quiet:() => true,spot:() => ({position:order.slice(),yaw:0})})
-    const squad = [{x:-588,z:551}], run = s => { for (let t = 0; t < s; t += .1) { const {id} = d.now.line ?? {}; d.step(.1,squad); if (d.now.line && d.now.line.id !== id) said.push(d.now.line.text) } }
-    run(90)
-    assert.equal(d.now.at,2)
-    for (const [k,id] of order.entries()) {
-      said.length = 0
-      d.now.broken[id] = 1
-      run(30)
-      const o = post.open.find(o => o.id === id)
-      assert.deepEqual(said,[...o.lines,...post.count[k]].map(l => l[1]),order+' '+id)
-      assert.deepEqual(d.now.fallen,order.slice(0,k+1))
-      assert.equal(d.now.at,2,'the great one is still to be taken')
-    }
-    said.length = 0
-    run(10)
-    assert.equal(said.length,0)
+test('whoever was saved can be asked, and no one else', () => {
+  const names = {brother:['friend','bound','dead',null],boatmen:['saved','lost',null],folk:['saved','lost',null]}
+  for (const brother of names.brother) for (const boatmen of names.boatmen) for (const folk of names.folk) {
+    const all = {brother,boatmen,folk}, facts = Object.fromEntries(Object.entries(all).filter(([,v]) => v))
+    const {seen,d} = walk({facts}), votes = seen.filter(b => b.kind === 'choose'), who = votes.find(b => b.id === 'ally')
+    const there = [...brother === 'friend' ? ['brother'] : [],...boatmen !== 'lost' ? ['boatmen'] : [],...folk !== 'lost' ? ['folk'] : []]
+    assert.deepEqual(who?.options.map(o => o.id) ?? [],there.length ? [...there,'alone'] : [])
+    assert.equal(d.now.facts.ally,there[0] ?? 'alone')
+    assert.ok(votes.length <= 2)
   }
 })
 
-test('what has fallen outlives the fall of the squad, and the start is from there', () => {
-  let quiet = false, where = 0
-  const d = createDirector(nine,{pick:b => ({x:b.on[0],y:0,z:b.on[1]}),fight() {},progress:() => ({beaten:0,share:0}),won:() => true,held:() => false,quiet:() => quiet,spot:() => ({position:[where,0,0],yaw:0})})
-  const squad = [{x:-588,z:551}], run = s => { for (let t = 0; t < s; t += .1) d.step(.1,squad) }
-  run(90)
-  where = 5
-  d.now.broken.radar = 1
-  run(2)
-  assert.equal(d.now.save.spot.position[0],0,'not while they are after him')
-  quiet = true
-  run(1)
-  assert.equal(d.now.save.spot.position[0],5)
-  d.now.broken.fuel = 1
-  quiet = false
-  run(1)
-  d.back(1,true)
-  assert.equal(d.now.at,2)
-  assert.deepEqual([d.now.fallen,Object.keys(d.now.broken).sort()],[['radar','fuel'],['fuel','radar']])
-  // One who comes in later, or takes over, knows all of it.
-  const other = createDirector(nine,{pick:() => ({x:0,y:0,z:0}),fight() {},progress:() => ({beaten:0,share:0}),won:() => true,held:() => true,spot:() => ({position:[0,0,0],yaw:0})})
-  other.follow(JSON.parse(JSON.stringify(d.snapshot())))
-  assert.deepEqual(other.now.fallen,['radar','fuel'])
-  for (let t = 0; t < 40 && other.now.at === 2; t += .1) other.step(.1,squad)
-  assert.equal(other.now.at,4,'no fuel, no tank to be hunted')
-  d.restart()
-  assert.deepEqual([d.now.fallen,d.now.kept,d.now.broken,d.now.near],[[],0,{},-1])
+test('every company and every quarter first makes a chapter of its own, from the first beat to the last', () => {
+  const ways = new Set()
+  for (const ally of ['brother','boatmen','folk','alone']) for (const wing of WINGS) for (const blow of [0,1]) for (const end of [0,1]) for (const tank of [0,1]) {
+    const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{blow,end,tank},pick:{ally,wing}})
+    assert.deepEqual([d.now.facts.ally,d.now.facts.wing],[ally,wing])
+    assert.ok(goals.length >= 9 && seen.length <= 24,goals.length+' of '+seen.length)
+    assert.ok(goals.filter(b => b.limit).length >= 3,'some of it against the clock')
+    assert.ok(goals.every(b => b.save),'no goal without a start to come back to')
+    // The way in is that of who came along.
+    const way = goals[goals.findIndex(b => b.kind === 'post')-1]
+    assert.equal(way.when.ally,ally)
+    ways.add(goals.map(b => nine.beats.indexOf(b)).join())
+  }
+  assert.equal(ways.size,4*3*2*2*2-0)
+})
+
+test('who has no time left goes on, and what still stands is against him', () => {
+  for (const wing of WINGS) {
+    const {d,seen} = walk({facts:{},rolls:{tank:0},pick:{wing},late:b => !!b.open}), left = WINGS.filter(w => w !== wing)
+    const b = seen.find(b => b.open)
+    assert.deepEqual([b.what,b.fail.facts],[left,undefined])
+    assert.ok(left.every(id => !d.now.broken[id]))
+    assert.ok(seen.some(b => b.kind === 'post'))
+  }
+})
+
+test('what has been done before thins those who come', () => {
+  const force = {waves:2,size:6,shooters:3,skill:1,shields:1,roles:['rush','bomber','medic','captain']}, as = (broken = {}, facts = {}) => temper(force,{broken,facts})
+  assert.deepEqual(as(),force)
+  assert.deepEqual([as({barracks:1}).size,as({barracks:1}).shields],[5,0])
+  assert.equal(as({radar:1}).waves,1)
+  assert.equal(as({},{engineer:'radio'}).waves,1)
+  assert.ok(!as({fuel:1}).roles.includes('bomber') && !as({},{arms:'sunk'}).roles.includes('bomber'))
+  assert.ok(!as({},{khoi:'hurt'}).roles.includes('captain'))
+  assert.equal(as({},{deal:'fake'}).shields,2)
+  assert.equal(temper({waves:1,size:3},{broken:{barracks:1,radar:1},facts:{}}).size,3)
+})
+
+test('which guards are gone, by what has fallen', () => {
+  const all = stations(HQ), chief = 16
+  assert.deepEqual(missing(all),[])
+  assert.ok(missing(all,{marksmen:true}).every(k => all[k][2]) && missing(all,{marksmen:true}).length === 3)
+  assert.deepEqual(missing(all,{team:0}),[0,1,2,3,4,5])
+  const third = missing(all,{third:true,chief})
+  assert.ok(third.length >= 4 && third.every(k => !all[k][2] && k !== chief))
+  // Never a whole team of any post, so that each is still to be fought for.
+  for (const s of ALL) { const own = stations(s), gone = missing(own,{third:true,marksmen:true}); for (const t of s.teams.keys()) assert.ok(own.some((w,k) => w[3] === t && !gone.includes(k)),s.name) }
+})
+
+test('those who go along do little by themselves, and keep out of the line of fire', () => {
+  assert.ok(chance(5) < .4 && chance(200) === AIM.least)
+  // What two of them do in a minute, at thirty metres, against one man of 520.
+  const burst = AIM.rounds*chance(30)*AIM.harm, minute = 60/((AIM.every[0]+AIM.every[1])/2+.4)
+  assert.ok(burst*minute*2 < 520,'they would do the squad\'s work: '+burst*minute*2)
+  assert.ok(between({x:0,z:0},{x:0,z:20},1,10) && !between({x:0,z:0},{x:0,z:20},4,10) && !between({x:0,z:0},{x:0,z:20},0,-3))
+  assert.ok(Object.values(SIDES).every(s => s.n <= 3 && s.names.length === s.n))
+})
+
+test('a third of the guards elsewhere are gone with the barracks, and the first team with the horns', () => {
+  const g = stage({facts:{ally:'folk',wing:'barracks'}})
+  g.start()
+  const c = g.camp('h'), n = c.guards
+  g.director.now.broken.lure = 1
+  g.run(.3)
+  assert.equal(c.guards,n-6)
+  assert.equal(c.teams,2)
+  assert.equal(g.calls.length,0,'no one has been called for that')
+  g.director.now.broken.barracks = 1
+  g.run(.3)
+  assert.equal(c.guards,n-6-missing(stations(HQ),{third:true,chief:16}).filter(k => k > 5).length)
+  assert.ok(!c.down.includes(16),'the general is there')
+  assert.ok(g.camp('fuel').guards < 8 && g.camp('fuel').teams === 2)
 })
 
 test('straight for the headquarters: everything is in the way', () => {
@@ -134,19 +190,33 @@ test('straight for the headquarters: everything is in the way', () => {
   assert.equal(g.director.beat.what,'tank9')
   g.director.now.broken.tank9 = 1
   g.run(8)
-  assert.equal(g.director.beat.place,'desk')
+  assert.equal(g.director.now.broken.still,1)
+  assert.ok(['use','chase'].includes(g.director.beat.kind))
+})
+
+test('no radio, no one comes; the barracks gone and the radio not, they come from elsewhere', () => {
+  for (const [broken,calls] of [[{radar:1},[]],[{barracks:1},[null]]]) {
+    const g = stage()
+    g.start()
+    Object.assign(g.director.now.broken,broken)
+    for (const w of stations(HQ).filter(w => w[3] === 0)) { const p = out(HQ,w[0],w[1]); g.go(p.x,p.z); g.run(.1); g.slay(g.camp('h')) }
+    g.run(.5)
+    assert.deepEqual(g.calls.map(c => c.from),calls)
+  }
 })
 
 test('all four first: no tank, no marksmen, no help, no lights, and the gates open', () => {
   for (const order of [IDS,IDS.toReversed()]) {
     const g = stage()
-    g.start()
+    g.start(BOTH('fuel'))
+    // The clock is not what is looked at here.
+    g.director.now.limit = 9999
     for (const id of order) { g.take(id); g.battle.state = 'calm'; g.run(1) }
-    const {broken,fallen} = g.director.now, c = g.camp('h')
-    assert.deepEqual(fallen,order)
-    assert.ok(broken.side && broken.inner)
+    const {broken} = g.director.now, c = g.camp('h')
+    assert.ok(IDS.every(id => broken[id]) && broken.side && broken.inner && broken.still)
     assert.equal(g.lamps.h,0)
     assert.equal(c.dark,true)
+    g.start()
     assert.equal(c.step,1,'nothing left to open')
     const high = stations(HQ).flatMap(([,,h],k) => h ? [k] : [])
     assert.equal(high.length,3)
@@ -155,15 +225,35 @@ test('all four first: no tank, no marksmen, no help, no lights, and the gates op
     g.take('h')
     assert.equal(g.calls.length,before,'no one is left to come')
     g.onward()
-    assert.equal(g.director.beat.place,'desk')
+    assert.ok(['use','chase'].includes(g.director.beat.kind))
   }
 })
 
-test('fallen half way, the same is still gone at the headquarters', () => {
-  const g = stage()
+test('two of the levers have been thrown for him who saved the man of the power house', () => {
+  const g = stage({facts:{engineer:'power'}})
+  g.start(BOTH('fuel'))
+  assert.deepEqual(g.camp('power').work,[1,1,0])
+  assert.deepEqual(stage().camp('power').work,[0,0,0])
+})
+
+test('who comes up by the drain is inside, shut in till the general has fallen', () => {
+  const g = stage({facts:{ally:'boatmen'}}), c = g.camp('h')
   g.start()
+  g.director.now.broken.drain = 1
+  g.run(.3)
+  assert.equal(c.step,1)
+  assert.ok(!g.director.now.broken.inner)
+  g.take('h')
+  assert.ok(g.director.now.broken.inner)
+})
+
+test('fallen half way, the same is still gone at the headquarters', () => {
+  const g = stage({facts:{wing:'fuel'}})
+  g.start(BOTH('fuel'))
+  g.director.now.limit = 9999
   g.take('radar')
   g.take('power')
+  g.start()
   g.go(-706,700)
   g.run(25)
   // As the game does it: the men are gone, the posts are filled again.
@@ -178,7 +268,8 @@ test('fallen half way, the same is still gone at the headquarters', () => {
   assert.equal(c.step,1)
   assert.equal(g.lamps.h,0)
   assert.equal(g.camp('fuel').owner,'foe')
-  assert.deepEqual(standing(g.director,g.battle = {camps:g.camps}).map(c => c.id),['fuel','barracks'])
+  g.start(BOTH('fuel'))
+  assert.deepEqual(standing(g.director,{camps:g.camps}).map(c => c.id),['barracks'])
 })
 
 test('the general who falls before his gate is open does not end it', () => {
@@ -215,9 +306,10 @@ test('those from the barracks come once, whoever runs it, and anew after a fall'
 test('without a tank in the game none is waited for', () => {
   const g = stage({tanks:null})
   g.start()
+  assert.equal(g.director.now.broken.still,1)
   g.take('h')
   g.onward()
-  assert.equal(g.director.beat.place,'desk')
+  assert.ok(['use','chase'].includes(g.director.beat.kind))
 })
 
 test('the fuel goes up tank after tank, once, and not again for who comes later', () => {
@@ -239,17 +331,28 @@ test('the fuel goes up tank after tank, once, and not again for who comes later'
   assert.equal(late.lamps.h,1)
 })
 
-test('he is sent to the nearest base, and to the headquarters once he goes there', () => {
-  const g = stage(), at = (x, z, last) => ahead(g.director,{camps:g.camps},{x,z},last).id
-  g.start()
+test('he is sent to the nearest that is asked for, and to the power house only by his own will', () => {
+  const g = stage(), at = (x, z, last) => ahead(g.director,{camps:g.camps},{x,z},last)?.id
+  g.start(BOTH('fuel'))
   assert.equal(at(-600,500),'radar')
   assert.equal(at(-588,760),'barracks')
-  assert.equal(at(-900,980),'power')
-  assert.equal(at(-706,760),'h')
-  Object.assign(g.director.now.broken,{fuel:1,radar:1,barracks:1,power:1})
+  assert.equal(at(-900,980),'barracks')
+  Object.assign(g.director.now.broken,{radar:1})
+  assert.equal(at(-600,500),'barracks')
+  g.start()
   assert.equal(at(-600,500),'h')
-  const goal = seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}})
-  assert.equal(goal.name,'Đánh Tổng hành dinh')
+  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh')
+})
+
+test('the first quarter falls to what is asked there, not to a count of the dead', () => {
+  for (const id of WINGS) {
+    const g = stage({facts:{wing:id}})
+    g.start(at(b => b.kind === 'break' && b.post === id))
+    g.take(id)
+    g.run(6)
+    assert.equal(g.director.now.at,BOTH(id))
+    assert.ok(g.director.now.save.at >= g.director.now.at-1)
+  }
 })
 
 test('the ground: every guard, thing and gate can be walked to from the street', () => {
@@ -292,23 +395,33 @@ test('the bases keep clear of one another, of the other posts and of the tank\'s
   // The tank is 3.44 wide.
   const [[x,z0],[,z1]] = TRACK
   for (let z = z0-3.5; z <= z1+3.5; z += .5) assert.ok(!geo.query(x-2.2,z-.3,x+2.2,z+.3,[],-19.1,-17).length,'on the way of the tank at '+(z-HQ.z))
-  assert.equal(nine.tanks[0].unless,'fuel')
+  const [[x0,z],[x1]] = PATROL
+  for (let u = Math.min(x0,x1)-3.5; u <= Math.max(x0,x1)+3.5; u += .5) assert.ok(!geo.query(u-.3,z-2.2,u+.3,z+2.2,[],-19.1,-17).length,'on its way in the street at '+u)
+  assert.ok(nine.tanks.every(t => t.unless === 'still' && t.beats.length))
 })
 
 test('each base is taken in its own way, and none asks for more men at once than six', () => {
   const ways = OUTPOSTS.map(s => s.tasks[0]?.kind ?? 'blown')
   assert.equal(new Set(ways).size,4)
+  assert.ok(!ways.includes('flag'),'no waiting about')
   assert.ok(HQ.teams.every(t => t.length === 6) && OUTPOSTS.every(s => s.teams.every(t => t.length === 4)))
   assert.equal(RELIEF.size,6)
-  assert.ok(nine.beats.every(b => !b.force || b.force.size === 6))
+  assert.ok(nine.beats.every(b => !b.force || (b.force.size ?? 4) <= 6))
+})
+
+test('all that is asked for lies clear of what is built, and off the guards till they are the task', () => {
+  const quiet = [...Object.values(MEET),CORNER,HORNS]
+  for (const [x,z] of [...quiet,WEST,DRAIN.hole,DRAIN.out]) assert.ok(!geo.query(x-.5,z-.5,x+.5,z+.5,[],-19.1,-17).length,x+' '+z)
+  for (const [x,z] of quiet) for (const s of ALL) for (const [u,v] of stations(s)) { const p = out(s,u,v); assert.ok(Math.hypot(p.x-x,p.z-z) >= 40,s.name+' and '+x+' '+z+': '+Math.hypot(p.x-x,p.z-z)) }
+  assert.ok(within(HQ,...DRAIN.out.slice(0,2),0))
 })
 
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf)) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Giọng lính','Em trai Vy'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Em trai Vy','Người lái thuyền','Bà con'].includes(who),who)
   }
-  assert.match(nine.beats[4].lines[1][1],/Eiffel/)
+  assert.ok(nine.beats.some(b => b.cut && !b.when && b.lines.some(l => /Eiffel/.test(l[1]))),'whatever happened, he learns where she is')
 })
 
 test('a way leads from the barracks to the headquarters, once the squad is near', () => {

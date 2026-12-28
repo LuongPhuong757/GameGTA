@@ -235,7 +235,7 @@ export function createRifle(ctx, arms, sound = () => {}) {
     let want = ((arms.sights ? .0014+.0032*moving : .0072+.009*moving)+Math.min(burst,12)*(arms.sights ? .0003 : .0009))*(!arms.sights || spec.scope && !arms.scoped ? spec.wide : spec.fine)+.022*air+(arms.scoped ? .003*moving : 0)
     // The lower he is the steadier.
     want *= 1-.2*arms.low.crouch-.25*arms.low.prone
-    want += .045*arms.shaky
+    want += .045*arms.shaky+(arms.jolt ?? 0)
     arms.spread += (want-arms.spread)*(1-Math.exp(-12*dt))
     // The muzzle goes down when there is a wall right before it.
     a.copy(motor.position).y += gunOf(arms.low)

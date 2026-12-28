@@ -432,6 +432,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     for (const m of seen) if (m.kind === 'post') shield(m)
       else if (m.kind === 'foe' || m.kind === 'tank') dot(m)
       else if (m.kind === 'raid') raid(m)
+      else if (m.kind === 'shut') stick([m.x,m.z],m.weak ? '#ffb02e' : '#ff3b30',m.name,11)
     for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
     marker()
     mates(seen.filter(m => m.kind === 'mate'),quests)

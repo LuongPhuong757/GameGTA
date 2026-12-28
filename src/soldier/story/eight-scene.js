@@ -1,0 +1,53 @@
+// What chapter 8 has besides its fights: Khôi at the crossing, come to deal
+// himself, with Vy beside him, whom he leads away again; and his headquarters given up by its guards once they have been
+// drawn off, or called away (eight.js, `deal`).
+import * as T from 'three'
+import {createKhoi} from './khoi.js'
+import {createPerson} from './friend.js'
+import {KHOI} from './dark.js'
+
+// How far from him she stands, and how she walks.
+const BESIDE = 2.3, PACE = 1.45, STRIDE = 1.36
+export function scene({ctx, kit, arms, motor, camps, foes}) {
+  const khoi = createKhoi(ctx,kit,KHOI), eye = new T.Vector3(), way = new T.Vector3(), post = () => camps?.list.find(c => c.id === 'd')
+  const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
+  // As in chapter 10 (ten.js): the same woman.
+  const vy = createPerson(ctx,22,0), {actor} = vy
+  let beat = -1, clock = 0
+  function stand(dt) {
+    clock += dt
+    if (khoi.state === 'away') { if (actor.y > -900) { actor.y = -999; if (vy.ready) vy.hide() } return }
+    if (actor.y < -900) Object.assign(actor,{x:KHOI.x+BESIDE,y:KHOI.y,z:KHOI.z,yaw:0,role:'wait',stride:STRIDE,phase:0})
+    const go = khoi.state === 'going', want = go ? Math.PI : Math.atan2(motor.position.x-actor.x,motor.position.z-actor.z)
+    actor.yaw += Math.atan2(Math.sin(want-actor.yaw),Math.cos(want-actor.yaw))*(1-Math.exp(-4*dt))
+    actor.role = go ? 'walk' : 'wait'
+    if (go) { actor.z -= PACE*dt; actor.phase = (actor.phase+PACE*dt/STRIDE/2)%1 }
+    actor.distance = (actor.x-ctx.camera.position.x)**2+(actor.z-ctx.camera.position.z)**2
+    if (vy.ready) vy.draw(clock)
+  }
+  function look(dt, now, story) {
+    const b = story.beat
+    if (now.at !== beat) {
+      beat = now.at
+      if (b?.scene === 'khoi') khoi.show()
+      else if (khoi.state === 'here') khoi.leave()
+    }
+    // He does not wait to be shot at.
+    if (khoi.state === 'here' && arms.kick > .8) {
+      way.set(0,0,-1).applyQuaternion(ctx.camera.quaternion)
+      eye.set(KHOI.x,KHOI.y+1.2,KHOI.z).sub(ctx.camera.position).normalize()
+      if (eye.dot(way) > .985) khoi.leave()
+    }
+    khoi.step(dt,motor.position)
+    stand(dt)
+  }
+  actor.y = -999
+  return {khoi,vy,
+    step(dt, now, story) {
+      look(dt,now,story)
+      const c = post()
+      if (c?.owner === 'foe' && (now.facts.deal === 'real' || now.facts.deal === 'fake')) { for (const m of foes.men) if (m.on && !m.dead && m.home === c) foes.dismiss(m); give(c) }
+    },
+    watch(dt, told, now, story) { look(dt,now,story) },
+    reset() { beat = -1; khoi.leave(true) }}
+}

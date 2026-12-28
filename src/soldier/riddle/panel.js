@@ -1,13 +1,13 @@
 // A riddle on the screen: the device, opened with F by the one who is at it,
 // and the sheet with its rules at the side of all the others, who go on
 // walking and shooting meanwhile (roles.js). One alone has the two side by
-// side, the rules read out to him by Vy. Only what is settled goes to the
+// side, the rules read out to him by Vy, or whoever the beat names (`reader`). Only what is settled goes to the
 // story (squad.solve); where a knob or a lever stands is this machine's own.
 // While the device is open its keys come before the game's, and the mouse is
 // free; F or Esc drops it, and so does being hurt.
 import {RIDDLES} from './index.js'
 import {FACES} from './faces.js'
-import {REACH,part} from './roles.js'
+import {REACH,part,twofold} from './roles.js'
 import {COST,MISSES} from '../story/director.js'
 import {side} from '../hunt.js'
 import './panel.css'
@@ -36,8 +36,12 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
   // knows; `ui`: where his hands are; `ahead`: what his own last move should
   // have done, till the lead has said so.
   let key = '', r = null, s = null, ui = null, turn = '', open = false, lent = false, health = 100, folded = false, pick = 0, ahead = null, sentAt = 0, time = 0
-  let kind = 'bomb', misses = 0, heard = 0, wrong = 0, ended = null, told = '', lines = [], role = {hand:false,sheet:false,alone:true,seek:null,away:0}
-  const now = () => story.now.riddle, face = () => FACES[now().kind]
+  let kind = 'bomb', misses = 0, heard = 0, wrong = 0, ended = null, told = '', lines = [], role = {hand:false,sheet:false,alone:true,seek:null,away:0,side:null}
+  // Of two at once, which this player is concerned with (roles.js).
+  let half = 0
+  const now = () => half ? story.now.twin : story.now.riddle, face = () => FACES[now().kind]
+  // What he may read of the sheet, by which of two places is his.
+  const rows = () => RIDDLES[now().kind].rows(r,s,role.side ?? undefined), sided = () => role.side !== null
   const members = () => crew.list.map(c => ({id:c.id,x:c.position.x,z:c.position.z,down:c.down || c.away}))
 
   function shut(back = true) {
@@ -55,7 +59,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     lent = !!voice.mouse?.(true)
     say('snap',.35)
   }
-  const able = () => !!now() && role.hand && !now().wait && !now().done && !story.now.late && !drive.on && !battle.down
+  const able = () => !!now() && role.hand && (role.at ?? 0) === half && !now().wait && !now().done && !story.now.late && !drive.on && !battle.down
   // Something is done to it: at once on the lead's machine; elsewhere it is
   // shown as it will be, till the lead tells of it.
   function move(m) {
@@ -75,7 +79,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
   function press(what, n) {
     if (what === 'shut') return shut()
     if (what === 'open') return look()
-    if (what === 'row') { pick = +n; return }
+    if (what === 'row') { pick = +n; if (open && sided()) tell(rows()[pick]); return }
     if (!open || !r) return
     const m = face().press(r,s,ui,what,n)
     if (m) move(m)
@@ -88,14 +92,16 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     let mine = true
     if (code === 'KeyF' && (open || able())) { if (!e.repeat) open ? shut() : look() }
     else if (open && code === 'Escape') shut()
+    else if (open && code === 'Space' && face().spins) press('spin')
     else if (open && KEYS[code]) { if (KEYS[code] !== 'go' || !e.repeat) press(KEYS[code]) }
     else if (open && digit !== undefined) { if (!e.repeat) press('digit',+digit) }
     else if (open && code === 'KeyJ' && !role.alone) { if (!e.repeat) tell(face().told(r,s,ui)) }
-    else if (!open && !sheet.hidden && !role.alone && !e.repeat && 'KeyK KeyI KeyJ KeyO'.includes(code) && code.length === 4) {
-      const rows = RIDDLES[now().kind].rows(r,s)
+    // With two places he has the sheet beside the device: L sends of that.
+    else if ((!open || sided()) && !sheet.hidden && !role.alone && !e.repeat && 'KeyK KeyI KeyJ KeyO KeyL'.includes(code) && code.length === 4) {
+      const all = rows()
       if (code === 'KeyO') folded = !folded
-      else if (code === 'KeyJ') tell(rows[pick])
-      else { pick = (pick+(code === 'KeyK' ? 1 : -1)+rows.length)%rows.length; folded = false }
+      else if (code === 'KeyJ' || code === 'KeyL') tell(all[pick])
+      else { pick = (pick+(code === 'KeyK' ? 1 : -1)+all.length)%all.length; folded = false }
     }
     else mine = false
     if (!mine) return
@@ -106,7 +112,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
   root.addEventListener('mousedown',e => e.preventDefault())
   root.addEventListener('click',e => {
     const [what,n] = e.target.closest('[data-do]')?.dataset.do.split(':') ?? []
-    if (what === 'say') tell(open ? face().told(r,s,ui) : RIDDLES[now().kind].rows(r,s)[pick])
+    if (what === 'say') tell(open ? face().told(r,s,ui) : rows()[pick])
     else if (what === 'fold') folded = !folded
     else if (what) press(what,n)
   })
@@ -126,11 +132,11 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
 
   // What has changed since the last look: another riddle, a miss, a line, the end.
   function follow() {
-    const n = now(), sign = n ? story.now.at+' '+n.seed : ''
+    const n = now(), sign = n ? story.now.at+' '+n.seed : '', sent = story.now.riddle?.sent
     if (sign !== key) {
       const {solved} = story.now, was = +key.split(' ')[0]
       if (key && solved?.at === was && !ended) finish(solved.well)
-      if (n) { ended = null; calm(); r = RIDDLES[n.kind].make(n.seed,n.level); lines = []; misses = n.misses; heard = n.sent?.n ?? 0; pick = 0; turn = ''; folded = false }
+      if (n) { ended = null; calm(); r = RIDDLES[n.kind].make(n.seed,n.level); if (!(story.now.twin && +key.split(' ')[0] === story.now.at)) lines = []; misses = n.misses; heard = sent?.n ?? 0; pick = 0; turn = ''; folded = false }
       if (open) shut()
       key = sign
       ahead = null
@@ -139,8 +145,8 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     if (ahead && (JSON.stringify(n.state) !== ahead.was || n.misses !== ahead.misses || time > ahead.until)) ahead = null
     s = ahead?.state ?? n.state
     // Another step of it: the hands begin anew, and so does the sheet.
-    const at = JSON.stringify(s)
-    if (at !== turn) { if (turn && !n.done) say('snap',.6); turn = at; ui = face().start(r,s); pick = 0 }
+    const at = JSON.stringify(face().turn?.(s) ?? s)+role.side
+    if (at !== turn) { if (turn && !n.done) say('snap',.6); turn = at; ui = face().start(r,s,role.side); pick = 0 }
     if (n.misses > misses) {
       wrong = 1.3
       flash(device,'Sai!'+(story.now.limit > 0 ? ' −'+COST+' giây' : ''),'miss')
@@ -148,7 +154,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
       say('fizz',.8)
     }
     misses = n.misses
-    if ((n.sent?.n ?? 0) > heard) { heard = n.sent.n; lines = [...lines,{by:n.sent.by,text:n.sent.text,t:STAYS}].slice(-2); if (n.sent.by !== squad.id) say('squelch') }
+    if ((sent?.n ?? 0) > heard) { heard = sent.n; lines = [...lines,{by:sent.by,text:sent.text,t:STAYS}].slice(-2); if (sent.by !== squad.id) say('squelch') }
     if (n.done && !ended) finish(true)
   }
   function finish(well) {
@@ -164,11 +170,12 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
 
   function draw(dt, off) {
     time += dt
+    role = part(story,members(),squad.id)
+    if (!open && !ended) half = story.now.riddle ? role.at ?? 0 : 0
     const n = now()
     follow()
     if (n) kind = n.kind
-    role = part(story,members(),squad.id)
-    story.toward = n ? role.seek : null
+    story.toward = n ? role.toward ?? role.seek : null
     if (ended && (ended.t -= dt) <= 0) { ended = null; calm() }
     if (wrong > 0 && (wrong -= dt) <= 0 && !ended) calm()
     if (open && (!able() || health-battle.health > HURT)) shut()
@@ -207,9 +214,9 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     if (showSheet) {
       head(sheet)
       if (live) {
-        html(sheet.querySelector('header b'),role.alone ? 'Vy đọc qua bộ đàm' : 'Bảng hướng dẫn')
-        html(sheet.querySelector('.body'),face().sheet(r,s,role.alone ? -1 : pick))
-        html(sheet.querySelector('footer'),role.alone ? '' : `<span><kbd>I</kbd><kbd>K</kbd>chọn dòng</span><button data-do="say"><kbd>J</kbd>nhắn</button><button data-do="fold"><kbd>O</kbd>${folded ? 'mở' : 'gập'}</button>`)
+        html(sheet.querySelector('header b'),role.alone ? story.beat?.reader ?? 'Vy đọc qua bộ đàm' : story.now.twin && role.hand ? 'Bảng dán trong nắp thùng' : 'Bảng hướng dẫn')
+        html(sheet.querySelector('.body'),face().sheet(r,s,role.alone ? -1 : pick,role.side))
+        html(sheet.querySelector('footer'),role.alone ? '' : `<span><kbd>I</kbd><kbd>K</kbd>chọn dòng</span><button data-do="${showDevice && sided() ? 'row:'+pick : 'say'}"><kbd>${showDevice && sided() ? 'L' : 'J'}</kbd>nhắn</button>${showDevice && sided() ? '' : `<button data-do="fold"><kbd>O</kbd>${folded ? 'mở' : 'gập'}</button>`}`)
       }
     }
     hide(hears,!lines.length)
@@ -220,9 +227,10 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     // Someone else's words are text and nothing more.
     hears.querySelectorAll('span').forEach((node,k) => { if (lines[k] && node.textContent !== lines[k].text) node.textContent = lines[k].text })
     // By the device, or on the way to the sheet.
-    const at = story.now.places[story.beat?.place], by = live && at && Math.hypot(motor.position.x-at.x,motor.position.z-at.z) < (story.beat.within ?? REACH)+(n.wait ? 1.5 : 0)
-    const word = !live || open || ended ? '' : by && n.wait ? 'Hạ hết lính trước' : able() ? '<kbd>F</kbd>'+(role.alone ? 'Mở thiết bị' : 'Mở thiết bị, đồng đội đọc bảng') : role.seek ? 'Bảng hướng dẫn: '+Math.round(role.away)+' m, '+side(motor.position,role.seek,lens.yaw)
-      : by && n.hand !== null && n.hand !== squad.id ? plain(squad.looks.nameOf(n.hand || 1))+' đang giữ thiết bị' : ''
+    const at = story.now.places[half ? story.beat?.twin?.place : story.beat?.place], by = live && at && Math.hypot(motor.position.x-at.x,motor.position.z-at.z) < (story.beat.within ?? REACH)+(n.wait ? 1.5 : 0)
+    const word = !live || open || ended ? '' : by && n.wait ? 'Hạ hết lính trước' : able() ? '<kbd>F</kbd>'+(role.alone || story.now.twin ? 'Mở thiết bị' : twofold(n.kind) ? 'Mở ổ '+(role.side+1) : 'Mở thiết bị, đồng đội đọc bảng') : role.seek ? (twofold(n.kind) ? 'Ổ thứ hai: ' : 'Bảng hướng dẫn: ')+Math.round(role.away)+' m, '+side(motor.position,role.seek,lens.yaw)
+      : by && n.hand !== null && n.hand !== squad.id ? plain(squad.looks.nameOf(n.hand || 1))+' đang giữ thiết bị'
+      : live && !n.wait && role.toward && !by && (!role.sheet || role.alone) && role.away > 8 ? (story.beat.twin.name ?? 'Thiết bị')+' '+(story.now.riddle.done || story.now.twin?.done ? 'còn lại' : 'chưa ai gỡ')+': '+Math.round(role.away)+' m, '+side(motor.position,role.toward,lens.yaw) : ''
     hide(near,!word)
     if (word) html(near,word)
     near.classList.toggle('key',able())

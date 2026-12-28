@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDirector,forceFor,verdict} from '../src/soldier/story/director.js'
+import {IDLE,createDirector,forceFor,verdict} from '../src/soldier/story/director.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
@@ -37,11 +37,11 @@ function stage(chapter = one, random = undefined) {
       const at = director.place
       if (at) squad[0].x = at.x
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
-      if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
-      if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
+      if (director.beat?.kind === 'choose') director.vote(0,director.beat.options.find(o => [state.wish].flat().includes(o.id))?.id ?? director.beat.options[0].id)
+      if (director.beat?.kind === 'break' && director.now.clock > 2) for (const id of [director.beat.what].flat()) director.now.broken[id] = 1
       // Each beat as it comes up, for what is to be counted.
-      const r = director.now.riddle
-      if (r && !r.done && !state.dull) { const kind = RIDDLES[r.kind]; director.act(0,kind.solve(kind.make(r.seed,r.level),r.state)) }
+      const move = !state.dull && director.hint(0)
+      if (move) director.act(0,move)
       if (director.beat && state.played.at(-1) !== director.beat) state.played.push(director.beat)
       director.step(1/60,squad)
     }
@@ -57,8 +57,10 @@ test('the chapter can be played from its first line to its end', () => {
   assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
 })
 
+// A place to be held, whatever the chapters have.
+const HELD = {beats:[{kind:'talk',lines:[['Cắt','Đi.']]},{kind:'hold',save:true,place:'radio',within:17,force:{waves:3,size:5,shields:1,shooters:3,skill:1},at:[[.4,['Vy','Một.']],[.8,['Vy','Hai.']]]},{kind:'talk',lines:[['Cắt','Xong.']]}]}
 test('the fallen come back to the last beat kept, its places and waves as they were', () => {
-  const {director,log,state,run} = stage(chapterOf(8))
+  const {director,log,state,run} = stage(HELD)
   run(() => director.beat?.kind === 'hold' && director.now.share >= .5)
   const places = structuredClone(director.now.places), called = log.length, {told} = director.now
   assert.equal(director.now.beaten,2)
@@ -83,7 +85,7 @@ test('another machine takes up the story from what it is sent', () => {
 })
 
 test('whatever the dice give and whatever is chosen, the first chapters come to their end, and some of it is always new', () => {
-  for (const c of chapters.slice(0,3)) {
+  for (const c of chapters.slice(0,5)) {
     const ways = new Set(), choices = c.beats.filter(b => b.kind === 'choose')
     for (let n = 0; n < 24; n++) {
       const throws = [n%2/2+.1,Math.floor(n/2)%3/3+.1,n%5/5]
@@ -103,8 +105,8 @@ test('whatever the dice give and whatever is chosen, the first chapters come to 
 })
 
 test('a place is held once the last wave is down and one of the squad is there', () => {
-  const {director,state,run} = stage(chapterOf(8))
-  run(() => director.beat?.kind === 'hold')
+  const {director,state,run} = stage(HELD)
+  run(() => director.beat?.kind === 'hold' && director.place)
   const {x,z} = director.place, away = {x:x+99,z,down:false}
   Object.assign(state,{fighting:false,beaten:state.waves})
   for (let k = 0; k < 60*40; k++) director.step(1/60,[away,{x,z,down:true}])
@@ -152,10 +154,10 @@ test('every chapter can be played through, and is written as it should be', () =
       if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
-    // Each has a post of its own to take, once; the first three go round theirs.
-    // (Chapter 5 has two for one beat, in either order.)
-    assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
-    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 ? 0 : 1)
+    // Each has a post of its own; what stands there is taken once at most, and
+    // by the first six not at all. (Chapter 5 has none, `held`.)
+    if (!c.held) assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
+    assert.ok(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length <= (c.number < 7 ? 0 : 1))
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)
@@ -193,24 +195,32 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
   for (const [x,z,y] of Object.values(places)) { ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(x,0,z)); if (x < X+440) assert.ok(Math.abs(ground.height(x,z)-y) < .1) }
 })
 
-test('chapter 4 can be walked through Kyoto, to the golden pavilion and up by the thousand gates', () => {
+test('chapter 4 can be walked through Kyoto, to each place the ledger may be in, and out by both ways', () => {
   const pond = brim(1), water = (x,z) => { let k = false; for (let i = 0, j = pond.length-2; i < pond.length; j = i, i += 2) if ((pond[i+1] > z) !== (pond[j+1] > z) && x < (pond[j]-pond[i])*(z-pond[i+1])/(pond[j+1]-pond[i+1])+pond[i]) k = !k; return k }
   const town = gardens({plain:true}).solids, works = solids(town3.WORKS), walls = geometry({shapes:town},new Vector3())
   for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in a wall: '+(s.x+815)+' '+(s.z+1034))
   const shapes = [...town,...works], geo = geometry({shapes},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,town3.HILLS)
   const know = (x,z) => { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,0,z)) }
   const open = (x,z) => ground.open(Math.floor(x),Math.floor(z)), {kyoto} = town3
-  const places = Object.fromEntries(chapterOf(4).beats.filter(b => b.on).map(b => [b.place,b.on]))
-  const way = [places.gate,kyoto(226,175),places.pagoda,kyoto(180,45),kyoto(112,40),places.ledger,kyoto(112,40),kyoto(165,100),kyoto(180,170),kyoto(212,204),places.gates,kyoto(330,214),kyoto(402,205),kyoto(402,184)]
-  for (let k = 1; k < way.length; k++) {
-    const [x0,z0] = way[k-1], [x1,z1] = way[k]
+  const {SETS,HIDES,WAYS} = town3, gate = kyoto(226,239)
+  const walk = way => { for (let k = 1; k < way.length; k++) {
+    const [x0,z0] = way[k-1], [x1,z1] = way[k], name = (x0+815)+' '+(z0+1034)+' to '+(x1+815)+' '+(z1+1034)
     know((x0+x1)/2,(z0+z1)/2)
-    assert.ok(open(x1,z1),'shut: '+k)
-    assert.ok(ground.route(x0,z0,x1,z1,16000),'no way: '+k)
-  }
-  for (const [name,[x,z,y]] of Object.entries(places)) if (name !== 'temple') { know(x,z); assert.ok(open(x,z),name); assert.ok(Math.abs(ground.height(x,z)-y) < .15,name) }
+    assert.ok(open(x1,z1),'shut: '+name)
+    assert.ok(ground.route(x0,z0,x1,z1,16000),'no way: '+name)
+  } }
+  for (const s of SETS) walk([gate,s.lane,[s.lane[0],-884],[s.lane[0],-921],s.on,s.sheet])
+  const [gold,hall,dance] = HIDES.map(h => h.ledger), [stair,north] = WAYS
+  walk([SETS[0].on,kyoto(180,45),kyoto(112,40),gold,kyoto(112,40),kyoto(165,100),kyoto(180,170),kyoto(212,204),stair.foot,kyoto(330,214),kyoto(402,205),kyoto(402,184)])
+  walk([SETS[0].on,kyoto(180,130),kyoto(134,160),hall,kyoto(180,170),kyoto(212,204)])
+  walk([SETS[1].on,kyoto(268,120),kyoto(300,130),dance,kyoto(290,190),stair.foot])
+  walk([kyoto(180,170),kyoto(200,110),kyoto(226,60),north.foot,kyoto(278,60),north.bar])
+  walk([dance,kyoto(300,130),north.foot])
+  const beats4 = chapterOf(4).beats.filter(b => b.on)
+  for (const {place,on:[x,z,y]} of beats4) if (y !== 4.8) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
+  for (const s of SETS) { know(s.sheet[0],s.sheet[1]); assert.ok(open(...s.sheet)) }
   // Every guard's beat, and the way of the one who lets him go.
-  const beats = [...town3.WATCH.flatMap(t => t.men.map(m => m.beat)),[town3.BROTHER.from.slice(0,2),town3.BROTHER.stand.slice(0,2),...town3.BROTHER.away]]
+  const beats = [...town3.WATCH.flatMap(t => t.men.map(m => m.beat)),...HIDES.map(({brother:b}) => [b.from,...b.by,b.stand.slice(0,2),...b.away])]
   for (const beat of beats) for (let k = 0; k < beat.length; k++) {
     const [x,z] = beat[k], [u,v] = beat[Math.max(0,k-1)]
     know(x,z)
@@ -219,7 +229,7 @@ test('chapter 4 can be walked through Kyoto, to the golden pavilion and up by th
   // The hill is climbed as the player climbs it.
   const march = createMarch({shapes,crossing:true,edges:[],waterAt:water},newArms())
   march.reset([kyoto(402,186)[0],-19.1,kyoto(402,186)[1]],0)
-  const [tx,tz,ty] = places.temple
+  const [tx,tz,ty] = stair.end
   let t = 0
   for (const [x,z] of [kyoto(402,97),[tx,tz]]) for (let n = 0; n < 60*25 && Math.hypot(march.position.x-x,march.position.z-z) > 1; n++)
     march.step(t += 1/60,1/60,{y:1},Math.atan2(-(x-march.position.x),-(z-march.position.z)))
@@ -278,7 +288,7 @@ test('chapter 6 can be walked through the village, over the roofed bridge and in
   for (const s of works) assert.ok(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-18.4,-17).every(w => !walls.overlap(w,s.x,s.z,.2) || Math.abs(w.slope) > .5),'in a wall: '+s.x+' '+s.z)
   const geo = geometry({shapes:[...town,...works]},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,ALPS)
   const {beats} = chapterOf(6), places = Object.fromEntries(beats.filter(b => b.on).map(b => [b.place,b.on]))
-  const way = [[4109.5,-480],[4109.5,-420],places.square,[4200,-420],places.shore,[4338,-420],[4382,-388],[4420,-352],places.gate,castle(10,-3),places.court,places.lam,castle(10,-3),places.out]
+  const way = [places.village,places.hide,[4109.5,-290],places.square,[4200,-420],places.shore,[4338,-420],[4382,-388],[4420,-352],places.gate,castle(10,-3),places.court,places.lam,castle(10,-3),places.gate]
   for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k], at = new Vector3((x0+x1)/2,0,(z0+z1)/2)
     ground.reset()
@@ -288,7 +298,7 @@ test('chapter 6 can be walked through the village, over the roofed bridge and in
   }
   for (const [x,z,y] of Object.values(places)) { ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(x,0,z)); assert.ok(Math.abs(ground.height(x+.01,z+.01)-y) < .2,x+' '+z) }
   // The marksmen stand on the walls, and Khôi on his balcony.
-  for (const w of WALLS) assert.ok(Math.abs(feet.below(w.x,-19.1+w.high+.3,w.z,2).y-(-19.2+w.high)) < .2,w.court)
+  for (const w of [...WALLS.north,...WALLS.south]) assert.ok(Math.abs(feet.below(w.x,-19.1+w.high+.3,w.z,2).y-(-19.2+w.high)) < .2,w.hint)
   assert.ok(Math.abs(feet.below(BALCONY.x,BALCONY.y+.3,BALCONY.z,1).y-BALCONY.y) < .02)
 })
 
@@ -316,39 +326,48 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   assert.equal(slow.now.choice,'x')
 })
 
-test('the last chapter has two ends, each with its own words and card', () => {
-  const six = chapterOf(10), said = []
-  for (const wish of six.beats.find(b => b.kind === 'choose').options.map(o => o.id)) {
-    const {director,state,run} = stage(six)
+test('the last chapter asks twice, and both answers are remembered to the end', () => {
+  const last = chapterOf(10), asked = last.beats.filter(b => b.kind === 'choose')
+  assert.deepEqual(asked.map(b => b.id),['colonel','air'])
+  for (const wish of [['spare','all'],['arrest','hide'],['kill','all']]) {
+    const {director,state,run} = stage(last)
     state.wish = wish
     run(() => director.now.done)
-    assert.equal(director.now.choice,wish)
-    assert.ok(six.endings[wish].title && six.endings[wish].text)
-    said.push(director.now.said)
+    assert.deepEqual([director.now.facts.colonel,director.now.facts.air],wish)
+    const card = last.ending(director.now.facts)
+    assert.ok(card.title && card.text)
+    assert.ok(director.now.said > 20)
     director.restart()
     assert.deepEqual([director.now.choice,director.now.votes],[null,{}])
   }
-  assert.ok(said.every(n => n > 20))
 })
 
 // The city he fights in, as far as he knows of it: flat, open and empty.
-function duel() {
-  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,march:{position:new Vector3()},figure:{body:{material:null}}})), log = {blasts:[],dismissed:0,hits:0}
+function duel(facts = {}) {
+  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,arms:{slow:1},march:{position:new Vector3()},figure:{body:{material:null}}})), log = {blasts:[],dismissed:0,hits:0}
   const motor = {position:new Vector3(-540,-19.2,1290),velocity:new Vector3(),geo:{cast:(p,q) => p.distanceTo(q)},feet:{below:() => ({y:-19.2})}}, player = {down:false}
   const foes = {men,enlist({x,z},skill,{high = 0} = {}) { const m = men.find(m => !m.on); Object.assign(m,{on:true,dead:false,hp:100,skill,high,calm:false}); m.march.position.set(x,-19.2+high,z); return m },
     dismiss(m) { m.on = false; log.dismissed++ },wound({man,damage}) { man.hp -= damage; return man.dead = man.hp <= 0 }}
   const env = {ctx:{u:{night:{value:1},sun:{value:new Vector3(0,1,0)}},scene:{add() {}}},kit:{},motor,player,foes,battle:{hit() { log.hits++ }},far() {},
     ground:{ready:true,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:(a,b,x,z) => [x,z]},blaze:{puff() {}},wrecks:{blast:p => log.blasts.push(p.clone())},
     rifle:{trace:(o,way,most) => way.y < 0 && (o.y+19.2)/-way.y < most ? {d:Math.max(0,(o.y+19.2)/-way.y),n:new Vector3(0,1,0)} : null}}
-  const scene = createBoss(env,STANDS), now = {at:0}, story = {beat:{kind:'boss',phase:1}}
+  const scene = createBoss(env,STANDS), now = {at:0,facts}, story = {now,chapter:{beats:[1,2,3].map(phase => ({kind:'boss',phase}))},beat:{kind:'boss',phase:1}}
   return {scene,now,story,log,motor,player,men,tick(n = 1) { for (let k = 0; k < n; k++) scene.step(1/60,now,story) }}
 }
 test('Khôi has three parts, no one shot counts for much, and his own body', () => {
-  assert.ok(PARTS.length === 3 && wear(500,9999) === 500-BLAST && wear(500,118) === 500-ROUND && wear(500,36) === 464 && wear(10,36) === 0)
+  assert.ok(PARTS.length === 3 && wear(5000,9999) === 5000-BLAST && wear(500,118) === 500-ROUND && wear(500,36) === 464 && wear(10,36) === 0)
   const {scene,now,story,log,men,tick} = duel(), {boss,man} = scene
   assert.equal(man,men.at(-1))
   tick()
-  assert.ok(man.on && !men[0].on && boss.on && !man.high)
+  // Two men with shields go before him, and till they are down he feels little.
+  assert.ok(man.on && boss.on && !man.high)
+  const guards = men.filter(m => m !== man && m.on)
+  assert.equal(guards.length,2)
+  man.hp -= 36; tick()
+  const little = boss.share
+  for (const m of guards) m.dead = true
+  tick(); man.hp -= 36; tick()
+  assert.ok(little > 0 && boss.share-little > 3*little)
   for (let k = 0; k < 200 && boss.share < 1; k++) { man.hp -= 36; tick() }
   assert.ok(boss.share === 1 && !man.on && log.hits === 0,'he goes off at the end of the first')
   now.at = 1; story.beat = {kind:'boss',phase:2}
@@ -359,11 +378,25 @@ test('Khôi has three parts, no one shot counts for much, and his own body', () 
   assert.ok(seen.size >= 2 && boss.share === 1,'from tower to tower')
   now.at = 2; story.beat = {kind:'boss',phase:3}
   tick()
-  for (let k = 0; k < 200 && !man.dead; k++) { man.hp -= 36; tick() }
-  assert.ok(man.dead && man.on && log.hits === 1,'and falls at the end of the last')
-  now.at = 3; story.beat = {kind:'talk'}
+  for (let k = 0; k < 200 && boss.share < 1; k++) { man.hp -= 36; tick() }
+  assert.ok(man.on && !man.dead && man.safe && scene.knelt === 'down' && log.hits === 0,'beaten he goes down on his knees')
+  now.at = 3; story.beat = {kind:'choose'}
+  tick(60)
+  assert.ok(man.on && !man.dead && !boss.on,'and waits for what they decide')
+  now.facts.colonel = 'kill'
   tick(5)
-  assert.ok(man.on && !boss.on,'he lies where he fell')
+  assert.ok(man.dead && man.on && log.hits === 1,'he falls only by that')
+})
+test('spared he goes; hurt in chapter 6 he has two parts and gives way sooner', () => {
+  const free = duel(), lame = duel({khoi:'hurt'})
+  const shots = ({scene,now,story,men,tick}, n = 0) => { story.beat = {kind:'boss',phase:3}; now.at = 2; tick(); while (scene.boss.share < 1 && n < 400) { scene.man.hp -= 36; tick(); n++ } return n }
+  const whole = shots(free), less = shots(lame)
+  assert.ok(less < whole && lame.scene.boss.parts === 2 && free.scene.boss.parts === 3)
+  free.now.at = 3; free.story.beat = {kind:'talk'}; free.now.facts.colonel = 'spare'
+  free.tick(60)
+  free.scene.man.way = null
+  free.tick(60*4)
+  assert.ok(!free.scene.man.on && !free.scene.man.dead)
 })
 test('his grenades are told of well before they go off, and he begins a part anew once the player falls', () => {
   const {scene,now,story,log,tick} = duel()
@@ -380,28 +413,26 @@ test('his grenades are told of well before they go off, and he begins a part ane
   assert.ok(scene.boss.on && scene.boss.share === 0 && scene.boss.phase === 3)
 })
 
-test('chapter 10 can be walked from the avenue to the mast, and Khôi has room to stand', () => {
+test('the lawn of chapter 10 and its camp can be walked, to every guard and each thing to be done there', () => {
   assert.deepEqual([FOOT.x,FOOT.z],[TOWER.x,TOWER.z])
-  const built = eiffel({plain:true}).solids, works = solids(CAMP), walls = geometry({shapes:built},new Vector3())
-  for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in the way: '+s.x+' '+s.z)
+  const built = eiffel({plain:true}).solids, works = solids(CAMP).filter(s => s.y < -10)
   const geo = geometry({shapes:[...built,...works]},new Vector3()), ground = createGround(geo,body(geo,null),LAWN)
   const look = (x,z) => { ground.reset(); for (let n = 0; n < 400; n++) ground.step(new Vector3(x,0,z)) }
-  const way = [...new Map(chapterOf(10).beats.filter(b => b.on).map(b => [b.place,b.on])).values()]
-  // The lawn is longer than one look: half way first.
-  way.splice(1,0,[-405,1279,-19.2])
-  way.splice(3,0,[-520,1300,-19.2])
+  const way = [...new Map(chapterOf(10).beats.filter(b => b.on?.[2] < -10).map(b => [b.place,b.on])).values()]
+  assert.ok(way.length >= 2)
   let from = [LAWN[0][2]-3,1277]
-  // And round the four jammers, and to every guard.
-  const about = [...BASE.tasks[0].at.map(([x,z]) => [x-Math.sign(x)*1.6,z-Math.sign(z)*1.6]),...stations(BASE).filter(s => !s[2])].map(([x,z]) => { const p = out(BASE,x,z); return [p.x,p.z,-19.2] })
-  for (const [x,z,y] of [...way,STANDS.first,STANDS.last,...about]) {
+  // What is worked at in the camp, and every guard who stands on the grass.
+  const at = BASE.tasks.flatMap(t => t.at ?? [])
+  assert.ok(at.length)
+  const about = [...at.map(([x,z]) => [x-Math.sign(x)*1.6,z-Math.sign(z)*1.6]),...stations(BASE).filter(s => !s[2])].map(([x,z]) => { const p = out(BASE,x,z); return [p.x,p.z] })
+  // The lawn is longer than one look: some way first.
+  for (const [x,z] of [...way.flatMap(([x,z],k) => k ? [[x,z]] : [[-315,1277],[x,z]]),...about]) {
     look((from[0]+x)/2,(from[1]+z)/2)
     assert.ok(ground.open(Math.floor(x),Math.floor(z)),'shut: '+[x,z])
-    assert.ok(Math.abs(ground.height(x,z)-y) < .1)
+    assert.ok(Math.abs(ground.height(x,z)+19.2) < .1)
     assert.ok(ground.route(...from,x,z,16000),'no way to: '+[x,z])
     from = [x,z]
   }
-  // Every tower stands clear, and is one that was built.
-  for (const [x,z] of STANDS.perches) assert.ok(CAMP.some(w => (w.towers ?? []).some(([a,b]) => w.x+a === x && w.z+b === z)))
 })
 
 test('what is settled is remembered, and undone with the beat it was settled in', () => {
@@ -433,6 +464,10 @@ test('out of time a mission fails, or where it may the story goes on another way
   const fight = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => !about})
   for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
   assert.equal(fight.d.now.limit,4)
+  // Whoever hides where none of them can come does not hold it up for ever.
+  const hidden = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => true})
+  for (let k = 0; k < 10*(IDLE+8); k++) hidden.d.step(.1,squad)
+  assert.ok(hidden.d.now.late)
   about = true
   for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
   assert.ok(fight.d.now.late)

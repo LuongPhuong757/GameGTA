@@ -3,13 +3,21 @@
 // lists its own (`breaks`), {id, kind, x, z, yaw, w, d, h, y}, y its foot.
 // Which are gone is the story's to know (story/director.js, `broken`), so
 // that it is kept and sent with the rest.
+//
+// One may say more of itself: `roll` [group, k, ...] and `when` {fact: value or
+// [values]}: it is there at all only if the dice gave one of those, and the
+// facts are so (as for a beat, story/director.js); `least`: a smaller blast
+// does as well; `ram`: a car that comes this fast goes right through it;
+// `shuts`: it lies across a street, and the maps show it once it is seen.
 import * as T from 'three'
 import {shape} from './story/props.js'
 import {createSlots,gap} from './slots.js'
 
 // The least blast that counts, and how near it must be to the thing itself.
 export const LEAST = 1.7, WITHIN = 4.6
-const BURNS = 14
+const BURNS = 14, SHOWN = 170
+// Whether it stands in this run at all, as `now` (director.js) has it.
+export const there = ({roll, when}, now) => !now || (!roll || roll.slice(1).includes(now.run?.rolls?.[roll[0]])) && Object.entries(when ?? {}).every(([k,v]) => [v].flat().includes(now.facts?.[k] ?? null))
 
 // [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow, 2 concrete, 3 lamp,
 // 4 brick, 5 olive, 6 rust red, 7 white, 8 black crack.
@@ -25,6 +33,14 @@ const SHAPES = {
   fuel:({w,h,d}) => [...[-1,1].flatMap(s => [...[[.12,.5],[.3,.82],[.5,1],[.7,.82],[.88,.5]].map(([y,k]) => [0,.5+(h-.5)*y,s*d*.26,w,(h-.5)*.2,d*.44*k,7]),...[-.3,.3].map(x => [w*x,.3,s*d*.26,.5,.6,d*.4,2]),
     [0,.5+(h-.5)*.5,s*d*.26,.7,(h-.5)*.24,d*.45,6],[w*.2,h+.1,s*d*.26,.5,.3,.5,0]]),...mark(w,h,d*.97)],
   block:({w,h,d}) => [[0,h*.2,0,w,h*.4,d,2],[0,h*.55,0,w*.98,h*.34,d*.6,2],[0,h*.86,0,w*.96,h*.28,d*.4,2],...mark(w,h,d*.6)],
+  // Trestles and planks in warning colours, a row of drums behind: it looks
+  // like more than it is.
+  bar:({w,h,d}) => [...[-1,1].flatMap(s => [.36,.78].map(y => Array.from({length:Math.round(w/.6)},(_,k,n = Math.round(w/.6)) => [-w/2+(k+.5)*w/n,h*y,s*d*.36,w/n,h*.2,.05,k%2 ? 7 : 6]))).flat(),
+    ...Array.from({length:Math.max(2,Math.round(w/2.2))},(_,k,n = Math.max(2,Math.round(w/2.2))) => [[-w/2+.2+k*(w-.4)/(n-1),h*.5,0,.09,h,d*.8,1],[-w/2+.2+k*(w-.4)/(n-1),.05,0,.12,.1,d*1.2,0]]).flat()],
+  // A city bus, along x: people shut in it. It is there to be opened, not broken.
+  bus:({w,h,d}) => [[0,h*.36,0,w,h*.42,d,7],[0,h*.70,0,w*.99,h*.27,d*.97,8],[0,h*.92,0,w,h*.17,d,7],[0,h*.99,0,w*.5,h*.06,d*.6,2],[0,h*.33,0,w+.02,h*.06,d+.02,5],
+    ...[-.44,-.27,-.1,.07,.24,.46].flatMap(x => [-1,1].map(s => [w*x,h*.7,s*d*.488,.12,h*.28,.03,7])),...[-.3,.32].flatMap(x => [-1,1].map(s => [w*x,h*.15,s*(d*.5-.14),1,h*.3,.3,8])),
+    ...[-1,1].map(s => [w*.36,h*.45,s*(d*.5+.01),1.1,h*.66,.03,0]),...[-1,1].map(s => [w*.36,h*.46,s*(d*.5+.03),1.3,.09,.04,1]),[w*.502,h*.7,0,.02,h*.3,d*.86,8],...[-.34,.34].map(z => [w*.504,h*.27,z*d,.03,.18,.3,3])],
   // One with a lock, which a card opens as well.
   door:({w,h,d}) => [...SHAPES.gate({w,h,d}).filter(p => p[6] === 0),[w*.32,h*.44,d*.5+.06,.24,.34,.12,2],[w*.32,h*.47,d*.5+.125,.12,.08,.02,3]],
   // A trailer with a hut and aerials on it, that shouts down every radio.
@@ -37,7 +53,7 @@ const SHAPES = {
     ...[-.06,.08,.22,.34].flatMap((x,i) => [-1,1].map(s => [w*x,h*.6,s*d*.2,w*.12,h*.2,d*.34,i%2 ? 5 : 0])),...mark(w,h*.62,d)]
 }
 // What is left of it: slabs lying about, low enough to walk over.
-const rubble = ({kind,w,d}, k) => kind === 'ship' || kind === 'door' ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'wall' ? 4 : 2] })
+const rubble = ({kind,w,d}, k) => ['ship','door','bus'].includes(kind) ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'bar' ? 6+(i%2) : kind === 'wall' ? 4 : 2] })
 
 // For the city's list, before the march: one place for each.
 export const breakSolids = (ctx, list) => createSlots(ctx,list.length,'break')
@@ -64,12 +80,12 @@ void main(){
     ctx.scene.add(m)
     return m
   }
-  const all = list.map((o,k) => ({...o,y:o.y ?? -19.2,gone:false,t:0,whole:mesh(SHAPES[o.kind](o),{...o,y:o.y ?? -19.2},o.id),left:mesh(rubble(o,k),{...o,y:o.y ?? -19.2},o.id+' left')}))
+  const all = list.map((o,k) => ({...o,y:o.y ?? -19.2,gone:false,out:false,known:false,t:0,whole:mesh(SHAPES[o.kind](o),{...o,y:o.y ?? -19.2},o.id),left:mesh(rubble(o,k),{...o,y:o.y ?? -19.2},o.id+' left')}))
   const at = new T.Vector3()
   function show(b) {
-    b.whole.visible = !b.gone || b.kind === 'ship' && b.t < 9
-    b.left.visible = b.gone && b.kind !== 'ship'
-    slots.put(all.indexOf(b),b.gone ? null : b)
+    b.whole.visible = !b.out && (!b.gone || b.kind === 'ship' && b.t < 9)
+    b.left.visible = !b.out && b.gone && b.kind !== 'ship'
+    slots.put(all.indexOf(b),b.gone || b.out ? null : b)
   }
   function lose(b, loud = true) {
     b.gone = true
@@ -77,17 +93,31 @@ void main(){
     show(b)
     if (loud) on(b)
   }
-  function restore(broken = {}) {
-    for (const b of all) { b.gone = !!broken[b.id]; b.t = b.gone ? 99 : 0; b.whole.rotation.set(0,b.yaw ?? 0,0); b.whole.position.y = b.y; show(b) }
+  // `now`: the story's, for those that are not always there.
+  function restore(broken = {}, now = null) {
+    for (const b of all) { b.out = !there(b,now); b.known = false; b.gone = !!broken[b.id]; b.t = b.gone ? 99 : 0; b.whole.rotation.set(0,b.yaw ?? 0,0); b.whole.position.y = b.y; show(b) }
   }
   restore()
   return {all,restore,
     // A blast at `p`: what of these it takes with it.
-    blast(p, size) { if (size >= LEAST) for (const b of all) if (!b.gone && Math.abs(p.y-b.y) < b.h+2.5 && gap(b,p.x,p.z) < WITHIN) lose(b) },
+    blast(p, size) { for (const b of all) if (!b.gone && !b.out && size >= (b.least ?? LEAST) && Math.abs(p.y-b.y) < b.h+2.5 && gap(b,p.x,p.z) < WITHIN) lose(b) },
     // The one that TNT set down here would take, or null.
-    near:(x, z, r = WITHIN-.6) => all.find(b => !b.gone && gap(b,x,z) < r) ?? null,
-    step(dt, broken) {
+    near:(x, z, r = WITHIN-.6) => all.find(b => !b.gone && !b.out && (b.least ?? 0) < 9 && gap(b,x,z) < r) ?? null,
+    // For the maps: what shuts a street, once one of theirs has come so near.
+    marks:({x, z}) => all.filter(b => b.shuts && !b.gone && !b.out && (b.known ||= Math.hypot(b.x-x,b.z-z) < SHOWN)).map(b => ({kind:'shut',x:b.x,z:b.z,weak:!!b.ram,name:b.ram ? 'Rào gỗ' : 'Khối bê tông'})),
+    step(dt, broken, now = null) {
       for (const b of all) {
+        const out = !there(b,now)
+        if (out !== b.out) { b.out = out; show(b) }
+        if (out) continue
+        if (b.ram && !b.gone) for (const car of ctx.loose ?? []) {
+          const l = car.loose, v = Math.hypot(l.vx,l.vz)
+          // Before its bumper is there: the car goes on, slower.
+          if (v < b.ram || car.gone || Math.abs(l.y-b.y) > 2 || gap(b,car.x+l.vx/v*(l.size[2]/2+v*.07),car.z+l.vz/v*(l.size[2]/2+v*.07)) > .5) continue
+          l.vx *= .72; l.vz *= .72
+          lose(b)
+          break
+        }
         // Told of at another machine, or before this one came in.
         if (broken?.[b.id] && !b.gone) lose(b,false)
         if (!b.gone || b.t > BURNS) continue

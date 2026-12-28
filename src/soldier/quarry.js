@@ -5,6 +5,7 @@
 //
 //   {kind:'chase', goal, quarry:{who:'lam', way}}      way: [[x, z], ...]
 //   {kind:'chase', goal, quarry:{who:'boat', way, men, skill}}
+//   {kind:'chase', goal, quarry:{who:'khoi', way}}     one who may be shot at
 //
 // and it may say otherwise than FOOT and BOAT below. Ways that are proven:
 // story/venice.js FLIGHTS, story/marina.js RUNS.
@@ -15,6 +16,10 @@ import {beside} from './afloat/hull.js'
 // had at all.
 export const FOOT = {far:60,grace:12,least:.75}
 export const BOAT = {far:320,grace:12,least:.3,hp:180}
+// How many rounds bring one down who may be shot at, and how much of his pace
+// each of them takes for a moment.
+// At the end of his way he is off for good after `LEAP` seconds.
+export const DOWN = 3, FALTER = .35, LEAP = 6
 // How near the man is to be come to, on the run and once he can go no
 // further. How near a boat is to be kept to, and for how many seconds in all,
 // till it gives up; hull to hull that goes twice as fast.
@@ -61,7 +66,7 @@ export const knots = (d, s, whole = 1) => min(d < 60 ? 15.5 : d < 180 ? 14 : 11.
 export const fresh = (o, r) => {
   const kind = o.who === 'boat' ? BOAT : FOOT, p = along(r,0)
   return {who:o.who ?? 'lam',far:o.far ?? kind.far,grace:o.grace ?? kind.grace,least:o.least ?? kind.least,
-    s:0,x:p.x,z:p.z,yaw:p.yaw,v:0,turn:0,stop:0,away:0,d:Infinity,share:0,lost:false,caught:false,end:false,hp:o.hp ?? BOAT.hp,full:o.hp ?? BOAT.hp,hold:0,stuck:0,back:0,veer:0,side:1,look:0}
+    s:0,x:p.x,z:p.z,yaw:p.yaw,v:0,turn:0,stop:0,away:0,d:Infinity,share:0,lost:false,caught:false,end:false,hp:o.hp ?? BOAT.hp,full:o.hp ?? BOAT.hp,hits:0,leap:0,hold:0,stuck:0,back:0,veer:0,side:1,look:0}
 }
 // Whether he is out of reach, and for how long: `squad`, those on their feet.
 function count(q, dt, squad) {
@@ -75,10 +80,10 @@ const nearest = (q, squad) => squad.reduce((d,p) => min(d,hypot(p.x-q.x,p.z-q.z)
 export function flee(q, r, dt, squad) {
   q.d = nearest(q,squad)
   const may = q.s >= q.least*r.long
-  if (!q.caught && may && q.d < (q.end ? REACH : GRAB)) { q.caught = true; q.share = 1 }
+  if (!q.caught && may && (q.d < (q.end ? REACH : GRAB) || q.hits >= DOWN)) { q.caught = true; q.share = 1 }
   count(q,dt,squad)
   if (q.caught) { q.v *= Math.exp(-6*dt); return q }
-  if (q.end) { q.v = 0; return q }
+  if (q.end) { q.v = 0; if (q.who === 'khoi' && (q.leap += dt) > LEAP) q.lost = true; return q }
   // Far ahead he stops at a corner and looks back, so that it is seen which
   // way he goes; but he does not wait for ever.
   const corner = r.turns[q.turn]
@@ -96,6 +101,9 @@ export function flee(q, r, dt, squad) {
   if (q.s >= r.long) q.end = true
   return q
 }
+
+// A round in him: he falters.
+export function wing(q) { if (q.caught) return; q.hits++; q.v *= FALTER }
 
 // The boat `b` (afloat/hull.js), one tick on: how far she has come and how
 // she is pressed. Moved she is by the water, as `helm` below has it.
@@ -150,6 +158,8 @@ export function words(q, d = q.d) {
   const m = 'Cách '+Math.round(d)+' m'
   if (q.away > 0) return m+' · Mất dấu sau '+Math.max(1,Math.ceil(q.grace-q.away))+' giây'
   if (d > q.far*.75) return m+' · Bị bỏ xa rồi, nhanh lên'
+  if (q.leap > 0) return m+' · Ông ta sắp nhảy xuống hồ!'
+  if (q.who === 'khoi' && q.hits) return m+' · Trúng '+Math.min(DOWN,q.hits)+'/'+DOWN+' viên'
   if (q.who !== 'boat') return m
   return m+(q.hold > .02 ? ' · Ép dừng '+Math.floor(q.hold*100)+'%' : '')+(q.hp < q.full ? ' · Ca nô hỏng '+Math.round(100-100*q.hp/q.full)+'%' : '')
 }

@@ -102,7 +102,7 @@ export const glazing = /* glsl */`
     // Long strips in offices, adjacent pairs in private apartments.
     float gathering=mix(run.r,temper.r,tower||horizontal?.235+.245*deco:.52);
     #ifdef CLEAR
-    gathering+=(.085-.62*(1.-mains))*night;
+    gathering+=(.085-.62*(1.-quarter(p.xz,mains)))*night;
     #endif
     float late=smoothstep(.83,.992,floorLight)*(.181+.112*clear);
     float brightRoom=smoothstep(.793,.854,gathering+late+.16*(seed-.5));

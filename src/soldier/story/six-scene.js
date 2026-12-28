@@ -1,43 +1,69 @@
-// What chapter 6 has besides its fights: marksmen on the castle's walls,
-// Khôi on his balcony, and the shot that Lâm steps into.
+// What chapter 6 has besides its fights: the marksmen who have to be beaten
+// one by one (snipers.js; a beat's `duel` {at, men, after}), what is laid on
+// the way (traps.js), Khôi on his balcony, and the shot that Lâm steps into.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
-import {BALCONY,PASS,WALLS,castle} from './castle.js'
+import {createGlints,createSnipers} from './snipers.js'
+import {createTraps} from './traps.js'
+import {BALCONY,BRIDGE,PASS,TRAPS,VILLAGE,WALLS,YARD,castle} from './castle.js'
 
-// A marksman on a wall belongs to no post: nothing is counted when he falls.
-const nobody = {includes:() => true}
-export function scene({ctx, kit, arms, foes, motor, marks, say, battle}) {
+const PERCHES = {village:VILLAGE,bridge:BRIDGE,north:WALLS.north,south:WALLS.south}
+// How many there are for so many players: one more for every two besides.
+export const hunters = (men, squad) => men+Math.floor((squad-1)/2)
+
+export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wrecks, spoil}) {
   const khoi = createKhoi(ctx,kit,BALCONY), eye = new T.Vector3(), way = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
-  let beat = -1, due = null, men = []
-  const court = b => b?.goal === 'Đánh chiếm sân trước' ? 'north' : b?.kind === 'hold' && b.place === 'lam' || b?.scene === 'out' ? 'south' : null
-  function enter(now, b) {
-    // Those of the last fight still up there hold their fire, and are gone
-    // once a new one begins.
-    if (!foes.following) for (const m of men) if (m.on && !m.dead) { m.calm = true; if (court(b) || now.at < 0) foes.dismiss(m) }
-    due = foes.following ? null : court(b)
-    // No one shoots while he speaks.
-    if (b?.scene === 'khoi' && !foes.following) battle?.prowl?.release(PASS.away)
+  let beat = -1, now = null
+  const snipers = createSnipers({foes,crew,say,tell:line => now?.queue.push(['Vy',line])}), glint = createGlints(ctx,foes)
+  // Behind him what he has come through is no longer minded.
+  let gates = {}
+  const traps = createTraps(ctx,{zones:TRAPS,crew,marks,wrecks,battle,say,on:zone => zone.name === 'main' ? now.run.rolls.way === 1 && now.at <= gates.court : zone.name === 'bridge' ? now.at <= gates.gate : now.at <= gates.shore})
+  const count = n => n ? 'Còn '+n+' tên bắn tỉa' : ''
+  function enter(b, story) {
+    const {beats} = story.chapter, last = f => beats.findLastIndex(f)
+    gates = {shore:last(b => b.place === 'shore'),gate:last(b => b.place === 'gate'),court:last(b => b.place === 'court')}
+    if (!foes.following) {
+      const d = b?.duel
+      now.note = ''
+      if (d) {
+        const men = hunters(d.men,crew.list.length)
+        snipers.begin({name:d.at,perches:PERCHES[d.at],men,after:d.after,skill:d.skill},now,left => fallen(b,left))
+        if (b.kind === 'clear') { now.note = count(snipers.left); if (!snipers.left) battle.prowl?.cleared.add(b.place) }
+      } else snipers.end()
+      // No one shoots while he speaks.
+      if (b?.scene === 'khoi') { battle.prowl?.release(PASS.away); battle.prowl?.release(YARD.away) }
+      if (b?.scene === 'gun') { spoil('kar',false); battle.news = {head:'Khẩu Kar98k có ống ngắm',line:'Lại gần, bấm F để nhặt · giữ chuột phải để ngắm',time:4.5} }
+      // What he let fall as he went over the rail.
+      if (b?.scene === 'won') spoil('awm')
+    }
     if (b?.scene === 'khoi') khoi.show()
     else if (khoi.state === 'here') khoi.leave()
     if (b?.scene === 'shot') shoot()
   }
+  function fallen(b, left) {
+    if (b.kind !== 'clear') return
+    now.note = count(left)
+    const news = {head:left ? 'Hạ một tên bắn tỉa' : 'Hết lính bắn tỉa',line:left ? 'Còn '+left+' tên' : '',time:2.4}
+    battle.news = news
+    say('rest')
+    battle.told?.({news,cue:'rest'})
+    if (!left) battle.prowl?.cleared.add(b.place)
+  }
   function shoot() {
-    const wall = WALLS[1], [x,z,y] = castle(15.2,8.6)
+    const wall = WALLS.south[0], [x,z,y] = castle(15.2,8.6)
     from.set(wall.x,-19.2+wall.high+1.4,wall.z)
     to.set(x,y+1.2,z)
     marks.trace(from,to)
     say('distant',.9,0)
     say('hurt')
   }
-  return {khoi,get men() { return men },
-    step(dt, now, story) {
-      if (now.at !== beat) { beat = now.at; enter(now,story.beat) }
-      // Up on the wall as soon as there is room among the men.
-      if (due && now.clock > (due === 'north' ? 3 : 14)) {
-        const w = WALLS.find(w => w.court === due), man = foes.enlist({x:w.x,z:w.z},1,{high:w.high,home:{id:'wall',x:w.x,z:w.z,r:2,yaw:w.yaw,down:nobody},post:0,fresh:0})
-        if (man) { man.calm = false; men = [...men.filter(m => m.on && m !== man),man] }
-        due = null
-      }
+  return {khoi,snipers,traps,
+    step(dt, state, story) {
+      now = state
+      if (now.at !== beat) { beat = now.at; enter(story.beat,story) }
+      if (!foes.following) snipers.step(dt)
+      traps.step(dt,now,!foes.following)
+      glint(dt)
       // He does not wait to be shot at.
       if (khoi.state === 'here' && arms.kick > .8) {
         way.set(0,0,-1).applyQuaternion(ctx.camera.quaternion)
@@ -47,8 +73,13 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle}) {
       khoi.step(dt,motor.position)
     },
     // Where another machine has the men: only what is to be seen.
-    watch(dt, told, now, story) {
-      this.step(dt,now,story)
-    },
-    reset() { beat = -1; due = null; men = []; khoi.leave(true) }}
+    watch(dt, told, state, story) { this.step(dt,state,story) },
+    reset(state) {
+      beat = -1
+      now = state ?? now
+      snipers.reset()
+      snipers.end()
+      traps.reset()
+      khoi.leave(true)
+    }}
 }
