@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createDirector,forceFor,verdict} from '../src/soldier/story/director.js'
+import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
 import {SITES,out,stations} from '../src/soldier/posts.js'
@@ -25,12 +26,12 @@ import {body} from '../src/game/motion/body.js'
 import {Vector3} from 'three'
 
 // A squad that goes where it is sent, in a city that gives way.
-function stage(chapter = one) {
-  const log = [], squad = [{x:0,z:0,down:false}], state = {fighting:false,n:0,waves:0,beaten:0}
+function stage(chapter = one, random = undefined) {
+  const log = [], squad = [{x:0,z:0,down:false}], state = {fighting:false,n:0,waves:0,beaten:0,played:[]}
   const director = createDirector(chapter,{
     pick:() => ({x:50*++state.n,y:-19.2,z:0}),
-    fight(f,post,done = 0) { log.push(f); Object.assign(state,{fighting:true,waves:f.waves,beaten:done,clock:0}) }, progress:() => ({beaten:state.beaten,share:state.beaten/state.waves}),won:() => !state.fighting,held:() => director.now.clock > 3,cleared:() => director.now.clock > 2,
-    spot:() => ({position:[squad[0].x,0,0],yaw:0})})
+    fight(f,post,done = 0) { log.push(f); Object.assign(state,{fighting:true,waves:f.waves,beaten:done,clock:0}) }, progress:() => ({beaten:state.beaten,share:state.beaten/state.waves}),won:() => !state.fighting,ease() { state.fighting = false },quarry:() => ({share:Math.min(1,director.now.clock/2),caught:director.now.clock > 2,lost:false}),held:() => director.now.clock > 3,cleared:() => director.now.clock > 2,
+    spot:() => ({position:[squad[0].x,0,0],yaw:0})},random)
   const run = (until, most = 60*600) => {
     while (!until() && most-- > 0) {
       const at = director.place
@@ -38,6 +39,10 @@ function stage(chapter = one) {
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
       if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
+      // Each beat as it comes up, for what is to be counted.
+      const r = director.now.riddle
+      if (r && !r.done && !state.dull) { const kind = RIDDLES[r.kind]; director.act(0,kind.solve(kind.make(r.seed,r.level),r.state)) }
+      if (director.beat && state.played.at(-1) !== director.beat) state.played.push(director.beat)
       director.step(1/60,squad)
     }
     assert.ok(most > 0,'the chapter came to a stop at beat '+director.now.at)
@@ -46,10 +51,10 @@ function stage(chapter = one) {
 }
 
 test('the chapter can be played from its first line to its end', () => {
-  const {director,log,run} = stage()
+  const {director,log,state,run} = stage()
   run(() => director.now.done)
-  assert.equal(log.length,one.beats.filter(b => b.force).length)
-  assert.equal(director.now.said,one.beats.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
+  assert.equal(log.length,state.played.filter(b => b.force).length)
+  assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
 })
 
 test('the fallen come back to the last beat kept, its places and waves as they were', () => {
@@ -77,8 +82,28 @@ test('another machine takes up the story from what it is sent', () => {
   b.run(() => b.director.now.done)
 })
 
+test('whatever the dice give and whatever is chosen, the first chapters come to their end, and some of it is always new', () => {
+  for (const c of chapters.slice(0,3)) {
+    const ways = new Set(), choices = c.beats.filter(b => b.kind === 'choose')
+    for (let n = 0; n < 24; n++) {
+      const throws = [n%2/2+.1,Math.floor(n/2)%3/3+.1,n%5/5]
+      let dice = n
+      const {director,state,run} = stage(c,() => throws[dice = (dice+1)%3])
+      state.wish = choices[0]?.options[n%2].id
+      state.dull = n%4 === 3
+      run(() => director.now.done)
+      assert.ok(!director.now.late)
+      ways.add(state.played.map(b => c.beats.indexOf(b)).join())
+      // At most one riddle and two decisions in any one play.
+      assert.ok(state.played.filter(b => b.kind === 'solve').length <= 1 && state.played.filter(b => b.kind === 'choose').length <= 2)
+      assert.ok(state.played.some(b => b.limit),'something to be done in time')
+    }
+    assert.ok(ways.size >= 4,c.title+' '+ways.size)
+  }
+})
+
 test('a place is held once the last wave is down and one of the squad is there', () => {
-  const {director,state,run} = stage()
+  const {director,state,run} = stage(chapterOf(8))
   run(() => director.beat?.kind === 'hold')
   const {x,z} = director.place, away = {x:x+99,z,down:false}
   Object.assign(state,{fighting:false,beaten:state.waves})
@@ -112,9 +137,9 @@ test('a place is on open pavement, a way off, and can be walked to', () => {
 
 test('every chapter can be played through, and is written as it should be', () => {
   for (const [n,c] of chapters.entries()) {
-    const {director,log,run} = stage(c)
+    const {director,log,state,run} = stage(c)
     run(() => director.now.done)
-    assert.equal(log.length,c.beats.filter(b => b.force).length,c.title)
+    assert.equal(log.length,state.played.filter(b => b.force).length,c.title)
     assert.ok(c.number > (chapters[n-1]?.number ?? 0))
     // What it says comes next does.
     if (chapters[n+1]?.number === c.number+1) assert.equal(c.next,'Chương '+chapters[n+1].number+': '+chapters[n+1].title)
@@ -129,10 +154,10 @@ test('every chapter can be played through, and is written as it should be', () =
       if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
-    // Each has a post of its own to take, once.
+    // Each has a post of its own to take, once; the first three go round theirs.
     // (Chapter 5 has two for one beat, in either order.)
     assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
-    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,1)
+    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 ? 0 : 1)
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)
@@ -379,4 +404,42 @@ test('chapter 10 can be walked from the avenue to the mast, and Khôi has room t
   }
   // Every tower stands clear, and is one that was built.
   for (const [x,z] of STANDS.perches) assert.ok(CAMP.some(w => (w.towers ?? []).some(([a,b]) => w.x+a === x && w.z+b === z)))
+})
+
+test('what is settled is remembered, and undone with the beat it was settled in', () => {
+  const chapter = {beats:[{kind:'choose',id:'way',save:true,options:[{id:'x',facts:{n:'+1'}},{id:'y'}]},{kind:'use',place:'a',time:1},{kind:'talk',when:{way:'x'},lines:[['A','x']]},{kind:'talk',when:{way:['y'],old:null},lines:[['A','y']]}]}
+  const world = {spot:() => null,pick:() => ({x:9,y:0,z:0}),saga:() => ({n:2})}, d = createDirector(chapter,world), squad = [{id:0,x:0,z:0,down:false}]
+  assert.equal(d.now.facts.n,2)
+  d.step(.1,squad); d.vote(0,'x'); d.step(.1,squad)
+  assert.deepEqual([d.now.facts.way,d.now.facts.n,d.now.at],['x',3,1])
+  d.back(1)
+  assert.deepEqual([d.now.facts.way,d.now.facts.n,d.now.at],[undefined,2,0])
+  d.step(.1,squad); d.vote(0,'y'); d.step(.1,squad)
+  squad[0].x = 9
+  for (let k = 0; k < 40 && d.now.at < 3; k++) d.step(.1,squad)
+  assert.deepEqual([d.now.facts.way,d.now.facts.n,d.now.at],['y',2,3])
+})
+
+test('out of time a mission fails, or where it may the story goes on another way', () => {
+  const squad = [{id:0,x:0,z:0,down:false}], make = (b, more = {}) => { const log = [], d = createDirector({beats:[{save:true,...b},{kind:'talk',lines:[['A','x']]}]},{spot:() => null,pick:() => ({x:9,y:0,z:0}),fight() {},won:() => false,progress:() => ({beaten:0}),late:() => log.push('late'),...more}); return {d,log} }
+  const hard = make({kind:'go',place:'a',limit:[2,4]})
+  for (let k = 0; k < 50; k++) hard.d.step(.1,squad)
+  assert.ok(hard.d.now.late && hard.d.now.at === 0 && hard.log.length === 1)
+  // More time at the next try.
+  hard.d.back(1)
+  assert.ok(!hard.d.now.late && hard.d.now.limit >= 2)
+  // Before any of them is there the clock of a fight stands.
+  let about = false
+  const fight = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => !about})
+  for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
+  assert.equal(fight.d.now.limit,3)
+  about = true
+  for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
+  assert.ok(fight.d.now.late)
+  const soft = make({kind:'solve',riddle:'bomb',place:'a',limit:100,fail:{facts:{boat:'lost'},lines:[['A','bùm']]}}), wrong = {n:-1}
+  soft.d.step(.1,squad)
+  const {limit} = soft.d.now
+  soft.d.now.riddle.misses = 2
+  while (soft.d.now.at === 0) { soft.d.now.riddle.misses++; soft.d.step(.1,squad) }
+  assert.ok(limit > 100 && !soft.d.now.late && soft.d.now.facts.boat === 'lost' && soft.d.now.at === 1 && !soft.log.length)
 })

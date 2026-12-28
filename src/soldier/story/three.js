@@ -1,69 +1,90 @@
-// Chapter 3, "Bến du thuyền": Lâm's boat never came through. The marina from
-// which it was stopped: its stores taken, the boatmen freed, the ammunition
-// and the supply ship blown up, and away over the river by speedboat. See
-// one.js and two.js for how a chapter is written; marina.js for the ground.
-// `breaks`: what TNT brings down; a beat of kind 'break' lasts till `what` of
-// it is gone. One of kind 'clear': till those who stand guard at its place
-// (`captors`, ../patrol.js) are down. `limit`: so many seconds for it and for
-// those after it that are `timed`. `friends`: more who wait at a place.
+// Chapter 3, "Bến du thuyền": Lâm was stopped on his way out. The marina
+// where they hold what they took: two of its stores blown up, which and in
+// what order the dice say; a boat full of people with a bomb aboard; then the
+// two boatmen or the ammunition ship, not both; and an officer who makes off
+// over the river. See one.js and director.js for how a chapter is written;
+// marina.js for the ground. `breaks`: what TNT brings down; a beat of kind
+// 'break' lasts till `what` of it is gone. One of kind 'clear': till those who
+// stand guard at its place (`captors`, ../patrol.js) are down.
 import {BREAKS,PORT,WORKS,quay} from './marina.js'
+import {ESCAPES} from '../quarry.js'
+
+// What is to be blown up in the yard, by the dice: the first of them unseen
+// if they can, the second with a team after them.
+const AT = {ammo:quay(147,-1981.4),oil:quay(20,-1929.6),aerial:quay(74,-1951)}
+const FIRST = {
+  ammo:['Phá kho đạn',['Vy','Kho đạn ở sân phía đông, sát mép nước. Nổ cái đó trước, chúng sẽ hết đạn dần.']],
+  oil:['Phá bồn xăng',['Vy','Bồn xăng ở sân phía tây. Nổ cái đó trước, ca nô của chúng khỏi chạy xa.']],
+  aerial:['Phá xe liên lạc',['Vy','Xe liên lạc đậu giữa bến. Nổ cái đó trước, chúng khỏi gọi được ai.']]}
+const THEN = {
+  ammo:['Phá kho đạn khi còn kịp',['Vy','Chúng đang chuyển đạn đi! Kho đạn ở sân phía đông, sát mép nước.']],
+  oil:['Phá bồn xăng khi còn kịp',['Vy','Chúng đang bơm xăng cho cả đội ca nô! Bồn xăng ở sân phía tây.']],
+  aerial:['Phá xe liên lạc khi còn kịp',['Vy','Chúng đang gọi tiếp viện! Xe liên lạc đậu giữa bến, có cột ăng ten.']]}
+const raid = (k, a, b) => [
+  {kind:'break',save:true,roll:['raid',k],goal:FIRST[a][0],place:a,what:a,on:AT[a],gift:{kind:'tnt',id:'port-'+k},lines:[
+    ['Vy','Đừng đánh cả bến, chúng đông lắm. Đi vòng, phá đúng thứ cần phá thôi.'],FIRST[a][1],
+    ['Vy','Trong thùng gần anh có TNT. Tới sát nơi, bấm 7 để đặt, rồi chạy. Anh có năm giây.']]},
+  {kind:'break',save:true,roll:['raid',k],limit:[170,205],goal:THEN[b][0],place:b,what:b,on:AT[b],gift:{kind:'tnt',id:'port-again-'+k},force:{waves:1,shooters:2,skill:.84,roles:['rush','bomber','medic']},lines:[
+    ['Cắt','Năm giây là nhiều.'],THEN[b][1]]}]
 
 export const three = {
   title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
-    {kind:'talk',lines:[
-      ['Vy','Cắt, tin xấu. Thuyền chở Lâm bị chặn giữa sông.'],
-      ['Vy','Tôi nhảy xuống nước nên thoát được. Lâm thì không.'],
-      ['Cắt','Anh ấy còn sống không?'],
-      ['Vy','Tôi không biết. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
-    {kind:'go',save:true,patrol:1,goal:'Vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
-      ['Vy','Chúng cho người đi tuần theo tốp ở lối vào. Nấp cho họ đi qua, hoặc hạ cả tốp.'],
-      ['Cắt','Bến này giờ là của chúng à?'],
-      ['Vy','Ừ. Đạn cho cả thành phố đều lên bờ ở đây.']]},
-    // From the gate they would have him under fire as he gets up.
-    {kind:'post',save:true,back:{position:[60,-19.1,-1858],yaw:0,pitch:0},goal:'Chiếm Kho cảng',post:'m',gift:{kind:'grenade',id:'port'},lines:[
-      ['Vy','Kho cảng có hai cụm lính. Người có dấu sao giữ thẻ mở máy của cảng.'],
-      ['Cắt','Lại thẻ. Chúng làm gì cũng theo một bài.']],
-      at:[[1,['Vy','Tôi vào được máy của cảng rồi. Có hai người lái thuyền bị giữ ở đầu kia bến!']]]},
-    {kind:'clear',save:true,captors:3,goal:'Hạ bọn canh hai người lái thuyền',place:'boatmen',on:quay(-1,-1950),lines:[
-      ['Vy','Họ ở quảng trường phía tây, giữa mấy bồn cọ. Có ba tên canh.'],
-      ['Cắt','Tôi vòng ra sau lưng chúng.']]},
-    {kind:'use',save:true,goal:'Cởi trói cho họ',place:'boatmen',time:4,within:3.2,lines:[
-      ['Người lái thuyền','Người trên chiếc thuyền đó còn sống! Chúng đẩy anh ấy lên xe, chạy về phía núi.'],
-      ['Cắt','Lâm còn sống.'],
-      ['Vy','Chúng cần anh ấy sống, chừng nào chưa tìm ra cuốn sổ. Ta phải lấy nó trước.']]},
-    {kind:'fight',save:true,goal:'Chặn toán lính từ đường lớn',force:{waves:2,shooters:2,skill:.84},lines:[
-      ['Vy','Chúng thấy mất liên lạc rồi. Hai toán đang kéo tới!']]},
-    {kind:'break',save:true,goal:'Phá kho đạn của cảng',place:'ammo',what:'ammo',on:quay(147,-1981.4),gift:{kind:'tnt',id:'port-t'},lines:[
-      ['Người lái thuyền','Kho đạn của chúng ở sân phía đông, sát mép nước. Có dấu vàng.'],
-      ['Vy','Trong thùng gần anh có TNT. Tới sát kho, bấm 7 để đặt, rồi chạy. Anh có năm giây.'],
-      ['Cắt','Năm giây là nhiều.']]},
-    {kind:'fight',save:true,goal:'Giữ bến cảng',gift:{kind:'grenade',id:'port-g'},force:{waves:1,shooters:2,skill:.86},lines:[
-      ['Vy','Cả thành phố nghe thấy tiếng đó. Một toán nữa, ngay sau lưng anh!'],
-      ['Vy','Nếu bị kẹp giữa sân trống, bấm 8 để dựng tấm khiên trước mặt.']]},
-    {kind:'break',save:true,limit:210,goal:'Đánh chìm tàu tiếp tế',place:'ship',what:'ship',on:quay(38,-1990.4),gift:{kind:'tnt',id:'port-s'},lines:[
-      ['Vy','Tàu tiếp tế đang nổ máy! Nó đi được thì mọi chốt lại đầy đạn. Đặt TNT ở mép bến, cạnh thân tàu.'],
-      ['Cắt','Bao lâu nữa nó rời bến?'],
-      ['Vy','Ba phút rưỡi.']]},
-    {kind:'fight',save:true,goal:'Hạ toán cuối trên bến',gift:{kind:'rocket',id:'port-r'},force:{waves:2,shooters:2,skill:.86},lines:[
-      ['Cắt','Nó chìm rồi.'],
-      ['Vy','Chúng cũng thấy. Chúng khóa đường bộ, và đang ra bến tìm anh.']]},
-    {kind:'break',save:true,goal:'Phá cổng cầu tàu',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},lines:[
-      ['Vy','Đường bộ hết rồi, còn đường sông. Ca nô neo ở cầu tàu, nhưng cổng bị hàn kín.'],
-      ['Cắt','Tôi còn TNT.']]},
-    {kind:'go',save:true,goal:'Lấy ca nô, chạy ra giữa sông',place:'river',on:quay(10,-2190,-22),within:32,lines:[
-      ['Người lái thuyền','Lấy chiếc nào cũng được, chìa vẫn cắm sẵn. Đi nhanh đi!']]},
-    {kind:'go',goal:'Cập bờ phía tây',place:'beach',on:quay(-195,-1950),within:22,lines:[
-      ['Vy','Đừng dừng lại giữa sông, trên bờ có người ngắm. Vòng về bãi cát phía tây.'],
-      ['Cắt','Cô bơi qua đoạn sông này trong đêm à?'],
-      ['Vy','Tôi có hai lựa chọn, và một cái là ở lại.']]},
+    {kind:'talk',when:{route:['river',null]},lines:[
+      ['Vy','Cắt, tin xấu. Thuyền chở Lâm bị chặn giữa sông. Tôi nhảy xuống nước nên thoát được.'],
+      ['Cắt','Còn Lâm?'],
+      ['Vy','Chúng bắt rồi. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
+    {kind:'talk',when:{route:'road'},lines:[
+      ['Vy','Cắt, tin xấu. Xe chở Lâm bị chặn ở đầu cầu. Tôi lăn xuống bờ sông nên thoát được.'],
+      ['Cắt','Còn Lâm?'],
+      ['Vy','Chúng bắt rồi, đưa qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
+    // He came by the street with half of them behind him: they are awake.
+    {kind:'go',save:true,when:{route:['river',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
+      ['Vy','Chúng đi tuần theo tốp ở lối vào. Nấp cho qua, hoặc hạ cả tốp.']]},
+    {kind:'go',save:true,when:{route:'road'},patrol:2,goal:'Vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
+      ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
+    ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
+
+    {kind:'go',save:true,limit:[70,95],goal:'Tới chỗ quả bom',place:'bomb',prop:'bomb',on:quay(63,-1977),within:3.4,lines:[
+      ['Vy','Cắt! Chúng dồn dân lên sà lan cạnh cầu tàu, rồi gài bom ngay mép bến để xoá dấu vết!'],
+      ['Vy','Đồng hồ đang chạy. Mười hai người trên đó. Nhanh lên!']]},
+    {kind:'solve',save:true,riddle:'bomb',level:1,limit:[120,150],goal:'Gỡ bom',place:'bomb',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},lines:[
+      ['Vy','Bảng hướng dẫn nằm ở trạm điều khiển, cách đó một đoạn. Người ở bom tả, người ở bảng đọc.']],
+      fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Sà lan... mất rồi. Mười hai người. Chúng sẽ phải trả lời chuyện này.']]}},
+    {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười hai người, đủ cả! Để chúng tôi tản ra báo tin, anh cứ đi trước.']]},
+
+    {kind:'choose',id:'port',save:true,goal:'Chọn việc phải làm ngay',options:[
+      {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ ở bến tây. Họ biết mọi lối đi trên sông.'},
+      {id:'ship',title:'Đánh chìm tàu đạn',text:'Tàu sắp rời bến. Nó đi được thì các chốt phía sau sẽ đầy đạn.'}]},
+    {kind:'clear',save:true,when:{port:'boatmen'},captors:4,limit:[95,125],goal:'Cứu hai người lái thuyền',place:'boatmen',on:quay(-1,-1950),lines:[
+      ['Vy','Họ ở quảng trường phía tây, giữa mấy bồn cọ. Bốn tên canh, chưa đầy hai phút!']]},
+    {kind:'use',save:true,when:{port:'boatmen'},goal:'Cởi trói cho họ',place:'boatmen',time:3,within:3.2,facts:{boatmen:'saved',arms:'loose'},lines:[
+      ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan của chúng giữ giấy chuyển tù, hắn đang ra ca nô.']]},
+    {kind:'talk',when:{port:'boatmen',family:'saved'},gift:{kind:'rocket',id:'port-kin'},lines:[
+      ['Người lái thuyền','Em gái tôi kể rồi, anh cứu cả nhà nó. Cầm lấy thùng này, tôi giấu của chúng đấy.']]},
+    {kind:'break',save:true,when:{port:'ship'},limit:[110,140],goal:'Đánh chìm tàu đạn',place:'ship',what:'ship',on:quay(38,-1990.4),gift:{kind:'tnt',id:'port-s'},facts:{boatmen:'lost',arms:'sunk'},lines:[
+      ['Vy','Tàu nổ máy rồi! Đặt TNT ở mép bến, cạnh thân tàu, trước khi nó tách bến.']]},
+    {kind:'talk',when:{port:'ship'},lines:[
+      ['Vy','Nó chìm rồi. Còn hai người lái thuyền... tôi mất tín hiệu của họ.'],
+      ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù, có tên Lâm!']]},
+
+    {kind:'fight',save:true,limit:[95,130],goal:'Quét sạch cầu tàu trước khi hắn đi xa',gift:{kind:'rocket',id:'port-r'},force:{waves:1,size:5,shooters:2,skill:.86,roles:['captain','rush','bomber','medic']},lines:[
+      ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
+    {kind:'break',save:true,limit:[80,105],goal:'Phá cổng cầu tàu',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},lines:[
+      ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, rồi nhảy lên chiếc ca nô nào cũng được!']]},
+    ...ESCAPES.map((way,k) => ({kind:'chase',save:true,roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way},facts:{proof:'+1'},lines:[
+      ['Vy','Hắn chạy rồi! Bám sát rồi bắn vào máy, hoặc húc thẳng vào hắn!']],
+      at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
+    {kind:'go',save:true,goal:'Cập bờ phía tây',place:'beach',on:quay(-195,-1950),within:22,lines:[
+      ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".'],
+      ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, tôi chờ ở đầu sóng.']]},
     {kind:'talk',cut:true,lines:[
       ['Vy','Kyoto nằm sau Chốt B. Cuốn sổ trước, rồi tới Lâm.'],
       ['Cắt','Tôi hứa với anh ấy là đi được.'],
       ['Vy','Vậy thì giữ lời. Nhưng phải có cuốn sổ, nếu không cứu ra cũng chẳng ai tin anh ấy.']]}
   ]
 }
-// They sit bound till someone cuts them loose.
-const freed = three.beats.findIndex(b => b.kind === 'use')
-for (const f of [three.friend,...three.friends]) f.hide = three.beats.flatMap((b,k) => k <= freed || b.kind === 'fight' ? [k] : [])
+// They sit bound till someone cuts them loose, and are gone after the talk.
+const freed = three.beats.findIndex(b => b.kind === 'use' && b.place === 'boatmen')
+for (const f of [three.friend,...three.friends]) Object.assign(f,{hide:three.beats.flatMap((b,k) => k <= freed || b.kind === 'fight' ? [k] : [])})

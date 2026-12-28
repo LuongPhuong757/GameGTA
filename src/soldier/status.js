@@ -6,6 +6,7 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
+import {PATIENCE} from './story/director.js'
 import './status.css'
 
 const ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
@@ -84,7 +85,12 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   function ask() {
     const {options} = story.beat ?? {}, show = !!options && !story.now.line
     hide(vote,!show)
-    if (!show || vote.childElementCount) return
+    if (!show) return
+    // How long it may still take: another vote is another beat.
+    const left = Math.max(0,Math.ceil(PATIENCE-story.now.clock)), key = story.now.at+' '+options.length
+    vote.dataset.left = left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    if (vote.dataset.of === key) return
+    vote.dataset.of = key
     vote.replaceChildren(...options.map((o,k) => {
       const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span')
       key.textContent = k+1
@@ -96,10 +102,10 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       return button
     }))
   }
-  // Before the game's own keys: 1 and 2 are the weapons at other times.
+  // Before the game's own keys: 1 to 4 are the weapons at other times.
   addEventListener('keydown',e => {
-    const k = ['Digit1','Digit2'].indexOf(e.code)
-    if (k < 0 || vote.hidden || root.hidden) return
+    const k = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code)
+    if (k < 0 || vote.hidden || root.hidden || !story?.beat?.options?.[k]) return
     e.stopImmediatePropagation()
     cast(k)
   },true)
