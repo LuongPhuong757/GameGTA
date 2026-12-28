@@ -425,9 +425,11 @@ test('out of time a mission fails, or where it may the story goes on another way
   const hard = make({kind:'go',place:'a',limit:[2,4]})
   for (let k = 0; k < 60; k++) hard.d.step(.1,squad)
   assert.ok(hard.d.now.late && hard.d.now.at === 0 && hard.log.length === 1)
-  // More time at the next try.
+  // As much time at the next try, and no more.
   hard.d.back(1)
-  assert.ok(!hard.d.now.late && hard.d.now.limit >= 2)
+  const again = hard.d.now.limit
+  hard.d.back(1)
+  assert.ok(!hard.d.now.late && again >= 2 && hard.d.now.limit === again)
   // Before any of them is there the clock of a fight stands.
   let about = false
   const fight = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => !about})
@@ -468,7 +470,7 @@ test('whoever falls has the same task again: the same riddle, time and men, even
   const d = make()
   d.step(0,squad)
   const first = seen(d)
-  d.back(1,false)
+  d.back(1)
   assert.deepEqual(seen(d),first)
   const anew = make()
   anew.step(0,squad)
