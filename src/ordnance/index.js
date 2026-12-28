@@ -158,7 +158,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
       const d = Math.hypot(l.p.x-motor.position.x,l.p.z-motor.position.z)
       if (d > near || Math.abs(l.p.y-motor.position.y) > 2) continue
       const fit = rack.fits(l.item)
-      if (fit === 'rounds') { if (d < 1.4 && rack.slots.find(s => s?.id === l.item.id).left < GUNS[l.item.id].most) pickUp(l); continue }
+      if (fit === 'rounds') { if (d < 1.4 && rack.slots.find(s => s?.id === l.item.id).left < rack.mostOf(l.item.id)) pickUp(l); continue }
       if (fit === 'free' && d < 1.4) { pickUp(l); continue }
       near = d
       gear.offer = l

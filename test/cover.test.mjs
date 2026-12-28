@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {ducks} from '../src/soldier/foes.js'
+import {ducks,spread} from '../src/soldier/foes.js'
+import {hardyOf} from '../src/soldier/growth.js'
 import {GUNS} from '../src/ordnance/guns.js'
 import {lookSettings} from '../src/game/input/sense.js'
 import {speeds,slide} from '../src/game/input/speeds.js'
@@ -17,6 +18,17 @@ test('a man keeps down till it is his turn, is up a moment after his burst, then
   assert.equal(ducks({turn:true,duck:2,stay:.5}),false)
   assert.equal(ducks({turn:true,duck:2,stay:0}),true)
   assert.equal(ducks({turn:true,change:1}),true)
+})
+
+test('the men stand a fifth more with every chapter, and shoot straight near by but less so far off', () => {
+  for (let n = 1; n <= 10; n++) assert.ok(Math.abs(hardyOf(n)-(2+.4*(n-1))) < 1e-9)
+  assert.equal(hardyOf(14),hardyOf(10))
+  // How wide a round goes at him, in metres, grows with every step back.
+  const wide = d => spread({skill:1},d)*d
+  for (const d of [10,30,50,70,100]) assert.ok(wide(d+30) > wide(d)*1.2)
+  assert.ok(spread({skill:1},30,6) > spread({skill:1},30)*1.5 && spread({skill:1,aware:.6},30) > spread({skill:1},30)*1.5)
+  // The last of them all is as he was.
+  assert.ok(spread({lord:true},30) > spread({},30) && spread({high:true,lord:true},30) > spread({high:true},30))
 })
 
 test('the M4 and the AK fire no faster than eight rounds a second, and bring a man down as soon with three', () => {

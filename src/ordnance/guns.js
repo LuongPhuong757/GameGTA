@@ -43,20 +43,23 @@ const whole = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0
    which is in his hands. `store`: {read(), write(text)}, where they are kept
    from one chapter to the next. */
 export function createRack(store = null) {
-  const rack = {slots:[],now:0,last:0,size:GUNS.rifle.size,
+  const rack = {slots:[],now:0,last:0,size:GUNS.rifle.size,hardy:HARDY,
     get held() { return rack.slots[rack.now] },
     // The one to have in hand when he starts: a long one, if he has any.
     get first() { return Math.max(0,rack.slots.findIndex(Boolean)) },
     sizeOf:id => id === 'rifle' ? rack.size : GUNS[id].size,
+    // How many spare rounds he can carry: the more the men stand, the more.
+    mostOf:id => Math.round(GUNS[id].most*rack.hardy/HARDY),
     has:id => rack.slots.some(s => s?.id === id),
     // Whether he has a long gun at all.
     get armed() { return !!(rack.slots[0] || rack.slots[1]) },
     // Whether every gun of his is empty.
     get dry() { return rack.slots.every(s => !s || s.rounds+s.left < 1) },
+    // `hardy`: what the men stand (soldier/growth.js).
     // How many men the rounds on him will bring down, by a middling shot: one
     // round in four strikes, and six of the first rifle's bring down one.
-    get men() { return rack.slots.reduce((n,s) => n+(s ? (s.rounds+s.left)*GUNS[s.id].power*(GUNS[s.id].pellets ? 5 : 1)*(GUNS[s.id].scope ? .15 : .085)/HARDY : 0),0) },
-    get short() { return rack.slots.some(s => s && s.left < GUNS[s.id].most) },
+    get men() { return rack.slots.reduce((n,s) => n+(s ? (s.rounds+s.left)*GUNS[s.id].power*(GUNS[s.id].pellets ? 5 : 1)*(GUNS[s.id].scope ? .15 : .085)/rack.hardy : 0),0) },
+    get short() { return rack.slots.some(s => s && s.left < rack.mostOf(s.id)) },
     // Room for one as it lies there, without giving up another; its own
     // rounds are always of use to one who has the same.
     fits(item) { const g = GUNS[item.id]; return rack.has(item.id) ? 'rounds' : g.kind === 'main' && rack.slots.slice(0,2).some(s => !s) ? 'free' : null },
@@ -69,9 +72,9 @@ export function createRack(store = null) {
     // Takes it up: {slot, gave: the one put down for it or null}, or
     // {rounds} if he has one and took only what was in it.
     take(item) {
-      const same = rack.slots.find(s => s?.id === item.id), {kind,most} = GUNS[item.id]
+      const same = rack.slots.find(s => s?.id === item.id), {kind} = GUNS[item.id]
       if (same) {
-        const more = Math.max(0,Math.min(whole(item.rounds)+whole(item.left),most-same.left))
+        const more = Math.max(0,Math.min(whole(item.rounds)+whole(item.left),rack.mostOf(item.id)-same.left))
         same.left += more
         return {rounds:more}
       }
@@ -86,7 +89,7 @@ export function createRack(store = null) {
       let got = 0
       for (const s of rack.slots) {
         if (!s) continue
-        const n = Math.max(0,Math.min(Math.ceil(rack.sizeOf(s.id)*mags*HARDY*(s.id === 'minigun' ? .5 : GUNS[s.id].size <= 15 ? 2 : 1)),GUNS[s.id].most-s.left))
+        const n = Math.max(0,Math.min(Math.ceil(rack.sizeOf(s.id)*mags*rack.hardy*(s.id === 'minigun' ? .5 : GUNS[s.id].size <= 15 ? 2 : 1)),rack.mostOf(s.id)-s.left))
         s.left += n; got += n
       }
       return got
@@ -102,7 +105,7 @@ export function createRack(store = null) {
       rack.slots = FIRST.map((first,k) => {
         const s = was?.slots?.[k], g = s && Object.hasOwn(GUNS,s.id) && GUNS[s.id]
         if (!g || g.kind !== (k < 2 ? 'main' : 'side')) return first && found(first)
-        return {id:s.id,rounds:Math.min(whole(s.rounds),rack.sizeOf(s.id)),left:Math.min(whole(s.left),g.most)}
+        return {id:s.id,rounds:Math.min(whole(s.rounds),rack.sizeOf(s.id)),left:Math.min(whole(s.left),g.most*3)}
       })
       if (rack.slots[1] && rack.slots[1].id === rack.slots[0]?.id) rack.slots[1] = null
       rack.last = 0

@@ -4,7 +4,7 @@ import {Vector3} from 'three'
 import {createPouch,leaves,parcel,gunOf,armourOf,roundsOf,knownOf,MOST,BOX,AID} from '../src/ordnance/supply.js'
 import {COMMON,GUNS,RARE,createRack,found} from '../src/ordnance/guns.js'
 import {one as ONE} from '../src/soldier/story/one.js'
-import {HARDY} from '../src/soldier/growth.js'
+import {gradeOf,hardyOf} from '../src/soldier/growth.js'
 import {trialOf} from '../src/soldier/trial.js'
 import {toss,lob,FAR,launch,fly,arc,FUSE,DOWN,STEP} from '../src/ordnance/flight.js'
 
@@ -54,12 +54,14 @@ test('there are always rounds enough to go on with, for good shots and bad, what
   let seed = 11
   const chance = () => (seed = seed*16807%2147483647)/2147483647
   // The share of rounds that strike, and the harm it takes to bring one down.
-  for (const strikes of [.12,.2,.35]) for (const id of ['pistol','rifle','ak','smg','shotgun','kar']) {
+  for (const chapter of [1,4,7,10]) for (const strikes of [.12,.2,.35]) for (const id of ['pistol','rifle','ak','smg','shotgun','kar']) {
     const r = createRack(), g = GUNS[id]
+    r.hardy = hardyOf(chapter)
+    r.grade(gradeOf(chapter).rounds)
     if (id !== 'pistol') r.take(found(id))
     let out = 0, low = 0
     for (let man = 0; man < 400; man++) {
-      let health = 100*HARDY
+      let health = 100*r.hardy
       if (r.men < 3) low++
       while (health > 0) {
         // The gun in hand first, then whatever has rounds.
@@ -72,9 +74,9 @@ test('there are always rounds enough to go on with, for good shots and bad, what
       if (r.short && chance() < roundsOf(r.men)) r.refill(1)
       if (r.men < 1) r.refill(1)
     }
-    if (process.env.SHOW) console.log(id,strikes,'out',out,'low',low,'left',r.slots.map(s => s && s.rounds+s.left).join('/'))
+    if (process.env.SHOW) console.log(chapter,id,strikes,'out',out,'low',low,'left',r.slots.map(s => s && s.rounds+s.left).join('/'))
     // One who hits next to nothing with only the pistol does run out.
-    assert.ok(id === 'pistol' && strikes < .15 || out <= (strikes < .15 ? 12 : 2),id+' at '+strikes+': out '+out+' times in 400')
+    assert.ok(id === 'pistol' && strikes < .15 || out <= (strikes < .15 ? 12 : 2),chapter+': '+id+' at '+strikes+': out '+out+' times in 400')
   }
 })
 
