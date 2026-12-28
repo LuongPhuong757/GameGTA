@@ -458,3 +458,25 @@ test('one alone first beats the men, then has the riddle to himself, and more ti
   solo.run(.2)
   assert.equal(solo.d.now.at,1)
 })
+
+test('whoever falls has the same task again: the same riddle, time and men, even on a page loaded anew', () => {
+  let kept = null, dice = 0
+  const calls = [], force = {waves:1,shooters:1,skill:1}, squad = [{id:0,x:0,z:0,down:false}]
+  const chapter = {beats:[0,1,2].map(k => ({kind:'solve',save:true,roll:['way',k],riddle:'bomb',place:'a',limit:[50,500],force}))}
+  const make = () => createDirector(chapter,{spot:() => null,pick:() => ({x:0,y:0,z:0}),fight:f => calls.push(f.seed),won:() => false,progress:() => ({beaten:0}),run:of => of ? kept = structuredClone(of) : kept},() => (dice += .37)%1)
+  const seen = d => { const {at,limit,riddle:{seed}} = d.now; return {at,seed,limit} }
+  const d = make()
+  d.step(0,squad)
+  const first = seen(d)
+  d.back(1,false)
+  assert.deepEqual(seen(d),first)
+  const anew = make()
+  anew.step(0,squad)
+  assert.deepEqual(seen(anew),first)
+  assert.ok(calls.length === 3 && new Set(calls).size === 1)
+  // Once the chapter is over the dice are thrown again.
+  kept = null
+  anew.restart()
+  anew.step(0,squad)
+  assert.notEqual(anew.now.riddle.seed,first.seed)
+})

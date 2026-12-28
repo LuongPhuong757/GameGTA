@@ -34,7 +34,7 @@ if (import.meta.main) {
   if (shots) mkdirSync(shots,{recursive:true})
   await wait(1500)
   // `--pick 1`: the other choice each time; `--dice 2`: that way of every group; `--dull`: riddles are got wrong; `--facts '{"family":"saved"}'`: what was settled before.
-  await ev(([pick,dice,dull,facts]) => { const {story} = __m.soldier; Object.assign(__m,{pick,dull}); if (dice !== undefined) for (const k in story.now.rolls) story.now.rolls[k] = Math.min(+dice,Math.max(...story.chapter.beats.filter(b => b.roll?.[0] === k).map(b => b.roll[1]))); if (facts) Object.assign(story.now.facts,JSON.parse(facts)) },[+pick,dice,dull,facts])
+  await ev(([pick,dice,dull,facts]) => { const {story} = __m.soldier; Object.assign(__m,{pick,dull}); if (dice !== undefined) for (const k in story.now.run.rolls) story.now.run.rolls[k] = Math.min(+dice,Math.max(...story.chapter.beats.filter(b => b.roll?.[0] === k).map(b => b.roll[1]))); if (facts) Object.assign(story.now.facts,JSON.parse(facts)) },[+pick,dice,dull,facts])
   const look = () => ev(() => { const s = __m.soldier, n = s.story.now, b = s.story.beat; return {at:n.at,done:n.done,kind:b?.kind,goal:b?.goal ?? '',place:n.places[b?.place] ?? null,share:+n.share.toFixed(2),state:s.battle.state,men:s.foes.men.filter(m => m.on && !m.dead).length,health:Math.round(s.battle.health)} })
   // One turn of the helper: to the place, the enemy down, the lines through.
   const help = () => ev(() => {
