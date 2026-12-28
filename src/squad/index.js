@@ -12,6 +12,7 @@ import {createClock} from './track.js'
 import {NAMES} from './crew.js'
 import {may,tidy as plain} from '../soldier/riddle/roles.js'
 import {ROOM,codeOf,tidy} from './room.js'
+import {createVoice} from './voice.js'
 
 // Seconds between two words of the player, of the fight, and of the story.
 const OWN = 1/15, FIGHT = 1/12, STORY = .2, CARS = 2
@@ -60,6 +61,7 @@ export function createSquad(env) {
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
   let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0
   const send = (who, data) => link?.send(who,data), all = data => send(0,data)
+  const voice = squad.voice = createVoice({raw:(bytes, full) => !!link?.raw(bytes,full)})
   const mateOf = id => squad.mates.find(m => m.id === id)
 
   // ---- coming and going ------------------------------------------------
@@ -70,7 +72,7 @@ export function createSquad(env) {
     leave()
     squad.code = code
     squad.note = 'Đang vào phòng '+code+'…'
-    link = createLink({code,mode,on:{room,lost}})
+    link = createLink({code,mode,on:{room,lost,voice:voice.hear}})
     const url = addressOf(location.href,mode,code)
     if (url !== location.href) history.replaceState(null,'',url)
     return true
@@ -79,6 +81,7 @@ export function createSquad(env) {
     if (!link) return
     link.close()
     link = null
+    voice.leave()
     for (const m of [...squad.mates]) gone(m)
     if (squad.following) alone()
     Object.assign(squad,{on:false,lead:true,code:null,note:'',held:false})
@@ -95,6 +98,7 @@ export function createSquad(env) {
       rename(self.id)
       squad.on = true
       squad.note = ''
+      voice.room(m)
       host = m.host
       squad.lead = host === self.id
       for (const id of m.here) if (id !== self.id) come(id)
@@ -102,6 +106,7 @@ export function createSquad(env) {
       tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
     }
     if (m.joined) {
+      voice.room(m)
       come(m.joined)
       tell(NAMES[m.joined-1]+' đã vào phòng')
       // The lead's page was loaded anew: it knows no more of the story, but
@@ -113,6 +118,7 @@ export function createSquad(env) {
       }
     }
     if (m.left) {
+      voice.room(m)
       const mate = mateOf(m.left)
       if (mate) { gone(mate); if (!m.back) tell(mate.name+' đã rời phòng') }
       // The lead's page may only be loading the next chapter.
@@ -127,6 +133,7 @@ export function createSquad(env) {
   function lost(why) {
     squad.note = why ? why : 'Mất kết nối, đang nối lại…'
     for (const m of [...squad.mates]) gone(m)
+    if (why) voice.leave(); else voice.lost()
     if (why) { if (squad.following) alone(); squad.on = false; squad.code = null; link = null; tell(why) }
   }
   function come(id) {
