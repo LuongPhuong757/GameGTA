@@ -172,7 +172,7 @@ void main(){
   if(k==15&&glow==0.)glow=1.;
   if(glow<0.)glow=-glow*mix(.35,1.,night);
   // Nothing shines by itself with the power cut.
-  glow*=mix(1.,mains,night);
+  glow*=mix(1.,quarter(p.xz,mains),night);
   float spec=finish[k]*(w.a*1.58+.21);
   float glass=k==8?1.:0.;
 #ifdef CLEAR

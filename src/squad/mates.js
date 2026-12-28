@@ -13,7 +13,7 @@ import {newLow} from '../soldier/stance.js'
 
 export const MODES = ['ground','land','air','jump','swim']
 // What is told of him, as bits.
-export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128}
+export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128,torch:256}
 // Those of the numbers sent that turn: which way he faces, and looks.
 const TURNS = [3,4], wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
@@ -63,6 +63,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       mate.down = !!(s.f&F.down)
       mate.out = !!(s.f&F.out)
       mate.car = !!(s.f&F.car)
+      mate.torch = !!(s.f&F.torch)
       if (s.r) mate.rounds.push(...s.r)
       // The first word of him: he is there at once.
       if (fresh) mate.position.fromArray(s.p)

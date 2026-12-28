@@ -38,7 +38,7 @@ function stage(chapter = one, random = undefined) {
       if (at) squad[0].x = at.x
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
-      if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
+      if (director.beat?.kind === 'break' && director.now.clock > 2) for (const id of [director.beat.what].flat()) director.now.broken[id] = 1
       // Each beat as it comes up, for what is to be counted.
       const r = director.now.riddle
       if (r && !r.done && !state.dull) { const kind = RIDDLES[r.kind]; director.act(0,kind.solve(kind.make(r.seed,r.level),r.state)) }
@@ -57,8 +57,10 @@ test('the chapter can be played from its first line to its end', () => {
   assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
 })
 
+// A place to be held, whatever the chapters have.
+const HELD = {beats:[{kind:'talk',lines:[['Cắt','Đi.']]},{kind:'hold',save:true,place:'radio',within:17,force:{waves:3,size:5,shields:1,shooters:3,skill:1},at:[[.4,['Vy','Một.']],[.8,['Vy','Hai.']]]},{kind:'talk',lines:[['Cắt','Xong.']]}]}
 test('the fallen come back to the last beat kept, its places and waves as they were', () => {
-  const {director,log,state,run} = stage(chapterOf(8))
+  const {director,log,state,run} = stage(HELD)
   run(() => director.beat?.kind === 'hold' && director.now.share >= .5)
   const places = structuredClone(director.now.places), called = log.length, {told} = director.now
   assert.equal(director.now.beaten,2)
@@ -103,8 +105,8 @@ test('whatever the dice give and whatever is chosen, the first chapters come to 
 })
 
 test('a place is held once the last wave is down and one of the squad is there', () => {
-  const {director,state,run} = stage(chapterOf(8))
-  run(() => director.beat?.kind === 'hold')
+  const {director,state,run} = stage(HELD)
+  run(() => director.beat?.kind === 'hold' && director.place)
   const {x,z} = director.place, away = {x:x+99,z,down:false}
   Object.assign(state,{fighting:false,beaten:state.waves})
   for (let k = 0; k < 60*40; k++) director.step(1/60,[away,{x,z,down:true}])

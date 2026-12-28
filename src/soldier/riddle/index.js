@@ -12,5 +12,6 @@ import {bomb} from './bomb.js'
 import {radio} from './radio.js'
 import {cipher} from './cipher.js'
 import {locks} from './locks.js'
+import {grid} from './grid.js'
 
-export const RIDDLES = {bomb,radio,cipher,locks}
+export const RIDDLES = {bomb,radio,cipher,locks,grid}

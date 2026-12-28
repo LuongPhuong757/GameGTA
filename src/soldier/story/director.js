@@ -26,7 +26,7 @@
 // most]; when they are gone the squad has failed, but
 // for a beat with `fail`; in a fight they run only while men are about. `when`: {fact: value or [values]}: passed over
 // unless all of it is so; a value of null stands for what never came about.
-// `facts`: {fact: value, or '+1' to count} put on record once the beat is done with. The facts
+// `facts`: {fact: value, or '+1' or '-1' to count} put on record once the beat is done with. The facts
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
 // and an option may have `facts` of its own. 'solve': a riddle (../riddle/),
@@ -50,8 +50,8 @@ export function seeded(seed) {
 
 // How often a riddle may be got wrong, and what each time costs.
 export const MISSES = 3, COST = 20
-// What is put on record: a text like '+1' is added to what there is.
-const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) facts[k] = typeof v === 'string' && v[0] === '+' ? (Number(facts[k]) || 0)+Number(v) : v }
+// What is put on record: a text like '+1' or '-1' is added to what there is, never below none.
+const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) facts[k] = /^[+-]\d+$/.test(v) ? Math.max(0,(Number(facts[k]) || 0)+Number(v)) : v }
 // One who plays alone has so much more time, for a riddle and for the rest.
 export const ALONE = {solve:1.5,other:1.25}
 const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))

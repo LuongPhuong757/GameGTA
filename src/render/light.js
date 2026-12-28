@@ -5,10 +5,11 @@ import {airCode} from './openair.js'
 import {shadowCode} from './shadows.js'
 import {paper} from './paper.js'
 import {frameBlock} from './frame.js'
+import {quarter,quarterCode} from './quarter.js'
 import vert from './wash.vert?raw'
 import frag from './wash.frag?raw'
 
-const airShare='#ifdef OPEN_AIR\n'+airCode+'#endif\n'
+const airShare=quarterCode+'#ifdef OPEN_AIR\n'+airCode+'#endif\n'
 export function paintStudio(ctx) {
   const u=ctx.u
   // A stage that already has the sheet (a worker's stand-in) keeps it.
@@ -32,7 +33,8 @@ export function paintStudio(ctx) {
     // burn whatever becomes of the city's power (soldier/blackout.js).
     const mains=u.mains?.value??1
     for(const list of [mains>.02?lights:none,ctx.lamps??none])for(const s of list){
-      s.power=list===lights?mains:1
+      s.power=list===lights?quarter(s.p.x,s.p.z,mains):1
+      if(!s.power)continue
       const rank=s.rank=s.p.distanceToSquared(p)/(s.radius+.2)
       if(nearest.length===6&&rank>=nearest[5].rank)continue
       let i=Math.min(nearest.length,5)
