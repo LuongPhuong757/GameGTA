@@ -37,7 +37,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
     // `out`, past that; `told`, by which the others hear of what is for all.
     // `raid`: a team on its way: where from, how many, in how many seconds.
-    raid:null,marks,crew,bleed:0,out:false,following:false,told:null,gain,felled,rise,follow,pack,lose,prowl:null,
+    raid:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
@@ -77,7 +77,17 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     source = from && camps?.list.find(c => c.id === from && c.owner === 'foe') || null
     battle.parts = wave.waves
     battle.part = Math.min(done,wave.waves-1)
+    const before = foes.hunters ?? 0
     muster()
+    battle.left += before
+  }
+  // They have been left behind: no more come, and those about are nobody's to
+  // count till the next fight, which takes them in.
+  function ease() {
+    if (battle.state !== 'fight' && battle.state !== 'gap') return
+    battle.state = 'calm'
+    battle.left = coming = 0
+    battle.raid = late = null
   }
   // How many more of this wave have a shield: the first few of them.
   let plates = 0

@@ -1,0 +1,16 @@
+// What the squad has settled in one chapter and the later ones remember:
+// {fact: value}, plain data, kept by the chapter it was so at the end of.
+// Each chapter starts from what the one before it left; a chapter played over
+// again leaves its own anew.
+//   family  'saved' | 'lost'     those who were held in chapter 1
+//   proof   how many pieces of evidence, 0 up
+//   route   'river' | 'road'     which way Lâm was sent in chapter 2
+//   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
+//   boatmen 'saved' | 'lost'     and those who could steer it
+//   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
+const KEY = 'chim-cat-saga'
+const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
+export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }
+export function remember(chapter, facts) {
+  try { globalThis.localStorage?.setItem(KEY,JSON.stringify({...read(),[chapter]:{...facts}})) } catch { /* private window */ }
+}
