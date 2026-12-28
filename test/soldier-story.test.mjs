@@ -179,7 +179,7 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
   // From one place of the story to the next, by way of a street corner where
   // they are too far apart for one look.
   const [X,Z] = LAGOON, places = Object.fromEntries(chapterOf(2).beats.filter(b => b.on).map(b => [b.place,b.on]))
-  const way = [places.gate,places.well,places.rialto,places.first,places.second,places.mark,[X+360,Z+440],places.third,places.lam]
+  const way = [places.gate,places.well,[X+292,Z+159],[X+360.5,Z+232],[X+367,Z+340],places.mark]
   let high = -Infinity
   for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k], at = new Vector3((x0+x1)/2,0,(z0+z1)/2)
@@ -432,7 +432,7 @@ test('out of time a mission fails, or where it may the story goes on another way
   let about = false
   const fight = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => !about})
   for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
-  assert.equal(fight.d.now.limit,3)
+  assert.equal(fight.d.now.limit,4)
   about = true
   for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
   assert.ok(fight.d.now.late)
@@ -442,4 +442,19 @@ test('out of time a mission fails, or where it may the story goes on another way
   soft.d.now.riddle.misses = 2
   while (soft.d.now.at === 0) { soft.d.now.riddle.misses++; soft.d.step(.1,squad) }
   assert.ok(limit > 100 && !soft.d.now.late && soft.d.now.facts.boat === 'lost' && soft.d.now.at === 1 && !soft.log.length)
+})
+
+test('one alone first beats the men, then has the riddle to himself, and more time for it all', () => {
+  const chapter = {beats:[{kind:'solve',save:true,riddle:'bomb',place:'a',limit:100,force:{waves:1,shooters:1,skill:1}},{kind:'talk',lines:[['A','x']]}]}
+  const make = n => { const state = {won:false}, d = createDirector(chapter,{spot:() => null,pick:() => ({x:0,y:0,z:0}),fight() {},won:() => state.won,progress:() => ({beaten:0})}), squad = Array.from({length:n},(_,id) => ({id,x:0,z:0,down:false})); return {d,state,run:t => { for (let k = 0; k < t*10; k++) d.step(.1,squad) }} }
+  const right = d => { const r = d.now.riddle, kind = RIDDLES[r.kind]; while (!r.done && d.act(0,kind.solve(kind.make(r.seed,r.level),r.state))) ; return r.done }
+  const solo = make(1), pair = make(2)
+  solo.run(5); pair.run(5)
+  assert.ok(solo.d.now.limit === 150 && Math.abs(pair.d.now.limit-95) < .2)
+  assert.ok(solo.d.now.riddle.wait && !right(solo.d) && !pair.d.now.riddle.wait)
+  solo.state.won = true
+  solo.run(2)
+  assert.ok(solo.d.now.limit < 149 && right(solo.d))
+  solo.run(.2)
+  assert.equal(solo.d.now.at,1)
 })

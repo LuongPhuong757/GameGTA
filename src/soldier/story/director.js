@@ -43,6 +43,8 @@ import {RIDDLES} from '../riddle/index.js'
 export const MISSES = 3, COST = 20
 // What is put on record: a text like '+1' is added to what there is.
 const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) facts[k] = typeof v === 'string' && v[0] === '+' ? (Number(facts[k]) || 0)+Number(v) : v }
+// One who plays alone has so much more time, for a riddle and for the rest.
+export const ALONE = {solve:1.5,other:1.25}
 const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
 
 export const NEAR = 2.6
@@ -105,7 +107,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
       const [least,most] = [b.limit,b.limit].flat()
-      now.limit = Math.round((least+(most-least)*random())*(1+.2*Math.min(3,now.tries)))
+      now.limit = Math.round((least+(most-least)*random())*(1+.2*Math.min(3,now.tries))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
     }
     else if (!b.timed) now.limit = 0
     now.late = false
@@ -116,16 +118,16 @@ export function createDirector(chapter, world, random = Math.random) {
     if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}}; now.tries = 0 }
     if (b.force) world.fight(forceFor(b.force,squad,now.tries),b.post ?? null,now.beaten)
   }
-  // Another riddle of its kind each time. One by himself has a while longer.
+  // Another riddle of its kind each time. One by himself does one thing after
+  // the other: `wait` till the men who came with it are down.
   function pose(b, squad) {
     const seed = Math.floor(random()*1e9), level = b.level ?? 1
-    if (squad < 2) now.limit = Math.round(now.limit*1.35)
-    return {kind:b.riddle,seed,level,misses:0,done:false,wrong:0,sent:null,state:RIDDLES[b.riddle].fresh(RIDDLES[b.riddle].make(seed,level))}
+    return {kind:b.riddle,seed,level,wait:squad < 2 && !!b.force,misses:0,done:false,wrong:0,sent:null,state:RIDDLES[b.riddle].fresh(RIDDLES[b.riddle].make(seed,level))}
   }
   // One of the squad does something to it: `move`, plain data.
   function act(player, move) {
     const r = now.riddle
-    if (!r || r.done || now.late) return null
+    if (!r || r.done || r.wait || now.late) return null
     if (move?.say !== undefined) { r.sent = {by:player,text:String(move.say).slice(0,90),n:(r.sent?.n ?? 0)+1}; return 'sent' }
     const kind = RIDDLES[r.kind], end = kind.act(kind.make(r.seed,r.level),r.state,move)
     if (end === 'done') r.done = true
@@ -170,10 +172,11 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) return
     now.clock += dt
     if (now.late) return
+    if (now.riddle?.wait && world.won()) now.riddle.wait = false
     const solved = now.riddle?.done
     if (b.kind === 'solve' && !solved && now.riddle.misses >= MISSES) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
     // In a fight the clock runs only while there is someone to be fought.
-    const early = b.kind === 'fight' && world.waiting?.()
+    const early = b.kind === 'fight' && world.waiting?.() || now.riddle?.wait
     if (now.limit > 0 && !solved && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b)
