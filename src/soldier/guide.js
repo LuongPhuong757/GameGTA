@@ -49,6 +49,8 @@ export function ahead(story, battle, p, last = null) {
   const near = c => c === main ? small.length && off(c) > (last?.id === c.id ? CLOSE+30 : CLOSE) ? Infinity : off(c)*(small.length ? .5 : 1) : off(c)
   return [main,...small].reduce((a,b) => near(b)*(last?.id === b.id ? .7 : 1) < near(a)*(last?.id === a.id ? .7 : 1) ? b : a)
 }
+// The other one of two riddles at once, while it is not done.
+const other = (story, goal) => { const {now, beat} = story ?? {}; return now?.twin ? [[now.riddle,beat?.place],[now.twin,beat?.twin?.place]].filter(([r]) => !r.done).map(([,name]) => ({...now.places[name],name:goal.name})).filter(at => at.x !== undefined && Math.hypot(at.x-goal.x,at.z-goal.z) > 1) : [] }
 // At a post the arrow is over what is to be done there next (tasks.js), or
 // over the next of its guards; from afar over the post itself.
 function post(c, battle, p) {
@@ -108,7 +110,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
     const {goal,way} = guide
     if (!goal) return []
     // The others that are open have a pin too, without a way.
-    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c.id !== goal.id) : []
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c.id !== goal.id) : other(story,goal)
     return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }

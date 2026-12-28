@@ -38,10 +38,10 @@ function stage(chapter = one, random = undefined) {
       if (at) squad[0].x = at.x
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
-      if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
+      if (director.beat?.kind === 'break' && director.now.clock > 2) for (const id of [director.beat.what].flat()) director.now.broken[id] = 1
       // Each beat as it comes up, for what is to be counted.
-      const r = director.now.riddle
-      if (r && !r.done && !state.dull) { const kind = RIDDLES[r.kind]; director.act(0,kind.solve(kind.make(r.seed,r.level),r.state)) }
+      const move = !state.dull && director.hint(0)
+      if (move) director.act(0,move)
       if (director.beat && state.played.at(-1) !== director.beat) state.played.push(director.beat)
       director.step(1/60,squad)
     }
@@ -83,7 +83,7 @@ test('another machine takes up the story from what it is sent', () => {
 })
 
 test('whatever the dice give and whatever is chosen, the first chapters come to their end, and some of it is always new', () => {
-  for (const c of chapters.slice(0,3)) {
+  for (const c of [...chapters.slice(0,3),chapterOf(5)]) {
     const ways = new Set(), choices = c.beats.filter(b => b.kind === 'choose')
     for (let n = 0; n < 24; n++) {
       const throws = [n%2/2+.1,Math.floor(n/2)%3/3+.1,n%5/5]
@@ -155,9 +155,9 @@ test('every chapter can be played through, and is written as it should be', () =
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
     // Each has a post of its own to take, once; the first three go round theirs.
-    // (Chapter 5 has two for one beat, in either order.)
-    assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
-    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 ? 0 : 1)
+    // (Chapter 5 has none, `held`.)
+    if (!c.held) assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
+    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 || c.held ? 0 : 1)
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)

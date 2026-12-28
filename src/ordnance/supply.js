@@ -8,7 +8,7 @@ export const MOST = {grenade:5,fire:3,smoke:3,flash:3,rocket:4,tnt:3,cover:2,ban
 export const BLASTS = ['grenade','fire','smoke','flash','rocket','tnt'], NADES = ['grenade','fire','smoke','flash']
 export const NAMES = {grenade:'lựu đạn nổ',fire:'lựu đạn lửa',smoke:'lựu đạn khói',flash:'lựu đạn choáng',rocket:'tên lửa',tnt:'khối TNT',cover:'khiên dựng',bandage:'băng gạc',medkit:'túi cứu thương',ammo:'hộp đạn'}
 // What the story puts in a box of its own.
-export const BOX = {grenade:{grenade:2,smoke:1,flash:1,ammo:1},rocket:{rocket:1,grenade:1,ammo:1},tnt:{tnt:2,ammo:1},cover:{cover:2,ammo:1}}
+export const BOX = {grenade:{grenade:2,smoke:1,flash:1,ammo:1},rocket:{rocket:1,grenade:1,ammo:1},tnt:{tnt:2,ammo:1},cover:{cover:2,ammo:1},flash:{flash:3,grenade:1,ammo:1}}
 // What heals that everyone sets out with, and has again after a fall:
 // nothing else gives him his health back.
 export const AID = {bandage:3,medkit:1,cover:2}

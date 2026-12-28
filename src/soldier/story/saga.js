@@ -8,6 +8,9 @@
 //   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
 //   boatmen 'saved' | 'lost'     and those who could steer it
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
+//   bombs   'clear' | 'lost'     the two on the coral island in chapter 5
+//   engineer 'power' | 'radio'   who was got off it: Tín, who knows the city's
+//                                grid, or Hà, who knows transmitters
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }
