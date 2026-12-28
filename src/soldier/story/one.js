@@ -58,8 +58,8 @@ export const one = {
       ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
     {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... xe đã chở họ đi rồi.']]},
 
-    {kind:'fight',save:true,goal:'Hạ tên chỉ huy, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
-      ['Vy','Lại một toán nữa! Tên có dấu ngôi sao là chỉ huy. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
+    {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
+      ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
     {kind:'go',save:true,patrol:1,goal:'Tới cột phát sóng',place:'mast',prop:'mast',far:[50,72],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
       ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu. Người đó xưng là kỹ sư Lâm.'],
       ['Vy','Bật cột phát lên, tôi sẽ bắt được cả câu. Cạnh đó có thùng tên lửa của chúng.']]},

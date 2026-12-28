@@ -208,6 +208,8 @@ export function createSquad(env) {
   function fight() {
     const o = {t:cut(now()),e:epoch,b:battle.pack(),f:foes.pack(),g:guests.pack()}
     if (shots.length) o.s = shots.splice(0)
+    const n = foes.special?.pack()
+    if (n) o.n = n
     if (scene?.pack) o.c = scene.pack()
     if (env.patrols.shown.length) o.p = env.patrols.pack()
     const k = env.tanks?.pack()
@@ -283,6 +285,7 @@ export function createSquad(env) {
     clocks.get(host).hear(o.t,now())
     battle.follow(o.b)
     foes.follow(o.f,o.t)
+    foes.special?.watch(o.n)
     guests.follow(o.g)
     env.patrols.watch(o.p)
     env.tanks?.watch(o.k)

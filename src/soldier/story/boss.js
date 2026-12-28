@@ -9,8 +9,8 @@
 // on the ground, WARN seconds before a grenade is even thrown.
 import * as T from 'three'
 import {khoiPaint} from './khoi.js'
-import {toss,lob,fly,STEP,SIZE} from '../../ordnance/flight.js'
-import {grenade,paint} from '../../ordnance/models.js'
+import {SIZE} from '../../ordnance/flight.js'
+import {createIncoming} from '../incoming.js'
 import {createCrew} from '../../squad/crew.js'
 import {chestAt} from '../stance.js'
 
@@ -20,10 +20,9 @@ export const PARTS = [1300,700,1600]
 // The most that one tick can do to him, by a round and by a blast.
 export const ROUND = 62, BLAST = 210
 export const WARN = 1.2
-const HP = 1000, REACH = 5.5
+const HP = 1000
 const BLIND = 7
 const RUSH = [5.5,8], THROW = [6.5,9]
-const r2 = v => Math.round(v*100)/100
 const any = ([a,b]) => a+(b-a)*Math.random()
 
 // What is left of a part after a tick in which `lost` was taken off him.
@@ -34,24 +33,10 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
   const man = foes.men.at(-1), cloth = khoiPaint(ctx,kit,true)
   man.figure.body.material = cloth
   const boss = {name:NAME,on:false,phase:0,share:0,left:0,parts:PARTS.length}
-  let beat = -1, perch = 0, rush = 0, dash = 0, next = 0, warn = 0, over = false, tick = 0, blind = 0, bomb = null
-  const target = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3()
+  let beat = -1, perch = 0, rush = 0, dash = 0, next = 0, warn = 0, over = false, tick = 0, blind = 0
+  const a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3()
 
-  const shell = new T.Mesh(grenade().scale(1.5,1.5,1.5),paint(ctx))
-  const ring = new T.Mesh(new T.PlaneGeometry(2*REACH,2*REACH).rotateX(-Math.PI/2),(ctx.mark ?? (m => Object.assign(m,{transparent:true,depthWrite:false})))(new T.ShaderMaterial({name:'Incoming',
-    uniforms:{near:{value:0}},vertexShader:'varying vec2 at_; void main(){ at_=position.xz; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
-    // It closes in on the middle as the time runs out.
-    fragmentShader:`uniform float near; varying vec2 at_;
-void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
-  float a=.95*(1.-smoothstep(w,w*2.,abs(r-.96)))+.8*(1.-smoothstep(w,w*2.,abs(r-.96*(1.-near))))+(r<.96?.16+.14*near:0.);
-  if(a<.01)discard; gl_FragColor=vec4(1.,.10,.05,min(1.,a)); }`})))
-  for (const [mesh,name] of [[shell,'Khôi grenade'],[ring,'Incoming']]) {
-    Object.assign(mesh,{name,visible:false,frustumCulled:false})
-    mesh.userData.dynamic = true
-    ctx.scene.add(mesh)
-  }
-  ring.renderOrder = 4
-  ring.material.depthTest = false
+  const nade = createIncoming(ctx,{name:'Khôi grenade',trace:(o,way,most) => rifle.trace(o,way,most),burst:at => (wrecks.burst ?? wrecks.blast)(at,SIZE.grenade,3)}), {target} = nade
 
   function smoke(p) {
     for (let k = 0; k < 26; k++) blaze.puff(a.set(p.x+(Math.random()-.5)*1.2,p.y+Math.random()*1.9,p.z+(Math.random()-.5)*1.2),b.set((Math.random()-.5)*2,Math.random(),(Math.random()-.5)*2),false)
@@ -104,9 +89,8 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
   function off(whole = false) {
     if (man.on && (whole || !man.dead)) { foes.dismiss(man); man.dead = false }
     boss.on = false
-    bomb = null
     warn = 0
-    shell.visible = ring.visible = false
+    nade.off()
   }
 
   // Off to one side of the player, rifle down, and near him.
@@ -134,9 +118,9 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
       man.calm = false
       man.next = .8
       const from = a.copy(man.march.position).setY(man.march.position.y+1.75).clone()
-      bomb = toss(from,lob(from,target,'quick'),'quick')
+      nade.toss(from)
       far('toss',from,man.away)
-    } else if ((next -= dt) <= 0 && !bomb && dash <= 0) {
+    } else if ((next -= dt) <= 0 && !nade.flying && dash <= 0) {
       if (man.away < 6.5 || man.away > 38 || !man.seen) { next = .8; return }
       next = any(THROW)
       warn = WARN
@@ -150,32 +134,11 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
   }
   // As he makes off he drops a gun: the marksman's, then the great one.
   const left = phase => spoil(phase === 2 ? 'awm' : 'minigun')
-  let rest = 0
-  const FLIGHT = 2
-  function flight(dt) {
-    ring.visible = warn > 0 || !!bomb
-    shell.visible = !!bomb
-    if (warn > 0) { ring.position.copy(target).y += .05; ring.material.uniforms.near.value = .4*(1-warn/WARN) }
-    if (!bomb) { rest = 0; return }
-    rest = Math.min(rest+dt,STEP*4)
-    while (rest >= STEP-1e-6 && bomb) {
-      rest -= STEP
-      fly(bomb,(o,way,most) => rifle.trace(o,way,most))
-      if (bomb.bounced) { ring.position.x = bomb.p.x; ring.position.z = bomb.p.z }
-      if (bomb.over) {
-        (wrecks.burst ?? wrecks.blast)(bomb.p.clone().setY(bomb.p.y+.25),SIZE.grenade,3)
-        bomb = null
-      }
-    }
-    if (!bomb) { shell.visible = ring.visible = false; return }
-    shell.position.copy(bomb.p)
-    shell.rotation.set(bomb.t*9,bomb.t*5,0)
-    ring.material.uniforms.near.value = Math.min(1,.4+.6*bomb.t/FLIGHT)
-  }
+  const flight = dt => nade.step(dt,warn > 0 ? 1-warn/WARN : null)
 
   function step(dt, now, story) {
     const b = story.beat
-    if (b?.kind !== 'boss') { beat = -1; if (!bomb && (boss.on || man.on && !man.dead)) off(); if (bomb) flight(dt); return }
+    if (b?.kind !== 'boss') { beat = -1; if (!nade.flying && (boss.on || man.on && !man.dead)) off(); if (nade.flying) flight(dt); return }
     if (beat !== now.at) {
       // Not before the ground about is known, and there is room to speak.
       if (!ground.ready || crew.idle) return
@@ -207,8 +170,7 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
       if (boss.phase < PARTS.length) { left(boss.phase); return leave() }
       // The last of it: he goes down as any man does.
       warn = 0
-      bomb = null
-      shell.visible = ring.visible = false
+      nade.off()
       const p = man.march.position
       battle.hit({man,part:'body'},foes.wound({man,damage:HP*9,at:a.copy(p).setY(p.y+1.25).clone()},d.subVectors(p,motor.position).setY(0).normalize()))
       return
@@ -220,20 +182,16 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
   }
   return {boss,man,step,
     // Whether a ring is on the ground now.
-    get warned() { return ring.visible },
+    get warned() { return nade.ring.visible },
     // Fallen, or from the start: he stands up again with the beat (step).
     reset() { off(true); beat = -1; over = false; tick = 0 },
     // For the other machines: how he stands, the ring and what he has thrown.
-    pack:() => [boss.on ? 1 : 0,boss.phase,Math.round(boss.share*1000)/1000,ring.visible ? [...ring.position.toArray().map(r2),r2(ring.material.uniforms.near.value)] : 0,shell.visible ? shell.position.toArray().map(r2) : 0],
+    pack:() => [boss.on ? 1 : 0,boss.phase,Math.round(boss.share*1000)/1000,...nade.pack()],
     watch(dt, told) {
       if (!told) return
       const [on,phase,share,red,ball] = told
       if (boss.on && share >= 1 && boss.share < 1 && phase < PARTS.length) left(phase)
       Object.assign(boss,{on:!!on,phase,share})
-      if (red && !ring.visible) far('pin',man.march.position,8)
-      ring.visible = !!red
-      if (red) { ring.position.set(red[0],red[1],red[2]); ring.material.uniforms.near.value = red[3] }
-      shell.visible = !!ball
-      if (ball) { shell.position.set(...ball); shell.rotation.x += 9*dt; shell.rotation.y += 5*dt }
+      if (nade.watch(dt,red,ball)) far('pin',man.march.position,8)
     }}
 }

@@ -41,6 +41,9 @@ uniform sampler2D colour,detail;
 uniform vec2 worn;
 #endif
 uniform float night,mains,flash,drench;
+#ifdef FOE
+uniform vec4 cap,vest;
+#endif
 uniform vec3 sun;
 uniform vec4 lantern[6],flare[6],beacon;
 uniform int lightCount;
@@ -109,6 +112,19 @@ void main(){
   else if(k==3)base=vec3(.66,.57,.42)*(.14+.95*shade);
   else if(k==6)base=vec3(.40,.34,.26)*(.10+.95*shade);
   else base=vec3(1.04,1.,.92)*shade*.9;
+  // One of another kind than the rest (roles.js): his helmet, his vest, and a
+  // band round each arm; the medic's helmet has the red cross on all sides.
+  if(cap.a>.5){
+    float along=(1.403-rest_.y)/.198;
+    vec3 seen1=cap.rgb*(.42+1.3*shade);
+    if(k==3){
+      base=seen1;
+      vec2 c=vec2(min(abs(rest_.x),abs(rest_.z-.05)),abs(rest_.y-1.765));
+      if(vest.a>1.5&&max(c.x,c.y)<.042&&min(c.x,c.y)<.015)base=vec3(.70,.03,.03);
+    }
+    else if(k==1||k==8||k==9)base=vest.rgb*(.42+1.3*shade);
+    else if(k==0&&abs(rest_.x)>.20&&along>.28&&along<.66)base=seen1;
+  }
   #endif
   // His own mark: dark red round the left arm and down the helmet.
   #ifdef SKINNED_MARKS
@@ -199,7 +215,7 @@ void main(){
 // `ctx.bare`: without the city's sky and shadows, to look at the pose alone.
 // `plain`: for a thing without a sheet, by what each part is made of alone.
 export function soldierPaint(ctx, kit, body, foe = false, plain = false) {
-  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...body && !foe && {worn:{value:new T.Vector2(3,3)}}}
+  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,

@@ -53,7 +53,7 @@ export const two = {
     {kind:'go',save:true,when:{route:'road'},limit:[75,100],goal:'Mở đường tới quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chưa tới hai phút nữa chúng chặn hết cầu!']]},
     {kind:'fight',save:true,when:{route:'road'},limit:[110,145],goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:1,size:5,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Chúng dựng chốt giữa quảng trường. Có tên chỉ huy, hạ hắn trước! Thùng đạn cạnh lều.']]},
+      ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]},
 
     {kind:'talk',cut:true,when:{route:'river'},lines:[
       ['Lâm','Nước chảy lại rồi. Nghe kìa... cả khu phố như sống dậy.'],
