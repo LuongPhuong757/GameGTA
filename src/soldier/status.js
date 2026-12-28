@@ -122,9 +122,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   // Of a beat with several places open (story/director.js): how many of them
   // are done with; by one of them, how that one stands.
   const abroad = () => {
-    const {beat,now} = story, c = battle.camp, n = beat.open.length
+    const {beat,now} = story, c = battle.camp, all = beat.open.filter(o => beat.kind !== 'break' || [beat.what].flat().includes(o.id)), n = all.length
     if (c && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) < 75) return c.name+' · '+siege(c)
-    return (battle.state === 'calm' ? '' : fight()+' · ')+'Đã phá '+beat.open.filter(o => now.broken[o.id]).length+'/'+n+' căn cứ xung quanh'
+    return (battle.state === 'calm' ? '' : fight()+' · ')+'Đã phá '+all.filter(o => now.broken[o.id]).length+'/'+n+' căn cứ xung quanh'
   }
   // `from`: where men come from, told by which side of the player it is.
   function say({head, line, time, from}) {
@@ -234,13 +234,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
-        : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
+        : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : ' ')
     }
     lead(down)
     ask()
     // Those that are open and he is not on his way to, from a way off.
-    const open = down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
+    const open = down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
     others.forEach((node,k) => {
       const c = open[k], at = c && locate(p.set(c.x,-19.2+14,c.z))
       hide(node,!c || at.out)

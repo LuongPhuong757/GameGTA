@@ -15,7 +15,10 @@
 // what is told instead if that was broken before it); and the next start is
 // from there. `near`: {on, within, lines, each}: what is told once they come
 // near a place, `each` {id: [while it stands, once it has fallen]}.
-// `unless`: a beat passed over once that is broken.
+// `unless`: a beat passed over once that is broken. `alone`: how much more
+// time one who plays by himself has in it, where that is not the usual.
+// A chapter's `temper(force, now, beat)`: the men of a beat as they come once
+// the squad has done this or that before (nine.js).
 //
 // What differs from one time to the next, but never within one: whoever falls
 // and comes back has the same task again, the same riddle, time and men. All
@@ -121,7 +124,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
       const [least,most] = [b.limit,b.limit].flat()
-      now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
+      now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? b.alone ?? ALONE[b.kind] ?? ALONE.other : 1))
     }
     else if (!b.timed) now.limit = 0
     now.late = false
@@ -130,7 +133,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     if (b.kind === 'choose') now.votes = {}
     if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
-    if (b.force) world.fight({...forceFor(b.force,squad),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
+    if (b.force) world.fight({...forceFor(chapter.temper?.(b.force,now,b) ?? b.force,squad),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
   }
   // Another riddle of its kind in every run. One by himself does one thing after
   // the other: `wait` till the men who came with it are down.
@@ -155,6 +158,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.line = null
     world.failed?.(b)
     if (b.kind === 'solve') now.solved = {at:now.at,well:false}
+    else if (b.force) world.ease?.()
     begin(now.at+1,squad,false)
   }
   function talk(dt) {

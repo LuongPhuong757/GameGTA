@@ -41,13 +41,14 @@ function nearest(list, ids, p) {
 // Where several places are open at once (story/director.js): those of the
 // others that still stand, and which of them all he is sent to. The nearest
 // of the small ones, and to the great one once he has gone there by himself
-// or no other is left; what he is on his way to is not lightly changed.
+// or no other is left; what he is on his way to is not lightly changed. Where
+// there is no great one, first those that the beat asks for.
 export const standing = ({beat, now}, battle) => (beat.open ?? []).filter(o => !now.broken[o.id]).map(o => battle.camps?.list.find(c => c.id === o.id)).filter(Boolean)
 const CLOSE = 110
 export function ahead(story, battle, p, last = null) {
-  const main = battle.camps?.list.find(c => c.id === story.beat.post), small = standing(story,battle), off = c => Math.hypot(c.x-p.x,c.z-p.z)
+  const main = battle.camps?.list.find(c => c.id === story.beat.post), all = standing(story,battle), must = main ? [] : [story.beat.what].flat(), asked = all.filter(c => must.includes(c.id)), small = asked.length ? asked : all, off = c => Math.hypot(c.x-p.x,c.z-p.z)
   const near = c => c === main ? small.length && off(c) > (last?.id === c.id ? CLOSE+30 : CLOSE) ? Infinity : off(c)*(small.length ? .5 : 1) : off(c)
-  return [main,...small].reduce((a,b) => near(b)*(last?.id === b.id ? .7 : 1) < near(a)*(last?.id === a.id ? .7 : 1) ? b : a)
+  return [main,...small].filter(Boolean).reduce((a,b) => a && near(b)*(last?.id === b.id ? .7 : 1) >= near(a)*(last?.id === a.id ? .7 : 1) ? a : b,null)
 }
 // At a post the arrow is over what is to be done there next (tasks.js), or
 // over the next of its guards; from afar over the post itself.
@@ -108,7 +109,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
     const {goal,way} = guide
     if (!goal) return []
     // The others that are open have a pin too, without a way.
-    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c.id !== goal.id) : []
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : []
     return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }

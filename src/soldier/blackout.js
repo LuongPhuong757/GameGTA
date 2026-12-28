@@ -7,7 +7,8 @@
 //
 // A chapter's `power`: {post, cut, back}: which post, and what is on record
 // once its supply is cut, and once it is restored. The city goes out as the
-// chapter's `from`th line is told.
+// chapter's `from`th line is told; or `city(now)` says whether it has power.
+// `yard`: how bright the post's own lamps are while the city is lit as well.
 import * as T from 'three'
 import {STREET,out,within} from './posts.js'
 
@@ -17,7 +18,7 @@ export const SPILL = 9, SHAFT = 17, HELD = 1.3
 const LAMPS = 3, MOST = 24, HIGH = 3.45
 
 // Whether the city, and the post, have power, as the story stands.
-export const powered = (spec, now) => ({city:now.said < (spec.from ?? 0) && now.at < 1,post:!now.broken[spec.cut] || !!now.broken[spec.back]})
+export const powered = (spec, now) => ({city:spec.city ? !!spec.city(now) : now.said < (spec.from ?? 0) && now.at < 1,post:!now.broken[spec.cut] || !!now.broken[spec.back]})
 
 const quad = () => new T.PlaneGeometry(2,2)
 
@@ -86,7 +87,7 @@ void main(){ float a=.20*pow(max(0.,1.-far_),1.5)*pow(rim_,1.7)*smoothstep(.4,2.
       // And the light in the air over the yard: the one bright place in the city.
       flares.setMatrixAt(f++,m.makeScale(9,.16*state.post,1).setPosition(to.copy(l.p).setY(l.p.y+3)))
     } }
-    if (state.city > .5) for (const l of floods) l.intensity = 0
+    if (state.city > .5) for (const l of floods) l.intensity = (spec.yard ?? 0)*state.post
     beams.count = pools.count = n
     flares.count = f
     for (const o of [beams,pools,flares]) o.instanceMatrix.needsUpdate = true

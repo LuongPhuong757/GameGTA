@@ -119,6 +119,7 @@ export const sounds = {
     if (Math.random() < .3) tone(bell,to,{type:'triangle',from:1150+400*Math.random(),to:1500,length:.2,level:level*.12,delay:.1})
   },
   idle(bell, out, near = 1, side = 0) { const to = beside(bell,out,side), level = .16*near*near; tone(bell,to,{type:'sawtooth',from:38,to:36,length:.8,level:level*.4}); burst(bell,to,{from:130,to:90,length:.8,level,attack:.15}) },
+  horn(bell, out, near = 1, side = 0) { const to = beside(bell,out,side); for (const f of [311,392]) tone(bell,to,{type:'sawtooth',from:f,to:f*.985,length:.7+.3*Math.random(),level:.03+.06*near,attack:.03}) },
   lock(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:880,length:.07,level:.035+.05*near}) },
   locked(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:1480,length:.06,level:.045+.06*near}) },
   clang(bell, out, near = 1, side = 0) {
