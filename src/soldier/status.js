@@ -236,7 +236,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
         : beat.part && now.share < 1 ? beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
-        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : now.note || ' ')
+        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet ? battle.guards?.words() ?? ' ' : now.note || ' ')
     }
     lead(down)
     ask()

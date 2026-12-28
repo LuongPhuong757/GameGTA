@@ -8,6 +8,9 @@
 //   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
 //   boatmen 'saved' | 'lost'     and those who could steer it
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
+//   book    'read' | 'lost'      the ledger of chapter 4, whole or half a page
+//   brother 'friend' | 'bound' | 'dead'  Vy's brother, a hired soldier
+//   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
 //   safe    'open' | 'shut'      Khôi's orders, in the castle of chapter 6
 //   lam     'alive' | 'dead'     whether they stayed with him there
 //   khoi    'hurt' | 'free'      or went after the colonel
