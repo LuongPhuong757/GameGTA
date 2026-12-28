@@ -104,6 +104,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const stood = coverSolids(ctx), barred = breakSolids(ctx,hurdles), armoured = endless ? [] : chapter.tanks ?? [], hulks = tankSolids(ctx,armoured)
   ctx.shapes.push(...walls())
   if (sites.length+works.length) ctx.shapes.push(...solids([...sites,...works]))
+  // What a chapter builds of its own, solids as the city has them.
+  if (!endless) ctx.shapes.push(...chapter.solids?.(ctx) ?? [])
   const motor = createMarch(ctx,arms), lens = createSight(ctx.camera,motor,ctx,arms)
   const rifle = createRifle(ctx,arms,say)
   // The guns without a sheet of their own (ordnance/armory.js), one paint.
@@ -182,7 +184,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   if (chapter.glow) (ctx.beacon ??= {value:new T.Vector4()}).value.fromArray(chapter.glow)
   // Set below, once there is something to leave: his own gun, or a rare one.
   const spoil = id => gear.spoil(id)
-  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loud}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
@@ -226,7 +228,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
     battle.duel = story.beat?.kind === 'boss'
-    const us = crew.list.map(c => ({id:c.id,x:c.position.x,z:c.position.z,down:c.down || c.away}))
+    const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away}))
     if (!squad.following && !crew.idle) { story.step(dt,us); appoint(story,us) }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start

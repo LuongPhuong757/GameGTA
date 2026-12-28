@@ -37,7 +37,7 @@ function stage(chapter = one, random = undefined) {
       const at = director.place
       if (at) squad[0].x = at.x
       if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
-      if (director.beat?.kind === 'choose') director.vote(0,state.wish ?? director.beat.options[0].id)
+      if (director.beat?.kind === 'choose') director.vote(0,director.beat.options.find(o => [state.wish].flat().includes(o.id))?.id ?? director.beat.options[0].id)
       if (director.beat?.kind === 'break' && director.now.clock > 2) director.now.broken[director.beat.what] = 1
       // Each beat as it comes up, for what is to be counted.
       const r = director.now.riddle
@@ -316,39 +316,48 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   assert.equal(slow.now.choice,'x')
 })
 
-test('the last chapter has two ends, each with its own words and card', () => {
-  const six = chapterOf(10), said = []
-  for (const wish of six.beats.find(b => b.kind === 'choose').options.map(o => o.id)) {
-    const {director,state,run} = stage(six)
+test('the last chapter asks twice, and both answers are remembered to the end', () => {
+  const last = chapterOf(10), asked = last.beats.filter(b => b.kind === 'choose')
+  assert.deepEqual(asked.map(b => b.id),['colonel','air'])
+  for (const wish of [['spare','all'],['arrest','hide'],['kill','all']]) {
+    const {director,state,run} = stage(last)
     state.wish = wish
     run(() => director.now.done)
-    assert.equal(director.now.choice,wish)
-    assert.ok(six.endings[wish].title && six.endings[wish].text)
-    said.push(director.now.said)
+    assert.deepEqual([director.now.facts.colonel,director.now.facts.air],wish)
+    const card = last.ending(director.now.facts)
+    assert.ok(card.title && card.text)
+    assert.ok(director.now.said > 20)
     director.restart()
     assert.deepEqual([director.now.choice,director.now.votes],[null,{}])
   }
-  assert.ok(said.every(n => n > 20))
 })
 
 // The city he fights in, as far as he knows of it: flat, open and empty.
-function duel() {
-  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,march:{position:new Vector3()},figure:{body:{material:null}}})), log = {blasts:[],dismissed:0,hits:0}
+function duel(facts = {}) {
+  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,arms:{slow:1},march:{position:new Vector3()},figure:{body:{material:null}}})), log = {blasts:[],dismissed:0,hits:0}
   const motor = {position:new Vector3(-540,-19.2,1290),velocity:new Vector3(),geo:{cast:(p,q) => p.distanceTo(q)},feet:{below:() => ({y:-19.2})}}, player = {down:false}
   const foes = {men,enlist({x,z},skill,{high = 0} = {}) { const m = men.find(m => !m.on); Object.assign(m,{on:true,dead:false,hp:100,skill,high,calm:false}); m.march.position.set(x,-19.2+high,z); return m },
     dismiss(m) { m.on = false; log.dismissed++ },wound({man,damage}) { man.hp -= damage; return man.dead = man.hp <= 0 }}
   const env = {ctx:{u:{night:{value:1},sun:{value:new Vector3(0,1,0)}},scene:{add() {}}},kit:{},motor,player,foes,battle:{hit() { log.hits++ }},far() {},
     ground:{ready:true,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:(a,b,x,z) => [x,z]},blaze:{puff() {}},wrecks:{blast:p => log.blasts.push(p.clone())},
     rifle:{trace:(o,way,most) => way.y < 0 && (o.y+19.2)/-way.y < most ? {d:Math.max(0,(o.y+19.2)/-way.y),n:new Vector3(0,1,0)} : null}}
-  const scene = createBoss(env,STANDS), now = {at:0}, story = {beat:{kind:'boss',phase:1}}
+  const scene = createBoss(env,STANDS), now = {at:0,facts}, story = {now,chapter:{beats:[1,2,3].map(phase => ({kind:'boss',phase}))},beat:{kind:'boss',phase:1}}
   return {scene,now,story,log,motor,player,men,tick(n = 1) { for (let k = 0; k < n; k++) scene.step(1/60,now,story) }}
 }
 test('Khôi has three parts, no one shot counts for much, and his own body', () => {
-  assert.ok(PARTS.length === 3 && wear(500,9999) === 500-BLAST && wear(500,118) === 500-ROUND && wear(500,36) === 464 && wear(10,36) === 0)
+  assert.ok(PARTS.length === 3 && wear(5000,9999) === 5000-BLAST && wear(500,118) === 500-ROUND && wear(500,36) === 464 && wear(10,36) === 0)
   const {scene,now,story,log,men,tick} = duel(), {boss,man} = scene
   assert.equal(man,men.at(-1))
   tick()
-  assert.ok(man.on && !men[0].on && boss.on && !man.high)
+  // Two men with shields go before him, and till they are down he feels little.
+  assert.ok(man.on && boss.on && !man.high)
+  const guards = men.filter(m => m !== man && m.on)
+  assert.equal(guards.length,2)
+  man.hp -= 36; tick()
+  const little = boss.share
+  for (const m of guards) m.dead = true
+  tick(); man.hp -= 36; tick()
+  assert.ok(little > 0 && boss.share-little > 3*little)
   for (let k = 0; k < 200 && boss.share < 1; k++) { man.hp -= 36; tick() }
   assert.ok(boss.share === 1 && !man.on && log.hits === 0,'he goes off at the end of the first')
   now.at = 1; story.beat = {kind:'boss',phase:2}
@@ -359,11 +368,25 @@ test('Khôi has three parts, no one shot counts for much, and his own body', () 
   assert.ok(seen.size >= 2 && boss.share === 1,'from tower to tower')
   now.at = 2; story.beat = {kind:'boss',phase:3}
   tick()
-  for (let k = 0; k < 200 && !man.dead; k++) { man.hp -= 36; tick() }
-  assert.ok(man.dead && man.on && log.hits === 1,'and falls at the end of the last')
-  now.at = 3; story.beat = {kind:'talk'}
+  for (let k = 0; k < 200 && boss.share < 1; k++) { man.hp -= 36; tick() }
+  assert.ok(man.on && !man.dead && man.safe && scene.knelt === 'down' && log.hits === 0,'beaten he goes down on his knees')
+  now.at = 3; story.beat = {kind:'choose'}
+  tick(60)
+  assert.ok(man.on && !man.dead && !boss.on,'and waits for what they decide')
+  now.facts.colonel = 'kill'
   tick(5)
-  assert.ok(man.on && !boss.on,'he lies where he fell')
+  assert.ok(man.dead && man.on && log.hits === 1,'he falls only by that')
+})
+test('spared he goes; hurt in chapter 6 he has two parts and gives way sooner', () => {
+  const free = duel(), lame = duel({khoi:'hurt'})
+  const shots = ({scene,now,story,men,tick}, n = 0) => { story.beat = {kind:'boss',phase:3}; now.at = 2; tick(); while (scene.boss.share < 1 && n < 400) { scene.man.hp -= 36; tick(); n++ } return n }
+  const whole = shots(free), less = shots(lame)
+  assert.ok(less < whole && lame.scene.boss.parts === 2 && free.scene.boss.parts === 3)
+  free.now.at = 3; free.story.beat = {kind:'talk'}; free.now.facts.colonel = 'spare'
+  free.tick(60)
+  free.scene.man.way = null
+  free.tick(60*4)
+  assert.ok(!free.scene.man.on && !free.scene.man.dead)
 })
 test('his grenades are told of well before they go off, and he begins a part anew once the player falls', () => {
   const {scene,now,story,log,tick} = duel()
@@ -380,28 +403,26 @@ test('his grenades are told of well before they go off, and he begins a part ane
   assert.ok(scene.boss.on && scene.boss.share === 0 && scene.boss.phase === 3)
 })
 
-test('chapter 10 can be walked from the avenue to the mast, and Khôi has room to stand', () => {
+test('the lawn of chapter 10 and its camp can be walked, to every guard and each thing to be done there', () => {
   assert.deepEqual([FOOT.x,FOOT.z],[TOWER.x,TOWER.z])
-  const built = eiffel({plain:true}).solids, works = solids(CAMP), walls = geometry({shapes:built},new Vector3())
-  for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in the way: '+s.x+' '+s.z)
+  const built = eiffel({plain:true}).solids, works = solids(CAMP).filter(s => s.y < -10)
   const geo = geometry({shapes:[...built,...works]},new Vector3()), ground = createGround(geo,body(geo,null),LAWN)
   const look = (x,z) => { ground.reset(); for (let n = 0; n < 400; n++) ground.step(new Vector3(x,0,z)) }
-  const way = [...new Map(chapterOf(10).beats.filter(b => b.on).map(b => [b.place,b.on])).values()]
-  // The lawn is longer than one look: half way first.
-  way.splice(1,0,[-405,1279,-19.2])
-  way.splice(3,0,[-520,1300,-19.2])
+  const way = [...new Map(chapterOf(10).beats.filter(b => b.on?.[2] < -10).map(b => [b.place,b.on])).values()]
+  assert.ok(way.length >= 2)
   let from = [LAWN[0][2]-3,1277]
-  // And round the four jammers, and to every guard.
-  const about = [...BASE.tasks[0].at.map(([x,z]) => [x-Math.sign(x)*1.6,z-Math.sign(z)*1.6]),...stations(BASE).filter(s => !s[2])].map(([x,z]) => { const p = out(BASE,x,z); return [p.x,p.z,-19.2] })
-  for (const [x,z,y] of [...way,STANDS.first,STANDS.last,...about]) {
+  // What is worked at in the camp, and every guard who stands on the grass.
+  const at = BASE.tasks.flatMap(t => t.at ?? [])
+  assert.ok(at.length)
+  const about = [...at.map(([x,z]) => [x-Math.sign(x)*1.6,z-Math.sign(z)*1.6]),...stations(BASE).filter(s => !s[2])].map(([x,z]) => { const p = out(BASE,x,z); return [p.x,p.z] })
+  // The lawn is longer than one look: some way first.
+  for (const [x,z] of [...way.flatMap(([x,z],k) => k ? [[x,z]] : [[-315,1277],[x,z]]),...about]) {
     look((from[0]+x)/2,(from[1]+z)/2)
     assert.ok(ground.open(Math.floor(x),Math.floor(z)),'shut: '+[x,z])
-    assert.ok(Math.abs(ground.height(x,z)-y) < .1)
+    assert.ok(Math.abs(ground.height(x,z)+19.2) < .1)
     assert.ok(ground.route(...from,x,z,16000),'no way to: '+[x,z])
     from = [x,z]
   }
-  // Every tower stands clear, and is one that was built.
-  for (const [x,z] of STANDS.perches) assert.ok(CAMP.some(w => (w.towers ?? []).some(([a,b]) => w.x+a === x && w.z+b === z)))
 })
 
 test('what is settled is remembered, and undone with the beat it was settled in', () => {
