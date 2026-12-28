@@ -20,8 +20,9 @@ export const where=(port,open)=>(request,assets)=>{
   return open&&request.method==='GET'&&/^\/scene\/[0-9a-f]{16}-\d+$/.test(pathname)?assets.fetch(request):null
 }
 
-export function attach(server){
-  const rooms=createRooms()
+// `most`: how many rooms at a time.
+export function attach(server,{most}={}){
+  const rooms=createRooms({most})
   server.on('upgrade',(req,socket)=>{
     socket.on('error',()=>{})
     const url=new URL(req.url,'http://x')

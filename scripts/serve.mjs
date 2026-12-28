@@ -1,6 +1,7 @@
 // Serve a build from out/ through the same Worker handler as the deployment.
-// node scripts/serve.mjs [--build build|test|capture|edge] [--port 4173] [--board] [--lan]
-// --lan lets others on the same wifi in, to play together (scripts/squad.mjs).
+// node scripts/serve.mjs [--build build|test|capture|edge] [--port 4173] [--board] [--lan] [--rooms n]
+// --lan lets others on the same wifi in, to play together (scripts/squad.mjs);
+// --rooms: how many rooms of four at a time, 1 for one's own friends alone.
 // --board adds a leaderboard and play counts kept in memory until the server stops.
 import {once} from 'node:events'
 import {createServer} from 'node:http'
@@ -61,13 +62,13 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
 }
 
 if(import.meta.main){
-  const {values:{build,port,board,lan}}=parseArgs({options:{build:{type:'string',default:'build'},port:{type:'string'},
-    board:{type:'boolean'},lan:{type:'boolean'}}})
+  const {values:{build,port,board,lan,rooms}}=parseArgs({options:{build:{type:'string',default:'build'},port:{type:'string'},
+    board:{type:'boolean'},lan:{type:'boolean'},rooms:{type:'string'}}})
   const host=process.env.HOST||(lan?'0.0.0.0':'127.0.0.1')
   const bindings=board?{PLAY:(await import('../test/d1.mjs')).database().db}:{}
   const door=Number(port||process.env.PORT||4173),open=host==='0.0.0.0'
   const server=await serve(build,door,host,bindings,where(door,open))
-  attach(server)
+  attach(server,{most:rooms?Number(rooms):undefined})
   // The board's scheduled recount, as the Worker config runs it when deployed.
   if(board){
     const recount=()=>worker.scheduled({},bindings,{waitUntil:work=>work.catch(()=>{})})
