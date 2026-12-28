@@ -6,9 +6,11 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
+import {PATIENCE} from './story/director.js'
+import {ROLES} from './roles.js'
 import './status.css'
 
-const ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
+const KINDS = 6, ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
 export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
   const root = document.createElement('div')
@@ -23,6 +25,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="post" hidden><i> </i><span> </span></div>
     ${'<div class="post more" hidden><i> </i><span> </span></div>'.repeat(OPEN)}
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
+    ${'<div class="role" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span> </span></div>'.repeat(KINDS)}
     <div class="take" hidden><b> </b><div><u></u></div></div>
     <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
@@ -53,7 +56,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   if (squad) squad.ask = endless
   if (after) get('.card .on').lastChild.data = 'Chương '+after.number
-  const post = get('.post'), take = get('.take'), star = get('.chief')
+  const post = get('.post'), take = get('.take'), star = get('.chief'), badges = all('.role')
   onward.tabIndex = -1
   onward.onclick = endless
   addEventListener('keydown',e => { if (e.code === 'Enter' && !onward.hidden && !card.hidden && !root.hidden) endless() })
@@ -84,7 +87,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   function ask() {
     const {options} = story.beat ?? {}, show = !!options && !story.now.line
     hide(vote,!show)
-    if (!show || vote.childElementCount) return
+    if (!show) return
+    // How long it may still take: another vote is another beat.
+    const left = Math.max(0,Math.ceil(PATIENCE-story.now.clock)), key = story.now.at+' '+options.length
+    vote.dataset.left = left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    if (vote.dataset.of === key) return
+    vote.dataset.of = key
+    hide(banner,true)
     vote.replaceChildren(...options.map((o,k) => {
       const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span')
       key.textContent = k+1
@@ -96,10 +105,10 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       return button
     }))
   }
-  // Before the game's own keys: 1 and 2 are the weapons at other times.
+  // Before the game's own keys: 1 to 4 are the weapons at other times.
   addEventListener('keydown',e => {
-    const k = ['Digit1','Digit2'].indexOf(e.code)
-    if (k < 0 || vote.hidden || root.hidden) return
+    const k = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code)
+    if (k < 0 || vote.hidden || root.hidden || !story?.beat?.options?.[k]) return
     e.stopImmediatePropagation()
     cast(k)
   },true)
@@ -137,7 +146,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   function result() {
     if (story) {
       const {now,chapter} = story, minutes = Math.floor(now.time/60), seconds = Math.floor(now.time%60)
-      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
+      text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? story.beat?.kind === 'chase' && !story.beat.limit ? 'Để mất dấu' : 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
       text(card.querySelector('p'),now.done ? chapter.next : 'Trở lại: '+(chapter.beats[now.save?.at]?.goal ?? 'đầu chương'))
       const end = now.done && chapter.endings?.[now.choice]
       if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
@@ -222,10 +231,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (beat?.goal) {
       const left = Math.ceil(now.limit)
       text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
-      wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
-      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
+      const runs = beat.kind === 'chase' && guide?.quarry
+      wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
+      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
-        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break') && beat.force ? fight() : ' ')
+        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : ' ')
     }
     lead(down)
     ask()
@@ -295,6 +305,19 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       node.classList.toggle('near',man.away < 18)
       node.classList.toggle('dot',!at.out)
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${at.way.toFixed(2)}rad)`
+    })
+    // Over those who are no riflemen (roles.js), once they are in sight; by
+    // name as well while they are near.
+    const odd = down ? [] : foes.men.filter(m => m.on && !m.dead && m.role && (m.seen && m.away < 90 || m.known > .3 && !(m.fresh > 0)))
+    badges.forEach((node,i) => {
+      const man = odd[i], at = man && locate(p.copy(man.march.position).setY(man.march.position.y+(man.role === 'captain' ? 2.75 : 2.2)))
+      hide(node,!man || at.out)
+      if (!man || at.out) return
+      const {name,hue,icon} = ROLES[man.role]
+      if (node.kind !== man.role) { node.kind = man.role; node.style.color = hue; node.querySelector('path').setAttribute('d',icon); text(node.children[1],name) }
+      node.classList.toggle('far',man.away > 45)
+      node.classList.toggle('busy',man.doing > 0)
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
     })
     // Over guards who wonder, or have just made sure (story/stealth.js).
     const signs = [...battle.signs ?? [],...battle.prowl?.shown ?? []]

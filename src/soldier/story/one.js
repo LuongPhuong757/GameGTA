@@ -3,6 +3,8 @@
 // `prop` is what stands there (props.js). `save`: a beat to come back to.
 // `gift`: a box put out for it (ordnance/), near the squad or `by` a place;
 // from the first of its kind on, men shot down leave that kind too.
+// He is hunted, with next to nothing: how it begins and how he gets away are
+// drawn anew each time (`roll`), and whom he goes for first is his to choose.
 export const one = {
   title:'Thành phố trống', number:1, left:'Còn 72 giờ', next:'Chương 2: Nước đứng', post:'t',
   friend:{place:'family',yaw:.4,seed:52}, friends:[{place:'family',yaw:-.6,seed:29,dx:1.4,dz:.3},{place:'family',yaw:1,seed:64,dx:-1.3,dz:.5}],
@@ -15,49 +17,66 @@ export const one = {
       ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
       ['Vy','Không. Nhưng họ vẫn đang đi quanh đây.']]},
-    {kind:'use',goal:'Đọc trạm đo',place:'meter',time:4,lines:[['Cắt','Đang đọc số.']]},
-    {kind:'fight',save:true,cut:true,goal:'Hạ toán lính',force:{waves:1,shooters:1,skill:0.7},lines:[
-      ['Cắt','Số không. Không khí sạch hoàn toàn.'],
-      ['Vy','Vậy họ đuổi cả thành phố đi vì cái gì? Khoan, có người tới. Có súng!']]},
+    {kind:'use',goal:'Đọc trạm đo',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.']]},
+
+    // Found out: shot down before they can call the others, or run from.
+    {kind:'fight',save:true,cut:true,roll:['found',0],limit:[100,135],goal:'Hạ toán lính trước khi chúng gọi thêm quân',force:{waves:1,shooters:1,skill:.7},lines:[
+      ['Vy','Có người tới, có súng! Một tên đang gọi thêm quân. Hạ hết trước khi hắn gọi xong!']]},
+    {kind:'go',save:true,cut:true,roll:['found',1],limit:[48,62],goal:'Chạy thoát toán lính',place:'hide',far:[58,74],within:4,force:{waves:1,shooters:1,skill:.7},lines:[
+      ['Vy','Có người tới, có súng! Đông quá, đừng đánh. Chạy theo mũi tên, tôi mở cửa sau cho anh!']]},
+    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cắt đuôi được rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.']]},
+
     {kind:'go',save:true,patrol:1,goal:'Tìm bộ đàm của bọn lính',place:'case',prop:'case',far:[48,72],gift:{kind:'grenade',id:'first'},lines:[
-      ['Vy','Anh còn đó không? Nói gì đi.'],
-      ['Cắt','Còn. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],
-      ['Vy','Chúng đánh rơi súng đấy, nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],
-      ['Vy','Có thùng lựu đạn gần anh. Bấm G để cầm, giữ chuột trái để nhắm, thả ra để ném. Đừng đứng gần.'],
-      ['Vy','Chúng còn để lại một thùng máy. Tôi nghe được sóng của nó.'],
-      ['Vy','Có một tốp đi tuần quanh đó. Nấp cho chúng đi qua, hoặc hạ cả tốp.']]},
-    {kind:'use',goal:'Nghe bộ đàm',place:'case',time:7,lines:[
+      ['Vy','Chúng đánh rơi súng thì nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],
+      ['Vy','Có thùng lựu đạn gần anh. Bấm G để cầm, giữ chuột trái để nhắm, thả ra để ném.'],
+      ['Vy','Chúng còn để lại một bộ đàm. Quanh đó có một tốp đi tuần, nấp cho qua hoặc hạ cả tốp.']]},
+    {kind:'solve',save:true,riddle:'radio',level:1,limit:[130,170],goal:'Dò sóng bộ đàm',place:'case',facts:{radio:'heard'},lines:[
+      ['Vy','Chúng đổi sóng liên tục. Chỉnh núm cho khớp sóng mẫu rồi ghi lại các con số.']],
+      fail:{facts:{radio:'lost'},lines:[['Vy','Chúng đổi mã mất rồi! Tôi chỉ nghe được nửa câu. Chúng sẽ đề phòng hơn đấy.']]}},
+    {kind:'talk',lines:[
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],
-      ['Cắt','Câu đó... chỉ một người từng dùng. Người đó chết rồi.']]},
-    {kind:'clear',save:true,captors:3,goal:'Giải cứu gia đình bị bắt',place:'family',far:[46,70],lines:[
-      ['Vy','Chờ đã. Trên sóng đó chúng nói tới "ba người còn sót". Có một gia đình chưa đi!'],
-      ['Cắt','Ở đâu?'],
-      ['Vy','Gần thôi. Ba tên đang canh họ. Tới từ sau lưng thì chúng không kịp trở tay.']]},
-    {kind:'use',save:true,goal:'Cởi trói cho gia đình',place:'family',time:4,within:3.2,lines:[
+      ['Cắt','Câu đó... chỉ một người từng dùng. Người đó chết rồi.'],
+      ['Vy','Chúng nói tới hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
+    {kind:'choose',id:'first',save:true,goal:'Chọn nơi tới trước',options:[
+      {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
+      {id:'truck',title:'Chặn xe thùng',text:'Trong xe có giấy tờ của Hoàn Cầu. Bằng chứng này về sau rất đáng giá.'}]},
+
+    // Those who were not overheard are more on their guard.
+    {kind:'clear',save:true,when:{first:'family',radio:'heard'},captors:3,limit:[120,150],goal:'Cứu gia đình trước khi xe tới',place:'family',far:[46,68],lines:[
+      ['Vy','Ba tên canh họ. Xe tới đón rồi, nhanh lên! Tới từ sau lưng thì chúng không kịp trở tay.']]},
+    {kind:'clear',save:true,when:{first:'family',radio:'lost'},captors:4,limit:[150,180],goal:'Cứu gia đình trước khi xe tới',place:'family',far:[46,68],lines:[
+      ['Vy','Chúng gọi thêm người, nhiều tên canh họ hơn. Xe cũng sắp tới, nhanh lên!']]},
+    {kind:'use',save:true,when:{first:'family'},goal:'Cởi trói cho gia đình',place:'family',time:3,within:3.2,facts:{family:'saved'},lines:[
       ['Người mẹ','Chúng tôi không chịu đi. Có ai ho, có ai ngất đâu mà khí độc.'],
-      ['Người mẹ','Đêm nào chúng cũng chở thùng từ sông vào. Thùng đó in chữ Hoàn Cầu.'],
-      ['Vy','Đó là bằng chứng đầu tiên của ta. Bảo họ xuống ga tàu điện, tôi giữ cửa cho.']]},
-    {kind:'fight',save:true,goal:'Phá vòng vây',gift:{kind:'grenade',id:'ring'},force:{waves:1,shooters:2,skill:0.75},lines:[
-      ['Vy','Họ dò ra cái máy rồi! Lại một toán nữa, tìm chỗ nấp đi!']]},
-    {kind:'post',save:true,goal:'Chiếm Trạm gác',post:'t',lines:[
-      ['Vy','Có một cột phát sóng, nhưng chúng khóa nó từ trạm gác trên đại lộ phía đông nam.'],
-      ['Cắt','Khóa bằng gì?'],
-      ['Vy','Thẻ của chỉ huy trạm. Hạ người có dấu sao, nhặt thẻ, rồi quẹt vào bảng điều khiển sau lều.']],
-      at:[[.5,['Cắt','Có thẻ rồi. Cũng loại thẻ tổ tôi từng đeo.']],[1,['Vy','Cột phát mở khóa rồi!']]]},
-    {kind:'go',save:true,patrol:1,goal:'Tới cột phát sóng',place:'mast',prop:'mast',far:[50,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
+      ['Người mẹ','Anh tôi có chiếc thuyền ở bến. Lúc nào cần, cứ nói tên tôi.']]},
+    {kind:'talk',when:{first:'family'},lines:[['Vy','Xe thùng chạy mất rồi. Nhưng ba người còn sống. Tôi chọn giống anh.']]},
+    {kind:'clear',save:true,when:{first:'truck',radio:'heard'},captors:3,limit:[120,150],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[46,68],lines:[
+      ['Vy','Ba tên đang thay lốp. Xong là chúng chạy, nhanh lên!']]},
+    {kind:'clear',save:true,when:{first:'truck',radio:'lost'},captors:4,limit:[150,180],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[46,68],lines:[
+      ['Vy','Chúng gọi thêm người, nhiều tên giữ xe hơn. Thay lốp xong là chúng chạy, nhanh lên!']]},
+    {kind:'use',save:true,when:{first:'truck'},goal:'Lấy giấy tờ trong thùng',place:'truck',time:4,within:4,facts:{proof:'+1',family:'lost'},lines:[
+      ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
+    {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... xe đã chở họ đi rồi.']]},
+
+    {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
+      ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
+    {kind:'go',save:true,patrol:1,goal:'Tới cột phát sóng',place:'mast',prop:'mast',far:[50,72],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
       ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu. Người đó xưng là kỹ sư Lâm.'],
       ['Vy','Bật cột phát lên, tôi sẽ bắt được cả câu. Cạnh đó có thùng tên lửa của chúng.']]},
-    {kind:'hold',save:true,goal:'Giữ cột phát sóng',place:'mast',within:15,gift:{kind:'rocket',id:'mast',by:'mast'},force:{waves:1,shooters:2,skill:0.8},
-      lines:[['Vy','Đang bắt sóng. Đứng gần cột, đừng để họ chiếm.']],
-      at:[[.3,['Lâm','...số đo là giả... tôi đã sửa nó... tôi giữ bản gốc...']],
-        [.6,['Lâm','...tôi ở khu Venice... làm ơn, họ đang gõ từng cửa...']],
-        [.9,['Vy','Sắp xong rồi, cố thêm chút nữa!']]]},
+    {kind:'use',save:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
+      ['Lâm','...số đo là giả... tôi giữ bản gốc... tôi ở khu Venice... họ đang gõ từng cửa...']]},
+
+    // And away: by the way down to the trains, or through those who come.
+    {kind:'go',save:true,cut:true,roll:['away',0],limit:[48,62],goal:'Chạy tới cửa ga tàu điện',place:'metro',far:[58,74],within:4,force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[
+      ['Vy','Bật cột là chúng thấy ngay! Hai toán đang khép lại. Cửa ga còn mở chưa tới một phút, chạy đi!']]},
+    {kind:'fight',save:true,cut:true,roll:['away',1],limit:[110,145],goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'rocket',id:'away'},force:{waves:1,size:5,shooters:2,skill:.78,roles:['rush','bomber']},lines:[
+      ['Vy','Bật cột là chúng thấy ngay! Đánh thủng một phía rồi chạy, đừng để chúng khép vòng.']]},
     {kind:'talk',cut:true,lines:[
-      ['Vy','Bắt được rồi! Lâm là người viết báo cáo khí độc. Nếu Lâm chết, không ai chứng minh được gì.'],
+      ['Vy','Lâm là người viết báo cáo khí độc. Nếu Lâm chết, không ai chứng minh được gì.'],
       ['Cắt','Venice cách đây bao xa?'],
       ['Vy','Đủ xa để họ tới trước anh. Chạy đi.']]}
   ]
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.
 const freed = one.beats.findIndex(b => b.kind === 'use' && b.place === 'family')
-for (const f of [one.friend,...one.friends]) Object.assign(f,{hide:one.beats.map((_,k) => k).filter(k => k <= freed+1),gone:freed+2})
+for (const f of [one.friend,...one.friends]) Object.assign(f,{hide:one.beats.map((_,k) => k).filter(k => k <= freed),gone:freed+2})

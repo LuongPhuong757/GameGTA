@@ -55,6 +55,17 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
     cursor.y = innerHeight*cross
     cursor.on = true
   }
+  // Lets go of the mouse without a pause, for what is worked with the cursor
+  // over the game (soldier/riddle/panel.js), and takes it back.
+  function lend(on) {
+    if (on) {
+      if (!captured()) return false
+      cursor.locked = false
+      document.exitPointerLock()
+      return true
+    }
+    if (!captured() && !state.paused) try { canvas.requestPointerLock?.()?.catch(() => {}) } catch {}
+  }
   // `refused` is called if the browser says no.
   function lock(event, refused = () => {}) {
     if (captured() || state.paused) return
@@ -475,7 +486,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}, soldi
     drag(false)
   }
   return {
-    look, reset, lock, pauseChanged, trigger, get restore(){return restore},
+    look, reset, lock, lend, pauseChanged, trigger, get restore(){return restore},
     get justExited(){return performance.now()-exited < 200}, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
     get aiming(){return !!swing}, cursor,
     dispose(){

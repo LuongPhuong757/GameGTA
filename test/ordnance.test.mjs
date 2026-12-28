@@ -138,7 +138,7 @@ test('chapter 1 hands out grenades first and rockets only from the mast on, each
   const fight = ONE.beats.findIndex(b => b.kind === 'fight')
   assert.ok(fight < first('grenade') && first('grenade') < first('rocket'))
   assert.equal(ONE.beats[first('rocket')].place,'mast')
-  assert.ok(ONE.beats.findIndex(b => b.kind === 'hold') > first('rocket'))
+  assert.ok(ONE.beats.findIndex(b => b.kind === 'use' && b.place === 'mast') > first('rocket'))
   for (const g of gifts) assert.ok(BOX[g.kind][g.kind] > 0)
 })
 

@@ -13,13 +13,15 @@ import {body} from '../src/game/motion/body.js'
 import {createMarch} from '../src/soldier/march.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
-import {WORKS,HILLS} from '../src/soldier/story/venice.js'
+import {WORKS,HILLS,venice as spot} from '../src/soldier/story/venice.js'
 import {two} from '../src/soldier/story/two.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
 const land = shores(), water = (x,z) => inside(LAGOON,x,z) && ![[2,0],[-2,0],[0,2],[0,-2]].every(([a,b]) => land.some(r => inside(r,x+a,z+b)))
 const town = venice({plain:true}).solids, works = solids(WORKS), shapes = [...town,...works]
-const places = Object.fromEntries(two.beats.filter(b => b.on).map(b => [b.place,b.on]))
+// The story's own places, and those of the town it has used before.
+const TOWN = Object.fromEntries(Object.entries({rialto:[292,159],first:[360.5,232],second:[367,340],third:[360,476],lam:[341.5,520.6]}).map(([k,[u,v]]) => [k,spot(u,v)]))
+const places = {...TOWN,...Object.fromEntries(two.beats.filter(b => b.on).map(b => [b.place,b.on]))}
 const geo = geometry({shapes},new Vector3()), ground = createGround(geo,body(geo,water),HILLS)
 const look = (x,z,n = 400) => { ground.reset(); while (n--) ground.step(new Vector3(x,0,z)) }
 
@@ -38,6 +40,9 @@ test('the way through Venice is short and has no house in it', () => {
     far += l
   }
   assert.ok(far < 720,`${far}`)
+  // The canal gates are on it: from there to the great square goes who takes
+  // Lâm by the road.
+  assert.deepEqual(places.locks,places.first)
 })
 
 test('wherever a fight is there is cover within reach', () => {

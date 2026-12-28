@@ -4,6 +4,9 @@ import * as T from 'three'
 
 // [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow paint, 2 grey, 3 lamp.
 const PARTS = {
+  // A small trailer with the company's drums under its open cover.
+  cargo:[[0,.55,0,1.7,.12,2.9,0],[0,.95,-1.4,1.7,.7,.06,2],[-.83,.95,0,.06,.7,2.9,2],[.83,.95,0,.06,.7,2.9,2],[-.86,.32,.2,.16,.62,.62,0],[.86,.32,.2,.16,.62,.62,0],[0,.5,1.9,.1,.1,1,0],
+    ...[-.42,.42].flatMap(x => [-.95,-.1,.75].map(z => [x,1.0,z,.6,.8,.6,1])),...[-.42,.42].map(x => [x,1.42,.75,.24,.03,.24,3])],
   meter:[[0,.04,0,.62,.08,.5,0],[0,.55,0,.1,.95,.1,2],[0,1.2,0,.56,.62,.26,1],[0,1.28,.135,.4,.26,.02,3],[0,1.03,.135,.4,.05,.02,0],
     [0,1.55,0,.62,.06,.32,0],[.2,1.76,0,.035,.4,.035,2],[.2,1.97,0,.13,.05,.13,2],[-.18,.3,0,.16,.34,.16,0]],
   case:[[0,.2,0,.92,.4,.56,0],[0,.41,0,.96,.04,.6,2],[0,.66,-.27,.92,.48,.06,0],[-.2,.47,.02,.4,.1,.34,2],[-.2,.53,.02,.3,.02,.2,3],
@@ -13,11 +16,20 @@ const PARTS = {
   // A switch cabinet, its doors open on a row of levers, and what it feeds.
   breaker:[[0,.06,0,1.5,.12,.7,0],[0,1.02,-.05,1.4,1.8,.5,2],[0,1.96,-.05,1.5,.08,.6,0],[-.93,1.02,.38,.06,1.7,.5,2],[.93,1.02,.38,.06,1.7,.5,2],[0,1.02,.205,1.24,1.62,.02,0],
     ...[-.42,-.14,.14,.42].flatMap(x => [[x,1.3,.24,.16,.34,.06,1],[x,1.36,.32,.05,.22,.1,0]]),[-.3,.62,.23,.4,.22,.03,3],[.32,.62,.23,.34,.3,.03,1],[0,2.2,-.05,.1,.42,.1,0],[-.45,2.2,-.05,.1,.42,.1,0],[.45,2.2,-.05,.1,.42,.1,0]],
+  // A bomb: a steel case, its lid up, tubes in a row, the clock and the wires.
+  bomb:[[0,.17,0,.86,.34,.56,0],[0,.36,0,.9,.04,.6,2],[0,.62,-.3,.86,.52,.05,0],[0,.62,-.265,.74,.4,.02,2],...[-.28,-.17,-.06].map(x => [x,.45,.04,.09,.14,.42,1]),[-.17,.53,.04,.36,.03,.06,0],
+    [.24,.44,-.06,.3,.12,.24,0],[.24,.51,-.06,.22,.02,.12,3],...[.12,.2,.28,.36].map((x,k) => [x,.41,.18,.025,.04,.2,k%2 ? 1 : 2]),[-.45,.2,0,.05,.12,.2,1],[.45,.2,0,.05,.12,.2,1],[.38,.95,-.3,.02,.5,.02,2],[.38,1.22,-.3,.06,.06,.06,3]],
+  // A stand with a sheet of rules on its sloping top, under a small lamp.
+  panel:[[0,.04,0,.8,.08,.56,0],[-.3,.52,0,.07,.96,.3,0],[.3,.52,0,.07,.96,.3,0],...[0,1,2,3,4].map(k => [0,1.0+k*.13,.14-k*.07,1.0,.14,.08,2]),[0,1.53,-.09,.84,.07,.03,1],...[0,1,2,3].map(k => [k%2 ? -.1 : 0,1.06+k*.13,.17-k*.07,k%2 ? .6 : .8,.03,.02,0]),
+    [0,1.58,-.34,.06,.8,.06,0],[0,1.97,-.2,.7,.06,.3,0],[0,1.93,-.2,.56,.03,.16,3]],
+  // The valves of a canal's gates: two pipes, a wheel, and the row of levers.
+  valve:[[0,.05,0,1.5,.1,.8,0],[-.5,.62,-.14,.24,1.1,.24,2],[.5,.62,-.14,.24,1.1,.24,2],[0,1.02,-.14,1.3,.2,.2,2],[-.5,1.2,-.14,.34,.06,.34,0],[.5,1.2,-.14,.34,.06,.34,0],
+    [-.5,1.34,-.14,.05,.26,.05,0],[-.5,1.47,-.14,.5,.05,.06,1],[-.5,1.47,-.14,.06,.05,.5,1],[0,.62,.12,.86,.5,.2,0],...[-.3,-.1,.1,.3].map((x,k) => [x,k%2 ? .78 : .6,.26,.05,.24,.08,1]),[.5,1.47,-.14,.12,.12,.12,3],[0,.9,.24,.6,.04,.03,3]],
   // A lacquered chest, its lid up, and the open book on it.
   ledger:[[0,.22,0,.9,.4,.5,0],[0,.43,0,.94,.03,.54,1],[0,.03,0,.96,.06,.56,1],[0,.7,-.27,.9,.5,.04,0],[0,.7,-.245,.7,.04,.02,1],
     [-.15,.47,.04,.28,.05,.38,2],[.15,.47,.04,.28,.05,.38,2],[0,.455,.04,.62,.02,.42,0],[.36,.5,.04,.05,.1,.05,3]]
 }
-export const GIRTH = {meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7}
+export const GIRTH = {cargo:1.5,meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7,bomb:.7,panel:.75,valve:1.05}
 
 export function shape(parts) {
   const pos = [], nor = [], part = [], index = []
@@ -65,13 +77,16 @@ void main(){
     step(dt, beats, now, body) {
       clock += dt
       pulse.value = .5+.5*Math.sin(clock*5)
-      for (const b of beats) {
-        if (!b.prop) continue
-        const mesh = meshes[b.prop], at = now.places[b.place]
+      // One of a kind stands where the story last came to; and a riddle's
+      // sheet has a stand of its own (../riddle/roles.js).
+      const where = {}
+      for (const b of beats) for (const [name,at] of [[b.prop,now.places[b.place]],[b.panel && (b.panelProp ?? 'panel'),now.places[b.panel]]]) if (name) where[name] = at ?? where[name] ?? null
+      for (const name in where) {
+        const mesh = meshes[name], at = where[name]
         mesh.visible = !!at
         if (!at) continue
         mesh.position.set(at.x,at.y,at.z)
-        const dx = body.x-at.x, dz = body.z-at.z, l = Math.hypot(dx,dz), r = GIRTH[b.prop]
+        const dx = body.x-at.x, dz = body.z-at.z, l = Math.hypot(dx,dz), r = GIRTH[name]
         if (l < r && Math.abs(body.y-at.y) < 1.5) { body.x = at.x+(l > .01 ? dx/l : 1)*r; body.z = at.z+(l > .01 ? dz/l : 0)*r }
       }
     }}

@@ -10,6 +10,7 @@ import {createMates,F,MODES} from './mates.js'
 import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
 import {NAMES} from './crew.js'
+import {may,tidy as plain} from '../soldier/riddle/roles.js'
 import {ROOM,codeOf,tidy} from './room.js'
 
 // Seconds between two words of the player, of the fight, and of the story.
@@ -53,7 +54,7 @@ export function beside(motor, spot, k) {
 export function createSquad(env) {
   const {ctx, kit, mode, crew, motor, lens, arms, foes, battle, camps, story, scene, gear, wrecks, drive, guests, player, marks, far, say, figure} = env
   const {self} = crew
-  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,ask:null,restart:null,go,read,
+  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get name() { return NAMES[(self.id || 1)-1] }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
@@ -144,7 +145,7 @@ export function createSquad(env) {
     for (const m of foes.men) if (m.prey === mate) m.prey = self
   }
   const tell = (head, line = '') => { battle.news = {head,line,time:3} }
-  function follow(on) { foes.following = battle.following = guests.following = env.patrols.following = on; if (env.tanks) env.tanks.following = on; if (camps) camps.following = on; foes.clear() }
+  function follow(on) { foes.following = battle.following = guests.following = env.patrols.following = on; for (const o of [env.tanks,env.quarry]) if (o) o.following = on; if (camps) camps.following = on; foes.clear() }
   // The enemies are this machine's from now on: from the last beat kept.
   function alone() {
     squad.lead = true
@@ -158,6 +159,7 @@ export function createSquad(env) {
     shot(man, at, struck) { if (squad.on && squad.lead && crew.list.length > 1 && shots.length < 40) shots.push([man.name,cut(at.x),cut(at.y),cut(at.z),struck]) },
     hit(man, damage, at, part, way) { send(host,{hit:[man.name,man.told],d:cut(damage),p:at.toArray().map(cut),w:way.toArray().map(cut),b:part}) },
     fell(man, at, way, part) { if (squad.lead) all({fell:[man.name,man.gen],by:credit,p:at.toArray().map(cut),w:way.toArray().map(cut),b:part ?? 'body',l:man.march.position.toArray().map(cut)}) }}
+  if (env.quarry) env.quarry.told = damage => send(host,{ram:cut(damage)})
   battle.told = o => { if (squad.lead) all({gain:o}) }
   wrecks.told = o => all({wreck:o})
   if (camps) camps.told = o => send(host,{work:{p:o.p.map(cut),power:cut(o.power)}})
@@ -208,10 +210,14 @@ export function createSquad(env) {
   function fight() {
     const o = {t:cut(now()),e:epoch,b:battle.pack(),f:foes.pack(),g:guests.pack()}
     if (shots.length) o.s = shots.splice(0)
+    const n = foes.special?.pack()
+    if (n) o.n = n
     if (scene?.pack) o.c = scene.pack()
     if (env.patrols.shown.length) o.p = env.patrols.pack()
     const k = env.tanks?.pack()
     if (k) o.k = k
+    const q = env.quarry?.pack()
+    if (q) o.q = q
     return o
   }
   // The end of the tick.
@@ -254,8 +260,10 @@ export function createSquad(env) {
     if (squad.lead) {
       if (m.hit) struck(who,m)
       if (m.work?.p?.length === 3 && m.work.p.every(fine) && fine(m.work.power) && m.work.power < 30) camps?.hit(new Vector3().fromArray(m.work.p),m.work.power)
+      if (fine(m.ram)) env.quarry?.harm(m.ram)
       if (m.helped && story) story.now.revives[who] = (story.now.revives[who] ?? 0)+1
       if (m.vote) story?.vote(who,m.vote)
+      if (m.solve && story) { const move = plain(m.solve); if (!mate.down && may(story,move,mate.position)) story.act(who,move) }
       if (m.kept?.save && m.mode === mode && story && !story.now.save) { story.follow(m.kept); order(m.kept.save.spot) }
       if (m.again && over()) squad.restart?.()
       if (m.next && story?.now.done) squad.ask?.()
@@ -283,9 +291,11 @@ export function createSquad(env) {
     clocks.get(host).hear(o.t,now())
     battle.follow(o.b)
     foes.follow(o.f,o.t)
+    foes.special?.watch(o.n)
     guests.follow(o.g)
     env.patrols.watch(o.p)
     env.tanks?.watch(o.k)
+    env.quarry?.watch(o.q,o.t)
     for (const [n,x,y,z,s] of o.s ?? []) if (foes.men[n]) foes.shoot(foes.men[n],muzzle.set(x,y,z),s)
   }
   function struck(who, m) {
@@ -328,6 +338,9 @@ export function createSquad(env) {
     all({reset:{e:epoch,spot:{position:[...ctx.summit.position],yaw:ctx.summit.yaw ?? 0,pitch:ctx.summit.pitch ?? .04}}})
   }
   function vote(option) { if (squad.following) send(host,{vote:option}); else story.vote(self.id,option) }
+  // A move in a riddle (soldier/riddle/): what came of it, or null where only
+  // the lead can tell.
+  function solve(move) { if (!squad.following) return story.act(self.id,move); send(host,{solve:move}); return null }
   // On to another chapter, all together. Whether this page is to go itself.
   function go(next) {
     if (!squad.on) return null
@@ -341,7 +354,7 @@ export function createSquad(env) {
   function step(dt) {
     if (!link) return
     const t = now()
-    if (squad.following) foes.now(clocks.get(host)?.at(t) ?? null)
+    if (squad.following) { const moment = clocks.get(host)?.at(t) ?? null; foes.now(moment); if (env.quarry) env.quarry.moment = moment }
     for (const m of link.inbox.splice(0)) hear(m)
     for (const m of squad.mates) { m.step(dt,t); if (squad.lead) m.look(); if (t-m.heard > SILENT) m.away = true }
     const inside = kind => squad.mates.filter(m => m.seat?.[0] === kind).map(m => [m.id,m.seat[1],m.seat[2]])

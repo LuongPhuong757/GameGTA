@@ -22,3 +22,15 @@ export const WORKS = [
   // Before the church where Lâm hides.
   work('church',337.7,528,{w:28,d:14,bags:[[-6,1.4,4.2],[7,1.2,4.2],[-11.5,-3,3.6,1],[1,5.4,3]],crates:[[-8,-2.4]]})
 ]
+
+// The ways Lâm takes when he runs from the player (../quarry.js), from the
+// well south or round about to the second canal: over the great bridge's back
+// and down its side to a corner with water on two sides; by the small bridge
+// to the second well; and along the east canal to its far corner. Each point
+// is in sight of the next (test/soldier-quarry.test.mjs); how high the ground
+// is he finds for himself.
+export const FLIGHTS = [
+  [[354,72],[354.5,80.5],[356.5,100.5],[354.5,124.5],[352.5,145.5],[341.5,146.5],[330.5,157.5],[309.5,158.5],[304.5,159.5],[296.5,158.5],[292,160],[291.5,167.5],[322.5,167.5],[327.5,170.5],[325.5,190.5],[323.5,201.5],[324.5,206.5],[317.5,209.5],[304.5,208.5]],
+  [[340,66.5],[312.5,66.8],[308.8,67.2],[308.5,82.5],[312.5,86.5],[313.5,92.5],[317.5,94.5],[325.5,93.5],[326.5,100.5],[325.5,106.5],[323.5,106.5],[323.5,124.5],[325.5,128.5],[326.5,141.5],[327.5,145.5],[335.5,150.5],[356.5,168.5],[356.5,212],[357.5,221.5],[361.5,225.5],[361.5,227.5],[368.5,234.5],[370.5,238.5]],
+  [[361.5,67.5],[429.5,67.5],[431.5,70.5],[431.5,92.5],[415.5,94.5],[396.5,94.5],[396.5,106.5],[420.5,105.5],[429.5,106.5],[430.5,107.5],[431.5,110.5],[431.5,206.5]]
+].map(way => way.map(([u,v]) => venice(u,v)))

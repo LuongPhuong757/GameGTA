@@ -2,6 +2,10 @@
 // and are got into, driven, shot from and left as the cars are (../drive.js),
 // with the same keys. A boat's body is hull.js, what stops it banks.js, how
 // it looks models.js, the water it throws up spray.js.
+//
+// One with `foe`, a function told of what harm it takes, is the enemy's: no
+// one gets into it, it goes as its `helm` says, {x, y} as a player's keys,
+// or where it is put, and out of use it is as one sunk (../chase.js).
 import * as T from 'three'
 import {KINDS,WATER,names,launch,sail,lie,advance,bump,beside,swell,packed,place,elsewhere} from './hull.js'
 import {createBanks} from './banks.js'
@@ -52,7 +56,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   const banks = createBanks(ctx,geo), spray = createSpray(ctx), engine = createEngine(voice)
   const ways = (ctx.moorings ?? []).filter(m => KINDS[m.kind ?? 'boat']).map(m => ({kind:'boat',yaw:0,...m})), ids = names(ways)
   const fleet = ways.map((m,k) => launch(m,ids[k])), lamps = createLamps(ctx,fleet.length)
-  const boats = {fleet,on:false,boat:null,seat:-1,near:null,speed:0,step,toggle,swap,leave,reset,struck,hit,mount,splash:spray.splash,sitting:null,
+  const boats = {fleet,banks,on:false,boat:null,seat:-1,near:null,speed:0,step,toggle,swap,leave,reset,struck,hit,mount,splash:spray.splash,sitting:null,
     get steering() { return boats.on && boats.seat === 0 }, get riding() { return boats.on && boats.seat > 0 },
     get health() { return boats.boat ? 100*Math.max(0,boats.boat.hp)/KINDS[boats.boat.kind].hp : 0 },
     get burning() { return boats.boat?.fire >= 0 },
@@ -64,6 +68,8 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
       for (const b of fleet) for (let k = 0; k < b.seats.length; k++) if (b.seats[k] !== null && b.seats[k] !== me) b.seats[k] = null
       for (const [id,name,k] of list) { const b = fleet.find(b => b.id === name); if (b && b.seats[k] !== me) { b.seats[k] = id; b.taken = true } }
     },
+    // Where in the city a point of a boat is, as she lies now.
+    aboard(b, at, into) { lay(b,m); return into.fromArray(at).applyMatrix4(m) },
     // For playing together: what another machine needs of each boat, and a
     // boat put where another machine says it is.
     states:() => fleet.filter(b => b.taken).map(packed),
@@ -146,7 +152,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     if (p.y > WATER+QUAY || p.y < WATER-1.4) return null
     let best = null, least = swim ? REACH.swim : REACH.shore
     for (const b of fleet) {
-      if (Math.abs(b.x-p.x) > 9 || Math.abs(b.z-p.z) > 9 || !sound(b) || !b.seats.includes(null)) continue
+      if (Math.abs(b.x-p.x) > 9 || Math.abs(b.z-p.z) > 9 || b.foe || !sound(b) || !b.seats.includes(null)) continue
       const d = beside(b,p.x,p.z)
       if (d < least) { best = b; least = d }
     }
@@ -232,6 +238,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
 
   // ---- harm ---------------------------------------------------------------
   function hurt(b, damage) {
+    if (b.foe) return b.foe(damage)
     if (b.sunk >= 0 || b.fire >= 0 || (b.hp -= damage) > 0) return
     b.fire = 0
     const at = a.set(b.x,WATER+.5,b.z), l = at.distanceTo(ctx.camera.position)
@@ -338,12 +345,13 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   function home(b) {
     const fresh = launch({kind:b.kind,x:b.home[0],z:b.home[1],yaw:b.home[2]},b.id)
     Object.assign(b,fresh)
+    if (b.foe) b.sunk = 99
   }
   // Left far behind, a boat is back at its mooring by the time he is, never
   // before his eyes: so are those that sank.
   function settle() {
     for (const b of fleet) {
-      if (!b.taken && b.hp === KINDS[b.kind].hp || b.seats.some(s => s !== null) || b.fire >= 0) continue
+      if (b.foe || !b.taken && b.hp === KINDS[b.kind].hp || b.seats.some(s => s !== null) || b.fire >= 0) continue
       const lost = b.sunk > UNDER
       if (!lost && (off(b.x,b.z) < 700 || clock-b.since < 30) || lost && b.sunk < 20) continue
       if (off(b.home[0],b.home[1]) > 60 && !seen(b.home[0],b.home[1])) home(b)
@@ -379,6 +387,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     for (const b of fleet) {
       const own = b === boats.boat && (boats.seat === 0 || b.seats[0] === null)
       if (b.sunk >= 0) { b.sunk += dt; b.vx *= Math.exp(-dt); b.vz *= Math.exp(-dt); if (b.sunk < UNDER && b !== boats.boat) advance(b,dt) }
+      else if (b.foe) { if (b.helm) move(b,dt,b.helm); else lie(b,dt) }
       else if (!own && (b.vx || b.vz || b.spin || b.aground > .02 || elsewhere(b,me))) move(b,dt,null)
       else if (!own) lie(b,dt)
       burn(b,dt)
