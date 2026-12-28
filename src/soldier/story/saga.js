@@ -11,6 +11,9 @@
 //   safe    'open' | 'shut'      Khôi's orders, in the castle of chapter 6
 //   lam     'alive' | 'dead'     whether they stayed with him there
 //   khoi    'hurt' | 'free'      or went after the colonel
+//   bombs   'clear' | 'lost'     the two on the coral island in chapter 5
+//   engineer 'power' | 'radio'   who was got off it: Tín, who knows the city's
+//                                grid, or Hà, who knows transmitters
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }

@@ -171,7 +171,7 @@ export const free = (u,v,r = 0) => taken.every(([a,b,c]) => Math.hypot(u-a,v-b) 
 // Where the soldier's enemy has made room for himself (soldier/story/isle.js):
 // [u, v, r]. What grew there is left out at the last, so that all the rest
 // stands as it did.
-export const FELLED = [[-70,-6,12.8],[76,-8,12.8],[4,-17,11.5],[-22,14,6]]
+export const FELLED = [[-6,-17,13.6],[14,-17,13.6],[-76,-6,11],[-64,-6,11],[70,-8,11],[82,-8,11],[-22,14,6]]
 const felled = (u,v,r = 0) => FELLED.some(([a,b,c]) => Math.hypot(u-a,v-b) < c+r)
 // The palms: thick in the middle, thin toward the beach, and a few that lean
 // out over it. {u, v, y, yaw: which way it leans, lean, tall, kind}

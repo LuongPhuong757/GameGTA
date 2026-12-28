@@ -33,7 +33,9 @@ const PARTS = {
   ledger:[[0,.22,0,.9,.4,.5,0],[0,.43,0,.94,.03,.54,1],[0,.03,0,.96,.06,.56,1],[0,.7,-.27,.9,.5,.04,0],[0,.7,-.245,.7,.04,.02,1],
     [-.15,.47,.04,.28,.05,.38,2],[.15,.47,.04,.28,.05,.38,2],[0,.455,.04,.62,.02,.42,0],[.36,.5,.04,.05,.1,.05,3]]
 }
-export const GIRTH = {cargo:1.5,meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7,safe:.95,lock:.6,bomb:.7,panel:.75,valve:1.05}
+// Another of the same, for two at once.
+PARTS.bomb2 = PARTS.bomb
+export const GIRTH = {cargo:1.5,meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7,safe:.95,lock:.6,bomb:.7,bomb2:.7,panel:.75,valve:1.05}
 
 export function shape(parts) {
   const pos = [], nor = [], part = [], index = []
@@ -84,7 +86,7 @@ void main(){
       // One of a kind stands where the story last came to; and a riddle's
       // sheet has a stand of its own (../riddle/roles.js).
       const where = {}
-      for (const b of beats) for (const [name,at] of [[b.prop,now.places[b.place]],[b.panel && (b.panelProp ?? 'panel'),now.places[b.panel]]]) if (name) where[name] = at ?? where[name] ?? null
+      for (const b of beats) for (const [name,at] of [[b.prop,now.places[b.place]],[b.panel && (b.panelProp ?? 'panel'),now.places[b.panel]],[b.twin?.prop,now.places[b.twin?.place]]]) if (name) where[name] = at ?? where[name] ?? null
       for (const name in where) {
         const mesh = meshes[name], at = where[name]
         mesh.visible = !!at

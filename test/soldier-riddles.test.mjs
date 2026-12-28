@@ -194,6 +194,57 @@ test('whose hands are on it, who sees the sheet, and that one alone sees both', 
   appoint(near,two)
   assert.deepEqual([part(near,two,1).sheet,part(near,two,2).sheet],[false,true],'without a place of its own the sheet is with all the others')
 })
+// ---- two at once ------------------------------------------------------------
+const TWIN = [{kind:'solve',riddle:'bomb',place:'a',on:[0,0,0],limit:100,twin:{place:'b',on:[40,0,0],prop:'bomb2'},fail:{facts:{bombs:'lost'}},facts:{bombs:'clear'}},{kind:'talk',lines:[['Vy','a']]}]
+const crowd = (...list) => list.map(([id,x,down]) => ({id,x,z:0,down:!!down}))
+test('two riddles at once: each worked at by whoever is there, under one clock, both to be done', () => {
+  const story = createDirector({beats:TWIN},world()), us = crowd([1,1],[2,41])
+  story.step(.1,us); appoint(story,us)
+  assert.deepEqual(story.now.places,{a:{x:0,y:0,z:0},b:{x:40,y:0,z:0}})
+  assert.notEqual(story.now.riddle.seed,story.now.twin.seed)
+  const two = story.hint(2), left = story.now.limit
+  assert.equal(story.act(2,two),'ok')
+  assert.deepEqual([story.now.riddle.state.cut.length,story.now.twin.state.cut.length],[0,1])
+  assert.equal(story.act(1,{cut:[0,1,2,3].find(k => k !== story.hint(1).cut)}),'miss')
+  assert.ok(story.now.limit < left-COST+1 && story.now.riddle.misses === 1 && story.now.twin.misses === 0)
+  assert.equal(story.act(2,story.hint(2)),'done')
+  story.step(.1,us)
+  assert.ok(story.now.share === .5 && story.now.at === 0)
+  // What is said is heard by all, whichever it was said at.
+  assert.equal(story.act(2,{say:'Seri K'}),'sent')
+  assert.equal(story.now.riddle.sent.text,'Seri K')
+  while (story.hint(1)) story.act(1,story.hint(1))
+  story.step(.1,us)
+  assert.deepEqual([story.now.at,story.now.riddle,story.now.twin,story.now.facts.bombs],[1,null,null,'clear'])
+  plain(story.snapshot())
+})
+test('either of the two got wrong too often, and it is over for both; one alone does them in turn', () => {
+  const lost = createDirector({beats:TWIN},world()), us = crowd([1,1],[2,41])
+  lost.step(.1,us); appoint(lost,us)
+  for (let k = 0; k < MISSES; k++) lost.act(2,{cut:[0,1,2,3].find(k => k !== lost.hint(2).cut)})
+  lost.step(.1,us)
+  assert.deepEqual([lost.now.at,lost.now.facts.bombs,lost.now.solved],[1,'lost',{at:0,well:false}])
+  const one = createDirector({beats:TWIN},world()), me = crowd([1,1])
+  one.step(.1,me)
+  assert.ok(Math.abs(one.now.limit-150) < .2)
+  for (const x of [1,41]) { const him = crowd([1,x]); appoint(one,him); const p = part(one,him,1); assert.ok(p.hand && p.sheet && p.alone); while (!(x < 9 ? one.now.riddle : one.now.twin).done) assert.ok(one.act(1,one.hint(1))) }
+  one.step(.1,me)
+  assert.equal(one.now.at,1)
+})
+test('of two at once each is sent to the nearest no one is at, sees its sheet once he is there, and the rest read along', () => {
+  const story = createDirector({beats:TWIN},world())
+  story.step(.1,crowd([1,1],[2,3]))
+  const say = squad => { appoint(story,squad); return squad.map(p => { const {hand,sheet,at,toward} = part(story,squad,p.id); return (hand ? 'h' : '')+(sheet ? 's' : '')+(toward ? at : '-') }).join() }
+  assert.equal(say(crowd([1,10],[2,12])),'0,1','one to each, whoever is nearer')
+  assert.equal(say(crowd([1,1],[2,2])),'hs0,1')
+  assert.equal(say(crowd([1,1],[2,39])),'hs0,hs1')
+  assert.equal(say(crowd([1,1],[2,39],[3,30])),'hs0,hs1,s1')
+  assert.equal(say(crowd([1,1],[2,39,true],[3,30])),'hs0,-,1')
+  story.now.riddle.done = true
+  assert.equal(say(crowd([1,1],[2,39])),'s1,hs1')
+  assert.equal(say(crowd([1,1],[2,20])),'1,1'.replace('1,1','s1,1'))
+  assert.ok(may(story,{cut:1},{x:40,z:1}) && may(story,{cut:1},{x:1,z:0}) && !may(story,{cut:1},{x:20,z:0}))
+})
 test('from another machine only a plain move is taken, and only from one who is there', () => {
   for (const good of [{cut:0},{set:[1,2,0]},{code:[9,0,3]},{word:'SONG'},{levers:[1,0,1]},{say:'Seri K-1'}]) assert.deepEqual(tidy({...good,more:1}),good)
   for (const bad of [null,5,'cut',{},{cut:-1},{cut:1.5},{cut:40},{set:[1,2,3,4,5]},{set:['1']},{code:[10]},{word:'<b>'},{word:'A'.repeat(40)},{levers:[2]},{say:' '},{say:{}}]) assert.equal(tidy(bad),null)
