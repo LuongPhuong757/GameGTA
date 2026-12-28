@@ -15,7 +15,10 @@
 // what is told instead if that was broken before it); and the next start is
 // from there. `near`: {on, within, lines, each}: what is told once they come
 // near a place, `each` {id: [while it stands, once it has fallen]}.
-// `unless`: a beat passed over once that is broken.
+// `unless`: a beat passed over once that is broken. `quiet`: a bell that may
+// ring while it lasts (stealth.js): from then on, as soon as its name is in
+// `now.broken`, the beat is over as it stands, and passed over ever after;
+// `loud`: played only if that bell has rung.
 //
 // What differs from one time to the next, but never within one: whoever falls
 // and comes back has the same task again, the same riddle, time and men. All
@@ -54,7 +57,7 @@ export const MISSES = 3, COST = 20
 const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) facts[k] = typeof v === 'string' && v[0] === '+' ? (Number(facts[k]) || 0)+Number(v) : v }
 // One who plays alone has so much more time, for a riddle and for the rest.
 export const ALONE = {solve:1.5,other:1.25}
-const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
+export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
@@ -105,7 +108,7 @@ export function createDirector(chapter, world, random = Math.random) {
   // its several uses apart.
   const lot = what => seeded(now.run.seed+now.at*7919+what*104729)()
   const now = {said:0,...fresh()}
-  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
+  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.quiet && now.broken[b.quiet] || b.loud && !now.broken[b.loud] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
   const beat = () => beats[now.at] ?? null
   const place = () => now.places[beat()?.place] ?? null
 
@@ -187,6 +190,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) return
     now.clock += dt
     if (now.late) return
+    if (now.broken[b.quiet]) { now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
     if (now.riddle?.wait && world.won()) now.riddle.wait = false
     const solved = now.riddle?.done
     if (b.kind === 'solve' && !solved && now.riddle.misses >= MISSES) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
@@ -248,8 +252,8 @@ export function createDirector(chapter, world, random = Math.random) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
-    // `sets`: what is on record as done with once this is.
-    if (over && b.sets) now.broken[b.sets] = 1
+    // `sets`: what is on record as done with once this is, one or several.
+    if (over && b.sets) for (const id of [b.sets].flat()) now.broken[id] = 1
     if (over) put(now.facts,b.facts)
     if (over && (b.kind === 'go' || b.kind === 'chase') && b.force) world.ease?.()
     if (over && b.kind === 'solve') now.solved = {at:now.at,well:true}

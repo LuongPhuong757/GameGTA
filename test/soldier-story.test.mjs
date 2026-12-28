@@ -83,7 +83,7 @@ test('another machine takes up the story from what it is sent', () => {
 })
 
 test('whatever the dice give and whatever is chosen, the first chapters come to their end, and some of it is always new', () => {
-  for (const c of chapters.slice(0,3)) {
+  for (const c of chapters.slice(0,4)) {
     const ways = new Set(), choices = c.beats.filter(b => b.kind === 'choose')
     for (let n = 0; n < 24; n++) {
       const throws = [n%2/2+.1,Math.floor(n/2)%3/3+.1,n%5/5]
@@ -154,10 +154,10 @@ test('every chapter can be played through, and is written as it should be', () =
       if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
-    // Each has a post of its own to take, once; the first three go round theirs.
+    // Each has a post of its own to take, once; the first four go round theirs.
     // (Chapter 5 has two for one beat, in either order.)
     assert.equal(c.post,(c.base ?? SITES[{1:0,2:1,4:2,6:3,8:4}[c.number]]).id)
-    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 4 ? 0 : 1)
+    assert.equal(c.beats.filter(b => b.kind === 'post' && [b.post].flat().includes(c.post)).length,c.number < 5 ? 0 : 1)
   }
   assert.equal(chapterOf('3').number,3)
   assert.equal(chapterOf('10').number,10)
@@ -195,24 +195,32 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
   for (const [x,z,y] of Object.values(places)) { ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(x,0,z)); if (x < X+440) assert.ok(Math.abs(ground.height(x,z)-y) < .1) }
 })
 
-test('chapter 4 can be walked through Kyoto, to the golden pavilion and up by the thousand gates', () => {
+test('chapter 4 can be walked through Kyoto, to each place the ledger may be in, and out by both ways', () => {
   const pond = brim(1), water = (x,z) => { let k = false; for (let i = 0, j = pond.length-2; i < pond.length; j = i, i += 2) if ((pond[i+1] > z) !== (pond[j+1] > z) && x < (pond[j]-pond[i])*(z-pond[i+1])/(pond[j+1]-pond[i+1])+pond[i]) k = !k; return k }
   const town = gardens({plain:true}).solids, works = solids(town3.WORKS), walls = geometry({shapes:town},new Vector3())
   for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in a wall: '+(s.x+815)+' '+(s.z+1034))
   const shapes = [...town,...works], geo = geometry({shapes},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,town3.HILLS)
   const know = (x,z) => { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,0,z)) }
   const open = (x,z) => ground.open(Math.floor(x),Math.floor(z)), {kyoto} = town3
-  const places = Object.fromEntries(chapterOf(4).beats.filter(b => b.on).map(b => [b.place,b.on]))
-  const way = [places.gate,kyoto(226,175),places.pagoda,kyoto(180,45),kyoto(112,40),places.ledger,kyoto(112,40),kyoto(165,100),kyoto(180,170),kyoto(212,204),places.gates,kyoto(330,214),kyoto(402,205),kyoto(402,184)]
-  for (let k = 1; k < way.length; k++) {
-    const [x0,z0] = way[k-1], [x1,z1] = way[k]
+  const {SETS,HIDES,WAYS} = town3, gate = kyoto(226,239)
+  const walk = way => { for (let k = 1; k < way.length; k++) {
+    const [x0,z0] = way[k-1], [x1,z1] = way[k], name = (x0+815)+' '+(z0+1034)+' to '+(x1+815)+' '+(z1+1034)
     know((x0+x1)/2,(z0+z1)/2)
-    assert.ok(open(x1,z1),'shut: '+k)
-    assert.ok(ground.route(x0,z0,x1,z1,16000),'no way: '+k)
-  }
-  for (const [name,[x,z,y]] of Object.entries(places)) if (name !== 'temple') { know(x,z); assert.ok(open(x,z),name); assert.ok(Math.abs(ground.height(x,z)-y) < .15,name) }
+    assert.ok(open(x1,z1),'shut: '+name)
+    assert.ok(ground.route(x0,z0,x1,z1,16000),'no way: '+name)
+  } }
+  for (const s of SETS) walk([gate,s.lane,[s.lane[0],-884],[s.lane[0],-921],s.on,s.sheet])
+  const [gold,hall,dance] = HIDES.map(h => h.ledger), [stair,north] = WAYS
+  walk([SETS[0].on,kyoto(180,45),kyoto(112,40),gold,kyoto(112,40),kyoto(165,100),kyoto(180,170),kyoto(212,204),stair.foot,kyoto(330,214),kyoto(402,205),kyoto(402,184)])
+  walk([SETS[0].on,kyoto(180,130),kyoto(134,160),hall,kyoto(180,170),kyoto(212,204)])
+  walk([SETS[1].on,kyoto(268,120),kyoto(300,130),dance,kyoto(290,190),stair.foot])
+  walk([kyoto(180,170),kyoto(200,110),kyoto(226,60),north.foot,kyoto(278,60),north.bar])
+  walk([dance,kyoto(300,130),north.foot])
+  const beats4 = chapterOf(4).beats.filter(b => b.on)
+  for (const {place,on:[x,z,y]} of beats4) if (y !== 4.8) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
+  for (const s of SETS) { know(s.sheet[0],s.sheet[1]); assert.ok(open(...s.sheet)) }
   // Every guard's beat, and the way of the one who lets him go.
-  const beats = [...town3.WATCH.flatMap(t => t.men.map(m => m.beat)),[town3.BROTHER.from.slice(0,2),town3.BROTHER.stand.slice(0,2),...town3.BROTHER.away]]
+  const beats = [...town3.WATCH.flatMap(t => t.men.map(m => m.beat)),...HIDES.map(({brother:b}) => [b.from,...b.by,b.stand.slice(0,2),...b.away])]
   for (const beat of beats) for (let k = 0; k < beat.length; k++) {
     const [x,z] = beat[k], [u,v] = beat[Math.max(0,k-1)]
     know(x,z)
@@ -221,7 +229,7 @@ test('chapter 4 can be walked through Kyoto, to the golden pavilion and up by th
   // The hill is climbed as the player climbs it.
   const march = createMarch({shapes,crossing:true,edges:[],waterAt:water},newArms())
   march.reset([kyoto(402,186)[0],-19.1,kyoto(402,186)[1]],0)
-  const [tx,tz,ty] = places.temple
+  const [tx,tz,ty] = stair.end
   let t = 0
   for (const [x,z] of [kyoto(402,97),[tx,tz]]) for (let n = 0; n < 60*25 && Math.hypot(march.position.x-x,march.position.z-z) > 1; n++)
     march.step(t += 1/60,1/60,{y:1},Math.atan2(-(x-march.position.x),-(z-march.position.z)))

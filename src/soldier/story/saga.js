@@ -8,6 +8,9 @@
 //   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
 //   boatmen 'saved' | 'lost'     and those who could steer it
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
+//   book    'read' | 'lost'      the ledger of chapter 4, whole or half a page
+//   brother 'friend' | 'bound' | 'dead'  Vy's brother, a hired soldier
+//   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }
