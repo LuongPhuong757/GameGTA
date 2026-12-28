@@ -30,12 +30,13 @@ const REST = 1.8
 // while he is so near it.
 const ARC = 4.2, OUTING = 46
 // How far a marksman sees, and how long he aims.
-const FAR = 140, AIM = 1.9
+const AIM = 1.9
 // How far off any of them fires: as far as the player can see a man at all
 // (camps.js, GONE), so that no one is shot at who cannot answer. And how far
 // apart they keep on their way, and where they stand: a grenade is for one or
 // two of them, not for all.
-const FIELD = 140, SPACE = 4.4, STAND = 2.6
+export const FIELD = 140
+const SPACE = 4.4, STAND = 2.6
 // And a guard whose post has lost its lights (home.dark).
 const DIM = 36
 const {clamp} = T.MathUtils
@@ -270,6 +271,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.wait = man.way ? 0 : .8
   }
 
+  // How far off he makes the player out: less by night and before he is
+  // roused, and the last of them all as he always did.
+  const range = (man, gloom) => man.high ? man.lord || gloom ? 105 : FIELD : man.home?.dark ? DIM : man.calm || man.lord || gloom ? 75 : FIELD
+
   // One who watches a post keeps to it: somewhere in it from which he sees
   // the player, if there is such a place.
   function keep(man) {
@@ -312,9 +317,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     eye.copy(p).setY(p.y+EYE)
     // Out of sight beside his place he still knows what he would see from it.
     if (man.hid) eye.set(man.spot.x,p.y+EYE,man.spot.z)
-    const had = man.seen, hunts = !man.home && !man.high && !man.sure
+    const gloom = foes.gloom(q.x,q.z), had = man.seen, hunts = !man.home && !man.high && !man.sure
     // One sent after him has only his own eyes; a guard at his post is told.
-    man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:foes.gloom(q.x,q.z)},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:foes.gloom(q.x,q.z)}) < (man.high ? FAR : man.home?.dark ? DIM : man.calm ? 75 : FIELD)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))
+    man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:gloom},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:gloom}) < range(man,gloom)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))
     man.away = away
     if (hunts && (man.seen || man.stung)) { traces.mark(man.prey,man.seen ? 0 : 4); man.trace = man.seen ? traces.of(man.prey).n : -1 }
     if (hunts) man.stung = false
@@ -418,15 +423,19 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (!man.high) for (const m of men) {
       if (m === man || !m.on || m.dead) continue
       const dx = p.x-m.march.position.x, dz = p.z-m.march.position.z, l = Math.hypot(dx,dz)
-      const room = man.way && !man.calm ? SPACE : man.spot?.behind || man.calm ? 1.3 : STAND
-      if (l < room && l > .01) { x += dx/l*(room-l)/room*1.3; z += dz/l*(room-l)/room*1.3 }
+      if (!(l > .01)) continue
+      const u = dx/l, v = dz/l
+      // Far apart only where there is ground to give way on, not off a jetty.
+      const room = man.calm || man.lord || !ground.open(Math.floor(p.x+u*.9),Math.floor(p.z+v*.9)) ? 1.3 : man.way ? SPACE : man.spot?.behind ? 1.3 : STAND
+      const by = (room-l)/room*1.3
+      if (by > .05) { x += u*by; z += v*by }
     }
     // Stunned he stands where he is, his hands down, and sees nothing.
     const dazed = man.daze > 0
     if (dazed) { man.daze -= dt; man.aware = man.mark = man.burst = man.stuck = 0; man.next = Math.max(man.next,.6) }
     if (man.halt || dazed) x = z = 0
     const wet = march.action.mode === 'swim'
-    const ready = !dazed && (man.aim || !wet && !man.calm && man.seen && flat < (man.high ? FAR : FIELD) && !(road && man.way && flat > 9 && !leave) && !(man.way && flat > man.range+12 && !leave))
+    const ready = !dazed && (man.aim || !wet && !man.calm && man.seen && flat < (man.lord ? man.high ? 105 : 48 : FIELD) && !(road && man.way && flat > 9 && !leave) && !(man.way && flat > man.range+12 && !leave))
     arms.ready = ready
     // Out of sight he does not hold the rifle up, and out of it he is up only
     // once he stands.
@@ -550,7 +559,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const {prey} = man, pace = prey.velocity.length()
     d.copy(playerChest(chest,prey)).sub(from).normalize()
     // Off by more at first, and while the player runs.
-    const off = man.high ? .0045+.03*Math.min(1,Math.max(0,pace-1.5)/5) : (.021+.055*Math.exp(-man.aware*1.1))*(1+Math.min(1.4,pace*.16))/(.72+.28*man.skill)*clamp(45/Math.max(1,away),.33,1)
+    const off = man.high ? .0045+.03*Math.min(1,Math.max(0,pace-1.5)/5) : (.021+.055*Math.exp(-man.aware*1.1))*(1+Math.min(1.4,pace*.16))/(.72+.28*man.skill)*(man.lord ? 1 : clamp(45/Math.max(1,away),.33,1))
     const r = off*Math.sqrt(Math.random()), turn = Math.random()*6.283
     a.set(-d.z,0,d.x).normalize()
     b.crossVectors(a,d)
@@ -625,8 +634,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       if (man.plate <= 0) { man.plate = 0; man.flinch = 1.1; man.jolt = 9; man.range = any(9,24); say('crash',at,at.distanceTo(ctx.camera.position)) }
       return false
     }
-    // One in the head is still enough for any but the last of them all.
-    man.hp -= damage*(part === 'head' && !man.lord ? HARDY : 1)*any(.92,1.08)
+    // One in the head, or a fast car, is still enough for any but the last of
+    // them all.
+    man.hp -= damage*((part === 'head' || part === 'car') && !man.lord ? HARDY : 1)*any(.92,1.08)
     man.stung = true
     man.aware = Math.max(man.aware,1.2)
     // Alight he runs, and does not shoot; struck, he falters.
