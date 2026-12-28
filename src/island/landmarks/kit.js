@@ -6,20 +6,24 @@
 import {BufferAttribute,BufferGeometry,DataUtils,Float16BufferAttribute,ShapeUtils,Vector2} from 'three'
 import {area,reverse,rectangles,grain} from '../polygon.js'
 import {cover} from '../cover.js'
-import {heightAt,storeys} from '../scale.js'
+import {heightAt,landmarkAt,storeys} from '../scale.js'
 
 // The island's street and river levels, as the tile builder has them (kept
 // here so the landmark modules, which the tile workers load, never import
 // the builder back).
 export const STREET = -19.2, WATER = -22.2
 // A height in metres above the street, as the island builds it at x, z
-// (where the building stands: heights grow downtown).
-export const above = (h,x,z) => STREET+heightAt(h,x,z)
+// (where the building stands: heights grow downtown): a landmark's, which
+// stands taller than the city's other buildings (scale.js).
+export const above = (h,x,z) => STREET+landmarkAt(h,x,z)
 // A building's parts: real heights inside a building whose real top is top,
 // standing at x, z, as the island builds them. Use above() only for a whole
 // building's top.
 export const inside = (top,x,z) => { const s = storeys(top,x,z); return h => STREET+s(h) }
-export {heightAt,storeys}
+// The same for one of the data's own buildings, which a landmark leaves
+// standing and hangs its things on.
+export const within = (top,x,z) => { const s = storeys(top,x,z,heightAt); return h => STREET+s(h) }
+export {heightAt,landmarkAt,storeys}
 
 const kinds = Object.fromEntries('plain brick stone paint iron zinc wood tar glass cloth leaf paper asphalt sand ceramic light'
   .split(' ').map((name,index) => [name,index]))

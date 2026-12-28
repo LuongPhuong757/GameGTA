@@ -17,7 +17,7 @@ const blocks = [[-1,4,15],[-1,5,31],[0,5,31],[0,6,16],[1,5,12],[1,6,18],[2,4,15]
 const LIFT = 1000
 
 // Whether a top lot takes a crown: a tall, finished roof; by the
-// building's real height (r.lift: how much taller it is built, style.js),
+// building's real height (r.lift: how it is built against that, style.js),
 // so the island crowns as many as the city would however tall it stands:
 // the prewar hotels and apartment towers from 52 m, the office and glass
 // towers from 95 m, and one in three of them from 38 m.

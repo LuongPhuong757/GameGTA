@@ -1,30 +1,30 @@
-// Fifth Avenue's signs, from 34th Street to the library: the canyon the
-// race drops into off the summit tower. Lit blades stand out from the
-// walls over the pavements, each with a word reading down both its faces
-// and a lit front edge; higher up, boards with a lit rim and a word; neon
-// runs up the corners of the taller walls. The words are made up. In the
-// evening's light they are colour on the walls; down in the canyon's
-// shade, after a long drop, they blaze. At night the signs throw their
-// colours into the air of the avenue (lights()).
+// Fifth Avenue's signs, from 34th Street to the library. Lit blades stand
+// out from the walls over the pavements, each with a word reading down both
+// its faces and a lit front edge; higher up, boards with a lit rim and a
+// word. The words are made up. In the evening's light they are colour on
+// the walls; in the avenue's shade they blaze. At night the signs throw
+// their colours into the air of the avenue (lights()).
 //
 // The faces the signs hang on are the data's own walls fronting the
-// avenue, as [ax, az, bx, bz, built height], west side then east.
+// avenue, as [ax, az, bx, bz, height as built], west side then east: the
+// height of the wall itself, to its building's first setback
+// (facade/massing.js; test/island-landmarks-mid.test.mjs holds them to it).
 import {Batch} from '../../world/batch.js'
 import {STREET,Layer,paint,finish,done} from './kit.js'
 
 const WEST = [
-  [61.4,69.4,95.3,69.3,97],[95.3,69.3,121.3,69.3,90],[140.5,69.1,170.8,69,90],[170.8,69,179.9,68.9,76],
-  [179.9,68.9,200.4,68.9,85],[224.3,69.8,259.3,69.5,260],[259.3,69.5,279,69.3,87],[298.1,69.6,356.9,69.6,173],
-  [377.4,71.9,423,71.9,100],[423,70.2,435.6,70.2,100],[454.4,70,498.8,69.6,194],[498.8,69.6,514.1,69.6,87]
+  [61.4,69.4,95.3,69.3,41],[95.3,69.3,121.3,69.3,37],[140.5,69.1,170.8,69,34],[170.8,69,179.9,68.9,37],
+  [179.9,68.9,200.4,68.9,35],[224.3,69.8,259.3,69.5,38],[259.3,69.5,279,69.3,46],[298.1,69.6,356.9,69.6,80],
+  [377.4,71.9,423,71.9,56],[423,70.2,435.6,70.2,56],[454.4,70,498.8,69.6,33],[498.8,69.6,514.1,69.6,46]
 ]
 const EAST = [
-  [12.8,100.1,30.7,100.3,77],[62,100.1,121.4,100.2,92],[147.3,100.2,177.2,100.3,67],[185.2,100.4,200.1,100.4,103],
-  [218.4,99.8,243.1,99.8,93],[243.1,98.6,279.9,98.6,85],[296.9,99.9,319.4,99.9,86],[319.4,99.9,356.5,100,88],
-  [375.6,100.4,398.7,100.4,264],[405.6,100.9,434.6,101.3,87],[454.1,100.7,479.6,100.6,145],[479.6,100.6,514.6,100.6,75]
+  [12.8,100.1,30.7,100.3,21],[62,100.1,121.4,100.2,39],[147.3,100.2,177.2,100.3,24],[185.2,100.4,200.1,100.4,58],
+  [218.4,99.8,243.1,99.8,45],[243.1,98.6,279.9,98.6,34],[296.9,99.9,319.4,99.9,30],[319.4,99.9,356.5,100,30],
+  [375.6,100.4,398.7,100.4,38],[405.6,100.9,434.6,101.3,36],[454.1,100.7,479.6,100.6,74],[479.6,100.6,514.6,100.6,36]
 ]
 // Each wall with its outward normal, into the avenue (the west side faces
 // +z, the east side -z).
-const FACES = [...WEST.map(f => [...f,0,1]),...EAST.map(f => [...f,0,-1])]
+export const FACES = [...WEST.map(f => [...f,0,1]),...EAST.map(f => [...f,0,-1])]
 
 // Made-up words, none a name.
 const WORDS = ['ZEMBA','QUIRRA','NOXI','FENDLE','LOMBO','VASHU','TOOVA','GLIMM','DUSKO','BRAVV','LATE','OPEN',
@@ -129,13 +129,13 @@ function build(x0,x1,seed) {
       if (h > 6) { const P = 2.6+r()*1.5; if ((n++)%3 === 0) blade(b,u,STREET+y,h*.7,P*.62,r,shapes,world); else { r(); r() } }
     }
     // Boards higher up, where the wall is tall enough for one.
-    if (len > 12 && built > 45) {
-      const w = Math.min(len-4,24), h = Math.min(11,w*.42)
-      const y = 26+r()*Math.min(40,built-h-34)
+    if (len > 12 && built > 33) {
+      const w = Math.min(len-4,24), h = Math.min(9,w*.42)
+      const y = 20+r()*(built-h-22)*.7
       board(b,-w/2,STREET+y,w,h,r)
       shapes.push(world(0,-.6,STREET+y+h/2,w+.6,h+.6,.5))
-      if (built > 140 && len > 20) {
-        const y2 = y+h+18+r()*30, w2 = Math.min(len-6,18), h2 = w2*.45
+      if (built > 70 && len > 20) {
+        const y2 = y+h+10+r()*20, w2 = Math.min(len-6,18), h2 = w2*.45
         if (y2+h2 < built-4) board(b,-w2/2,STREET+y2,w2,h2,r)
       }
     }

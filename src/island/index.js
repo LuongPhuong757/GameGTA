@@ -16,7 +16,7 @@ import {TILE,decodeBase} from './format.js'
 import {STREET,WATER} from './build.js'
 import {landMask} from './land.js'
 import {Layer,lid,paint} from './build.js'
-import {heightAt} from './scale.js'
+import {landmarkAt} from './scale.js'
 import {landmarks} from './landmarks/index.js'
 import {late} from './landmarks/late.js'
 import {offshore} from './offshore.js'
@@ -470,7 +470,7 @@ export async function island(ctx,progress) {
   let collide = shapes => held.push(shapes)
   // How the scenery drawn from everywhere is cut (perf/chunks.js), below.
   const cutting = {margin:60,free:true,each:low ? 0 : CHUNK.each,runs:broad,only:o => !/^Island (far|near|props|-?\d)/.test(o.name)}
-  const api = {T,ctx,STREET,WATER,heightAt,materials:shared,paint,
+  const api = {T,ctx,STREET,WATER,heightAt:landmarkAt,materials:shared,paint,
     far:{walls:material.farWalls,decks:material.farDecks,cell:spare,
       // Scenery that arrives from a worker is cut as it arrives, as the
       // rest is once the island is built. Drawn plain, it is not: it is
@@ -1641,12 +1641,13 @@ export async function island(ctx,progress) {
     if (!r.ok) throw new Error(r.status+' '+index.files.base)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   }).then(decodeBase).then(shapes => [...shapes,...offshore()])
-  // Its canyons stand about twice as tall as the city's and its falls are
-  // longer and slower (no dive held): the shade looks further down a fall,
-  // takes towers lower over the body, counts a slower drop as a long one,
-  // lets a long drop darken the air before the walls rise round it, and
-  // keeps its dark longer, so the dive off the summit tower goes from the
-  // evening's light down into night between the towers (canyon.js).
+  // Made for the swinging game, whose canyons stand about twice as tall as
+  // the city's (scale.js) and whose falls are longer and slower (no dive
+  // held): the shade looks further down a fall, takes towers lower over the
+  // body, counts a slower drop as a long one, lets a long drop darken the
+  // air before the walls rise round it, and keeps its dark longer, so the
+  // dive off the summit tower goes from the evening's light down into night
+  // between the towers (canyon.js).
   ctx.canyon = {lead:1.6,reach:160,clear:16,rise:.35,slow:30,fast:80,drop:.34,air:.3,fade:.12}
 
   // The first tiles are asked for round where play starts: where a

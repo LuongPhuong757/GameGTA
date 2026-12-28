@@ -77,11 +77,8 @@ export function placeAnchors(t,bands,{street = -19.2,heightAt = h => h,suppresse
     // the roof's height in the data's metres.
     const roofReal = b.real > 0 ? roof.height*b.real/b.height : roof.height
     const [px0,pz0] = b.rings[0]
-    // A storey as the facade draws it (style.js): the lifted height over
-    // the floors while that stays a likely storey, else a typical one.
-    // The roof props are sized in storeys so they follow the heights.
-    const perFloor = b.floors > 1 ? roof.height/b.floors : 0
-    const storey = perFloor > 2.6 && perFloor < 6 ? perFloor : 3.5
+    // The roof props are sized in storeys, as the facade draws them.
+    const storey = st.floor
     const f = frame(roof.rings[0])
     // A roof the block engine sets its own timber tanks on has no raised one.
     const tanked = !!tankRoof(b,roof.rings,frame(b.rings[0]).yaw)
@@ -168,11 +165,11 @@ export function placeAnchors(t,bands,{street = -19.2,heightAt = h => h,suppresse
     }
   }
   // A tower crane over a block on some tiles, rising from the site and
-  // clearing every roof in the tile by at least 24 m. Tiles whose tallest
-  // tower would need a crane over 220 m get none.
-  if (crane && tallest+24 < 220 && hash(t.i,t.j,0x5ca1ab1e) < (lowBand ? .34 : .18)) {
+  // clearing every roof in the tile by at least 18 m. Tiles whose tallest
+  // tower would need a crane over 100 m get none.
+  if (crane && tallest+18 < 100 && hash(t.i,t.j,0x5ca1ab1e) < (lowBand ? .34 : .18)) {
     const rnd = random((crane.b.id ^ 0x7a3b9c11) >>> 0)
-    const H = Math.max(70+rnd()*28,tallest+24+rnd()*12), yaw = rnd()*Math.PI*2, jib = 42+rnd()*16
+    const H = Math.max(48+rnd()*20,tallest+18+rnd()*10), yaw = rnd()*Math.PI*2, jib = 42+rnd()*16
     const [x,z] = crane.c
     out['crane-mast'].push(x,street,z,crane.f.yaw,1,H,1,rnd())
     out['crane-top'].push(x,street+H,z,yaw,jib/50,1,1,rnd())
