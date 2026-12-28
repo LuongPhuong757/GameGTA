@@ -101,7 +101,6 @@ export function scene(env) {
       if (!g.men.includes(man)) return
       if (--g.left > 0) return
       g.over = true
-      battle.prowl.cleared.add(name)
       tell('Đã dọn xong tầng này','','rest')
     }}
     g.yet = spec.men.slice(0,g.left).map(w => ({w}))
@@ -193,6 +192,9 @@ export function scene(env) {
         if (b?.stage && !battle.prowl.cleared.has(b.place)) group = garrison(b.stage,b.place)
       }
       if (group && !group.over) hold(group)
+      // Shot from below they are down, but it is not done till one of them is
+      // up there: what comes next is on that floor.
+      if (group?.over && reached(crew.up(),story.place)) battle.prowl.cleared.add(group.name)
       battle.guards = group ? {engaged:group.awake && !group.over} : null
       // Whoever has the camp has its card.
       if (!now.broken.stairs && b && story.chapter.beats.findIndex(o => o.kind === 'post') < now.at) now.broken.stairs = 1
@@ -329,6 +331,8 @@ function drawSender(ctx) {
 // the avenue and over the lawn from the east, as far as one sees from up
 // there; many, a few, or no one at all.
 const COME = {truth:260,heroes:260,witness:26,silence:0}
+// Whether one of the squad is on the floor of `at`, and about there.
+export const reached = (up, at) => !!at && up.some(c => Math.abs(c.position.y-at.y) < 4 && Math.hypot(c.position.x-at.x,c.position.z-at.z) < 34)
 // Which ending it is to be, from the moment the news is out: they set out at
 // once, so that they are seen from the rail (ten.js has the same by its beats).
 export const due = f => f.end ?? (f.reach === 'far' ? f.air === 'hide' ? 'heroes' : 'truth' : f.reach === 'near' ? f.colonel === 'kill' ? 'silence' : 'witness' : null)

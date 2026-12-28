@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,WEST,WORKS,tower} from '../src/soldier/story/eiffel.js'
 import {ENDINGS,ENOUGH,ending,ten} from '../src/soldier/story/ten.js'
-import {fallen,floorAt,manned,onward,due} from '../src/soldier/story/climb.js'
+import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
@@ -229,4 +229,11 @@ test('told to the end it can all be begun anew, and the endings seen are remembe
     assert.equal(running(10),null)
     assert.deepEqual(endings(),['truth','silence'])
   } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,value:was}) }
+})
+
+test('men shot from below do not end a stage: one of the squad has to be up there', () => {
+  const at = {x:TOWER.x+20,y:LEVEL.two,z:TOWER.z}, on = (u, y) => ({position:new Vector3(TOWER.x+u,y,TOWER.z)})
+  assert.ok(!reached([on(29,LEVEL.roof),on(20,LEVEL.one)],at))
+  assert.ok(reached([on(20,LEVEL.one),on(-10,LEVEL.two)],at))
+  assert.ok(!reached([on(20,LEVEL.two)],null))
 })
