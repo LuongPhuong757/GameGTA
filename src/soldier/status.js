@@ -6,9 +6,10 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
+import {ROLES} from './roles.js'
 import './status.css'
 
-const ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
+const KINDS = 6, ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
 export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
   const root = document.createElement('div')
@@ -23,6 +24,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="post" hidden><i> </i><span> </span></div>
     ${'<div class="post more" hidden><i> </i><span> </span></div>'.repeat(OPEN)}
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
+    ${'<div class="role" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span> </span></div>'.repeat(KINDS)}
     <div class="take" hidden><b> </b><div><u></u></div></div>
     <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
@@ -53,7 +55,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   if (squad) squad.ask = endless
   if (after) get('.card .on').lastChild.data = 'Chương '+after.number
-  const post = get('.post'), take = get('.take'), star = get('.chief')
+  const post = get('.post'), take = get('.take'), star = get('.chief'), badges = all('.role')
   onward.tabIndex = -1
   onward.onclick = endless
   addEventListener('keydown',e => { if (e.code === 'Enter' && !onward.hidden && !card.hidden && !root.hidden) endless() })
@@ -295,6 +297,19 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       node.classList.toggle('near',man.away < 18)
       node.classList.toggle('dot',!at.out)
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${at.way.toFixed(2)}rad)`
+    })
+    // Over those who are no riflemen (roles.js), once they are in sight; by
+    // name as well while they are near.
+    const odd = down ? [] : foes.men.filter(m => m.on && !m.dead && m.role && (m.seen && m.away < 90 || m.known > .3 && !(m.fresh > 0)))
+    badges.forEach((node,i) => {
+      const man = odd[i], at = man && locate(p.copy(man.march.position).setY(man.march.position.y+(man.role === 'captain' ? 2.75 : 2.2)))
+      hide(node,!man || at.out)
+      if (!man || at.out) return
+      const {name,hue,icon} = ROLES[man.role]
+      if (node.kind !== man.role) { node.kind = man.role; node.style.color = hue; node.querySelector('path').setAttribute('d',icon); text(node.children[1],name) }
+      node.classList.toggle('far',man.away > 45)
+      node.classList.toggle('busy',man.doing > 0)
+      node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
     })
     // Over guards who wonder, or have just made sure (story/stealth.js).
     const signs = [...battle.signs ?? [],...battle.prowl?.shown ?? []]

@@ -99,8 +99,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
 
   // `n` men set out from a post for where the player is. Whether they can.
   // `near`: they are on their way already, with no more than so many metres
-  // of it left.
-  function send(c, n, skill, near = Infinity, shields = 0) {
+  // of it left. `kinds`: which of them are no riflemen (roles.js), in order.
+  function send(c, n, skill, near = Infinity, shields = 0, kinds = []) {
     const [u,v] = site(c).gate, gate = out(site(c),u,v), p = crew.nearest(gate.x,gate.z).position, way = plan.ready || plan.reach > Math.hypot(gate.x-p.x,gate.z-p.z)+90 ? plan.route(gate.x,gate.z,p.x,p.z) : null
     if (!way) return false
     const from = out(site(c),u,v-5)
@@ -115,7 +115,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       ;[from.x,from.z] = way.splice(0,2)
       rest -= l
     }
-    squads.push({camp:c.id,n,skill,shields,x:from.x,z:from.z,seen:from,way:past ? way : [gate.x,gate.z,...way],fresh:FRESH,known:1,wait:0,lead:0})
+    squads.push({camp:c.id,n,skill,shields,kinds:[...kinds],x:from.x,z:from.z,seen:from,way:past ? way : [gate.x,gate.z,...way],fresh:FRESH,known:1,wait:0,lead:0})
     return true
   }
   function march(s, dt) {
@@ -126,8 +126,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       // From here on they are men, one after another.
       s.wait -= dt
       if (s.wait > 0 || foes.hunters >= foes.MOST+2*(crew.list.length-1)) return
-      const man = foes.enlist({x:s.x,z:s.z},s.skill,{trail:s.way.slice(),camp:s.camp,fresh:s.fresh,plate:s.shields > 0})
+      const role = s.kinds[0] ?? null, man = foes.enlist({x:s.x,z:s.z},s.skill,{trail:s.way.slice(),camp:s.camp,fresh:s.fresh,plate:s.shields > 0 && !role,...role && {role}})
       if (!man) return
+      s.kinds.shift()
       s.shields--
       s.n--
       s.wait = 1.1

@@ -7,6 +7,7 @@ import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {NEWS,partly} from './tasks.js'
 import {CLOSE,FROM,LEAST,MOST,WARN} from './hunt.js'
+import {dealt} from './roles.js'
 
 export const HEALTH = 100
 // With others about, one who is shot down can be got back on his feet for so
@@ -91,6 +92,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   }
   // How many more of this wave have a shield: the first few of them.
   let plates = 0
+  // What kinds are among those yet to come (roles.js), and how it was last.
+  let kinds = [], drawn = null
+  const deal = () => { if ((kinds = dealt(wave.roles,coming,wave.shields,drawn)).length) drawn = [...kinds] }
   /* The word that men come, and from where, and then the men: whether they
      are there now. Till then the place is only shown (marks below); if the
      player comes to see it, or goes far off, they come another way. */
@@ -119,6 +123,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.part++
     plates = wave.shields ?? 0
     coming = battle.left = wave.team
+    deal()
     battle.state = 'fight'
     battle.gap = wait = tries = fails = 0
     late = null
@@ -133,6 +138,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     wave = waveOf(++battle.wave+4*(battle.round-1))
     wave.team = teamOf(crew.list.length)
     coming = battle.left = Math.min(wave.team,source.men)
+    deal()
     battle.state = 'fight'
     wait = fails = 0
     share({cue:'wave',news:words('Đợt '+battle.wave,coming+' lính đang rời '+source.name)})
@@ -240,6 +246,16 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.fallen?.(man)
     if (drops(battle.health,since,Math.random(),kits.carried)) { kits.add(at.copy(p).setY(man.high ? -19.2 : man.floor),aidOf(battle.health,Math.random())); since = 0 }
   }
+  /* What the men of roles.js are about. One got back on his feet counts again,
+     and is to be put down again; a ring near him each hears of by himself. */
+  foes.news = (what, man) => {
+    if (what === 'nade') { battle.news = words('Lựu đạn!','Chạy ra khỏi vòng đỏ',1.8); return }
+    if (what === 'risen') {
+      if (battle.state === 'fight') battle.left++
+      return share({news:words('Lính cứu thương vừa cứu một tên','Hạ tên mũ trắng trước',2.6)})
+    }
+    share({cue:'goal',news:words('Toán trưởng đã gục','Cả toán hoảng loạn, xông lên!',2.6)})
+  }
   // How the fight stands, for the others.
   const TOLD = ['state','part','parts','gap','left','wave','score','clock','round','time']
   function pack() { return [...TOLD.map(k => typeof battle[k] === 'number' ? Math.round(battle[k]*100)/100 : battle[k]),wave.team,battle.raid && ['x','z','n','left'].map(k => Math.round(battle.raid[k]*10)/10)] }
@@ -280,17 +296,18 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // The next team's way is told while they still draw breath.
     if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN && !hounds()) told(dt)
     if (battle.following) { if (battle.raid) battle.raid.left = Math.max(0,battle.raid.left-dt) } else if (battle.state === 'fight') {
-      coming += foes.strayed()
+      const back = foes.strayed()
+      if (back) { coming += back; kinds.push(...foes.astray?.() ?? []) }
       // A patrol or a watch has him: they wait till it is done with.
       const hounded = hounds() && !foes.hunters
       if (coming > 0 && source && fails < 20) wait = hounded ? Math.max(wait,.6) : wait-dt
       // Together: from their post; or, where no way leads from it, and in
       // the story's other fights, from out of sight.
       if (coming > 0 && wait <= 0 && source && fails < 20) {
-        if (camps.send(source,coming,wave.skill,story ? 110 : undefined,wave.shields ?? 0)) {
+        if (camps.send(source,coming,wave.skill,story ? 110 : undefined,wave.shields ?? 0,kinds)) {
           const from = camps.latest?.()
           if (from) share({news:{...words(source.name+' cho quân ra',coming+' lính · tìm chỗ nấp',3.4),from}})
-          source.men = Math.max(0,source.men-coming); coming = 0
+          source.men = Math.max(0,source.men-coming); coming = 0; kinds = []
         } else { fails++; wait = .5 }
       } else if (coming > 0 && !hounded && !(source && fails < 20)) {
         // All at one place, one side; who finds no room there yet comes
@@ -307,12 +324,13 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
               // Nor out where he would be seen to come from nowhere, if it can be helped.
               if (near && late.first && !late.bare && late.t > 5 && foes.fits && !foes.fits({x:near[0]+.5,z:near[1]+.5,ground:spot.ground ?? ground},ctx.camera,0,1e4)) continue
               const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 3.4)
-              const man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0})
+              const role = kinds[0] ?? null, man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0 && !role,...role && {role}})
               if (!man) continue
+              kinds.shift()
               plates--
               coming--
               const k = ++late.n
-              if (late.first) { man.bearing = late.first.bearing+(k%2 ? -.25 : .25); man.range = late.first.range+(k%2 ? 2 : -2) } else late.first = man
+              if (late.first) { man.bearing = late.first.bearing+(k%2 ? -.25 : .25); if (!role && !late.first.role) man.range = late.first.range+(k%2 ? 2 : -2) } else late.first = man
             }
           }
           if (late.t <= 0) { late = null; wait = .5 }

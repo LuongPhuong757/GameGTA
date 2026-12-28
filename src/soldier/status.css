@@ -36,6 +36,15 @@
 .war .chief {position:absolute;left:0;top:0;will-change:transform}
 .war .chief i {position:absolute;left:-14px;top:-24px;width:28px;text-align:center;font:normal 800 24px/24px 'Barlow Condensed',sans-serif;color:#ffce3a}
 .war .chief span {position:absolute;top:0;left:-50px;width:100px;text-align:center;font-size:14px;color:#ffce3a}
+/* Over the men of the enemy's who are no riflemen: what they are. */
+.war .role {position:absolute;left:0;top:0;will-change:transform}
+.war .role svg {position:absolute;left:-12px;top:-25px;width:24px;height:24px;fill:currentColor;stroke:rgba(12,14,18,.85);stroke-width:2.4;paint-order:stroke;overflow:visible}
+.war .role span {position:absolute;top:0;left:-60px;width:120px;text-align:center;font-size:14px;text-shadow:0 0 3px #0c0e12,0 1px 2px #0c0e12}
+.war .role.far svg {transform:scale(.72);transform-origin:50% 100%}
+.war .role.far span {display:none}
+.war .role.busy svg {animation:war-role .5s ease-in-out infinite alternate}
+@keyframes war-role {to {transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce) {.war .role.busy svg {animation:none}}
 .war .take {position:absolute;left:50%;top:59%;transform:translateX(-50%);text-align:center}
 .war .take b {display:block;font-size:26px;line-height:1.2}
 .war .take div {width:260px;height:10px;margin-top:6px;background:rgba(16,18,22,.6);box-shadow:0 0 0 1px rgba(244,243,238,.45)}

@@ -82,6 +82,15 @@ export const sounds = {
     tone(bell,to,{from:140*k,to:42,length:.14,level:level*.7})
     burst(bell,to,{type:'bandpass',from:620*k,to:200,q:.6,length:.7,level:.05+.05*near,delay:.07,attack:.04})
   },
+  // The same of a shotgun: deeper, and longer in the street.
+  scatter(bell, out, near = .5, side = 0) {
+    const to = beside(bell,out,side), k = .92+Math.random()*.1, level = .06+.52*near*near
+    burst(bell,to,{type:'highpass',from:1200*k,to:600,length:.05,level:level*.6*near})
+    burst(bell,to,{from:900+3300*near*k,to:120,length:.32,level})
+    tone(bell,to,{from:104*k,to:32,length:.27,level:level*.9})
+    burst(bell,to,{type:'bandpass',from:480*k,to:150,q:.6,length:.95,level:.06+.07*near,delay:.07,attack:.04})
+    for (const d of [.42,.60]) click(bell,to,d,d < .5 ? 900 : 1250,.16*near*near)
+  },
   // Something going up in the street, `near` 0 to 1: the crack, the body of
   // it, and the roll down the avenue.
   blast(bell, out, near = 1, side = 0) {
