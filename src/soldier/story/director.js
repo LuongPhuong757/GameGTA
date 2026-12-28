@@ -61,16 +61,16 @@ export const NEAR = 2.6
 export const span = text => Math.min(7,1.5+text.length*.056)
 // A chapter's force is written for one: so many `waves` of a team, one after
 // another. More of them come at a time for a squad, and work together better,
-// but each takes no more to bring down. `tries`: how often the squad has
-// fallen to it already, which makes it a little milder.
+// but each takes no more to bring down. They are no milder to a squad that
+// has fallen to them before.
 // `beside`: how many fight along with them who are no part of it (boss.js).
 // `size`: how many come at once, where it is not the usual team.
 // `shields`: how many of a wave come behind a shield (../riot.js).
 // `roles`: what kinds of men may be among them (../roles.js).
-export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM, roles = null}, squad = 1, tries = 0, most = 8) {
+export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM, roles = null}, squad = 1, most = 8) {
   const more = Math.max(0,squad-1), team = Math.min(most,Math.round(size*teamOf(squad)/TEAM))-beside
-  return {waves,team,...roles && {roles},...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))-(tries > 1 ? 1 : 0)),
-    skill:Math.max(.5,Math.min(2.2,skill+.05*more)-.08*tries)}
+  return {waves,team,...roles && {roles},...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))),
+    skill:Math.max(.5,Math.min(2.2,skill+.05*more))}
 }
 
 // What a vote comes to: the option most are for; of those level, the one that
@@ -92,7 +92,7 @@ export const PATIENCE = 30
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,solved:null,facts:{...world.saga?.()},run:draw(),riddle:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,solved:null,facts:{...world.saga?.()},run:draw(),riddle:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -129,8 +129,8 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!again) now.queue.push(...(b.lines ?? []))
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     if (b.kind === 'choose') now.votes = {}
-    if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}}; now.tries = 0 }
-    if (b.force) world.fight({...forceFor(b.force,squad,now.tries),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
+    if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
+    if (b.force) world.fight({...forceFor(b.force,squad),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
   }
   // Another riddle of its kind in every run. One by himself does one thing after
   // the other: `wait` till the men who came with it are down.
@@ -171,7 +171,7 @@ export function createDirector(chapter, world, random = Math.random) {
       now.fallen.push(o.id)
       now.queue.push(...(o.after && now.broken[o.after[0]] ? o.after[1] : o.lines) ?? [],...b.count?.[now.fallen.length-1] ?? [])
     }
-    if (now.kept < now.fallen.length && (world.quiet?.() ?? true)) { now.kept = now.fallen.length; now.save = {at:now.at,spot:world.spot(),facts:{...now.facts}}; now.tries = 0 }
+    if (now.kept < now.fallen.length && (world.quiet?.() ?? true)) { now.kept = now.fallen.length; now.save = {at:now.at,spot:world.spot(),facts:{...now.facts}} }
     const n = b.near
     if (!n || now.near === now.at || !squad.some(p => !p.down && Math.hypot(p.x-n.on[0],p.z-n.on[1]) < n.within)) return
     now.near = now.at
@@ -262,7 +262,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // Back to the last beat kept: `fell`, the squad being down, or as asked.
     back(squad = 1, fell = true) {
       if (!now.save) return restart()
-      if (fell) { now.falls++; now.tries++ }
+      if (fell) now.falls++
       now.queue = []
       now.line = null
       // What was settled since then is open again.
