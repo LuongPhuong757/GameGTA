@@ -14,3 +14,13 @@ export const recall = chapter => { const f = read()[chapter]; return f && typeof
 export function remember(chapter, facts) {
   try { globalThis.localStorage?.setItem(KEY,JSON.stringify({...read(),[chapter]:{...facts}})) } catch { /* private window */ }
 }
+
+// How the dice fell in a chapter not yet over: {seed, rolls}. Kept, so that
+// whoever begins it again, even on a page loaded anew, has the same tasks;
+// once it is over (`null`) the next time is another.
+const RUN = 'chim-cat-run'
+const runs = () => { try { return JSON.parse(globalThis.localStorage?.getItem(RUN)) ?? {} } catch { return {} } }
+export const running = chapter => { const r = runs()[chapter]; return Number.isFinite(r?.seed) ? r : null }
+export function run(chapter, of) {
+  try { globalThis.localStorage?.setItem(RUN,JSON.stringify({...runs(),[chapter]:of})) } catch { /* private window */ }
+}

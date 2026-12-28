@@ -17,10 +17,13 @@
 // near a place, `each` {id: [while it stands, once it has fallen]}.
 // `unless`: a beat passed over once that is broken.
 //
-// What differs from one time to the next:
+// What differs from one time to the next, but never within one: whoever falls
+// and comes back has the same task again, the same riddle, time and men. All
+// of it hangs on `now.run` {seed, rolls}, kept by world.run (saga.js) till the
+// chapter is over, so that loading the page anew changes nothing either.
 // `roll`: [group, k]: of the beats of one group only those with the k the
 // dice gave are played; k from 0 up. `limit`: so many seconds, or [least,
-// most], drawn anew each time; when they are gone the squad has failed, but
+// most]; when they are gone the squad has failed, but
 // for a beat with `fail`; in a fight they run only while men are about. `when`: {fact: value or [values]}: passed over
 // unless all of it is so; a value of null stands for what never came about.
 // `facts`: {fact: value, or '+1' to count} put on record once the beat is done with. The facts
@@ -38,6 +41,12 @@
 
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
+
+// Numbers from 0 up to 1 that are the same for the same seed.
+export function seeded(seed) {
+  let a = seed>>>0
+  return () => { a = a+0x6D2B79F5>>>0; let t = Math.imul(a^a>>>15,a|1); t ^= t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296 }
+}
 
 // How often a riddle may be got wrong, and what each time costs.
 export const MISSES = 3, COST = 20
@@ -83,15 +92,20 @@ export const PATIENCE = 30
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,solved:null,facts:{...world.saga?.()},rolls:roll(),riddle:null})
-  // What the dice gave each group.
-  function roll() {
-    const most = {}
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,solved:null,facts:{...world.saga?.()},run:draw(),riddle:null})
+  // What the dice gave each group, and the seed of all the rest.
+  function draw() {
+    const most = {}, old = world.run?.()
     for (const b of beats) if (b.roll) most[b.roll[0]] = Math.max(most[b.roll[0]] ?? 0,b.roll[1]+1)
-    return Object.fromEntries(Object.entries(most).map(([k,n]) => [k,Math.min(n-1,Math.floor(random()*n))]))
+    const run = {seed:old?.seed ?? Math.floor(random()*1e9),rolls:Object.fromEntries(Object.entries(most).map(([k,n]) => [k,Math.min(n-1,old?.rolls?.[k] ?? Math.floor(random()*n))]))}
+    world.run?.(run)
+    return run
   }
+  // The same for one beat however often it is begun, 0 up to 1; `what` tells
+  // its several uses apart.
+  const lot = what => seeded(now.run.seed+now.at*7919+what*104729)()
   const now = {said:0,...fresh()}
-  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.roll && now.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
+  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
   const beat = () => beats[now.at] ?? null
   const place = () => now.places[beat()?.place] ?? null
 
@@ -107,7 +121,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
       const [least,most] = [b.limit,b.limit].flat()
-      now.limit = Math.round((least+(most-least)*random())*(1+.2*Math.min(3,now.tries))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
+      now.limit = Math.round((least+(most-least)*lot(1))*(1+.2*Math.min(3,now.tries))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
     }
     else if (!b.timed) now.limit = 0
     now.late = false
@@ -116,12 +130,12 @@ export function createDirector(chapter, world, random = Math.random) {
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     if (b.kind === 'choose') now.votes = {}
     if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}}; now.tries = 0 }
-    if (b.force) world.fight(forceFor(b.force,squad,now.tries),b.post ?? null,now.beaten)
+    if (b.force) world.fight({...forceFor(b.force,squad,now.tries),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
   }
-  // Another riddle of its kind each time. One by himself does one thing after
+  // Another riddle of its kind in every run. One by himself does one thing after
   // the other: `wait` till the men who came with it are down.
   function pose(b, squad) {
-    const seed = Math.floor(random()*1e9), level = b.level ?? 1
+    const seed = Math.floor(lot(2)*1e9), level = b.level ?? 1
     return {kind:b.riddle,seed,level,wait:squad < 2 && !!b.force,misses:0,done:false,wrong:0,sent:null,state:RIDDLES[b.riddle].fresh(RIDDLES[b.riddle].make(seed,level))}
   }
   // One of the squad does something to it: `move`, plain data.

@@ -8,6 +8,7 @@ import {createCrew} from '../squad/crew.js'
 import {NEWS,partly} from './tasks.js'
 import {CLOSE,FROM,LEAST,MOST,WARN} from './hunt.js'
 import {dealt} from './roles.js'
+import {seeded} from './story/director.js'
 
 export const HEALTH = 100
 // With others about, one who is shot down can be got back on his feet for so
@@ -93,8 +94,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // How many more of this wave have a shield: the first few of them.
   let plates = 0
   // What kinds are among those yet to come (roles.js), and how it was last.
+  // With a `seed` a wave is of the same kinds whenever it comes.
   let kinds = [], drawn = null
-  const deal = () => { if ((kinds = dealt(wave.roles,coming,wave.shields,drawn)).length) drawn = [...kinds] }
+  const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds] }
   /* The word that men come, and from where, and then the men: whether they
      are there now. Till then the place is only shown (marks below); if the
      player comes to see it, or goes far off, they come another way. */

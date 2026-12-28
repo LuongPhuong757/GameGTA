@@ -30,7 +30,7 @@ import {createStatus} from './status.js'
 import {createGuide} from './guide.js'
 import {createDirector,forceFor} from './story/director.js'
 import {createProps} from './story/props.js'
-import {remember,recall} from './story/saga.js'
+import {remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
 import {createRiddles} from './riddle/panel.js'
 import {createFriend} from './story/friend.js'
@@ -187,7 +187,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
     pick:b => b.on ? {x:b.on[0],y:b.on[2] ?? -19.2,z:b.on[1]} : b.spot ? {...out(sites.find(s => s.id === b.post),...b.spot),y:-19.2} : spots.pick(b.place,b.far,motor.position),
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
+    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => battle.state !== 'fight' && battle.state !== 'gap',
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
@@ -231,7 +231,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; if (now.line) say('squelch') }
-    if (now.at !== beat) { beat = now.at; if (now.done) { battle.clock = 0; remember(chapter.number,now.facts) } else if (story.beat?.goal) say('goal') }
+    if (now.at !== beat) { beat = now.at; if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
     if (now.done) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
     for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)
