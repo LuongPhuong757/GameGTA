@@ -27,7 +27,7 @@ function stage(men = [], at = new Vector3(40,-19.2,0)) {
   const cars = parked.map(c => ({...c})), solids = cars.map(c => ({x:c.x,z:c.z,minY:-19.2,maxY:-17.7,tag:'parked'})), harmed = [], hits = []
   const wrecks = createWrecks({ctx:{mapTraffic:{parked:cars},camera:{position:at.clone(),quaternion:{x:0,y:0,z:0,w:1}}},
     motor:{position:at,geo:{cast:(p,q) => p.distanceTo(q),query:(x0,z0,x1,z1) => solids.filter(s => s.minY < 0 && s.x >= x0 && s.x <= x1 && s.z >= z0 && s.z <= z1)}},
-    lens:{yaw:0,kick() {}},foes:{men,wound:({damage,man}) => (man.hp -= damage) <= 0},player:{struck:d => harmed.push(d)},
+    lens:{yaw:0,kick() {}},foes:{men,hardy:1,wound:({damage,man}) => (man.hp -= damage) <= 0},player:{struck:d => harmed.push(d)},
     drums:{list:[],step() {},struck:() => null,lose() {},reset() {}},blaze:{boom() {},burn() {},draw() {},clear() {}},hit:(p,dead) => hits.push(dead),say() {}})
   const run = s => { for (let t = 0; t < s; t += 1/60) wrecks.step(1/60) }
   return {wrecks,cars,solids,harmed,hits,run}

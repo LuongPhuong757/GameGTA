@@ -43,7 +43,7 @@ import {createLoot} from '../ordnance/loot.js'
 import {paint as steel} from '../ordnance/models.js'
 import {soldierPaint} from './paint.js'
 import {createGearHud} from '../ordnance/hud.js'
-import {gradeOf} from './growth.js'
+import {gradeOf,hardyOf} from './growth.js'
 import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {createSquad,modeOf} from '../squad/index.js'
@@ -201,6 +201,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     // Five posts are worth about as much as ten chapters.
     const {health,rounds,grenade,rocket,fire,smoke,flash,medkit,tnt,cover} = gradeOf(endless ? 1+(n-1)*1.8 : n)
     battle.tough = trial.tough*health/100
+    foes.hardy = gear.rack.hardy = hardyOf(endless ? 1+(n-1)*1.8 : n)
     battle.shots = n > 5 || endless && n > 3 ? 4 : 3
     if (gear.rack.size !== rounds) {
       gear.rack.grade(rounds)

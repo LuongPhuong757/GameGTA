@@ -22,7 +22,7 @@ const BODIES = 20, EYE = 1.55, RATE = .13
 const PACE = {ready:.66,walk:.74,run:.62}
 // Crouched, how high his eyes and his rifle are; rounds in his magazine, and
 // how long he takes to change it.
-const DOWN = 1.12, MAG = 24, CHANGE = 2.7
+const MAG = 24, CHANGE = 2.7
 // For so many seconds after a burst no other takes the turn of him who fired.
 const REST = 1.8
 // They come round him, over this much of the circle and no more: some side
@@ -36,7 +36,7 @@ const AIM = 1.9
 // apart they keep on their way, and where they stand: a grenade is for one or
 // two of them, not for all.
 export const FIELD = 140
-const SPACE = 4.4, STAND = 2.6
+const SPACE = 4.4, STAND = 2.6, PACED = 2.4
 // And a guard whose post has lost its lights (home.dark).
 const DIM = 36
 const {clamp} = T.MathUtils
@@ -50,6 +50,16 @@ const SPOTS = [['head','head_end',.125,110,'head'],['spine_03','neck',.20,36,'bo
 // How far along a ray of length `most` it comes within `r` of a segment, or
 // Infinity.
 const u = new T.Vector3(), w = new T.Vector3(), e = new T.Vector3()
+// How wide a man's rounds go, in radians: `man` {high, lord, skill, aware}, the
+// one he fires at so far off and going so fast. Worse at first, and at one who
+// runs. FINE, KEEN: what that is of what it was, for the men and for the
+// marksmen; the last of them all is as he was. Past 39 metres it
+// closes a little, so that they still strike now and then, less the farther.
+const FINE = .85, KEEN = .8
+export function spread({high, lord, skill = 1, aware = 3}, away, pace = 0) {
+  if (high) return (.0045+.03*Math.min(1,Math.max(0,pace-1.5)/5))*(lord ? 1 : KEEN)
+  return (.021+.055*Math.exp(-aware*1.1))*(1+Math.min(1.4,pace*.16))/(.72+.28*skill)*(lord ? 1 : FINE*Math.min(1,(39/Math.max(1,away))**.24))
+}
 export function strikes(o, d, most, a, b, r) {
   u.subVectors(b,a)
   w.subVectors(o,a)
@@ -62,10 +72,10 @@ export function strikes(o, d, most, a, b, r) {
   return gap < r*r ? Math.max(0,t-Math.sqrt(r*r-gap)) : Infinity
 }
 
-/* Whether he keeps down this moment, one who can: `stay` seconds he is still
-   up after a burst, which is when to shoot him; `duck` he has yet to stay down, `change` of his magazine still to do, `turn` whether it is his to
+/* Whether he keeps out of it this moment, one who can: `stay` seconds he is still
+   there after a burst, which is when to shoot him; `duck` he has yet to stay away, `change` of his magazine still to do, `turn` whether it is his to
    shoot, `next` seconds before he does, `cover` whether there is something
-   before him to be behind. In the open he is up as soon as it is his turn,
+   before him to be behind. In the open he is ready as soon as it is his turn,
    and behind cover a moment before it. */
 export function ducks({stay = 0, duck = 0, change = 0, turn = false, next = 0, cover = false}) {
   if (stay > 0) return false
@@ -174,7 +184,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const prey = crew.nearest(x,z), q = prey.position, {ground} = prey
     man.gen++
     man.track.clear()
-    Object.assign(man,{prey,on:true,dead:false,hp:(chief || 100)*HARDY,chief:!!chief,lord:false,gone:0,first:true,way:null,spot:null,wait:any(0,.4),burst:0,next:0,seen:false,aware:0,lost:0,stuck:0,
+    Object.assign(man,{prey,on:true,dead:false,hp:(chief || 100)*foes.hardy,chief:!!chief,lord:false,gone:0,first:true,way:null,spot:null,wait:any(0,.4),burst:0,next:0,seen:false,aware:0,lost:0,stuck:0,
       flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
@@ -192,17 +202,16 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     return man
   }
 
-  /* What there is at (x, z) to be behind: null, {} where he only has to crouch,
-     or {x, z}, the next step from there, where he is out of sight. `chest`:
+  /* What there is at (x, z) to be behind: null, or {x, z}, the next step from
+     there, where he is out of sight on his feet: they never kneel. `chest`:
      the player's, set already. */
   const SIDES = [[1,0],[-1,0],[0,1],[0,-1]]
   function cover(ground, x, z) {
     const y = ground.height(x,z)
-    if (!clear(a.set(x,y+DOWN,z),chest)) return {}
     // Only by a wall or a car is there one.
     const i = Math.floor(x), j = Math.floor(z)
     if (SIDES.every(([s,t]) => ground.open(i+s,j+t))) return null
-    for (const [s,t] of SIDES) if (ground.open(i+s,j+t) && !clear(a.set(x+s,y+DOWN,z+t),chest)) return {x:x+s,z:z+t}
+    for (const [s,t] of SIDES) if (ground.open(i+s,j+t) && !clear(a.set(x+s,y+EYE,z+t),chest)) return {x:x+s,z:z+t}
     return null
   }
   // One who does not mind the rounds: the marksman, a commander, a man behind
@@ -386,8 +395,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // Without him in sight he looks and runs to where he believes him to be.
     const hunts = !man.home && !man.high && !man.sure, trace = hunts && !man.seen ? traces.of(prey) : null, gap = trace ? Math.hypot(trace.x-p.x,trace.z-p.z) : flat
     let x = 0, z = 0, haste = 1, road = false
-    // Down or up: he keeps low till it is his turn, after each burst, once he
-    // is hit, and while he changes his magazine.
+    // Whether he rests: till it is his turn, after each burst, once he is hit,
+    // and while he changes his magazine. Behind a corner then, or on the move.
     man.duck -= dt
     man.stay -= dt
     if (man.change > 0 && (man.change -= dt) <= 0) man.mag = MAG
@@ -414,10 +423,14 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       // Behind the corner, or out from it to shoot.
       const to = down ? behind : man.spot, l = Math.hypot(to.x-p.x,to.z-p.z)
       if (l > .22) { x = (to.x-p.x)/l; z = (to.z-p.z)/l }
-    } else if (man.seen && man.strafe && !behind && !down) {
-      // A step to a side between bursts, if there is room.
+    } else if (man.seen && !behind && !brave && down || man.seen && man.strafe && !behind) {
+      // To one side and back while he waits, reloads or has just been hit, and
+      // a step between bursts, if there is room; never far from his place.
+      if (!man.strafe) man.strafe = Math.random() < .5 ? -1 : 1
+      const off = man.spot ? [p.x-man.spot.x,p.z-man.spot.z] : [0,0]
+      if (down && (off[0]*-d.z+off[1]*d.x)/flat*man.strafe > PACED) man.strafe = -man.strafe
       x = -d.z/flat*man.strafe; z = d.x/flat*man.strafe
-      if (!ground.paved(Math.floor(p.x+x*.8),Math.floor(p.z+z*.8))) { x = z = 0; man.strafe = 0 }
+      if (!ground.paved(Math.floor(p.x+x*.8),Math.floor(p.z+z*.8))) { x = z = 0; man.strafe = down ? -man.strafe : 0 }
     }
     // The men keep a little apart.
     if (!man.high) for (const m of men) {
@@ -440,9 +453,6 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // Out of sight he does not hold the rifle up, and out of it he is up only
     // once he stands.
     const hidden = down && (!!behind || man.change > 0)
-    man.low += ((down ? 1 : 0)-man.low)*(1-Math.exp(-(down ? 8 : 6.5)*dt))
-    if (!down && man.low < .01) man.low = 0
-    arms.low.stance = man.low > .5 ? 1 : 0
     const want = dazed ? man.yaw+Math.sin(clock*2.1+man.name)*.16 : man.turn !== null ? man.turn : man.home && (man.calm || !man.seen) && !x && !z ? man.home.yaw+Math.PI+.7*Math.sin(clock*.35+man.post*2)
       : trace && !x && !z ? (gap > 3 ? Math.atan2(p.x-trace.x,p.z-trace.z) : man.bearing)+1.5*Math.sin(clock*1.1+man.name*2)
       : ready || !x && !z ? Math.atan2(-d.x,-d.z) : Math.atan2(-x,-z)
@@ -487,8 +497,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // Bursts, once he has had the player in sight for a moment.
     man.next -= dt
     if (!ready || man.flinch > 0 || figure.rig.out.state.ready < .85 || !line || man.aware < .55 || !leave || spared(prey)) return
-    // Up from behind his cover first.
-    if (down || behind && man.low > .25 || aside && Math.hypot(man.spot.x-p.x,man.spot.z-p.z) > .5) return
+    // Out from behind his cover first.
+    if (down || aside && Math.hypot(man.spot.x-p.x,man.spot.z-p.z) > .5) return
     if (man.next > 0) return
     if (man.burst <= 0) { man.burst = 3+Math.floor(Math.random()*3); man.aimed = any(-1,1) }
     fire(man,flat)
@@ -559,7 +569,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const {prey} = man, pace = prey.velocity.length()
     d.copy(playerChest(chest,prey)).sub(from).normalize()
     // Off by more at first, and while the player runs.
-    const off = man.high ? .0045+.03*Math.min(1,Math.max(0,pace-1.5)/5) : (.021+.055*Math.exp(-man.aware*1.1))*(1+Math.min(1.4,pace*.16))/(.72+.28*man.skill)*(man.lord ? 1 : clamp(45/Math.max(1,away),.33,1))
+    const off = spread(man,away,pace)
     const r = off*Math.sqrt(Math.random()), turn = Math.random()*6.283
     a.set(-d.z,0,d.x).normalize()
     b.crossVectors(a,d)
@@ -636,7 +646,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     }
     // One in the head, or a fast car, is still enough for any but the last of
     // them all.
-    man.hp -= damage*((part === 'head' || part === 'car') && !man.lord ? HARDY : 1)*any(.92,1.08)
+    // them all; and fire burns as it did, however much they stand.
+    man.hp -= damage*(man.lord ? 1 : part === 'head' || part === 'car' ? foes.hardy : part === 'fire' ? foes.hardy/HARDY : 1)*any(.92,1.08)
     man.stung = true
     man.aware = Math.max(man.aware,1.2)
     // Alight he runs, and does not shoot; struck, he falters.
@@ -645,7 +656,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (man.hp > 0) {
       // Badly hurt he keeps down for longer, behind something if he can.
       if (!bold(man)) {
-        if (man.spot?.behind || man.way) man.duck = Math.max(man.duck,any(1.2,2)+(man.hp < 50*HARDY ? 1 : 0))
+        if (man.spot?.behind || man.way) man.duck = Math.max(man.duck,any(1.2,2)+(man.hp < 50*foes.hardy ? 1 : 0))
         else man.wait = man.duck = 0
         man.stay = 0
       }
@@ -926,7 +937,7 @@ void main(){
     for (const r of rays) r.visible = false
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
-  const foes = {men,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
+  const foes = {men,hardy:HARDY,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
     following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,
     // How dark it is about a place, 0 to 1 (blackout.js).
     gloom:() => 0,hot:() => false,

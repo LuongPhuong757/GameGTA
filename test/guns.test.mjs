@@ -79,7 +79,10 @@ test('the guns are there again in the next chapter, whatever was written down', 
   again.strip()
   assert.deepEqual(createRack(store).slots.map(s => s?.id),[undefined,undefined,'pistol'])
   const much = createRack(box('{"slots":[{"id":"ak","rounds":999,"left":-4},{"id":"awm","rounds":2,"left":9999}]}')).slots
-  assert.ok(much[0].rounds === 30 && much[0].left === 0 && much[1].left === GUNS.awm.most)
+  assert.ok(much[0].rounds === 30 && much[0].left === 0 && much[1].left === GUNS.awm.most*3)
+  // More of them than he can carry are no use to him, and no more are added.
+  const r3 = createRack(box('{"slots":[{"id":"awm","rounds":2,"left":9999}]}'))
+  assert.equal(r3.take({id:'awm',rounds:5,left:5}).rounds,0)
 })
 
 test('the AK is slower than the M4 and does more harm, and both turn up most', () => {

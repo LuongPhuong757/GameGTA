@@ -89,7 +89,7 @@ function stage() {
   const scene = new T.Group(), ctx = {scene,camera:new T.PerspectiveCamera()}
   const motor = {position:V(0,0,0),geo:{cast:(a,b) => a.distanceTo(b)},feet:{below:() => ({y:0})},street:() => 0}
   const arms = {point:V(0,1.2,-15),reload:.4}, battle = {hit(prey, dead) { if (dead) prey.man.dead = true }}, player = {down:false}
-  const foes = {men,wound:({man,damage}) => (man.hp -= damage) <= 0,
+  const foes = {men,hardy:1,wound:({man,damage}) => (man.hp -= damage) <= 0,
     meet:(o, d, most) => { for (const m of men) { if (!m.on || m.dead) continue; const t = (m.march.position.z-o.z)/d.z; if (t >= 0 && t <= most && Math.abs(o.x+d.x*t-m.march.position.x) < .3) return {d:t,man:m,part:'body',damage:34,at:o.clone().addScaledVector(d,t)} } return null }}
   let free = true
   const calls = []
