@@ -17,9 +17,9 @@ let raw = readFileSync(new URL(index.files.far,dir))
 try { raw = gunzipSync(raw) } catch {}
 const far = decodeFar(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength))
 
-test('the raised corners are low buildings in the walk-up districts, a band taller', () => {
+test('the raised corners are low buildings in the walk-up districts, a floor or three taller', () => {
   assert.ok(IDS.length > 1300 && IDS.length === LIFTS.length)
-  for (const l of LIFTS) assert.ok(l >= 18 && l <= 38)
+  for (const l of LIFTS) assert.ok(l >= 4 && l <= 11)
   const walkups = new Set(['Village and Lower East Side','Upper East and West Side','Harlem','Washington Heights and Inwood'])
   const band = x => { let k = 0; for (let i = 1; i < index.bands.length; i++) if (x >= index.bands[i].from) k = i; return index.bands[k].name }
   const raised = new Set(IDS)

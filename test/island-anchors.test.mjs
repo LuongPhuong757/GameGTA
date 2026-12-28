@@ -44,7 +44,7 @@ test('an uptown tile gets tall anchors above its roofs, the same every time', ()
     const [x,y,z,w,h,d] = a.shapes.slice(k,k+8)
     assert.ok(w > 0 && h > 0 && d > 0)
     assert.ok(x > 23*256-80 && x < 24*256+80 && z > 512-80 && z < 768+80)
-    if (y+h/2 > -19.2+44) tall++
+    if (y+h/2 > -19.2+30) tall++
   }
   assert.ok(tall > 3,String(tall))
   const r = dresser(t,{bands:index.bands,heightAt})
@@ -71,7 +71,7 @@ test('the Village gets clock towers over its roofs and cranes clear their tiles'
       const [,y,,,w,h] = m.data.subarray(k*8,k*8+8)
       assert.ok(w >= 4.5 && w <= 9 && h > 16,String([w,h]))
       // The tip stands well over the Village's lifted roof line.
-      assert.ok(y+h > -19.2+80,String(y+h))
+      assert.ok(y+h > -19.2+44,String(y+h))
       towers++
     }
   }

@@ -7,6 +7,7 @@ import {WALKUP,PREWAR,SETBACK,MODERN,SUPERTALL,LOFT,CIVIC,HOUSING,SMALL} from '.
 import {skin} from './facade/curtain.js'
 import {saigon} from './city.js'
 import {painted,tube} from './saigon/house.js'
+import {SHED} from './scale.js'
 
 // Window types of the facade shader: atlas row, bay width, storey height,
 // aperture across and up, and the wall's surface kind.
@@ -99,10 +100,9 @@ export function style(b,band=4) {
   else if (f === HOUSING) type = 'home'
   const [atlas,pitch,storey,xFill,yFill,kind] = openings[type]
   // Modern apartment towers in the walk-ups' and housing's own brick.
-  // The sheds and kiosks are built up to the walk-ups' height as the island
-  // is (scale.js lifts its lowest most): one built over 12 m is drawn as a
-  // walk-up, in its brick with its windows, not as a blank painted block.
-  const grown = f === SMALL && b.height > 12
+  // A shed or kiosk built up to a house's height (scale.js, SHED) is drawn as
+  // a walk-up, in its brick with its windows, not as a blank painted block.
+  const grown = f === SMALL && b.height > SHED
   const list = f === MODERN && type === 'suite' ? walls[HOUSING] : grown ? walls[WALKUP] : walls[f]
   // Neighbourhood leans: warmer brick downtown and in the Village, paler
   // stone along the park and in Midtown.
@@ -110,12 +110,14 @@ export function style(b,band=4) {
   if ((band === 2 || band === 1) && f === PREWAR && rnd() < .5) pick = Math.floor(rnd()*3)+7
   const color = list[pick]
   const shade = .84+.3*rnd()
-  // Storeys from the data when it is plausible, else from the window type.
-  let floor = b.floors > 1 ? b.height/b.floors : storey
+  // Storeys from the data when they are plausible, else from the window
+  // type: as tall as they are in the city, however tall the building is
+  // built, so one built lower has fewer of them and none is squashed.
+  let floor = b.floors > 1 ? real/b.floors : storey
   if (!(floor > 2.6 && floor < 6)) floor = storey*(.94+.12*rnd())
-  // The data's storeys are spread over the built height, so a storey over
-  // 4.6 m is a lift, not a lofty floor: the type's own storey is kept
-  // (its jitter from the id, leaving the rest of the building's draws).
+  // A storey over 4.6 m is a floor or two the data does not count, not a
+  // lofty one: the type's own storey is kept (its jitter from the id,
+  // leaving the rest of the building's draws).
   else if (floor >= 4.6) floor = storey*(.94+.12*random(b.id ^ 0x5eed)())
   const glassy = type === 'glass' || type === 'office'
   // Fronts in another material than the window type's own: limestone and
@@ -144,8 +146,9 @@ export function style(b,band=4) {
     penthouse:(f === MODERN || f === SUPERTALL || f === HOUSING) && b.area > 300,
     setback:(f === SETBACK && real > 85 || f === SUPERTALL || f === MODERN && real > 170 && rnd() < .35),
     spire:(f === SETBACK && real > 160 && rnd() < .6) || f === SUPERTALL && rnd() < .5,
-    // How much taller it is built than it stands (for the facades' choices).
-    lift:real > 0 ? Math.max(1,b.height/real) : 1,
+    // How much taller or lower it is built than it stands (for the facades'
+    // choices).
+    lift:real > 0 ? b.height/real : 1,
     rnd
   }
   if (sk) Object.assign(st,{pitch:sk.pitch,xFill:sk.xFill,yFill:sk.yFill})

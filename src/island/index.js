@@ -16,7 +16,7 @@ import {TILE,decodeBase} from './format.js'
 import {STREET,WATER} from './build.js'
 import {landMask} from './land.js'
 import {Layer,lid,paint} from './build.js'
-import {heightAt} from './scale.js'
+import {landmarkAt} from './scale.js'
 import {landmarks} from './landmarks/index.js'
 import {late} from './landmarks/late.js'
 import {offshore} from './offshore.js'
@@ -470,7 +470,7 @@ export async function island(ctx,progress) {
   let collide = shapes => held.push(shapes)
   // How the scenery drawn from everywhere is cut (perf/chunks.js), below.
   const cutting = {margin:60,free:true,each:low ? 0 : CHUNK.each,runs:broad,only:o => !/^Island (far|near|props|-?\d)/.test(o.name)}
-  const api = {T,ctx,STREET,WATER,heightAt,materials:shared,paint,
+  const api = {T,ctx,STREET,WATER,heightAt:landmarkAt,materials:shared,paint,
     far:{walls:material.farWalls,decks:material.farDecks,cell:spare,
       // Scenery that arrives from a worker is cut as it arrives, as the
       // rest is once the island is built. Drawn plain, it is not: it is

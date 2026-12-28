@@ -6,7 +6,7 @@
 // wear a crown on the skyline. Runs in the workers.
 import {Layer,lid,bandAt} from './build.js'
 import {style} from './style.js'
-import {heightAt} from './scale.js'
+import {heightAt,BOXED,STEPPED,CROWNED} from './scale.js'
 import {suppressor} from './seams.js'
 import {TILE} from './format.js'
 import {area,grain,simplify} from './polygon.js'
@@ -202,14 +202,14 @@ export function buildFarBlocks(list,{band = 4,simple = true,cell = null,solid = 
 
 // One building into walls L and roofs D.
 function one(L,D,{id,height,real = height,family,floors = 0,ring,base = 0,away = null},band,cell,wallsAt,simple,shapes = null) {
-  if (simple && height < 60) {
+  if (simple && height < BOXED) {
     const [box,own] = boxed(ring)
     wallsAt = own ? wallsAt : boxFeet(box,ring,wallsAt)
     ring = box
   }
   const record = {id,height,real,floors,year:0,family,cls:'',area:Math.abs(area(ring)),rings:[ring],edges:null}
   const st = style(record,band)
-  const tiers = height >= 30 ? massing(record,st) : [{rings:[ring],height}]
+  const tiers = height >= STEPPED ? massing(record,st) : [{rings:[ring],height}]
   const street = STREET+base
   let y0 = base ? street-.35 : FOOT
   for (const [k,t] of tiers.entries()) {
@@ -222,7 +222,7 @@ function one(L,D,{id,height,real = height,family,floors = 0,ring,base = 0,away =
     }
     y0 = top
   }
-  if (height >= 60 && crownSite(record,st)) crown(L,D,tiers.at(-1).rings[0],y0,height,st,cell,(id >>> 5)%1000003+11)
+  if (height >= CROWNED && crownSite(record,st)) crown(L,D,tiers.at(-1).rings[0],y0,height,st,cell,(id >>> 5)%1000003+11)
   else if (height >= 40 && st.spire) needle(L,D,...frameCentre(tiers.at(-1).rings[0]),y0,height*.1,1.2,st,cell)
 }
 

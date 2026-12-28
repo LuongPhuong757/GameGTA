@@ -32,7 +32,7 @@ test('with empty registries the island builds from the data alone',() => bare(()
   assert.equal(parkFilter([]),null)
   const r = buildTile(tile(),bands)
   if (!dressers.length) assert.deepEqual(r.dress,{kinds:[],matrices:[],colors:[]})
-  assert.ok(heightAt(120) > 120)
+  assert.ok(heightAt(120) < 120)
 }))
 
 test('a landmark drops the data buildings it names, by BIN or by footprint',() => bare(() => {
