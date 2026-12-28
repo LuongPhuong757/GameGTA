@@ -204,5 +204,6 @@ export const STANDS = {first:tower(-13,-6.4,LEVEL.two),perches:[tower(7,-22.2,LE
 export const BOMBS = [{at:tower(1.6,20.6,LEVEL.two),sheet:tower(-16.4,-8,LEVEL.two)},{at:tower(-1.6,-21,LEVEL.two),sheet:tower(16.4,8.4,LEVEL.two)}]
 export const CELLS = [tower(-19.6,-33.6,LEVEL.one),tower(-19.6,33.6,LEVEL.one)]
 export const SENDER = tower(0,0,LEVEL.two+6.7)
-// Where Vy is once she has come up, and who else may be there at the end.
-export const UP = tower(10.4,1.5,LEVEL.two), MET = tower(10.4,3.6,LEVEL.two)
+// Where Vy is once she has come up, and who else may be there at the end;
+// and the grating beyond the rail, from which one sees down to the lawn.
+export const UP = tower(10.4,1.5,LEVEL.two), MET = tower(10.4,3.6,LEVEL.two), RAIL = tower(27.3,-6.7,LEVEL.two)

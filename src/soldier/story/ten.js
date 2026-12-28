@@ -16,7 +16,7 @@
 // `phase` and the men of its `force`, if any, are down. `endings` of a chapter,
 // by the last vote, are what the card says then. `base`: a post of its own,
 // after those of the city, which are the squad's. `start`: just where he stands at first.
-import {BOMBS,BREAKS,CAMP,CELLS,LEVEL,MET,UP,WORKS,tower} from './eiffel.js'
+import {BOMBS,BREAKS,CAMP,CELLS,LEVEL,MET,RAIL,UP,WORKS,tower} from './eiffel.js'
 import {scene,solids} from './climb.js'
 import {endings} from './saga.js'
 
@@ -34,7 +34,7 @@ const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],when,limit:[95,120],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
-  ['Vy',when.arms ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, coi chừng lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
+  ['Vy',when.arms === 'loose' ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, coi chừng lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
 
 const freed = (deal, line, more) => ({kind:'use',save:true,when:{deal},goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
 const wires = (k, level, limit, where) => ({kind:'solve',save:true,roll:['bomb',k],riddle:'bomb',level,limit,goal:'Gỡ bom dưới cột phát',place:'bomb',prop:'bomb',on:BOMBS[k].at,panel:'sheet',panelProp:'panel',panelOn:BOMBS[k].sheet,up:LEVEL.two,
@@ -120,7 +120,8 @@ const beats = [
   heard('near',{proof:FEW,signal:'strong'},[['Vy','Cả nước nghe được... nhưng họ đòi bằng chứng, mà ta thiếu. Nhiều người tắt máy rồi.']]),
   heard('near',{proof:FEW,signal:['weak',null]},[['Vy','Sóng yếu, bằng chứng thiếu. Tôi không biết có ai nghe không nữa.']]),
 
-  // How it ends.
+  // How it ends: seen from the grating, by who comes up the avenue.
+  {kind:'go',save:true,goal:'Ra lưới sắt phía đông nhìn xuống',place:'rail',on:RAIL,within:1.7,aloft:true},
   last('truth',{reach:'far',air:'all'},[
     ['Vy','Nhìn xuống kìa, Cắt! Đèn... Họ đang kéo về chân tháp!'],
     ['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.']]),

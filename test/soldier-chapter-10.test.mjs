@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,WEST,WORKS,tower} from '../src/soldier/story/eiffel.js'
 import {ENDINGS,ENOUGH,ending,ten} from '../src/soldier/story/ten.js'
-import {fallen,floorAt,manned,onward} from '../src/soldier/story/climb.js'
+import {fallen,floorAt,manned,onward,due} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
@@ -174,6 +174,8 @@ test('the four endings follow from the proof, the transmitter, Khôi and what is
     const {facts} = play({proof,engineer},{solve,votes:{colonel,air}}), far = (proof ?? 0) >= ENOUGH && (solve || engineer === 'radio')
     const want = far ? air === 'all' ? truth : heroes : colonel === 'kill' ? silence : witness
     assert.equal(facts.end,want,JSON.stringify({proof,solve,engineer,colonel,air}))
+    // Those who come set out before the last words are said.
+    assert.equal(due({...facts,end:undefined}),want)
     assert.equal(facts.reach,far ? 'far' : 'near')
     rows.push(facts.end)
   }

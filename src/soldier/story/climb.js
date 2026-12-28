@@ -180,7 +180,7 @@ export function scene(env) {
     if (weak !== null && lost && !weak) { wrecks.burst(at.set(SENDER[0],SENDER[2]+1.2,SENDER[1]),1.6,0); wrecks.burst(at.set(SENDER[0]+2,SENDER[2]+.4,SENDER[1]-1.5),1.2,0) }
     weak = lost
     sender.step(dt,lost,now.facts.reach ?? null)
-    tale = now.facts.end ?? null
+    tale = due(now.facts)
     crowd.step(dt,tale)
     if (ctx.beacon) ctx.beacon.value.w += ((tale === 'silence' ? .12 : tale === 'witness' ? .6 : tale ? 1.6 : 1)-ctx.beacon.value.w)*(1-Math.exp(-.7*dt))
   }
@@ -329,6 +329,9 @@ function drawSender(ctx) {
 // the avenue and over the lawn from the east, as far as one sees from up
 // there; many, a few, or no one at all.
 const COME = {truth:260,heroes:260,witness:26,silence:0}
+// Which ending it is to be, from the moment the news is out: they set out at
+// once, so that they are seen from the rail (ten.js has the same by its beats).
+export const due = f => f.end ?? (f.reach === 'far' ? f.air === 'hide' ? 'heroes' : 'truth' : f.reach === 'near' ? f.colonel === 'kill' ? 'silence' : 'witness' : null)
 function drawCrowd(ctx) {
   const n = 260, spots = Array.from({length:n},(_,k) => { const a = Math.sin(k*12.9898)*43758.5453, b = Math.sin(k*78.233)*12543.21; return {u:a-Math.floor(a),v:b-Math.floor(b)} })
   const uniforms = {time:{value:0},power:{value:0}}
@@ -341,11 +344,11 @@ function drawCrowd(ctx) {
   const mesh = new T.Mesh(g,glow(new T.ShaderMaterial({name:'Those who come',uniforms,vertexShader:`attribute vec3 spot; uniform float time; varying vec2 at_; varying float k_;
 void main(){ at_=position.xy;
   // From far down the avenue to the feet of the tower, at a walk.
-  float along=min(1.,time/70.+spot.x*.5), u=mix(330.,30.+spot.x*150.,along), side=(spot.y-.5)*mix(16.,74.,smoothstep(.45,1.,along));
+  float along=min(1.,time/32.+spot.x*.5), u=mix(350.,70.+spot.x*215.,along), side=(spot.y-.5)*mix(30.,120.,smoothstep(.3,1.,along));
   vec3 p=vec3(${TOWER.x.toFixed(1)}+u,-19.2+1.35+.05*sin(time*5.+spot.z*9.),${TOWER.z.toFixed(1)}+side+sin(time*.4+spot.z)*.8);
-  k_=smoothstep(spot.x*9.,spot.x*9.+3.,time)*(.75+.25*sin(time*3.+spot.z*20.));
-  vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*max(.16,-m.z*.0042); gl_Position=projectionMatrix*m; }`,
-    fragmentShader:`uniform float power; varying vec2 at_; varying float k_; void main(){ float r=length(at_),a=power*k_*(exp(-r*r*14.)*1.6+.32*max(0.,1.-r)); gl_FragColor=vec4(vec3(1.5,1.12,.62)*a,a); }`})))
+  k_=smoothstep(spot.x*7.,spot.x*7.+3.,time)*(.75+.25*sin(time*3.+spot.z*20.));
+  vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*max(.2,-m.z*.0085); gl_Position=projectionMatrix*m; }`,
+    fragmentShader:`uniform float power; varying vec2 at_; varying float k_; void main(){ float r=length(at_),a=power*k_*(exp(-r*r*16.)*2.2+.42*max(0.,1.-r)*max(0.,1.-r)); gl_FragColor=vec4(vec3(1.5,1.12,.62)*a,a); }`})))
   mesh.name = 'Those who come'
   mesh.frustumCulled = false
   mesh.userData.dynamic = true
