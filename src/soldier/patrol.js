@@ -94,8 +94,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     if (!way) return
     const places = [{x:from.x,z:from.z}]
     for (let k = 0; k < 32 && places.length < n; k++) {
-      const a = k*2.1, r = 2+k*.09, s = ground.settle(from.x+Math.cos(a)*r,from.z+Math.sin(a)*r)
-      if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 1.3)) places.push({x:s[0]+.5,z:s[1]+.5})
+      const a = k*2.1, r = 3+k*.16, s = ground.settle(from.x+Math.cos(a)*r,from.z+Math.sin(a)*r)
+      if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 2.6)) places.push({x:s[0]+.5,z:s[1]+.5})
     }
     return raise(places,{ends:[[to[0]+.5,to[1]+.5],[from.x,from.z]],shields})
   }
@@ -172,8 +172,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     for (const [k,m] of men.entries()) {
       if (!k) continue
       const q = m.march.position, d = Math.hypot(p.x-q.x,p.z-q.z)
-      if (d < 1.9+k*.7) m.way = null
-      else if (d > 2.6+k*.8 && (!m.way || turn%20 === k)) m.way = ground.route(q.x,q.z,p.x,p.z,900)
+      if (d < .8+k*2.4) m.way = null
+      else if (d > 1.6+k*2.5 && (!m.way || turn%20 === k)) m.way = ground.route(q.x,q.z,p.x,p.z,900)
     }
   }
   // How sure each is; whether the team goes for him.

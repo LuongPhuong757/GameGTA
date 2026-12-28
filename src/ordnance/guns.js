@@ -7,6 +7,8 @@
 // can be carried; `wide`, `fine`, `kick`: how it scatters from the hip and
 // with the sights on, and how it jumps, 1 being middling; `far` [from, to, share]: where it weakens and
 // to what; `muzzle` in the rifle's own frame.
+import {HARDY} from '../soldier/growth.js'
+
 const FAR = [70,200,.7]
 export const GUNS = {
   rifle:{name:'M4',kind:'main',auto:true,rate:.13,power:1.25,size:30,left:60,most:210,reload:2.35,wide:.85,fine:.8,kick:.75,far:FAR,muzzle:[0,.057,.46],voice:'rifle'},
@@ -52,8 +54,8 @@ export function createRack(store = null) {
     // Whether every gun of his is empty.
     get dry() { return rack.slots.every(s => !s || s.rounds+s.left < 1) },
     // How many men the rounds on him will bring down, by a middling shot: one
-    // round in four strikes, and three of the first rifle's bring down one.
-    get men() { return rack.slots.reduce((n,s) => n+(s ? (s.rounds+s.left)*GUNS[s.id].power*(GUNS[s.id].pellets ? 5 : 1)*(GUNS[s.id].scope ? .15 : .085) : 0),0) },
+    // round in four strikes, and six of the first rifle's bring down one.
+    get men() { return rack.slots.reduce((n,s) => n+(s ? (s.rounds+s.left)*GUNS[s.id].power*(GUNS[s.id].pellets ? 5 : 1)*(GUNS[s.id].scope ? .15 : .085)/HARDY : 0),0) },
     get short() { return rack.slots.some(s => s && s.left < GUNS[s.id].most) },
     // Room for one as it lies there, without giving up another; its own
     // rounds are always of use to one who has the same.
@@ -78,13 +80,13 @@ export function createRack(store = null) {
       rack.slots[slot] = {id:item.id,rounds:item.rounds,left:item.left}
       return {slot,gave}
     },
-    // So many magazines for each of his guns, two for one where they are
-    // small. How many rounds in all.
+    // So many times what it takes to go on with for each of his guns: two
+    // magazines, or four where they are small. How many rounds in all.
     refill(mags = 1) {
       let got = 0
       for (const s of rack.slots) {
         if (!s) continue
-        const n = Math.max(0,Math.min(Math.ceil(rack.sizeOf(s.id)*mags*(s.id === 'minigun' ? .5 : GUNS[s.id].size <= 15 ? 2 : 1)),GUNS[s.id].most-s.left))
+        const n = Math.max(0,Math.min(Math.ceil(rack.sizeOf(s.id)*mags*HARDY*(s.id === 'minigun' ? .5 : GUNS[s.id].size <= 15 ? 2 : 1)),GUNS[s.id].most-s.left))
         s.left += n; got += n
       }
       return got

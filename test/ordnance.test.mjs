@@ -4,6 +4,7 @@ import {Vector3} from 'three'
 import {createPouch,leaves,parcel,gunOf,armourOf,roundsOf,knownOf,MOST,BOX,AID} from '../src/ordnance/supply.js'
 import {COMMON,GUNS,RARE,createRack,found} from '../src/ordnance/guns.js'
 import {one as ONE} from '../src/soldier/story/one.js'
+import {HARDY} from '../src/soldier/growth.js'
 import {trialOf} from '../src/soldier/trial.js'
 import {toss,lob,FAR,launch,fly,arc,FUSE,DOWN,STEP} from '../src/ordnance/flight.js'
 
@@ -58,7 +59,7 @@ test('there are always rounds enough to go on with, for good shots and bad, what
     if (id !== 'pistol') r.take(found(id))
     let out = 0, low = 0
     for (let man = 0; man < 400; man++) {
-      let health = 100
+      let health = 100*HARDY
       if (r.men < 3) low++
       while (health > 0) {
         // The gun in hand first, then whatever has rounds.

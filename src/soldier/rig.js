@@ -251,7 +251,9 @@ export function createRig({bones,grip,ease}) {
     const air = ease1('air',ground || s.mode === 'swim' ? 0 : 1,11,16)
     const move = ease1('move',ground ? smooth(.15,1.2,s.speed) : state.move > .3 ? .8 : 0,10)
     const run = ease1('run',smooth(1.7,6.2,s.speed),8)
-    const ready = ease1('ready',s.ready && !swim ? 1 : 0,13,5.5), sights = ease1('sights',s.sights ? 1 : 0,12,9)
+    // Out of the water the gun is his again at once: `swim` dies away for
+    // minutes before it is nothing at all.
+    const ready = ease1('ready',s.ready && s.mode !== 'swim' && swim < .3 ? 1 : 0,13,5.5), sights = ease1('sights',s.sights ? 1 : 0,12,9)
     ease1('twist',s.twist,10)
     ease1('tuck',s.tuck,12,8)
     ease1('vy',s.vy,14)

@@ -56,7 +56,7 @@ test('the same gun again gives only its rounds, and never more than can be carri
   assert.ok(!r.short)
   r.slots[0].left = 0
   assert.ok(r.short)
-  assert.equal(r.refill(1),10)
+  assert.equal(r.refill(1),20)
 })
 
 test('the fallen keep their guns with a full magazine and lose a third of the spare rounds', () => {

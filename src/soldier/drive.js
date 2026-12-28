@@ -7,6 +7,7 @@ import * as T from 'three'
 import {asphalt} from '../world/street/map.js'
 import {createTrack} from '../squad/track.js'
 import {roll,advance,rounds,inside,strike,make} from './body.js'
+import {HARDY} from './growth.js'
 
 // What knocks leave of a car, of 100: it smokes from 50 down.
 export const WORN = 35
@@ -241,7 +242,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
       const damage = ram(v)
       if (!damage || clock-(man.run ?? -9) < .7) continue
       man.run = clock
-      battle.hit({man,part:'car'},foes.wound({man,damage,at:m.clone().setY(m.y+.8)},new T.Vector3(l.vx,v*.5,l.vz).multiplyScalar(1/v).multiplyScalar(1+v/14)))
+      battle.hit({man,part:'car'},foes.wound({man,damage:Math.min(1e3,damage*HARDY),at:m.clone().setY(m.y+.8)},new T.Vector3(l.vx,v*.5,l.vz).multiplyScalar(1/v).multiplyScalar(1+v/14)))
       say('thump')
       l.vx *= .92; l.vz *= .92
       if (car === drive.car) lens.kick(.008,0)

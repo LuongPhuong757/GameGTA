@@ -292,8 +292,10 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
           if (wait <= 0) {
             wait = .35
             for (let n = 0; n < 4 && coming > 0; n++) {
-              const turn = Math.random()*6.283, r = late.first ? 3.2 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
-              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 1.8)
+              const turn = Math.random()*6.283, r = late.first ? 3.5+Math.random()*3.5 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
+              // Nor out where he would be seen to come from nowhere, if it can be helped.
+              if (near && late.first && late.t > 5 && foes.fits && !foes.fits({x:near[0]+.5,z:near[1]+.5,ground:spot.ground ?? ground},ctx.camera,0,1e4)) continue
+              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 3.4)
               const man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0})
               if (!man) continue
               plates--
