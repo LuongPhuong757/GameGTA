@@ -3,6 +3,7 @@
 // cube, a mast one metre tall) standing on y = 0, and scaled by the
 // instance. Colours are those of the city at dusk; each instance's tint
 // (swatches.js) multiplies them, so no two roofs or trees match.
+import {quarterCode} from '../../render/quarter.js'
 import {AdditiveBlending,BufferAttribute,BufferGeometry,DoubleSide,FrontSide,ShaderMaterial,Sphere,Vector3} from 'three'
 import {lamp as cityLamp,signal as citySignal} from '../../world/street/lamps.js'
 import {plate,gully,metalMaterial} from '../../world/street/iron.js'
@@ -113,8 +114,10 @@ export function poolMaterial(ctx) {
     uniforms:{night:u.night ?? {value:0},mains:u.mains ?? {value:1}},
     vertexShader:`
       attribute float fade;
-      varying float vFade, vFar;
+      varying float vFade, vFar, vMains;
       varying vec3 vTint;
+      uniform float mains;
+      ${quarterCode}
       void main(){
         vFade=fade;
         #ifdef USE_INSTANCING_COLOR
@@ -128,17 +131,18 @@ export function poolMaterial(ctx) {
         #endif
         vec4 world=modelMatrix*instanceMatrix*vec4(at,1.);
         vFar=distance(world.xyz,cameraPosition);
+        vMains=quarter(world.xz,mains);
         gl_Position=projectionMatrix*viewMatrix*world;
       }`,
     fragmentShader:`
-      uniform float night,mains;
-      varying float vFade, vFar;
+      uniform float night;
+      varying float vFade, vFar, vMains;
       varying vec3 vTint;
       void main(){
         #ifdef CLEAR
-        float lamp=.95*night*mains;
+        float lamp=.95*night*vMains;
         #else
-        float lamp=(.13+.17*night)*mix(1.,mains,night);
+        float lamp=(.13+.17*night)*mix(1.,vMains,night);
         #endif
         float a=vFade*vFade*lamp*(1.-smoothstep(160.,320.,vFar));
         gl_FragColor=vec4(vTint*a,1.);

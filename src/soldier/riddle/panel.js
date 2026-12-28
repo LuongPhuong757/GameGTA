@@ -1,7 +1,7 @@
 // A riddle on the screen: the device, opened with F by the one who is at it,
 // and the sheet with its rules at the side of all the others, who go on
 // walking and shooting meanwhile (roles.js). One alone has the two side by
-// side, the rules read out to him by Vy. Only what is settled goes to the
+// side, the rules read out to him by Vy, or whoever the beat names (`reader`). Only what is settled goes to the
 // story (squad.solve); where a knob or a lever stands is this machine's own.
 // While the device is open its keys come before the game's, and the mouse is
 // free; F or Esc drops it, and so does being hurt.
@@ -92,6 +92,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     let mine = true
     if (code === 'KeyF' && (open || able())) { if (!e.repeat) open ? shut() : look() }
     else if (open && code === 'Escape') shut()
+    else if (open && code === 'Space' && face().spins) press('spin')
     else if (open && KEYS[code]) { if (KEYS[code] !== 'go' || !e.repeat) press(KEYS[code]) }
     else if (open && digit !== undefined) { if (!e.repeat) press('digit',+digit) }
     else if (open && code === 'KeyJ' && !role.alone) { if (!e.repeat) tell(face().told(r,s,ui)) }
@@ -213,7 +214,7 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     if (showSheet) {
       head(sheet)
       if (live) {
-        html(sheet.querySelector('header b'),role.alone ? 'Vy đọc qua bộ đàm' : story.now.twin && role.hand ? 'Bảng dán trong nắp thùng' : 'Bảng hướng dẫn')
+        html(sheet.querySelector('header b'),role.alone ? story.beat?.reader ?? 'Vy đọc qua bộ đàm' : story.now.twin && role.hand ? 'Bảng dán trong nắp thùng' : 'Bảng hướng dẫn')
         html(sheet.querySelector('.body'),face().sheet(r,s,role.alone ? -1 : pick,role.side))
         html(sheet.querySelector('footer'),role.alone ? '' : `<span><kbd>I</kbd><kbd>K</kbd>chọn dòng</span><button data-do="${showDevice && sided() ? 'row:'+pick : 'say'}"><kbd>${showDevice && sided() ? 'L' : 'J'}</kbd>nhắn</button>${showDevice && sided() ? '' : `<button data-do="fold"><kbd>O</kbd>${folded ? 'mở' : 'gập'}</button>`}`)
       }

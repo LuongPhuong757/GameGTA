@@ -115,7 +115,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   figure.flash = marks.flash
   // Told of every round he fires: where it went.
   const fired = [], shoot = marks.shot
-  marks.shot = (muzzle, at) => { shoot(muzzle,at); for (const f of fired) f(at) }
+  marks.shot = (muzzle, at) => { shoot(muzzle,at); for (const f of fired) f(at,muzzle) }
   const player = {motor,down:false,struck:(damage,man,how) => { gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
   const ground = createGround(motor.geo,motor.feet,HILLS), material = steel(ctx)
   const loot = createLoot(ctx,material,{first:{gun:figure.shapes.gun,steel:figure.steel},plain})
@@ -200,7 +200,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
   const objects = camps ? createTaskProps(ctx,{camps,sites,blaze,loud}) : null
   // A chapter with the city's power cut.
-  const blackout = !endless && chapter.power ? createBlackout(ctx,chapter.power,{sites,foes,geo:motor.geo,crew,loud,light:camps?.light,tell:(head,line) => { battle.news = {head,line,time:3.6} }}) : null
+  const blackout = !endless && chapter.power ? createBlackout(ctx,chapter.power,{lens,marks,fired,say,sites,foes,geo:motor.geo,crew,loud,light:camps?.light,tell:(head,line) => { battle.news = {head,line,time:3.6} }}) : null
   // The houses that stand open, and who is in them (rooms/).
   const open = createRooms(ctx), guests = createGarrisons({foes,motor,ground,gear,battle,camps,crew,say,skill:endless ? .8 : .684+.036*chapter.number})
   const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry})
@@ -240,7 +240,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     breaks.step(dt,now.broken)
     tanks.step(dt,now,story.beat)
     quarry?.step(dt,now,story)
-    blackout?.step(dt,now)
+    blackout?.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
     if (barricades.length) barricades[0].time.value += dt

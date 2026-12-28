@@ -155,6 +155,25 @@
 .riddle .pairs .two {display:flex;align-items:baseline;gap:.5em;min-width:5.6em;white-space:nowrap}
 .riddle .pairs .two b {font-size:1.35em!important;line-height:1.1;color:var(--amber)}
 .riddle .pairs .two b small {font:500 .62em/1 Barlow,sans-serif}
+/* The city's cables. */
+.riddle .waits-for {display:flex;justify-content:center;gap:2.4em;padding-bottom:.5em}
+.riddle .waits-for span {display:flex;align-items:center;gap:.6em}
+.riddle .waits-for strong {font-size:1.7em;line-height:1.1;color:var(--amber)}
+.riddle .cables {width:100%;max-height:17em;background:#0b0e12;box-shadow:inset 0 0 0 1px #30363d}
+.riddle .cables .piece {pointer-events:auto;cursor:pointer}
+.riddle .cables .piece rect {fill:#1b2026;stroke:#30363d;stroke-width:1.5}
+.riddle .cables .piece.on rect {stroke:var(--amber);stroke-width:3.5}
+.riddle .cables .cable {fill:none;stroke:#77808b;stroke-width:9}
+.riddle .cables .cable.live,.riddle .cables .live .cable {stroke:#ffd45e}
+.riddle .cables circle {fill:#0b0e12;stroke:#77808b;stroke-width:1.5}
+.riddle .cables .live circle {stroke:#ffd45e}
+.riddle .cables text {fill:#f4f3ee;font:600 14px Barlow,sans-serif;text-anchor:middle}
+.riddle .cables .plant,.riddle .cables .out.live rect {fill:#ffd45e}
+.riddle .cables .out rect {fill:#2b3037}
+.riddle .cables text.on,.riddle .cables .out.live text {fill:#101216}
+.riddle .cables+.lead {padding-top:.5em;text-align:center}
+.riddle .row .quarter {display:grid;grid-template-columns:1fr 4em 5em;align-items:baseline;flex:1}
+.riddle .row .quarter b {font-size:1.35em;color:var(--amber)}
 
 /* The sheet's rows; the one that would be sent has a bar at its side. */
 .riddle .row {display:flex;align-items:center;gap:.55em;padding:.34em .5em!important;font-size:1.06em!important;line-height:1.28!important;background:rgba(244,243,238,.07)!important;box-shadow:inset .2em 0 0 transparent}

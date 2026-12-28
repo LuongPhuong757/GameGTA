@@ -8,6 +8,7 @@ import {seen} from '../src/soldier/riddle/bomb.js'
 import {looks,FORMS} from '../src/soldier/riddle/radio.js'
 import {ALPHABET,WORDS} from '../src/soldier/riddle/cipher.js'
 import {answer,ways} from '../src/soldier/riddle/locks.js'
+import {trace,ways as runs} from '../src/soldier/riddle/grid.js'
 import {appoint,may,part,tidy} from '../src/soldier/riddle/roles.js'
 import {COST,MISSES,createDirector} from '../src/soldier/story/director.js'
 
@@ -48,7 +49,7 @@ test('all of them: solved without a miss, the same from the same seed, plain dat
     if (seed%5 === 0) assert.deepEqual(R.make(seed,level),r)
     const s = R.fresh(r)
     let end, n = 0
-    for (const junk of [null,undefined,{},{cut:'1'},{cut:99},{set:[1]},{code:null},{levers:[2]},{word:'A'},{word:5}]) assert.equal(R.act(r,s,junk),null)
+    for (const junk of [null,undefined,{},{cut:'1'},{cut:99},{set:[1]},{code:null},{levers:[2]},{turns:[4]},{turns:[0,1]},{word:'A'},{word:5}]) assert.equal(R.act(r,s,junk),null)
     do end = R.act(r,s,R.solve(r,s)); while (end === 'ok' && ++n < 9)
     assert.equal(end,'done')
   })
@@ -161,6 +162,34 @@ test('the gates: of all the settings there are one lets the water through', () =
   })
 })
 
+test('the cables: the list and the lamp give one way that bears the load, and whoever forgets the lamp is in doubt', () => {
+  each('grid',(R,r,level,seed) => {
+    assert.equal(r.boards.length,level > 2 ? 3 : 2)
+    assert.equal(new Set(r.boards.map(o => o.name)).size,r.boards.length)
+    through(R,r,s => {
+      const o = r.boards[s.step], rows = R.rows(r,s), [,name,,lamp] = /^Khu cần điện: ([^.]+)(\. Đèn báo (.+))?$/.exec(R.tell(r,s))
+      const mine = rows.filter(l => l.startsWith(name+': '))
+      assert.equal(mine.length,1)
+      const [,out,load] = /đường ra (\d hoặc \d), tải (\d+)$/.exec(mine[0])
+      let more = 0
+      if (level > 1) { const [,which,by] = /^Đèn báo (.+): cộng thêm (\d+)\. Đèn .+: giữ nguyên$/.exec(rows.at(-1)); if (which.toLowerCase() === lamp) more = +by }
+      const good = by => runs(o).filter(w => out.split(' hoặc ').includes(String(w.out+1)) && w.run.every(k => o.most[k] >= +load+by))
+      assert.equal(good(more).length,1)
+      if (more) assert.ok(good(0).length > 1)
+      const turns = [...o.start]
+      good(more)[0].run.forEach((k,n) => { turns[k] = good(more)[0].turns[n] })
+      return {turns}
+    },(s,right) => {
+      if (seed%4) return []
+      // The other ways the current can take, the board as it was, and the right way broken off.
+      const o = r.boards[s.step], {run} = trace(o,right.turns), was = JSON.stringify(run)
+      const others = runs(o).filter(w => JSON.stringify(w.run) !== was).map(w => { const turns = [...right.turns]; w.run.forEach((k,n) => { turns[k] = w.turns[n] }); return {turns} })
+      return [...others,{turns:o.start},{turns:right.turns.map((t,k) => k === run[1] ? (t+1)%4 : t)}]
+    })
+    for (const o of r.boards) assert.equal(trace(o,o.start).out,-1)
+  })
+})
+
 const BEATS = [{kind:'solve',riddle:'locks',level:2,place:'gate',panel:'board',on:[0,0,0],panelOn:[20,0,0],limit:90},{kind:'talk',lines:[]}]
 const world = () => ({pick:b => ({x:b.on[0],y:b.on[2],z:b.on[1]}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},progress:() => ({beaten:0,share:0}),won:() => true})
 test('in the story: the places are found, the hint solves it, a miss costs time, and how it ended is on record', () => {
@@ -246,8 +275,8 @@ test('of two at once each is sent to the nearest no one is at, sees its sheet on
   assert.ok(may(story,{cut:1},{x:40,z:1}) && may(story,{cut:1},{x:1,z:0}) && !may(story,{cut:1},{x:20,z:0}))
 })
 test('from another machine only a plain move is taken, and only from one who is there', () => {
-  for (const good of [{cut:0},{set:[1,2,0]},{code:[9,0,3]},{word:'SONG'},{levers:[1,0,1]},{say:'Seri K-1'}]) assert.deepEqual(tidy({...good,more:1}),good)
-  for (const bad of [null,5,'cut',{},{cut:-1},{cut:1.5},{cut:40},{set:[1,2,3,4,5]},{set:['1']},{code:[10]},{word:'<b>'},{word:'A'.repeat(40)},{levers:[2]},{say:' '},{say:{}}]) assert.equal(tidy(bad),null)
+  for (const good of [{cut:0},{set:[1,2,0]},{code:[9,0,3]},{word:'SONG'},{levers:[1,0,1]},{turns:[3,0,1,2]},{say:'Seri K-1'}]) assert.deepEqual(tidy({...good,more:1}),good)
+  for (const bad of [null,5,'cut',{},{cut:-1},{cut:1.5},{cut:40},{set:[1,2,3,4,5]},{set:['1']},{code:[10]},{word:'<b>'},{word:'A'.repeat(40)},{levers:[2]},{turns:[4]},{turns:Array(16).fill(0)},{say:' '},{say:{}}]) assert.equal(tidy(bad),null)
   assert.equal(tidy({say:'a'.repeat(500)}).say.length,90)
   const story = createDirector({beats:BEATS},world())
   assert.equal(may(story,{cut:1},{x:0,z:0}),false)

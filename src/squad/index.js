@@ -207,7 +207,7 @@ export function createSquad(env) {
   function word() {
     const {position:p,velocity:v,action} = motor, {boats} = drive
     const car = drive.on && !drive.afloat ? drive.car : null
-    const f = (arms.ready ? F.ready : 0)|(arms.sights ? F.sights : 0)|(action.back ? F.back : 0)|(player.down ? F.down : 0)|(battle.out ? F.out : 0)|(env.within() ? F.within : 0)|(gear.weapon === 'rocket' ? F.rocket : 0)|(car ? F.car : 0)
+    const f = (arms.ready ? F.ready : 0)|(arms.sights ? F.sights : 0)|(action.back ? F.back : 0)|(player.down ? F.down : 0)|(battle.out ? F.out : 0)|(env.within() ? F.within : 0)|(gear.weapon === 'rocket' ? F.rocket : 0)|(car ? F.car : 0)|(self.torch ? F.torch : 0)
     const o = {t:cut(now()),p:[p.x,p.y,p.z,motor.yaw,lens.yaw,lens.pitch,v.x,v.y,v.z,motor.runSpeed,action.twist,action.push].map(cut),f,m:Math.max(0,MODES.indexOf(action.mode)),h:Math.round(battle.health)/100,n:arms.shots}
     const {vest,helmet} = gear.armour
     if (vest || helmet) o.v = (vest?.level ?? 0)*4+(helmet?.level ?? 0)

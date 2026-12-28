@@ -74,7 +74,7 @@ export function tidy(m) {
   if (typeof m.say === 'string') return m.say.trim() ? {say:m.say.slice(0,90)} : null
   if (Number.isInteger(m.cut) && m.cut >= 0 && m.cut < 9) return {cut:m.cut}
   if (typeof m.word === 'string' && /^[A-Z]{2,9}$/.test(m.word)) return {word:m.word}
-  for (const [key,most,top] of [['set',4,9],['code',3,9],['levers',9,1],['dial',3,9]]) if (small(m[key],most,top)) return {[key]:[...m[key]]}
+  for (const [key,most,top] of [['set',4,9],['code',3,9],['levers',9,1],['dial',3,9],['turns',15,3]]) if (small(m[key],most,top)) return {[key]:[...m[key]]}
   return null
 }
 // Whether one who stands at `p` may do that: anyone may say something, only

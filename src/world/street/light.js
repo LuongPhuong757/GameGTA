@@ -7,10 +7,11 @@ import { asphalt } from './map.js'
 import { phase } from './fleet.js'
 import { passingLight } from './bounce.js'
 import { nearby } from './nearby.js'
+import {quarterCode} from '../../render/quarter.js'
 
 // Shafts and apertures in mist, and much weaker broken-up light on damp
 // asphalt. All vehicles share one twelve-quad rig driven by the fleet poses.
-const vertexShader=`
+const vertexShader=quarterCode+`
   uniform float time,night,mains;
   #ifdef VEHICLE
   attribute vec4 car;
@@ -127,7 +128,7 @@ const vertexShader=`
     float fade=1.-smoothstep(35.,floorLight ? 152. : 303.,range);
     radiance=rgb*power*(.49+.51*fade)*fade*(1.+.51*night);
     #ifndef VEHICLE
-    radiance*=mix(1.,mains,night);
+    radiance*=mix(1.,quarter(center.xz,mains),night);
     #endif
     #ifdef CLEAR
     // By day only the signals are seen lit.

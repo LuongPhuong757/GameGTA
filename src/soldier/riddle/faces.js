@@ -8,6 +8,7 @@
 //   press(r, s, ui, what, n) → a key ('up', 'down', 'left', 'right', 'go',
 //                              'digit' with n) or such a press: the move it
 //                              makes, or nothing
+//   spins                    → that Space is a press of its own there, 'spin'
 //   keys(r, s)               → what the keys do, [key, what] each
 //   told(r, s, ui)           → the line that is sent to the others
 //   sheet(r, s, pick)        → the sheet; `pick`: the row that is chosen to be
@@ -21,6 +22,7 @@ import {seen,words} from './bomb.js'
 import {FORMS,cell,looks} from './radio.js'
 import {ALPHABET,rule} from './cipher.js'
 import {besides,ways} from './locks.js'
+import {HIGH,lampOf,lamps,trace as current} from './grid.js'
 import {RIDDLES} from './index.js'
 import {glyph} from './glyphs.js'
 
@@ -192,4 +194,35 @@ const safe = {title:'Két sắt hai ổ khóa',well:'Két đã mở',two:true,tu
       +`<div class="pairs">${rows}</div>`+(r.swap ? row(r.signs.length,pick,`<span><b>Đèn ${r.swap}</b>: đổi chỗ hai số</span>`) : '')
   }}
 
-export const FACES = {bomb,radio,cipher,locks,safe}
+// The board of cable pieces: what the current runs through is lit, the figure
+// on a piece is what it bears.
+const PIECE = 58
+function cables(o, turns, at) {
+  const {run,out} = current(o,turns), y = n => n*PIECE+PIECE/2, wide = o.wide*PIECE, arm = 'M0 0H'+PIECE/2
+  const end = (x, n, yes) => `<path class="cable${yes ? ' live' : ''}" d="M${x} ${y(n)}h16"/>`
+  return `<svg class="cables" viewBox="-78 -4 ${wide+156} ${HIGH*PIECE+8}" role="group" aria-label="Bảng dây điện">
+    <rect class="plant" x="-78" y="${y(o.from)-17}" width="60" height="34"/><text class="on" x="-48" y="${y(o.from)+6}">TRẠM</text>${end(-17,o.from,true)}
+    ${Array.from({length:HIGH},(_,n) => `${end(wide+1,n,out === n)}<g class="out${out === n ? ' live' : ''}" transform="translate(${wide+46} ${y(n)})"><rect x="-29" y="-17" width="58" height="34"/><text y="6">RA ${n+1}</text></g>`).join('')}
+    ${o.bent.map((bent,k) => `<g class="piece${run.includes(k) ? ' live' : ''}${on(at === k)}" data-do="spin:${k}" transform="translate(${k%o.wide*PIECE+PIECE/2} ${y(Math.floor(k/o.wide))})"><rect x="${-PIECE/2+2}" y="${-PIECE/2+2}" width="${PIECE-4}" height="${PIECE-4}"/><g style="transform:rotate(${turns[k]*90}deg)"><path class="cable" d="${arm}"/><path class="cable" d="${arm}" transform="rotate(${bent ? 90 : 180})"/></g><circle r="12"/><text y="5">${o.most[k]}</text></g>`).join('')}</svg>`
+}
+const grid = {title:'Tủ điện thành phố',well:'Đã nối lưới điện',spins:true,
+  start:(r, s) => ({at:board(r,s).from*board(r,s).wide,turns:[...board(r,s).start]}),
+  press(r, s, ui, what, n) {
+    const {wide} = board(r,s), x = ui.at%wide, y = Math.floor(ui.at/wide)
+    if (what === 'left' || what === 'right') ui.at = y*wide+turn(x,what === 'left' ? -1 : 1,wide)
+    if (what === 'up' || what === 'down') ui.at = turn(y,what === 'up' ? -1 : 1,HIGH)*wide+x
+    if (what === 'spin') { if (n !== undefined) ui.at = +n; ui.turns[ui.at] = (ui.turns[ui.at]+1)%4 }
+    if (what === 'go') return {turns:[...ui.turns]}
+  },
+  device(r, s, ui) {
+    const o = board(r,s)
+    return `<div class="waits-for"><span><small>Khu cần điện</small><strong>${o.name}</strong></span>${r.extra ? `<span><small>Đèn báo</small><em class="lamp ${lampOf(r,o) === 'đỏ' ? 'red' : 'blue'}"></em><strong>${lampOf(r,o)}</strong></span>` : ''}</div>
+      ${cables(o,ui.turns,ui.at)}<p class="lead">Số trên dây là sức chịu. Dây yếu hơn mức tải sẽ cháy.</p>${go('Đóng điện',step(s.step,r.boards.length))}`
+  },
+  keys:() => [['← ↑ ↓ →','chọn dây'],['Dấu cách','xoay'],['Enter','đóng điện']],
+  told:(r, s) => RIDDLES.grid.tell(r,s),
+  sheet:(r, s, pick) => lead(step(s.step,r.boards.length)+' Xoay dây cho điện chạy từ <b>TRẠM</b> tới <b>một trong hai đường ra</b> của khu đang cần. Mọi đoạn dây đi qua phải chịu được <b>mức tải</b>.')
+    +r.list.map((q,k) => row(k,pick,`<span class="quarter"><strong>${q.name}</strong><span>ra <b>${q.outs.map(n => n+1).join(' / ')}</b></span><span>tải <b>${q.load}</b></span></span>`)).join('')
+    +(r.extra ? row(r.list.length,pick,`<span><b>${lamps(r)}</b></span>`) : '')}
+
+export const FACES = {bomb,radio,cipher,locks,safe,grid}
