@@ -90,7 +90,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       if ((wait -= dt) > 0 || !ground.ready) return null
       wait = .12
       // A far place out of sight; then a nearer one; at long last any.
-      const far = ++tries < 45, spot = foes.gate(ctx.camera,tries < 110,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
+      const far = ++tries < 30, spot = foes.gate(ctx.camera,tries < 70,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
       if (!spot) return null
       battle.raid = {...spot,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
       share({cue:'wave',news:{...words('Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
@@ -98,7 +98,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     }
     if ((raid.left = Math.max(0,raid.left-dt)) > 0 || battle.state !== 'fight') return null
     battle.raid = null
-    if (raid.ground && foes.fits && moved < 3 && !foes.fits(raid,ctx.camera,LEAST-6*moved,MOST)) { moved++; tries = 0; return null }
+    if (raid.ground && foes.fits && moved < 2 && !foes.fits(raid,ctx.camera,LEAST-6*moved,MOST)) { moved++; tries = 0; return null }
     moved = tries = 0
     return raid
   }

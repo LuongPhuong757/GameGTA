@@ -146,7 +146,7 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
     lens.kick(.004,(Math.random()-.5)*.008)
     // From before him a shield takes the cut.
     const shut = man.plate > 0 && !(man.daze > .2) && -way.x*Math.sin(man.yaw)-way.z*Math.cos(man.yaw) < -.3
-    harm(man,!shut && unaware(man,motor.position) ? HARM.unseen : HARM.front,shut ? 'plate' : 'body',p.clone().setY(p.y+1.2),way)
+    harm(man,!shut && unaware(man,motor.position) ? HARM.unseen/(man.lord ? HARDY : 1) : HARM.front,shut ? 'plate' : 'body',p.clone().setY(p.y+1.2),way)
   }
   function release() {
     const from = origin().clone(), to = a.copy(arms.point)
@@ -203,7 +203,7 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
       const o = knife.flying
       if (o && !o.rest && !o.lost) {
         glide(o,trace,meet,floor)
-        if (o.prey) { const {man,part,damage,at} = o.prey; loud('stab',o.p,70); harm(man,unaware(man,motor.position) && part !== 'limb' ? HARM.unseen : THROWN[part] ?? damage,part,at,o.way.clone()) }
+        if (o.prey) { const {man,part,damage,at} = o.prey; loud('stab',o.p,70); harm(man,unaware(man,motor.position) && part !== 'limb' ? HARM.unseen/(man.lord ? HARDY : 1) : THROWN[part] ?? damage,part,at,o.way.clone()) }
         else if (o.rest || o.lost) loud(o.lost ? 'toss' : 'stuck',o.p,60)
       }
       for (const m of others) if (!m.o.rest && !m.o.lost) glide(m.o,trace,meet,floor); else m.age += STEP
