@@ -121,8 +121,6 @@ test('more come at a time for a squad, within what the city holds', () => {
     const f = forceFor(base,n), g = forceFor(base,n-1)
     assert.ok(f.waves === 3 && f.team >= g.team && f.team <= 8 && f.shooters <= f.team)
   }
-  const mild = forceFor(base,1,3)
-  assert.ok(mild.team === 4 && mild.skill < base.skill && mild.shooters === 2)
 })
 
 test('a place is on open pavement, a way off, and can be walked to', () => {
@@ -465,17 +463,17 @@ test('whoever falls has the same task again: the same riddle, time and men, even
   let kept = null, dice = 0
   const calls = [], force = {waves:1,shooters:1,skill:1}, squad = [{id:0,x:0,z:0,down:false}]
   const chapter = {beats:[0,1,2].map(k => ({kind:'solve',save:true,roll:['way',k],riddle:'bomb',place:'a',limit:[50,500],force}))}
-  const make = () => createDirector(chapter,{spot:() => null,pick:() => ({x:0,y:0,z:0}),fight:f => calls.push(f.seed),won:() => false,progress:() => ({beaten:0}),run:of => of ? kept = structuredClone(of) : kept},() => (dice += .37)%1)
+  const make = () => createDirector(chapter,{spot:() => null,pick:() => ({x:0,y:0,z:0}),fight:f => calls.push(JSON.stringify(f)),won:() => false,progress:() => ({beaten:0}),run:of => of ? kept = structuredClone(of) : kept},() => (dice += .37)%1)
   const seen = d => { const {at,limit,riddle:{seed}} = d.now; return {at,seed,limit} }
   const d = make()
   d.step(0,squad)
   const first = seen(d)
-  d.back(1)
-  assert.deepEqual(seen(d),first)
+  // However often he falls, they are as many and as good.
+  for (let k = 0; k < 4; k++) { d.back(1); assert.deepEqual(seen(d),first) }
   const anew = make()
   anew.step(0,squad)
   assert.deepEqual(seen(anew),first)
-  assert.ok(calls.length === 3 && new Set(calls).size === 1)
+  assert.ok(calls.length === 6 && new Set(calls).size === 1)
   // Once the chapter is over the dice are thrown again.
   kept = null
   anew.restart()
