@@ -145,7 +145,7 @@ test('for two players a team is twice as large', () => {
   assert.equal(s.men.length,2*TEAM)
 })
 
-test('time runs over all that is timed; once it is up the squad goes back, with a little more', () => {
+test('time runs over all that is timed; once it is up the squad goes back, with as much as before', () => {
   const chapter = {beats:[{kind:'go',save:true,limit:8,place:'a',goal:'a'},{kind:'clear',timed:true,place:'b',goal:'b'},{kind:'use',place:'b',time:1,goal:'c'}]}
   let late = 0, clear = false
   const d = createDirector(chapter,{pick:b => ({x:b.place === 'a' ? 0 : 50,y:0,z:0}),spot:() => null,cleared:() => clear,late:() => late++}), squad = [{x:0,z:0,down:false}], run = s => { for (let t = 0; t < s; t += .1) d.step(.1,squad) }
@@ -154,7 +154,7 @@ test('time runs over all that is timed; once it is up the squad goes back, with 
   run(5)
   assert.ok(late === 1 && d.now.late)
   d.back(1)
-  assert.ok(!d.now.late && d.now.limit > 11 && d.beat.kind === 'go')
+  assert.ok(!d.now.late && d.now.limit === 10 && d.beat.kind === 'go')
   clear = true
   run(1)
   assert.ok(d.beat.kind === 'use' && d.now.limit === 0)

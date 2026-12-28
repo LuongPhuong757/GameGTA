@@ -121,7 +121,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
       const [least,most] = [b.limit,b.limit].flat()
-      now.limit = Math.round((least+(most-least)*lot(1))*(1+.2*Math.min(3,now.tries))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
+      now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? ALONE[b.kind] ?? ALONE.other : 1))
     }
     else if (!b.timed) now.limit = 0
     now.late = false
