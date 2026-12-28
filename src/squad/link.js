@@ -1,5 +1,6 @@
 // This page's line to its room (room.js): kept up, and taken up again when
-// it drops. What comes in waits in `inbox` till the game's next tick.
+// it drops. What comes in waits in `inbox` till the game's next tick, but for
+// what `on.word` takes at once, for a paused page has no ticks.
 import {pack,unpack} from './room.js'
 
 const AGAIN = 1500
@@ -27,7 +28,7 @@ export function createLink({code, mode, key = keyOf(), place = location, on}) {
     const s = socket = new WebSocket(url)
     s.binaryType = 'arraybuffer'
     s.onopen = () => { link.open = true; link.tried = 0 }
-    s.onmessage = e => { const m = unpack(new Uint8Array(e.data)); if (m) { if (m.who === 0) on.room(m.data); else link.inbox.push(m) } }
+    s.onmessage = e => { const m = unpack(new Uint8Array(e.data)); if (m) { if (m.who === 0) on.room(m.data); else if (!on.word?.(m)) link.inbox.push(m) } }
     s.onclose = e => {
       if (s !== socket) return
       link.open = false

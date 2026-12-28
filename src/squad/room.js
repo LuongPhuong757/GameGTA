@@ -32,6 +32,8 @@ export function createRooms({most = 40} = {}) {
   const present = room => room.seats.filter(s => s?.conn)
   const say = (room, data, but = null) => { const bytes = pack(0,data); for (const s of present(room)) if (s !== but) s.conn.send(bytes) }
   const ids = room => present(room).map(s => s.id)
+  // All who have a place, in the order they came: also one whose page is loading.
+  const order = room => room.seats.filter(Boolean).sort((a,b) => a.came-b.came).map(s => s.id)
 
   // Who runs the game: whoever made the room, or once he is gone for good the
   // first of those who are left.
@@ -50,7 +52,7 @@ export function createRooms({most = 40} = {}) {
     let room = rooms.get(code)
     if (!room) {
       if (rooms.size >= most) { conn.close(1013,'busy'); return null }
-      rooms.set(code,room = {code,host:1,mode,seats:Array(SIZE).fill(null)})
+      rooms.set(code,room = {code,host:1,mode,came:0,seats:Array(SIZE).fill(null)})
     }
     let seat = room.seats.find(s => s?.key === key)
     // The same page twice: the newer one has it.
@@ -58,13 +60,13 @@ export function createRooms({most = 40} = {}) {
     if (!seat) {
       const k = room.seats.indexOf(null)
       if (k < 0) { conn.close(1013,'full'); return null }
-      seat = room.seats[k] = {id:k+1,key,conn:null,gone:0,said:0,since:now}
+      seat = room.seats[k] = {id:k+1,key,conn:null,gone:0,said:0,since:now,came:++room.came}
     }
     seat.conn = conn
     lead(room)
     if (seat.id === room.host) room.mode = mode
-    conn.send(pack(0,{welcome:seat.id,host:room.host,mode:room.mode,here:ids(room)}))
-    say(room,{joined:seat.id},seat)
+    conn.send(pack(0,{welcome:seat.id,host:room.host,mode:room.mode,here:ids(room),order:order(room)}))
+    say(room,{joined:seat.id,order:order(room)},seat)
     const own = () => seat.conn === conn
     return {id:seat.id,
       receive(bytes, now) {

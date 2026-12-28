@@ -40,6 +40,21 @@ uniform sampler2D colour,detail;
 #ifdef SKINNED_MARKS
 uniform vec2 worn;
 #endif
+#if defined(SKINNED_MARKS) || defined(TEAM)
+// The player's own colour, and his number in the squad, 0 alone.
+uniform vec4 team;
+// His number, seven strokes of it, in a field two wide and four high.
+float stroke(vec2 p,vec2 a,vec2 b){ vec2 d=b-a,q=p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.); return 1.-smoothstep(.27,.33,max(abs(q.x),abs(q.y))); }
+float number(vec2 p,float n){
+  if(n<.5||max(abs(p.x),abs(p.y)*.5)>1.4)return 0.;
+  if(n<1.5)return max(stroke(p,vec2(0.,-1.7),vec2(0.,1.7)),stroke(p,vec2(-.5,1.7),vec2(0.,1.7)));
+  float s=stroke(p,vec2(-.8,0.),vec2(.8,0.));
+  s=max(s,stroke(p,vec2(.8,0.),vec2(.8,1.7)));
+  if(n<3.5)s=max(s,max(stroke(p,vec2(-.8,1.7),vec2(.8,1.7)),stroke(p,vec2(-.8,-1.7),vec2(.8,-1.7))));
+  if(n>3.5)s=max(s,stroke(p,vec2(-.8,0.),vec2(-.8,1.7)));
+  return max(s,n<2.5?stroke(p,vec2(-.8,0.),vec2(-.8,-1.7)):stroke(p,vec2(.8,0.),vec2(.8,-1.7)));
+}
+#endif
 uniform float night,mains,flash,drench;
 #ifdef FOE
 uniform vec4 cap,vest;
@@ -55,6 +70,7 @@ varying float kind_;
 /* shadows */
 void main(){
   int k=int(kind_+.5);
+  float mark=0.;
   #ifdef PLAIN
   // Polymer, blued steel, walnut, bright steel, olive, glass, tan and brass,
   // with a little wear, and grain in the wood.
@@ -66,7 +82,21 @@ void main(){
   float rough=k==0?.62:k==1?.40:k==2?.46:k==3?.30:k==5?.16:k==7?.34:.66,metal=k==1?.75:k==3||k==7?.95:0.;
   base*=.93+.14*worn;
   rough=clamp(rough+.12*(worn-.5),.14,1.);
+  #ifdef TEAM
+  // Cloth of his own colour, darker, black, or checked with white; and the
+  // plate on his back with the number.
+  if(k>7){
+    float weave=.90+.10*sin(rest_.x*900.)*sin(rest_.y*900.)+.06*(worn-.5);
+    vec2 check=step(vec2(.5),fract(vec2(atan(rest_.x,rest_.z-.04)*3.2,rest_.y*34.)));
+    float plain1=k==8?1.:k==9?.52:0.;
+    base=(k==10?vec3(.085,.088,.095):k==11?mix(team.rgb,vec3(.86,.84,.80),abs(check.x-check.y)*.85):team.rgb*plain1)*weave;
+    if(k==12)base=team.a<.5?team.rgb*.72*weave:mix(vec3(.05),vec3(.90),number((rest_.xy-vec2(0.,1.262))*vec2(-1.,1.)/.034,team.a))*weave;
+    mark=k==8||k==11?1.:k==9?.5:0.;
+    rough=.86;metal=0.;k=8;
+  } else k=7;
+  #else
   k=7;
+  #endif
   #else
   vec4 paint1=texture2D(colour,uv_);
   vec4 fine=texture2D(detail,uv_);
@@ -126,8 +156,13 @@ void main(){
     else if(k==0&&abs(rest_.x)>.20&&along>.28&&along<.66)base=seen1;
   }
   #endif
-  // His own mark: dark red round the left arm and down the helmet.
-  #ifdef SKINNED_MARKS
+  // His own colour (squad/looks.js), by which his friends know him: both
+  // sleeves to the elbow and the shoulders of the jacket, the same on the vest
+  // over it, and a broad band over the helmet. Never the whole helmet: that
+  // is how the enemy's own are marked (roles.js).
+  #ifdef VETERAN
+  // His own mark: dark red round the left arm and down the helmet, as the men
+  // Khôi trained once had it, and he still has (story/khoi.js).
   vec3 red=vec3(.36,.040,.048);
   if(k==0){
     // Across the upper arm, from the shoulder to the elbow.
@@ -143,6 +178,30 @@ void main(){
     float stripe=1.-smoothstep(.0135,.0150,abs(rest_.x));
     stripe*=smoothstep(1.715,1.735,rest_.y);
     base=mix(base,red*(.75+.8*dot(base,vec3(.33))),stripe*.92);
+  }
+  #elif defined(SKINNED_MARKS)
+  float light1=dot(base,vec3(.33)),ink1=0.;
+  if(k==0){
+    // Along the arm, from the shoulder to the elbow.
+    vec3 q=vec3(abs(rest_.x),rest_.yz),s=vec3(.216,1.403,.005),e=vec3(.305,1.205,.022);
+    float along=dot(q-s,e-s)/dot(e-s,e-s),arm=step(-.060,q.x-mix(s.x,e.x,along));
+    mark=max(arm*(1.-smoothstep(.90,.915,along)),smoothstep(1.330,1.334,rest_.y)*(1.-arm));
+    // A dark hem where it ends.
+    ink1=arm*smoothstep(.83,.845,along)*mark;
+  }
+  if(k==1)mark=smoothstep(1.352,1.356,rest_.y);
+  if(k==3)mark=(1.-smoothstep(.030,.032,abs(rest_.x+.004)))*smoothstep(1.700,1.704,rest_.y);
+  if(mark>0.){
+    base=mix(base,team.rgb*(.58+1.05*light1)*(1.-.75*ink1),mark*.96);
+    rough=mix(rough,.80,mark);
+  }
+  if(k<=1&&rest_.z<-.03){
+    // High between the shoulders, clear of the pouches on the belt, and on a
+    // black plate as on the packs: white alone is lost on the pale colours. None when he plays alone.
+    vec2 at1=rest_.xy-vec2(0.,1.385);
+    float plate1=step(max(abs(at1.x)/.075,abs(at1.y)/.090),1.)*step(.5,team.a);
+    base=mix(base,mix(vec3(.05),vec3(.86),number(at1*vec2(-1.,1.)/.034,team.a)),plate1*.96);
+    mark*=1.-plate1;
   }
   #endif
   base*=mix(1.,.62,drench);
@@ -203,6 +262,10 @@ void main(){
   }
   // The rifle's own flash on the hands and the chest that hold it.
   lit+=vec3(1.5,.86,.36)*flash*(.12+base)*max(0.,.35+.65*n.y)*.55;
+  // His colour throws back what light there is: seen by night as well.
+  #if defined(SKINNED_MARKS) || defined(TEAM)
+  lit+=team.rgb*mark*night*(.16+.10*n.y);
+  #endif
   // The goggles' lenses.
   #ifdef FOE
   lit=mix(lit,vec3(.05,.06,.07)+.12*lit,paint1.a);
@@ -213,13 +276,14 @@ void main(){
 }`
 
 // `ctx.bare`: without the city's sky and shadows, to look at the pose alone.
-// `plain`: for a thing without a sheet, by what each part is made of alone.
+// `plain`: for a thing without a sheet, by what each part is made of alone;
+// 'team': one with cloth of the player's own colour besides (outfit.js).
 export function soldierPaint(ctx, kit, body, foe = false, plain = false) {
-  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}}}
+  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,
-    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...foe && {FOE:1},...plain && {PLAIN:1}},
+    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...foe && {FOE:1},...plain && {PLAIN:1},...plain === 'team' && {TEAM:1}},
     uniforms:{...ctx.u,lantern:ctx.u.lantern,flare:ctx.u.flare,...own},
     vertexShader,
     fragmentShader:fragmentShader
