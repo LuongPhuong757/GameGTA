@@ -83,7 +83,7 @@ export const PATIENCE = 30
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,facts:{...world.saga?.()},rolls:roll(),riddle:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,tries:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,late:false,solved:null,facts:{...world.saga?.()},rolls:roll(),riddle:null})
   // What the dice gave each group.
   function roll() {
     const most = {}
@@ -140,6 +140,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.queue = [...b.fail.lines ?? []]
     now.line = null
     world.failed?.(b)
+    if (b.kind === 'solve') now.solved = {at:now.at,well:false}
     begin(now.at+1,squad,false)
   }
   function talk(dt) {
@@ -237,6 +238,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (over && b.sets) now.broken[b.sets] = 1
     if (over) put(now.facts,b.facts)
     if (over && b.kind === 'go' && b.force) world.ease?.()
+    if (over && b.kind === 'solve') now.solved = {at:now.at,well:true}
     if (over) begin(now.at+1,squad.length)
   }
   return {now,chapter,step,get beat() { return beat() },get place() { return place() },
@@ -255,6 +257,8 @@ export function createDirector(chapter, world, random = Math.random) {
       now.told = told
     },
     restart,act,
+    // The next right move, for trying things out (tools/soldier/play.mjs).
+    hint() { const r = now.riddle; return r && !r.done ? RIDDLES[r.kind].solve(RIDDLES[r.kind].make(r.seed,r.level),r.state) : null },
     // One of the squad is for one of the beat's options; he may change his mind
     // till all have voted.
     vote(player, option) { if (beat()?.kind === 'choose' && beat().options.some(o => o.id === option)) now.votes[player] = option },

@@ -31,6 +31,8 @@ import {createGuide} from './guide.js'
 import {createDirector,forceFor} from './story/director.js'
 import {createProps} from './story/props.js'
 import {remember,recall} from './story/saga.js'
+import {appoint} from './riddle/roles.js'
+import {createRiddles} from './riddle/panel.js'
 import {createFriend} from './story/friend.js'
 import {createSpots} from './story/spots.js'
 import {createPatrols} from './patrol.js'
@@ -219,7 +221,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
     battle.duel = story.beat?.kind === 'boss'
-    if (!squad.following && !crew.idle) story.step(dt,crew.list.map(c => ({id:c.id,x:c.position.x,z:c.position.z,down:c.down || c.away})))
+    const us = crew.list.map(c => ({id:c.id,x:c.position.x,z:c.position.z,down:c.down || c.away}))
+    if (!squad.following && !crew.idle) { story.step(dt,us); appoint(story,us) }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; if (now.line) say('squelch') }
@@ -269,6 +272,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   let inside = false, tick = 0, up = true
   const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
+  // The devices and sheets of the riddles; made with the read-outs (status).
+  let riddles = null
   const dipped = [true,true]
   let input = {}, pressed = false, landed = 0, sink = 0, height = null
   const pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0}
@@ -383,7 +388,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; return createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks) },
+  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -397,6 +402,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       arms.down = player.down
       next.lean ||= gear.leaning || 0
       squad.read(next)
+      riddles?.read(next)
       gear.away = arms.away = !!drive.on
       gear.read(next)
       // In a car his hands are on the wheel; in another seat he has the rifle.

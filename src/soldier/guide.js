@@ -20,7 +20,8 @@ export function seek({story, battle, p, tanks = null}, last = null) {
   const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
-  const at = story.place
+  // For whoever reads out the rules of a riddle, the place where they are.
+  const at = story.toward ?? story.place
   // A tank to be destroyed is where it is.
   const tank = !at && beat.kind === 'break' && tanks?.now
   if (tank) return {x:tank.x,y:tank.y+4.2,z:tank.z,name:beat.goal,arrow:true,way:false}
