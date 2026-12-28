@@ -225,7 +225,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%'
         : beat.open ? abroad() : beat.kind === 'post' ? siege(battle.camp)
-        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break') && beat.force ? fight() : ' ')
+        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : ' ')
     }
     lead(down)
     ask()

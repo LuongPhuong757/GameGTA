@@ -240,6 +240,6 @@ export function controls(canvas, config) {
     ui.dispose()
   }
 
-  return { read, look, reset, sync, menu:ui, say:ui.say, rumble:pad.rumble, feel:pad.feel, cursor:pointer.cursor,
+  return { read, look, reset, sync, menu:ui, say:ui.say, rumble:pad.rumble, feel:pad.feel, cursor:pointer.cursor, lend:pointer.lend,
     get device(){return ui.device}, get hide() { return state.hide }, dispose }
 }

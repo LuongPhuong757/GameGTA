@@ -10,6 +10,7 @@ import {createMates,F,MODES} from './mates.js'
 import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
 import {NAMES} from './crew.js'
+import {may,tidy as plain} from '../soldier/riddle/roles.js'
 import {ROOM,codeOf,tidy} from './room.js'
 
 // Seconds between two words of the player, of the fight, and of the story.
@@ -53,7 +54,7 @@ export function beside(motor, spot, k) {
 export function createSquad(env) {
   const {ctx, kit, mode, crew, motor, lens, arms, foes, battle, camps, story, scene, gear, wrecks, drive, guests, player, marks, far, say, figure} = env
   const {self} = crew
-  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,ask:null,restart:null,go,read,
+  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get name() { return NAMES[(self.id || 1)-1] }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
@@ -256,6 +257,7 @@ export function createSquad(env) {
       if (m.work?.p?.length === 3 && m.work.p.every(fine) && fine(m.work.power) && m.work.power < 30) camps?.hit(new Vector3().fromArray(m.work.p),m.work.power)
       if (m.helped && story) story.now.revives[who] = (story.now.revives[who] ?? 0)+1
       if (m.vote) story?.vote(who,m.vote)
+      if (m.solve && story) { const move = plain(m.solve); if (!mate.down && may(story,move,mate.position)) story.act(who,move) }
       if (m.kept?.save && m.mode === mode && story && !story.now.save) { story.follow(m.kept); order(m.kept.save.spot) }
       if (m.again && over()) squad.restart?.()
       if (m.next && story?.now.done) squad.ask?.()
@@ -328,6 +330,9 @@ export function createSquad(env) {
     all({reset:{e:epoch,spot:{position:[...ctx.summit.position],yaw:ctx.summit.yaw ?? 0,pitch:ctx.summit.pitch ?? .04}}})
   }
   function vote(option) { if (squad.following) send(host,{vote:option}); else story.vote(self.id,option) }
+  // A move in a riddle (soldier/riddle/): what came of it, or null where only
+  // the lead can tell.
+  function solve(move) { if (!squad.following) return story.act(self.id,move); send(host,{solve:move}); return null }
   // On to another chapter, all together. Whether this page is to go itself.
   function go(next) {
     if (!squad.on) return null

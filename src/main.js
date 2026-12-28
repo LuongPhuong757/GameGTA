@@ -428,6 +428,8 @@ function realtime(ctx,game,wardrobe){
   const mates=soldier?.mates(ctx.camera)
   soldier?.squad.begin()
   if(soldier)soldier.voice.play=play=>sound.effect(play)
+  // The riddles are worked with the mouse too (soldier/riddle/panel.js).
+  if(soldier)soldier.voice.mouse=ui.lend
   // A click shoots a line at what is under the crosshair (or the cursor, not
   // yet captured): a drone first, then the city, else the sky (game/input/aim.js).
   const aims=aimer(ctx.camera,game.motor),astray=stray(ctx)

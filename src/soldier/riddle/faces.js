@@ -1,0 +1,160 @@
+// How each riddle looks: the device under the hands, and the sheet with its
+// rules. Each face is
+//   title, well              → its name, and what is said once it is solved
+//   start(r, s)              → where the hands are to begin with (`ui`): this
+//                              machine's own, never sent on
+//   device(r, s, ui)         → the device, as HTML; what can be pressed there
+//                              has data-do="what:which"
+//   press(r, s, ui, what, n) → a key ('up', 'down', 'left', 'right', 'go',
+//                              'digit' with n) or such a press: the move it
+//                              makes, or nothing
+//   keys(r, s)               → what the keys do, [key, what] each
+//   told(r, s, ui)           → the line that is sent to the others
+//   sheet(r, s, pick)        → the sheet; `pick`: the row that is chosen to be
+//                              sent (as in rows()), -1 for none
+import {seen,words} from './bomb.js'
+import {FORMS,cell,looks} from './radio.js'
+import {ALPHABET,rule} from './cipher.js'
+import {besides,ways} from './locks.js'
+import {RIDDLES} from './index.js'
+import {glyph} from './glyphs.js'
+
+// Each colour has a name and a pattern as well.
+const TINT = {đỏ:'red',xanh:'blue',vàng:'yellow',trắng:'white',tím:'violet'}
+const turn = (n, by, most) => (n+by+most)%most, hold = (n, by, most) => Math.max(0,Math.min(most-1,n+by))
+const on = yes => yes ? ' on' : ''
+const row = (k, pick, html) => `<button class="row${on(k === pick)}" data-do="row:${k}">${html}</button>`
+const lead = text => `<p class="lead">${text}</p>`
+const step = (n, of) => of > 1 ? `<span class="step">Bước ${Math.min(n+1,of)}/${of}</span>` : ''
+const go = (text, more = '') => `<div class="deed">${more}<button class="go" data-do="go"><kbd>Enter</kbd>${text}</button></div>`
+
+const SIDE = ['đèn','seri','hình']
+const bomb = {title:'Bom hẹn giờ',well:'Đã gỡ bom',
+  start:(r, s) => ({at:seen(r,s).whole[0],wire:0}),
+  press(r, s, ui, what, n) {
+    const {whole} = seen(r,s), side = SIDE.indexOf(ui.at), k = whole.indexOf(ui.at)
+    if (what === 'at') ui.at = SIDE.includes(n) ? n : +n
+    if (what === 'digit' && whole[n-1] !== undefined) ui.at = whole[n-1]
+    if (what === 'up' || what === 'down') { const by = what === 'up' ? -1 : 1; ui.at = side < 0 ? whole[turn(k,by,whole.length)] : SIDE[turn(side,by,3)] }
+    if (what === 'left' && side >= 0) ui.at = whole.includes(ui.wire) ? ui.wire : whole[0]
+    if (what === 'right' && side < 0) { ui.wire = ui.at; ui.at = SIDE[0] }
+    if (what === 'go' && side < 0) return {cut:ui.at}
+  },
+  device(r, s, ui) {
+    const v = seen(r,s), {light} = v
+    return `<div class="bomb"><div class="wires">${r.wires.map((c,k) => {
+      const place = v.whole.indexOf(k)
+      return place < 0 ? `<div class="wire cut"><b></b><span>đã cắt</span><i class="${TINT[c]}"></i><i class="${TINT[c]}"></i></div>`
+        : `<button class="wire${on(ui.at === k)}" data-do="at:${k}"><b>${place+1}</b><span>${c}</span><i class="${TINT[c]}"></i></button>`
+    }).join('')}</div><div class="plate">
+      <button class="info${on(ui.at === 'đèn')}" data-do="at:đèn"><small>Đèn</small><em class="lamp ${TINT[light.colour]}${light.blinks ? ' blinks' : ''}"></em><strong>${light.colour}, ${light.blinks ? 'nhấp nháy' : 'sáng đều'}</strong></button>
+      <button class="info${on(ui.at === 'seri')}" data-do="at:seri"><small>Seri</small><strong class="serial">${r.serial}</strong></button>
+      <button class="info${on(ui.at === 'hình')}" data-do="at:hình"><small>Hình</small><span class="signs">${r.signs.map(g => `<span>${glyph(g)}<small>${g}</small></span>`).join('')}</span></button></div></div>
+      ${go('Cắt dây '+(v.whole.includes(ui.at) ? v.whole.indexOf(ui.at)+1 : ''),step(s.cut.length,r.steps.length))}`
+  },
+  keys:() => [['↑ ↓','chọn dây'],['Enter','cắt']],
+  told:(r, s, ui) => RIDDLES.bomb.tell(r,s,ui.at),
+  sheet:(r, s, pick) => lead(`${step(s.cut.length,r.steps.length)} Đọc từ trên xuống, làm theo dòng <b>đúng đầu tiên</b>. Dây đã cắt không tính.`)
+    +(r.steps[Math.min(s.cut.length,r.steps.length-1)]).map((o,k) => { const [when,what] = words(o); return row(k,pick,`<b>${k+1}</b><span>${when}<strong>→ ${what}</strong></span>`) }).join('')}
+
+// A wave over a grid four squares high: so many peaks from side to side.
+const W = 240, H = 100, CELL = 22
+function trace([peaks,high,form = 0]) {
+  const points = [], n = 24, one = [t => (1-Math.cos(t*2*Math.PI))/2,t => 1-Math.abs(2*t-1),t => t >= .25 && t < .75 ? 1 : 0,t => t < .92 ? t/.92 : (1-t)/.08][form]
+  for (let k = 0; k < peaks; k++) for (let q = 0; q < n; q++) {
+    const t = q/n
+    // The upright sides of a square are drawn upright.
+    if (form === 2 && (q === n/4 || q === n*3/4)) points.push([k+t,q === n/4 ? 0 : 1])
+    points.push([k+t,one(t)])
+  }
+  points.push([peaks,0])
+  return points.map(([x,y],k) => (k ? 'L' : 'M')+(x/peaks*W).toFixed(1)+' '+(H-6-y*high*CELL).toFixed(1)).join('')
+}
+const wave = (list, named = true) => `<svg class="wave" viewBox="${named ? -16 : 0} 0 ${named ? W+16 : W} ${H}" role="img" aria-label="${looks(list)}">${[0,1,2,3,4].map(k => `<path class="grid" d="M0 ${H-6-k*CELL}H${W}"/>${named && k ? `<text x="-5" y="${H-1-k*CELL}">${k}</text>` : ''}`).join('')}<path class="line" d="${trace(list)}"/></svg>`
+const label = (k, n) => k.from ? ((k.from+k.step*n)/10).toFixed(1).replace('.',',') : k.name === 'Bộ lọc' ? 'ABCD'[n] : String(n+1)
+const radio = {title:'Bộ đàm của địch',well:'Đã nghe được',
+  start:(r, s) => s.tuned ? {at:0,code:[0,0,0]} : {at:0,set:[...r.start]},
+  press(r, s, ui, what, n) {
+    const list = s.tuned ? ui.code : ui.set, most = s.tuned ? 3 : r.knobs.length
+    if (what === 'at') ui.at = +n
+    if (what === 'go') return s.tuned ? {code:[...list]} : {set:[...list]}
+    if (s.tuned) {
+      if (what === 'digit') { list[ui.at] = n; ui.at = Math.min(2,ui.at+1) }
+      if (what === 'left' || what === 'right') ui.at = hold(ui.at,what === 'left' ? -1 : 1,most)
+      if (what === 'up' || what === 'down') list[ui.at] = turn(list[ui.at],what === 'up' ? 1 : -1,10)
+      if (what === 'more' || what === 'less') { ui.at = +n; list[ui.at] = turn(list[ui.at],what === 'more' ? 1 : -1,10) }
+    } else {
+      if (what === 'up' || what === 'down') ui.at = turn(ui.at,what === 'up' ? -1 : 1,most)
+      if (what === 'more' || what === 'less') ui.at = +n
+      const by = {left:-1,less:-1,right:1,more:1}[what]
+      if (by) list[ui.at] = turn(list[ui.at],by,r.knobs[ui.at].gives.length)
+    }
+  },
+  device(r, s, ui) {
+    const name = `<div class="name"><small>Tên máy</small><strong>${r.name}</strong></div>`
+    if (s.tuned) return `<div class="radio">${name}<div class="heard"><small>Nghe được 3 số</small><p>${r.heard.map(n => `<b>${n}</b>`).join('')}</p></div></div>
+      <div class="dials code"><small>Nhập mã</small>${ui.code.map((n,k) => `<div class="wheel${on(ui.at === k)}"><button data-do="more:${k}" aria-label="Tăng">▲</button><button class="face" data-do="at:${k}"><small>Ô ${k+1}</small>${n}</button><button data-do="less:${k}" aria-label="Giảm">▼</button></div>`).join('')}</div>${go('Gửi mã',step(1,2))}`
+    return `<div class="radio">${name}${wave(r.knobs.map((k,n) => k.gives[ui.set[n]]))}</div>
+      <div class="knobs">${r.knobs.map((k,n) => `<div class="knob${on(ui.at === n)}"><small>${k.name}</small><button data-do="less:${n}" aria-label="Giảm">◀</button><button class="dial" data-do="at:${n}" style="--turn:${(ui.set[n]/(k.gives.length-1)*270-135).toFixed(0)}deg"><i></i></button><button data-do="more:${n}" aria-label="Tăng">▶</button><strong>${label(k,ui.set[n])}</strong></div>`).join('')}</div>${go('Bắt sóng',step(0,2))}`
+  },
+  keys:(r, s) => s.tuned ? [['0–9','nhập số'],['← →','chọn ô'],['Enter','gửi']] : [['↑ ↓','chọn núm'],['← →','vặn'],['Enter','bắt sóng']],
+  told:(r, s) => RIDDLES.radio.tell(r,s),
+  sheet:(r, s, pick) => s.tuned ? lead(step(1,2)+' Ghép 3 số nghe được thành mã:')+r.cells.map((c,k) => row(k,pick,`<span class="big">${cell(c,k)}</span>`)).join('')
+    : lead(step(0,2)+' Tìm <b>tên ghi trên máy</b>, chỉnh sóng trên máy cho giống sóng này.')+r.list.map((o,k) => row(k,pick,`<span class="call"><strong>${o.name}</strong>${o.wave[0]} đỉnh, cao ${o.wave[1]} ô${o.wave.length > 2 ? '<br>sóng '+FORMS[o.wave[2]] : ''}</span>${wave(o.wave,false)}`)).join('')}
+
+const cipher = {title:'Máy mật mã',well:'Đã giải mã',
+  start:r => ({at:0,turn:r.wheels.map(() => 0)}),
+  press(r, s, ui, what, n) {
+    if (what === 'at' || what === 'more' || what === 'less') ui.at = +n
+    if (what === 'digit' && n && n <= r.wheels.length) ui.at = n-1
+    if (what === 'left' || what === 'right') ui.at = turn(ui.at,what === 'left' ? -1 : 1,r.wheels.length)
+    const by = {up:-1,less:-1,down:1,more:1}[what]
+    if (by) ui.turn[ui.at] = turn(ui.turn[ui.at],by,r.wheels[ui.at].length)
+    if (what === 'go') return {word:r.wheels.map((w,k) => w[ui.turn[k]]).join('')}
+  },
+  device:(r, s, ui) => `<div class="mark"><small>Dấu</small><strong>${r.mark}</strong></div>
+    <div class="dials">${r.wheels.map((w,k) => `<div class="wheel${on(ui.at === k)}"><span class="sent">${r.kind === 'signs' ? glyph(r.sent[k]) : r.sent[k]}</span>${r.kind === 'signs' ? `<small>${r.sent[k]}</small>` : ''}
+      <button data-do="less:${k}" aria-label="Chữ trước">▲</button><i>${w[turn(ui.turn[k],-1,w.length)]}</i><button class="face" data-do="at:${k}">${w[ui.turn[k]]}</button><i>${w[turn(ui.turn[k],1,w.length)]}</i><button data-do="more:${k}" aria-label="Chữ sau">▼</button></div>`).join('')}</div>${go('Mở khóa')}`,
+  keys:() => [['← →','chọn ô'],['↑ ↓','xoay chữ'],['Enter','mở']],
+  told:(r, s) => RIDDLES.cipher.tell(r,s),
+  sheet(r, s, pick) {
+    if (r.kind === 'signs') return lead('Xem <b>dấu</b> trên máy, đọc chữ ở cột của dấu đó.')+`<div class="table">${r.signs.map((g,n) => row(n,pick,`<span class="sign">${glyph(g)}<small>${g}</small></span>${r.marks.map((m,k) => `<span><small>${m}</small>${r.keys[k][n]}</span>`).join('')}`)).join('')}</div>`
+    const marks = r.marks.map((_,k) => { const [m,what] = rule(r,k).split(': '); return row(k,pick,`<b class="tag">${m}</b><span>${what[0].toUpperCase()+what.slice(1)}</span>`) }).join('')
+    if (r.kind === 'shift') return lead('Xem <b>dấu</b> trên máy, đổi từng chữ theo dòng của dấu đó.')+marks+`<div class="letters">${[...ALPHABET].map(c => `<i>${c}</i>`).join('')}</div><p class="lead">Lùi 1 chữ: D thành C. Tiến 1 chữ: D thành E.</p>`
+    return lead('Mỗi chữ là 2 số: <b>hàng</b> và <b>cột</b>. Số nào trước thì xem dấu trên máy.')+marks+`<div class="square"><i></i>${[1,2,3,4,5].map(n => `<b>${n}</b>`).join('')}${[0,1,2,3,4].map(n => `<b class="${pick === r.marks.length+n ? 'on' : ''}">${n+1}</b>`+[...r.square.slice(n*5,n*5+5)].map(c => `<i class="${pick === r.marks.length+n ? 'on' : ''}">${c}</i>`).join('')).join('')}</div>`
+  }}
+
+// The scheme: the canal's arms with their gates, A on the left, B on the right.
+function scheme(o, way = []) {
+  const x = n => 40+n%3*110, y = n => 28+Math.floor(n/3)*62, used = [...new Set(o.arms.flat())], top = Math.min(...used.map(y))-22
+  return `<svg class="scheme" viewBox="0 ${top} 300 ${Math.max(...used.map(y))+22-top}" role="img" aria-label="Sơ đồ kênh">${o.arms.map(([a,b],k) => `<path class="${way.includes(k) ? 'way' : ''}" d="M${x(a)} ${y(a)}L${x(b)} ${y(b)}"/>`).join('')}
+    ${used.map(n => `<circle class="turn" cx="${x(n)}" cy="${y(n)}" r="6"/>`).join('')}
+    ${o.arms.map(([a,b],k) => `<g class="gate${way.includes(k) ? ' way' : ''}" transform="translate(${(x(a)+x(b))/2} ${(y(a)+y(b))/2})"><circle r="13"/><text y="6">${k+1}</text></g>`).join('')}
+    ${[['A',o.a],['B',o.b]].map(([c,n]) => `<g class="end" transform="translate(${x(n)+(c === 'A' ? -18 : 18)} ${y(n)})"><rect x="-13" y="-14" width="26" height="28"/><text y="7">${c}</text></g>`).join('')}</svg>`
+}
+const board = (r, s) => r.boards[Math.min(s.step,r.boards.length-1)]
+const locks = {title:'Cần gạt cửa kênh',well:'Nước đã chảy',
+  start:(r, s) => ({at:Math.max(0,board(r,s).arms.findIndex((_,k) => !board(r,s).stuck.includes(k))),levers:[...board(r,s).start]}),
+  press(r, s, ui, what, n) {
+    const o = board(r,s), most = o.arms.length, set = (k, v) => { if (!o.stuck.includes(k)) ui.levers[k] = v }
+    if (what === 'left' || what === 'right') ui.at = turn(ui.at,what === 'left' ? -1 : 1,most)
+    if (what === 'up' || what === 'down') set(ui.at,what === 'up' ? 1 : 0)
+    if (what === 'digit' && n && n <= most) { ui.at = n-1; set(ui.at,1-ui.levers[ui.at]) }
+    if (what === 'flip') { ui.at = +n; set(ui.at,1-ui.levers[ui.at]) }
+    if (what === 'go') return {levers:[...ui.levers]}
+  },
+  device(r, s, ui) {
+    const o = board(r,s)
+    return `<div class="levers">${o.arms.map((_,k) => { const bad = o.stuck.includes(k); return `<button class="lever${on(ui.at === k)}${bad ? ' bad' : ''}" data-do="flip:${k}"><b>${k+1}</b><span class="slot ${ui.levers[k] ? 'up' : 'down'}"><i></i></span><small>${bad ? 'HỎNG' : ui.levers[k] ? 'LÊN' : 'XUỐNG'}</small></button>` }).join('')}</div>
+      <p class="lead">Cửa ghi HỎNG bị kẹt, luôn đóng.</p>${go('Mở nước',step(s.step,r.boards.length))}`
+  },
+  keys:() => [['← →','chọn cần'],['↑ ↓','gạt'],['1–8','gạt nhanh'],['Enter','mở nước']],
+  told:(r, s) => RIDDLES.locks.tell(r,s),
+  sheet(r, s, pick) {
+    const o = board(r,s), all = ways(o), more = besides(o)
+    return lead(step(s.step,r.boards.length)+' Cho nước chảy từ <b>A</b> tới <b>B</b> theo một đường <b>không có cửa hỏng</b>. Mở hết cửa trên đường đó, còn lại đóng.')+scheme(o,all[pick])
+      +(all[pick] ? `<p class="picked">${RIDDLES.locks.rows(r,s)[pick]}</p>` : '')
+      +row(all.length,pick,`<span>Cần LÊN là <b>${o.up ? 'MỞ' : 'ĐÓNG'}</b>, XUỐNG là <b>${o.up ? 'ĐÓNG' : 'MỞ'}</b></span>`)+(more ? row(all.length+1,pick,`<span><b>${more}</b></span>`) : '')
+  }}
+
+export const FACES = {bomb,radio,cipher,locks}
