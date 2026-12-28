@@ -1641,12 +1641,13 @@ export async function island(ctx,progress) {
     if (!r.ok) throw new Error(r.status+' '+index.files.base)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   }).then(decodeBase).then(shapes => [...shapes,...offshore()])
-  // Its canyons stand about twice as tall as the city's and its falls are
-  // longer and slower (no dive held): the shade looks further down a fall,
-  // takes towers lower over the body, counts a slower drop as a long one,
-  // lets a long drop darken the air before the walls rise round it, and
-  // keeps its dark longer, so the dive off the summit tower goes from the
-  // evening's light down into night between the towers (canyon.js).
+  // Made for the swinging game, whose canyons stand about twice as tall as
+  // the city's (scale.js) and whose falls are longer and slower (no dive
+  // held): the shade looks further down a fall, takes towers lower over the
+  // body, counts a slower drop as a long one, lets a long drop darken the
+  // air before the walls rise round it, and keeps its dark longer, so the
+  // dive off the summit tower goes from the evening's light down into night
+  // between the towers (canyon.js).
   ctx.canyon = {lead:1.6,reach:160,clear:16,rise:.35,slow:30,fast:80,drop:.34,air:.3,fade:.12}
 
   // The first tiles are asked for round where play starts: where a

@@ -18,9 +18,10 @@
 //   (smoothly, over 2.5 km).
 // For any one place the result rises with the real height, so no building
 // is drawn below a lower neighbour standing beside it.
-// With these, measured on the data, half the buildings of a district stand
-// under 25 m in the walk-up districts and 27 m in Midtown, a tenth of them
-// over 70 m in Midtown and 90 m downtown.
+// With these, measured on the data: half the buildings stand under about
+// 25 m in the walk-up districts and in Midtown and 36 m downtown, a tenth
+// over 70 m in Midtown and 92 m downtown; the tallest that is no landmark
+// is 126 m in Midtown, 134 m downtown, the summit tower 292 m.
 //
 // The swinging game (?classic, city.js) keeps the canyons it was made
 // with, two to three times as tall (canyon, below): its race is laid out
