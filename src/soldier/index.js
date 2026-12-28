@@ -172,7 +172,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // The story keeps to the streets: no place of its is picked indoors.
   const streets = Object.create(ground,{paved:{value:(i,j) => !houses.some(r => indoors(r,i,j,1.5)) && ground.paved(i,j)}})
   // The story, and what of it is in the city.
-  const spots = createSpots(streets)
+  // Nor close by a post of the enemy's, whose guards would have him there.
+  const clear = Object.create(streets,{paved:{value:(i,j) => !sites.some(s => Math.hypot(s.x-i,s.z-j) < (s.r ?? 10)+42) && streets.paved(i,j)}})
+  const spots = createSpots(clear)
   const props = endless ? null : createProps(ctx), friends = [chapter.friend,...chapter.friends ?? []].filter(f => f && !endless).map(f => createFriend(ctx,f))
   const barricades = createPosts(ctx,works)
   // A chapter's own doings, if it has any: scene(env) → {step(dt, now), reset()}.

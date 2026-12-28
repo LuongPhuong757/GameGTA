@@ -15,7 +15,7 @@ export const two = {
       ['Vy','Lâm trốn ở khu Venice, và chúng đang lục từng nhà. Có một chốt chặn ngay trên phố, tránh nó ra.'],
       ['Cắt','Còn liên lạc được với Lâm không?'],
       ['Vy','Mất sóng rồi. Tin cuối chỉ có ba chữ: nước đang đứng.']]},
-    {kind:'talk',when:{family:'saved'},lines:[['Vy','À, gia đình anh cứu nhắn: Lâm là người cao, áo sáng màu. Dân ở đó giấu Lâm mấy ngày nay.']]},
+    {kind:'talk',when:{family:'saved'},lines:[['Vy','À, gia đình anh cứu nhắn: Lâm đội mũ len xanh, áo kẻ ngang. Thấy là nhận ra ngay.']]},
 
     {kind:'fight',save:true,roll:['road',0],limit:[95,130],goal:'Hạ toán lính trước khi chốt kịp chi viện',gift:{kind:'grenade',id:'two'},force:{waves:1,shooters:2,skill:.8,roles:['rush','bomber']},lines:[
       ['Vy','Một toán vừa rời chốt, đi về phía anh. Hạ nhanh, để lâu là cả chốt kéo ra!']]},

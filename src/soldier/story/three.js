@@ -39,9 +39,9 @@ export const three = {
       ['Cắt','Còn Lâm?'],
       ['Vy','Chúng bắt rồi, đưa qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
     // He came by the street with half of them behind him: they are awake.
-    {kind:'go',save:true,when:{route:['river',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
+    {kind:'go',save:true,when:{route:['river',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',place:'entry',on:quay(28,-1902),within:8,lines:[
       ['Vy','Chúng đi tuần theo tốp ở lối vào. Nấp cho qua, hoặc hạ cả tốp.']]},
-    {kind:'go',save:true,when:{route:'road'},patrol:2,goal:'Vào Bến du thuyền',place:'entry',on:quay(74,-1904),within:8,lines:[
+    {kind:'go',save:true,when:{route:'road'},patrol:2,goal:'Vào Bến du thuyền',place:'entry',on:quay(28,-1902),within:8,lines:[
       ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
 

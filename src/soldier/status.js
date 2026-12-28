@@ -93,6 +93,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     vote.dataset.left = left > 0 ? left+' giây để chọn' : 'Chọn đi!'
     if (vote.dataset.of === key) return
     vote.dataset.of = key
+    hide(banner,true)
     vote.replaceChildren(...options.map((o,k) => {
       const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span')
       key.textContent = k+1
