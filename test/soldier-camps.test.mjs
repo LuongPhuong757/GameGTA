@@ -235,18 +235,18 @@ test('teams that were down stay so when he falls; one with men left is made up a
 })
 
 test('the jammers are cut in one round, or start again', () => {
-  const c = {x:CAMP.x,z:CAMP.z,r:CAMP.r,guards:0}, [t] = CAMP.tasks, log = [], me = {position:new Vector3()}
-  begin(CAMP,c)
+  const c = {x:CAMP.x,z:CAMP.z,r:CAMP.r,guards:0}, step = CAMP.tasks.findIndex(t => t.kind === 'jammer'), t = CAMP.tasks[step], log = [], me = {position:new Vector3()}
+  begin(CAMP,c,step)
   const run = n => { for (let k = 0; k < n; k += .05) tend(CAMP,c,.05,[me],false,name => log.push(name)) }, go = k => { const p = out(CAMP,...t.at[k]); me.position.set(p.x-1,-19.2,p.z) }
   go(0); run(t.time+.1)
   assert.ok(c.timer > t.limit-1 && log.includes('rush') && log.includes('part'))
   run(t.limit)
   assert.ok(log.includes('lapse'))
   c.work.fill(0); c.timer = 0
-  for (const k of [0,1,2]) { go(k); run(t.time+.1) }
+  for (const k of t.at.keys()) if (k) { go(k-1); run(t.time+.1) }
   assert.equal(over(CAMP,c),false)
   again(CAMP,c)
   assert.ok(c.work.every(w => !w))
-  for (const k of [0,1,2,3]) { go(k); run(t.time+.1) }
+  for (const k of t.at.keys()) { go(k); run(t.time+.1) }
   assert.ok(over(CAMP,c))
 })

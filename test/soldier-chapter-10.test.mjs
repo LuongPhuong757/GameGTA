@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {BREAKS,CAMP,WORKS,HILLS,TOWER,tower} from '../src/soldier/story/eiffel.js'
-import {ten} from '../src/soldier/story/ten.js'
-import {ATONCE} from '../src/soldier/growth.js'
-import {forceFor} from '../src/soldier/story/director.js'
+import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,WEST,WORKS,tower} from '../src/soldier/story/eiffel.js'
+import {ENDINGS,ENOUGH,ending,ten} from '../src/soldier/story/ten.js'
+import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
+import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
+import {createDirector} from '../src/soldier/story/director.js'
+import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
+import {createMarch} from '../src/soldier/march.js'
+import {newArms} from '../src/soldier/rifle.js'
 import {solids} from '../src/soldier/posts.js'
 import {createCamps} from '../src/soldier/camps.js'
 import {createPatrols} from '../src/soldier/patrol.js'
@@ -13,7 +17,7 @@ import {createGround} from '../src/soldier/ground.js'
 import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
 
-const built = eiffel({plain:true}).solids, put = solids([...WORKS,CAMP])
+const built = eiffel({plain:true}).solids, put = solids([...WORKS,CAMP]).filter(s => s.y < -10), all = solids([...WORKS,CAMP])
 const door = b => ({x:b.x,z:b.z,y:b.y+b.h/2,w:b.w,d:b.d,h:b.h,yaw:b.yaw,tag:'break'})
 const land = extra => {
   const geo = geometry({shapes:[...built,...put,...extra]},new Vector3()), ground = createGround(geo,body(geo,null),HILLS)
@@ -47,21 +51,6 @@ test('from the avenue to the camp cover is never far, by either way', () => {
   for (let u = 252; u > 20; u -= 2) assert.ok(near(u,0) < 8.5,`none near ${u}, 0: ${near(u,0)}`)
   for (let u = 78; u > 40; u -= 2) assert.ok(near(u,28.5) < 8.5,`none near ${u}, 28: ${near(u,28.5)}`)
 })
-test('they come six at a time, one behind a shield, and TNT is at hand where it is wanted', () => {
-  for (const b of ten.beats.filter(b => ['fight','hold'].includes(b.kind))) {
-    const f = forceFor(b.force)
-    assert.deepEqual([f.team,f.shields],[6,1])
-    assert.ok(f.shooters <= ATONCE)
-  }
-  // He has two of his guard with him, as Vy says, whatever a team is.
-  assert.deepEqual(ten.beats.filter(b => b.kind === 'boss' && b.force).map(b => forceFor(b.force).team),[2,2])
-  const arch = ten.beats.findIndex(b => b.gift?.kind === 'tnt'), post = ten.beats.findIndex(b => b.kind === 'post')
-  assert.ok(arch >= 0 && arch < post)
-  const [x,z] = ten.beats[arch].on, [gate] = BREAKS
-  assert.ok(Math.hypot(x-gate.x,z-gate.z) < 40)
-  assert.equal(ten.beats.at(-1).if,'silence')
-})
-
 const crewOf = list => ({list,up:() => list,off:(x, z) => Math.min(...list.map(c => Math.hypot(x-c.position.x,z-c.position.z))),nearest(x, z) { return list.reduce((a,b) => Math.hypot(a.position.x-x,a.position.z-z) <= Math.hypot(b.position.x-x,b.position.z-z) ? a : b) }})
 test('the camp\'s extra guards, put up from far off, stand on no one and in nothing; once it is taken no one is awake', () => {
   const geo = geometry({shapes:[...built,...put]},new Vector3()), feet = body(geo,null), men = [], at = new Vector3(TOWER.x+88,-19.2,TOWER.z)
@@ -71,7 +60,7 @@ test('the camp\'s extra guards, put up from far off, stand on no one and in noth
   // Nothing of the ground is known as yet, as when he comes from afar.
   const camps = createCamps({shapes:[],scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}},{motor:{geo,feet,position:at},foes,crew,sites:[CAMP],on() {},ground:{known:() => false,open:() => false,settle:() => null}})
   for (let t = 0; t < 6; t += .05) camps.step(.05,false)
-  assert.ok(men.length > 12,'more than are planned: '+men.length)
+  assert.ok(men.length > 6,'more than are planned: '+men.length)
   for (const m of men) {
     const p = m.march.position
     for (const o of men) assert.ok(o === m || Math.hypot(o.march.position.x-p.x,o.march.position.z-p.z) > 1,'two on one spot')
@@ -93,4 +82,158 @@ test('a patrol finds its way where a canal or a house lies in line with the goal
   for (let t = 0; t < 3; t += .1) p.step(.1,{at:0},{kind:'go',patrol:1},goal)
   assert.equal(p.teams.length,1)
   assert.ok(p.teams[0].ends[0][0] > 20,'round by the side')
+})
+
+// ---- up the tower ---------------------------------------------------------
+const world = () => ({shapes:[...built,...all,...SOLIDS],movers:null,edges:[]})
+test('one can walk from the grass to the lift, and by the stairs outside to the second platform', () => {
+  const m = createMarch(world(),newArms()), p = m.position
+  const go = (start, points) => {
+    m.reset(new Vector3(TOWER.x+start[0],start[2],TOWER.z+start[1]),0)
+    let t = 0
+    for (const [u,v] of points) {
+      let n = 0
+      for (; n < 60*8; n++) {
+        const dx = TOWER.x+u-p.x, dz = TOWER.z+v-p.z
+        if (Math.hypot(dx,dz) < .35) break
+        m.step(t += 1/60,1/60,{y:1,run:true},Math.atan2(-dx,-dz),0)
+      }
+      assert.ok(n < 480,`stuck on the way to ${u}, ${v} at ${(p.x-TOWER.x).toFixed(1)}, ${(p.z-TOWER.z).toFixed(1)}, ${p.y.toFixed(1)}`)
+    }
+    return p.y
+  }
+  const zig = (a, b, from, flights, first = 0) => Array.from({length:flights},(_,k) => { const s = (k%2 ? -1 : 1)*from, u = (k+first)%2 ? b-1.3 : a+1.3; return [[u,s*7.2],[u,-s*7.2]] }).flat()
+  const near = (y, want) => assert.ok(Math.abs(y-want) < .1,y+' is not '+want)
+  near(go([18.7,10,-19.1],[...zig(14.4,20,1,3,1),[12,-7.2]]),LEVEL.a)
+  near(go([12,-7.2,LEVEL.a],[[-6,-6],[-12.6,1],[-13,7.2],...zig(-20.5,-14.9,1,3),[-12.6,-7.2]]),LEVEL.b)
+  near(go([-12.6,-7.2,LEVEL.b],[[-6.5,-10.6],[0,-8],[7.6,-7],[13,-7.2],...zig(14.4,20,-1,3),[23,7.2]]),LEVEL.one)
+  near(go([23,7.2,LEVEL.one],[[22.6,-6],[22.6,-15.4],[25.3,-15.4],[25.3,-4.4],[29,-4.4],[29,0]]),LEVEL.roof)
+  near(go([-22.6,17,LEVEL.one],[[-25.3,16],[-25.3,4.4],[-28,4.4],[-30.7,7.6],...zig(-32.2,-26.6,1,WEST.flights),[-23,7.2]]),LEVEL.two)
+})
+test('the floors are known one at a time, by where he is; all he needs there can be walked to', () => {
+  const geo = geometry(world(),new Vector3()), ground = createGround(geo,body(geo,null),HILLS)
+  const on = (u, v, y) => { const p = new Vector3(TOWER.x+u,y,TOWER.z+v); for (let n = 0; n < 500; n++) ground.step(p); return p }
+  const reach = (p, [x,z]) => ground.route(p.x,p.z,x,z,30000)
+  let p = on(0,0,LEVEL.a+.1)
+  assert.equal(ground.storey,LEVEL.a)
+  assert.ok(Math.abs(ground.height(p.x,p.z)-LEVEL.a) < .1)
+  assert.ok(!ground.open(Math.floor(TOWER.x+30),Math.floor(TOWER.z)),'over the edge there is nothing')
+  p = on(23,7,LEVEL.one)
+  for (const c of CELLS) assert.ok(reach(p,c),'to where she is held')
+  p = on(22,0,LEVEL.two)
+  for (const [x,z] of [BOMBS[0].at,BOMBS[0].sheet,BOMBS[1].at,BOMBS[1].sheet,STANDS.first,STANDS.last,STANDS.away,UP]) assert.ok(reach(p,[x,z]),'to '+[x-TOWER.x,z-TOWER.z])
+  // On his way up it is still the floor below that counts; on the street, the street.
+  on(16,0,LEVEL.a+9)
+  assert.equal(ground.storey,LEVEL.a)
+  on(60,0,LEVEL.street)
+  assert.equal(ground.storey,null)
+})
+test('the guards of each stage stand on their floor, clear of what is there', () => {
+  const geo = geometry(world(),new Vector3()), feet = body(geo,null), high = {...LEVEL,balcony:WEST.balcony}
+  for (const [id,spec] of Object.entries(GUARDS)) {
+    assert.ok(manned(spec,1) === spec.least && manned(spec,4) === spec.men.length && spec.least < spec.men.length)
+    for (const [u,v,floor] of spec.men) {
+      const x = TOWER.x+u, z = TOWER.z+v, y = high[floor]
+      assert.ok(Math.abs((feet.below(x,y+.3,z,.6)?.y ?? -99)-y) < .1,id+': no floor under '+[u,v])
+      assert.ok(!geo.query(x-.4,z-.4,x+.4,z+.4,[],y+.25,y+1.7).some(s => geo.overlap(s,x,z,.35)),id+': in something at '+[u,v])
+    }
+  }
+})
+test('the arrow goes from stairs to stairs, by the lift or by the stairs outside', () => {
+  const at = (u, v, y) => ({x:TOWER.x+u,y,z:TOWER.z+v}), up = LEVEL.two
+  assert.ok(Math.abs(onward(at(60,0,LEVEL.street),LEVEL.a).x-(TOWER.x+18.7)) < .01)
+  assert.equal(onward(at(0,0,LEVEL.a),LEVEL.a),null)
+  assert.equal(onward(at(18,0,-10),LEVEL.b).y,LEVEL.a)
+  assert.ok(onward(at(23,7,LEVEL.one),up,'lift').x > TOWER.x && onward(at(23,7,LEVEL.one),up,'stairs').x < TOWER.x)
+  assert.ok(onward(at(29,0,90),up,'lift').y === up && onward(at(-30,10,96.2),up,'stairs').y === up)
+  assert.equal(floorAt(LIFT.high),LEVEL.two)
+  assert.ok(fallen(4) === 0 && fallen(11) > .3 && fallen(24) === 1)
+})
+
+// ---- the story ------------------------------------------------------------
+// One run through it with nothing but the director: what is played, and what
+// is on record at the end.
+function play(facts, {rolls = 0, votes = {}, solve = true} = {}) {
+  const story = createDirector(ten,{pick:b => ({x:b.on?.[0] ?? 0,y:b.on?.[2] ?? 0,z:b.on?.[1] ?? 0}),fight() {},won:() => true,boss:() => 1,cleared:() => true,held:() => true,taken:() => 1,spot:() => ({position:[0,0,0]}),
+    progress:() => ({beaten:1,share:1}),saga:() => facts,run:of => of ?? {seed:5,rolls:{lawn:rolls,cell:rolls,way:rolls,bomb:rolls}},failed() {},quiet:() => true},() => 0)
+  const seen = []
+  for (let n = 0; n < 4000 && !story.now.done; n++) {
+    const {beat,now} = story, place = story.place
+    if (now.at >= 0 && seen.at(-1) !== now.at) seen.push(now.at)
+    if (now.line) now.line.left = 0
+    if (beat?.kind === 'choose') story.vote(0,votes[beat.id])
+    if (beat?.kind === 'solve') { if (solve) story.act(0,story.hint()); else now.riddle.misses = 9 }
+    story.step(.5,[{id:0,x:place?.x ?? 0,y:place?.y ?? 0,z:place?.z ?? 0,down:false}])
+  }
+  assert.ok(story.now.done,'stuck at '+story.now.at+' '+story.beat?.kind)
+  return {facts:story.now.facts,beats:seen.map(k => ten.beats[k])}
+}
+test('the four endings follow from the proof, the transmitter, Khôi and what is sent out', () => {
+  const rows = [], {truth,heroes,witness,silence} = Object.fromEntries(Object.keys(ENDINGS).map(k => [k,k]))
+  for (const proof of [undefined,0,3,ENOUGH,7]) for (const solve of [true,false]) for (const engineer of ['radio','power',undefined]) for (const colonel of ['spare','arrest','kill']) for (const air of ['all','hide']) {
+    const {facts} = play({proof,engineer},{solve,votes:{colonel,air}}), far = (proof ?? 0) >= ENOUGH && (solve || engineer === 'radio')
+    const want = far ? air === 'all' ? truth : heroes : colonel === 'kill' ? silence : witness
+    assert.equal(facts.end,want,JSON.stringify({proof,solve,engineer,colonel,air}))
+    // Those who come set out before the last words are said.
+    assert.equal(due({...facts,end:undefined}),want)
+    assert.equal(facts.reach,far ? 'far' : 'near')
+    rows.push(facts.end)
+  }
+  assert.equal(new Set(rows).size,4)
+  assert.deepEqual(Object.values(ENDINGS).map(e => e.n),[1,2,3,4])
+})
+test('whatever was settled before, each way through is whole and of the length it should be', () => {
+  const pick = {lam:['alive','dead',undefined],brother:['friend','bound','dead',undefined],khoi:['hurt','free',undefined],deal:['real','fake','refused',undefined],ally:['brother','boatmen','folk','alone',undefined],arms:['sunk','loose',undefined],proof:[undefined,0,1,2,3,4,5,6,7]}
+  for (let n = 0; n < 180; n++) {
+    const facts = Object.fromEntries(Object.entries(pick).map(([k,l],i) => [k,l[(n*(i+3)+(n >> i))%l.length]])), {beats} = play(facts,{rolls:n%2,votes:{colonel:['spare','arrest','kill'][n%3],air:['all','hide'][n%2]},solve:n%5 > 0})
+    const count = f => beats.filter(f).length, doing = count(b => b.kind !== 'talk')
+    assert.ok(doing >= 13 && doing <= 17,doing+' beats of doing: '+beats.map(b => b.kind))
+    assert.equal(count(b => b.kind === 'solve'),1)
+    assert.equal(count(b => b.kind === 'choose'),2)
+    assert.equal(count(b => b.kind === 'post'),1)
+    assert.equal(count(b => b.kind === 'hold'),0)
+    assert.equal(count(b => b.kind === 'use'),1,'she is freed once')
+    assert.equal(count(b => b.stage),3)
+    assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
+    assert.ok(count(b => b.limit) >= 3)
+    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 7' : 'tay không').test(beats[0].lines[1][1]))
+  }
+})
+test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {
+  assert.equal(wear(100,36),64)
+  assert.equal(wear(100,36,true),100-36*GUARDED)
+  assert.equal(wear(100,900),0)
+  assert.deepEqual(partsOf('hurt'),[1,3])
+  assert.deepEqual(partsOf(null),[1,2,3])
+  assert.ok(HURT < 1 && PARTS.length === 3)
+})
+test('the last card names the ending, who comes home and who does not', () => {
+  const card = ending({end:'heroes',proof:5,lam:'alive',brother:'dead',family:'saved',colonel:'kill'})
+  assert.match(card.title,/^Kết cục 2\/4: /)
+  assert.match(card.text,/Về nhà: Lâm, gia đình/)
+  assert.match(card.text,/Không về nữa: em trai Vy, Khôi/)
+  assert.match(card.text,/5\/7/)
+  assert.match(ending({end:'silence'}).text,/Không về nữa: Lâm\./)
+  assert.equal(ending({}),null)
+  assert.ok(ten.ending === ending)
+})
+test('told to the end it can all be begun anew, and the endings seen are remembered', () => {
+  const kept = new Map(), was = globalThis.localStorage
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k => kept.get(k) ?? null,setItem:(k, v) => kept.set(k,v),removeItem:k => kept.delete(k)}})
+  try {
+    remember(9,{proof:6}); run(10,{seed:4,rolls:{}})
+    ending({end:'truth'}); ending({end:'silence'}); ending({end:'truth'})
+    assert.deepEqual(endings(),['truth','silence'])
+    afresh()
+    assert.deepEqual(recall(9),{})
+    assert.equal(running(10),null)
+    assert.deepEqual(endings(),['truth','silence'])
+  } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,value:was}) }
+})
+
+test('men shot from below do not end a stage: one of the squad has to be up there', () => {
+  const at = {x:TOWER.x+20,y:LEVEL.two,z:TOWER.z}, on = (u, y) => ({position:new Vector3(TOWER.x+u,y,TOWER.z)})
+  assert.ok(!reached([on(29,LEVEL.roof),on(20,LEVEL.one)],at))
+  assert.ok(reached([on(20,LEVEL.one),on(-10,LEVEL.two)],at))
+  assert.ok(!reached([on(20,LEVEL.two)],null))
 })

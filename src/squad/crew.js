@@ -27,9 +27,11 @@ export function createCrew({motor, player, ground = null, arms = null, survey = 
     off:(x, z) => crew.list.reduce((d,c) => Math.min(d,off(c,x,z)),Infinity),
     add(mate) {
       let own = null
-      Object.defineProperty(mate,'ground',{get:() => own?.ready && off(mate,self.position.x,self.position.z) > 22 ? own : ground})
+      // On another floor of the same house.
+      const above = m => Math.abs(m.position.y-self.position.y) > 9
+      Object.defineProperty(mate,'ground',{get:() => own?.ready && (off(mate,self.position.x,self.position.z) > 22 || above(mate)) ? own : ground})
       // Only a teammate gone some way off needs ground of his own looked at.
-      mate.look = () => { if (survey && off(mate,self.position.x,self.position.z) > 16) (own ??= survey()).step(mate.position,45) }
+      mate.look = () => { if (survey && (off(mate,self.position.x,self.position.z) > 16 || above(mate))) (own ??= survey()).step(mate.position,45) }
       crew.list.push(mate)
       return mate
     },

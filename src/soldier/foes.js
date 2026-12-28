@@ -189,7 +189,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
      of his own (roles.js). One who is `calm` stands his watch and
      leaves the player be (camps.js). */
   function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
-    const man = men.find(m => !m.on) ?? men.filter(m => m.dead).sort((p,q) => q.gone-p.gone)[0]
+    // One is `kept` for someone the story has yet to bring (story/boss.js).
+    const man = men.find(m => !m.on && !m.kept) ?? men.filter(m => m.dead && !m.kept).sort((p,q) => q.gone-p.gone)[0]
     if (!man) return null
     return raise(man,{x,z},skill,{trail,home,post,camp,fresh,high,patch,chief,plate,role})
   }

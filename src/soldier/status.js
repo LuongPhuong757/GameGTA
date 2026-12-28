@@ -7,6 +7,7 @@ import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
 import {PATIENCE} from './story/director.js'
+import {afresh} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
 
@@ -46,16 +47,19 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   // The next chapter; after the last, the war for the posts by itself.
   // Each is a page of its own.
   const after = story && chapters.find(c => c.number > story.chapter.number)
+  // Once it is told to the end: all of it anew, with nothing settled.
+  const renew = !!story?.chapter.ending && !after
   const endless = () => {
     const url = new URL(location.href)
     if (after) url.searchParams.set('chapter',after.number)
+    else if (renew) { url.searchParams.set('chapter',1); afresh() }
     else { url.searchParams.delete('chapter'); url.searchParams.set('endless','') }
     // Together they all go; one who only follows asks the lead to.
-    const next = squad?.go((after ? String(after.number) : 'e')+(url.searchParams.has('thu') ? 't' : ''))
+    const next = squad?.go((after ? String(after.number) : renew ? '1' : 'e')+(url.searchParams.has('thu') ? 't' : ''))
     if (next !== false) location.href = next ?? url
   }
   if (squad) squad.ask = endless
-  if (after) get('.card .on').lastChild.data = 'Chương '+after.number
+  if (after || renew) get('.card .on').lastChild.data = after ? 'Chương '+after.number : 'Chơi lại từ chương 1'
   const post = get('.post'), take = get('.take'), star = get('.chief'), badges = all('.role')
   onward.tabIndex = -1
   onward.onclick = endless
@@ -148,7 +152,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       const {now,chapter} = story, minutes = Math.floor(now.time/60), seconds = Math.floor(now.time%60)
       text(card.querySelector('h2'),now.done ? 'Xong chương '+chapter.number : now.late ? story.beat?.kind === 'chase' && !story.beat.limit ? 'Để mất dấu' : 'Hết giờ' : squad?.mates.length ? 'Cả tổ đã gục' : 'Đã gục ngã')
       text(card.querySelector('p'),now.done ? chapter.next : 'Trở lại: '+(chapter.beats[now.save?.at]?.goal ?? 'đầu chương'))
-      const end = now.done && chapter.endings?.[now.choice]
+      // The last chapter's ending is worked out from all that was settled.
+      const end = now.done && (chapter.ending?.(now.facts) ?? chapter.endings?.[now.choice])
       if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
       card.classList.toggle('end',!!end)
       card.querySelector('button').lastChild.data = now.done ? 'Chơi lại chương' : 'Thử lại'

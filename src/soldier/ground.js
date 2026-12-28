@@ -13,8 +13,10 @@ const STEPS = [[1,0,10],[-1,0,10],[0,1,10],[0,-1,10],[1,1,14],[1,-1,14],[-1,1,14
 export const ramp = s => s.slope && s.tag === 'building' && s.minY < STREET+BRIDGE
 // `hills`: a box with a fifth number is ground lower than the street, out in
 // the water: there it is the highest of the sands and boards not over that.
+// With a list for the fifth it has floors over one another, that high: what is
+// known is then the floor the player is on, and only that (`storey`).
 export function decks(geo, feet, hills = []) {
-  const spans = [], low = hills.filter(b => b.length > 4)
+  const spans = [], low = hills.filter(b => typeof b[4] === 'number')
   function shoal(x, z, most) {
     let y = -Infinity
     for (const s of geo.query(x-.05,z-.05,x+.05,z+.05,spans,WATER,most+.5)) {
@@ -49,7 +51,11 @@ export function createGround(geo, feet, hills = []) {
   let cx = 0, cz = 0, ring = 0, along = 0, known = 0, ready = false
 
   const hilly = (x,z) => hills.some(([a,b,c,d]) => x > a && x < c && z > b && z < d)
-  const deck = decks(geo,feet,hills)
+  const street = decks(geo,feet,hills), tall = hills.filter(b => Array.isArray(b[4])), in_ = ([a,b,c,d],x,z) => x > a && x < c && z > b && z < d
+  // The floor he is on in such a house of floors, or null for the street's.
+  let storey = null
+  const floorOf = p => { const box = tall.find(b => in_(b,p.x,p.z)), all = box?.[4].filter(y => y < p.y+1.2) ?? []; return all.length ? Math.max(...all) : null }
+  const deck = (x,z) => storey === null ? street(x,z) : tall.some(b => in_(b,x,z)) ? feet.below(x,storey+.3,z,.6)?.y ?? -Infinity : -Infinity
   function lookUp(i, j, k) {
     const x = i+.5, z = j+.5, y = deck(x,z)
     if (y === -Infinity) return SHUT
@@ -91,7 +97,8 @@ export function createGround(geo, feet, hills = []) {
 
   // Some squares each tick, in rings out from the player.
   function step(p, budget = 90) {
-    const i = Math.floor(p.x), j = Math.floor(p.z)
+    const i = Math.floor(p.x), j = Math.floor(p.z), floor = tall.length ? floorOf(p) : null
+    if (floor !== storey) { reset(); storey = floor }
     if (Math.abs(i-cx) > 6 || Math.abs(j-cz) > 6) { cx = i; cz = j; ring = along = known = 0 }
     while (budget-- > 0) {
       const span = ring*2, side = Math.floor(along/Math.max(1,span)), n = along%Math.max(1,span)
@@ -106,7 +113,7 @@ export function createGround(geo, feet, hills = []) {
       }
     }
   }
-  const reset = () => { label.fill(0x7fffffff); ready = false; ring = along = known = 0; cx = cz = 1e6 }
+  const reset = () => { storey = null; label.fill(0x7fffffff); ready = false; ring = along = known = 0; cx = cz = 1e6 }
 
   // Whether the straight way between two points stays on open squares.
   function straight(x0, z0, x1, z1) {
@@ -207,5 +214,5 @@ export function createGround(geo, feet, hills = []) {
     }
     return way
   }
-  return {step,reset,open,height,known:known_,paved,straight,route,settle,get ready() { return ready }}
+  return {step,reset,open,height,known:known_,paved,straight,route,settle,get storey() { return storey },get ready() { return ready }}
 }

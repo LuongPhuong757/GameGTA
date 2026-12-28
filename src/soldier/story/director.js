@@ -101,6 +101,7 @@ export const IDLE = 40
 
 // A beat's `gift`: {kind, id}, a box put near them as it begins; `by` a place
 // of the chapter's, or `on` [x, z, y], for one that waits further on.
+// A beat that is `aloft` is so high up that who stands below is not there.
 // A beat's `back`: where the fallen come back to, {position, yaw, pitch}, when
 // that is not where the squad stood as it began (out in a boat); `post` may be a list.
 export function createDirector(chapter, world, random = Math.random) {
@@ -225,7 +226,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // Where the rules of a riddle are to be read, if not everywhere.
     if (b.panelOn && !now.places[b.panel]) { const [x,z,y] = b.panelOn; now.places[b.panel] = {x,y:y ?? -19.2,z} }
     if (b.twin && !now.places[b.twin.place]) { const [x,z,y] = b.twin.on; now.places[b.twin.place] = {x,y:y ?? -19.2,z} }
-    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r)
+    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r && (!b.aloft || Math.abs((p.y ?? at.y)-at.y) < 4))
     if (b.open || b.near) abroad(b,squad)
     const quiet = !now.line && !now.queue.length
     let over = false

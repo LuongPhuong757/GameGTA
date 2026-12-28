@@ -19,6 +19,9 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
   // Someone who runs is where he is; no line is drawn to him (`runs`).
   if (beat.kind === 'chase') { const q = quarry?.at; return q ? {x:q.x,y:q.y+2.5,z:q.z,name:beat.goal,arrow:true,way:false,runs:true} : null }
+  // Up a tower: the next stairs on the way there, as the chapter knows them.
+  const up = story.ahead?.(p)
+  if (up) return {x:up.x,y:up.y+2.6,z:up.z,name:up.name ?? beat.goal,arrow:true,way:false}
   const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
@@ -28,7 +31,7 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   const tank = !at && beat.kind === 'break' && tanks?.now
   if (tank) return {x:tank.x,y:tank.y+4.2,z:tank.z,name:beat.goal,arrow:true,way:false}
   if (!at) return null
-  if (beat.kind === 'clear' && battle.prowl?.engaged) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
+  if (beat.kind === 'clear' && (battle.prowl?.engaged || battle.guards?.engaged)) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
