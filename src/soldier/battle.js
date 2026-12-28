@@ -90,7 +90,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       if ((wait -= dt) > 0 || !ground.ready) return null
       wait = .12
       // A far place out of sight; then a nearer one; at long last any.
-      const far = ++tries < 45, spot = foes.gate(ctx.camera,tries < 110,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
+      const far = ++tries < 30, spot = foes.gate(ctx.camera,tries < 70,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
       if (!spot) return null
       battle.raid = {...spot,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
       share({cue:'wave',news:{...words('Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
@@ -98,7 +98,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     }
     if ((raid.left = Math.max(0,raid.left-dt)) > 0 || battle.state !== 'fight') return null
     battle.raid = null
-    if (raid.ground && foes.fits && moved < 3 && !foes.fits(raid,ctx.camera,LEAST-6*moved,MOST)) { moved++; tries = 0; return null }
+    if (raid.ground && foes.fits && moved < 2 && !foes.fits(raid,ctx.camera,LEAST-6*moved,MOST)) { moved++; tries = 0; return null }
     moved = tries = 0
     return raid
   }
@@ -292,8 +292,10 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
           if (wait <= 0) {
             wait = .35
             for (let n = 0; n < 4 && coming > 0; n++) {
-              const turn = Math.random()*6.283, r = late.first ? 3.2 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
-              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 1.8)
+              const turn = Math.random()*6.283, r = late.first ? 3.5+Math.random()*3.5 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
+              // Nor out where he would be seen to come from nowhere, if it can be helped.
+              if (near && late.first && late.t > 5 && foes.fits && !foes.fits({x:near[0]+.5,z:near[1]+.5,ground:spot.ground ?? ground},ctx.camera,0,1e4)) continue
+              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 3.4)
               const man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0})
               if (!man) continue
               plates--

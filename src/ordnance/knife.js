@@ -3,6 +3,7 @@
 // aimed, and let go it is thrown. It stays where it strikes till he comes for it, and there is
 // never a second one, but one lost for good is made up for.
 import * as T from 'three'
+import {HARDY} from '../soldier/growth.js'
 import {STEP} from './flight.js'
 import {join} from './models.js'
 
@@ -14,9 +15,9 @@ export const HELD = .19, WIND = .16, FLING = .50, LET = .36, CUT = .42, STRIKES 
 export const SPEED = 44, SINK = 9, RANGE = 45
 // How far a cut reaches, and how far to the sides of where he looks.
 export const REACH = 2.35, WIDE = 1.15
-// What it does to a man's hundred: a cut from before him, or one he does not
+// What it does to a man (soldier/growth.js): a cut from before him, or one he does not
 // see coming; thrown, by where it strikes.
-export const HARM = {front:62,unseen:160}, THROWN = {head:200,body:125,limb:62}
+export const HARM = {front:62,unseen:160*HARDY}, THROWN = {head:200,body:125,limb:62}
 // How near he must come to have it back; when he has another one instead.
 const NEAR = 1.6, FAR = 60, LONG = 45, HIGH = 2.1, LIFE = 6
 
@@ -145,7 +146,7 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
     lens.kick(.004,(Math.random()-.5)*.008)
     // From before him a shield takes the cut.
     const shut = man.plate > 0 && !(man.daze > .2) && -way.x*Math.sin(man.yaw)-way.z*Math.cos(man.yaw) < -.3
-    harm(man,!shut && unaware(man,motor.position) ? HARM.unseen : HARM.front,shut ? 'plate' : 'body',p.clone().setY(p.y+1.2),way)
+    harm(man,!shut && unaware(man,motor.position) ? HARM.unseen/(man.lord ? HARDY : 1) : HARM.front,shut ? 'plate' : 'body',p.clone().setY(p.y+1.2),way)
   }
   function release() {
     const from = origin().clone(), to = a.copy(arms.point)
@@ -202,7 +203,7 @@ export function createKnife({ctx, motor, lens, arms, figure, foes, battle, playe
       const o = knife.flying
       if (o && !o.rest && !o.lost) {
         glide(o,trace,meet,floor)
-        if (o.prey) { const {man,part,damage,at} = o.prey; loud('stab',o.p,70); harm(man,unaware(man,motor.position) && part !== 'limb' ? HARM.unseen : THROWN[part] ?? damage,part,at,o.way.clone()) }
+        if (o.prey) { const {man,part,damage,at} = o.prey; loud('stab',o.p,70); harm(man,unaware(man,motor.position) && part !== 'limb' ? HARM.unseen/(man.lord ? HARDY : 1) : THROWN[part] ?? damage,part,at,o.way.clone()) }
         else if (o.rest || o.lost) loud(o.lost ? 'toss' : 'stuck',o.p,60)
       }
       for (const m of others) if (!m.o.rest && !m.o.lost) glide(m.o,trace,meet,floor); else m.age += STEP

@@ -334,7 +334,7 @@ test('a raised avenue corner is an elevator house: whole walk-up walls, often a 
   let stepped = 0, n = 0
   for (const id of IDS.slice(0,200)) {
     const real = 18, height = heightAt(real,6600,-200,id)
-    assert.ok(height > heightAt(real,6600,-200)+10,'raised')
+    assert.ok(height > heightAt(real,6600,-200)+3,'raised')
     const b = {id,height,real,floors:5,year:1910,family:WALKUP,cls:'C4',area:400,rings:[rect(0,0,20,20)],edges:[null]}
     const st = style(b,6)
     assert.ok(st.floor > 2.6 && st.floor < 4.6,'a walk-up storey')
@@ -352,7 +352,7 @@ test('a raised avenue corner is an elevator house: whole walk-up walls, often a 
 test('a kiosk stays a kiosk, and one built up to the walk-ups\' height is drawn as one, never a blank block',async () => {
   const {style} = await import('../src/island/style.js')
   for (let id = 1; id < 200; id += 3) {
-    // The lift grows in from 4 m real: a kiosk is drawn about its own size.
+    // The lift grows in from 3 m real: a kiosk is drawn about its own size.
     for (const real of [4,4.3]) {
       const low = style({id,height:heightAt(real),real,floors:0,year:0,family:SMALL,cls:'',area:40})
       assert.equal(low.windows,false)

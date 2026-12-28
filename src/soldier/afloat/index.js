@@ -8,6 +8,7 @@ import {createBanks} from './banks.js'
 import {MODELS} from './models.js'
 import {createSpray} from './spray.js'
 import {createLamps} from './lamps.js'
+import {HARSH} from '../growth.js'
 import {createEngine} from './engine.js'
 
 const {clamp} = T.MathUtils
@@ -240,7 +241,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   // it, the ski none.
   function struck(damage, man) {
     if (!boats.on || !man.figure) return damage
-    hurt(boats.boat,damage*.7)
+    hurt(boats.boat,damage*.7/HARSH)
     return boats.boat.kind === 'boat' ? damage*.7 : damage
   }
   // A round of the player's in the city at `at`: whether it struck a boat.

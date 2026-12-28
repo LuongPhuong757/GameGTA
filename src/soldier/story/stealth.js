@@ -4,6 +4,7 @@
 // and looks, and then goes to see for himself, one of a team at a time. A
 // team that has lost him searches about the last place it saw him, and then
 // goes back to its beat. And the one man who sees the player and lets him go.
+import {FIELD} from '../foes.js'
 import {createCrew} from '../../squad/crew.js'
 
 // How far a guard sees well, and to the sides of where he looks (radians);
@@ -80,7 +81,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   // A whole team at once, unless another still has him.
   function rouse(g) {
     if (awake.has(g.team)) return true
-    const busy = list.filter(o => awake.has(o.team) && here(o) && o.man.away < 80).length+foes.hunters
+    const busy = list.filter(o => awake.has(o.team) && here(o) && o.man.away < FIELD).length+foes.hunters
     // No more at him than that; but who is shot at fights.
     if ((busy && busy+g.all.filter(here).length > TOGETHER || battle.camps?.engaged || battle.prowl?.engaged) && !g.all.some(o => here(o) && o.man.stung)) return false
     const again = hunt.delete(g.team)
@@ -213,7 +214,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   const shown = battle.signs = []
   const scene = battle.guards = {list,awake,hunt,
     // Whether a team has him: others hold off meanwhile (../battle.js).
-    get engaged() { return list.some(g => awake.has(g.team) && here(g) && !g.man.safe && g.man.away < 80) },
+    get engaged() { return list.some(g => awake.has(g.team) && here(g) && !g.man.safe && g.man.away < FIELD) },
     get him() { return him },
     step(dt, now, story) {
       const beat = story.beat, watch = !!beat?.watch

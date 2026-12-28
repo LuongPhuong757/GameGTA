@@ -123,7 +123,9 @@ test('a team is told of, with its place, before any of it is there', () => {
   assert.equal(men.length,0)
   run(3)
   assert.equal(men.length,TEAM)
-  assert.ok(men.every(m => Math.hypot(m.march.position.x-40,m.march.position.z) < 6))
+  assert.ok(men.every(m => Math.hypot(m.march.position.x-40,m.march.position.z) < 8.5))
+  // Not one on the heels of the other: a grenade is not to have them all.
+  assert.ok(men.every(m => men.every(o => o === m || Math.hypot(m.march.position.x-o.march.position.x,m.march.position.z-o.march.position.z) > 3.4)))
   assert.deepEqual(battle.marks(),[])
   // The next one's side is known while they are still on their way.
   slay(); run(1)
@@ -154,7 +156,8 @@ test('one sent after him sees ahead, not behind, and less of who lies low', () =
   assert.ok(spies(man,{x:0,z:3}))
   assert.ok(spies(man,{x:0,z:20},true))
   assert.ok(!spies(man,{x:0,z:-50,stance:2}))
-  assert.ok(!spies(man,{x:0,z:-90},true))
+  assert.ok(!spies(man,{x:0,z:-90}) && spies(man,{x:0,z:-90},true))
+  assert.ok(!spies(man,{x:0,z:-150},true) && !spies(man,{x:0,z:-90,dark:1},true))
 })
 
 test('they know where he was, not where he is', () => {

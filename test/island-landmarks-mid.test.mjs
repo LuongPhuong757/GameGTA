@@ -5,7 +5,8 @@ import {groundAt,STREET,WATER,above,inside} from '../src/island/landmarks/kit.js
 import {ripple8,exchange11} from '../src/island/landmarks/lower.js'
 import {empire} from '../src/island/landmarks/empire.js'
 import {VIEW,rectangles} from '../src/island/landmarks/times-content.js'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 
 const near = (a,b,e,message) => assert.ok(Math.abs(a-b) <= e,`${message}: ${a} vs ${b}`)
 const built = new Map(midtown.map(e => [e.key,e.build()]))
@@ -66,7 +67,7 @@ test('the Empire State Building is the start, on a landable terrace',() => {
   }),'nothing over the start')
   // The data's roof is the mast's top; the antenna rises above it.
   near(groundAt(r.shapes,empire.center[0],empire.center[1]),empire.top,.01,'the antenna is a column to its tip')
-  assert.ok(empire.top > STREET+430,'antenna tip')
+  assert.ok(empire.top > STREET+280 && empire.top < STREET+320,'antenna tip')
 })
 
 test('each of the Empire State Building\'s setbacks is a terrace you can land on',() => {
@@ -153,4 +154,35 @@ test('the haze reads its glows from a picture, and a train is picked without a l
   assert.ok(Object.values(uniforms).every((u,i) => u.value === states[i]),'each told by the object the page moves')
   assert.equal(declare,'uniform vec4 train0, train1, train2;')
   assert.match(pick,/^vec4 train=train0;\s+if\(surface\.x>0\.5\) train=train1;\s+if\(surface\.x>1\.5\) train=train2;$/)
+})
+
+test('Fifth Avenue\'s signs hang on the walls that stand there, none over a roof or a setback',async () => {
+  const {FACES} = await import('../src/island/landmarks/fifth.js')
+  const {decodeTile} = await import('../src/island/format.js')
+  const {area,inside:within} = await import('../src/island/polygon.js')
+  const {heightAt} = await import('../src/island/scale.js')
+  const {style} = await import('../src/island/style.js')
+  const {massing} = await import('../src/island/facade/massing.js')
+  const {bandAt} = await import('../src/island/build.js')
+  const dir = new URL('../data/island/',import.meta.url), {bands} = JSON.parse(readFileSync(new URL('index.json',dir)))
+  const fronts = []
+  for (const f of readdirSync(dir).filter(n => /^t-?\d+_-?\d+-/.test(n))) {
+    const [,i,j] = f.match(/^t(-?\d+)_(-?\d+)-/).map(Number)
+    if (i < -1 || i > 2 || j < -1 || j > 1) continue
+    const u = gunzipSync(readFileSync(new URL(f,dir))), t = decodeTile(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength))
+    for (let b = 0; b < t.count; b++) {
+      const ring = t.rings[b][0], real = t.height[b]/10
+      const o = {id:t.id[b],height:heightAt(real,ring[0],ring[1],t.id[b]),real,floors:t.floors[b],year:t.year[b],family:t.family[b],
+        cls:t.cls[b],area:Math.abs(area(ring)),rings:t.rings[b],edges:t.edges[b]}
+      fronts.push({ring,wall:massing(o,style(o,bandAt(bands,(t.i+.5)*256)))[0].height})
+    }
+  }
+  for (const [ax,az,bx,bz,h,nx,nz] of FACES) {
+    const at = fronts.find(f => within([f.ring],(ax+bx)/2-nx*2,(az+bz)/2-nz*2))
+    assert.ok(at,`a wall at ${ax},${az}`)
+    near(h,at.wall,1,`the wall from ${ax} to ${bx}`)
+  }
+  const top = Math.max(...FACES.map(f => f[4]))
+  for (const e of midtown.filter(e => e.key.startsWith('fifth'))) for (const s of built.get(e.key).shapes)
+    assert.ok(s.y+s.h/2 < STREET+top,'under the walls')
 })

@@ -8,8 +8,9 @@ import {heard,veiled} from './story/stealth.js'
 export const WARN = 8, FROM = [55,76], CLOSE = 34, LEAST = 38, MOST = 92
 // How far a man looks, by how the other stands, and the part of it at which
 // he makes out one who does not run; to each side of where he faces; and how
-// near he feels someone behind him.
-const SIGHT = [75,58,34], SLOW = .65, CONE = 1.2, TOUCH = 5
+// near he feels someone behind him. `KEPT`: how far off he still follows one
+// he has, in the light.
+const SIGHT = [75,58,34], KEPT = 140, SLOW = .65, CONE = 1.2, TOUCH = 5
 // A shot is heard so far off. After so long without a trace they are told
 // about where he is, so that no fight goes on for ever.
 const SHOT = 90, WORD = 40, ROUGH = 12
@@ -20,7 +21,7 @@ const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 // has him in sight already.
 export function spies(man, him, had = false) {
   const dx = him.x-man.x, dz = him.z-man.z, near = Math.hypot(dx,dz), d = near*veiled(man,him)
-  if (d >= SIGHT[0]) return false
+  if (d >= (had && !him.dark ? KEPT : SIGHT[0])) return false
   if (had || near < TOUCH) return true
   return d < SIGHT[him.stance ?? 0]*(him.speed > 2.6 ? 1 : SLOW) && Math.abs(wrap(Math.atan2(-dx,-dz)-man.yaw)) < CONE
 }

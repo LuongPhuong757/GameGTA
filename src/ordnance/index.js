@@ -150,7 +150,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   // the rest he is asked.
   function guns() {
     gear.offer = null
-    if (player.down || gear.away) return
+    // Not till his arm has come down from a throw: no gun can be drawn before.
+    if (player.down || gear.away || gear.fling >= 0 || knife.fling >= 0) return
     let near = AT_HAND
     for (const l of [...loot.list]) {
       if (l.kind !== 'gun' || l.t < .5) continue
@@ -618,7 +619,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     const take = (kind, n, l) => { if (WORN.includes(kind)) { if (!armour.better(l.item)) return 0; armour.wear(l.item); worn.push(l.item); return 1 } if (kind !== 'ammo') return pouch.take(kind,n); if (!rack.short) return 0; more += rack.refill(n); return n }
     const got = loot.step(dt,motor.position,player.down || gear.away ? null : take,open)
     guns()
-    if (gear.wants) { gear.wants = false; if (gear.offer) pickUp(gear.offer,true); gear.offer = null }
+    if (gear.wants && !(gear.fling >= 0 || knife.fling >= 0)) { gear.wants = false; if (gear.offer) pickUp(gear.offer,true); gear.offer = null }
     if (!got) return
     say('pick')
     // Rounds again: the dagger he took up for want of them goes back.

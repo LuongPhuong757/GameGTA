@@ -7,8 +7,11 @@ import {readFileSync} from 'node:fs'
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
 import {course} from '../src/game/routes/chosen.js'
-import {empire} from '../src/island/landmarks/empire.js'
-import {groundAt} from '../src/island/landmarks/kit.js'
+// The swinging game's island, as ?classic builds it.
+process.env.SWING_CITY='classic'
+const {empire}=await import('../src/island/landmarks/empire.js')
+const {groundAt}=await import('../src/island/landmarks/kit.js')
+const {heightAt,cornerLift}=await import('../src/island/scale.js')
 
 test('the loop is the course off the island, unchanged',()=>{
   assert.equal(course,loop)
@@ -48,6 +51,14 @@ test('the island course has the loop\'s shape and its own key',()=>{
   assert.ok(island.length>2000&&island.length<5500,'length '+island.length)
   const gaps=island.rings.map((r,i)=>i?Math.hypot(r[0]-island.rings[i-1][0],r[2]-island.rings[i-1][2]):0)
   assert.ok(Math.max(...gaps.slice(3))<=450,'gaps '+gaps.map(Math.round))
+})
+
+test('the swinging game keeps the canyons its course was laid out in',()=>{
+  assert.ok(heightAt(17)>55&&heightAt(17)<65)
+  assert.ok(heightAt(100,-5200,0)>1.9*100)
+  assert.equal(cornerLift(undefined),0)
+  let last=-Infinity
+  for (let h=0;h<=600;h+=.25) { const v=heightAt(h); assert.ok(v>last); last=v }
 })
 
 test('the island course starts where the island puts the player',()=>{

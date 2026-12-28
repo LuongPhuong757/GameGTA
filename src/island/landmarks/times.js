@@ -1,8 +1,8 @@
 // Times Square: the bowtie where Broadway crosses Seventh Avenue, the
 // brightest place in the city. Every wall facing the square, and the
 // returns of its corner buildings down the cross streets, is stacked with
-// screens from the awnings to the roof of a low building and to some 80 to
-// 100 metres up a tall one, on dark frames with lit edges, a news band
+// screens from the awnings to the roof of a low building and to some 50 to
+// 65 metres up a tall one, on dark frames with lit edges, a news band
 // running across the widest; low roofs carry boards on legs. The screens
 // play the city's own sign art and lettering (times-screens.js): most
 // slide from picture to picture, some hold one, some ripple in colour
@@ -16,7 +16,7 @@
 // The faces the screens hang on are the data's own walls, listed below as
 // [ax, az, bx, bz, height]; only the narrow tower is drawn in their place.
 import {Batch} from '../../world/batch.js'
-import {above,inside,ccw,grow,Layer,STREET,WATER,paint,facade,prism,walls,lid,cornice,block,footprint,finish,done} from './kit.js'
+import {above,inside,within,ccw,grow,Layer,STREET,WATER,paint,facade,prism,walls,lid,cornice,block,footprint,finish,done} from './kit.js'
 import {cellUV,cells,cycle,still,ticker,flood,neon,TICKER,tracker} from './times-screens.js'
 import {screenLook,street} from './times-content.js'
 
@@ -295,12 +295,12 @@ export function build() {
   const at = inside(TOP+26,...PLACE)
   for (const [ax,az,bx,bz,h,nx,nz] of WALLS) {
     // Heights inside the building this face is on.
-    const wall = inside(h,(ax+bx)/2,(az+bz)/2)
+    const wall = within(h,(ax+bx)/2,(az+bz)/2)
     const len = Math.hypot(bx-ax,bz-az), mx = (ax+bx)/2, mz = (az+bz)/2
-    // Screens to the roof of a low building, to some 80 to 100 metres up a
-    // tall one: a canyon of light at the height the swing passes.
+    // Screens to the roof of a low building, to some 50 to 65 metres up a
+    // tall one: a canyon of light over the street.
     const built = wall(h)-STREET
-    const yaw = Math.atan2(nx,nz), top = Math.min(built-1.5,80+r()*22)
+    const yaw = Math.atan2(nx,nz), top = Math.min(built-1.5,50+r()*15)
     const world = frameOf(mx,mz,nx,nz)
     b.push(mx+nx*.9,0,mz+nz*.9,yaw)
     S.push(mx+nx*.9,0,mz+nz*.9,yaw)
@@ -310,9 +310,9 @@ export function build() {
     face(S,b,len,top,r,shapes,world,{hero})
     if (built < 34 && len > 10) roofBoard(S,b,len,built,r,shapes,world)
     // High on a tall tower: a big board above the screens and the roof's
-    // edge lit, so the canyon rises past the swing.
-    if (built > 120 && len > 16 && r() < .75) {
-      const w = Math.min(len-3,34), h = Math.min(13,w*3/8), y0 = top+8+r()*30
+    // edge lit, so the canyon rises past them.
+    if (built > 84 && len > 16 && r() < .75) {
+      const w = Math.min(len-3,34), h = Math.min(13,w*3/8), y0 = top+2+r()*Math.max(0,built-top-h-6)
       screen(S,b,-w/2,STREET+y0,w,h,'wide',r,{dz:1.2,rim:true})
       shapes.push(world(0,.15,STREET+y0+h/2,w+.3,h+.3,2.2))
       S.quad([-len/2,STREET+built-1.2,.1],[len/2,STREET+built-1.2,.1],[len/2,STREET+built-.6,.1],[-len/2,STREET+built-.6,.1],
@@ -328,7 +328,7 @@ export function build() {
 
   for (const [ax,az,bx,bz,h,nx,nz] of TAPER) {
     const len = Math.hypot(bx-ax,bz-az), mx = (ax+bx)/2, mz = (az+bz)/2
-    const built = inside(h,mx,mz)(h)-STREET, world = frameOf(mx,mz,nx,nz)
+    const built = within(h,mx,mz)(h)-STREET, world = frameOf(mx,mz,nx,nz)
     b.push(mx+nx*.9,0,mz+nz*.9,Math.atan2(nx,nz))
     S.push(mx+nx*.9,0,mz+nz*.9,Math.atan2(nx,nz))
     for (let u = -len/2+3; u < len/2-2; u += 8+r()*5) {
@@ -345,7 +345,7 @@ export function build() {
     const face1 = WALLS.find(w => w !== undefined && !MORE.includes(w) &&
       (Math.hypot(w[0]-cx,w[1]-cz) < .5 || Math.hypot(w[2]-cx,w[3]-cz) < .5))
     if (!face1 || r() < .25) continue
-    const [,,,,,n1x,n1z] = face1, built = inside(h,cx,cz)(h)-STREET
+    const [,,,,,n1x,n1z] = face1, built = within(h,cx,cz)(h)-STREET
     const a1 = Math.atan2(n1z,n1x), a2 = Math.atan2(n2z,n2x)
     let da = a2-a1
     while (da > Math.PI) da -= 2*Math.PI

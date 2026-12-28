@@ -64,6 +64,7 @@ void main(){ float r=length(at_)/${REACH.toFixed(1)},w=max(.012,fwidth(r)*1.5);
     foes.enlist({x,z},skill,{high:up,fresh:4})
     for (const m of spare) m.on = false
     man.hp = HP
+    man.lord = true
     // He always knows where the player is.
     man.sure = true
     smoke(man.march.position)

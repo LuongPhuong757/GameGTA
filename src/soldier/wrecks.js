@@ -6,6 +6,7 @@
 import * as T from 'three'
 import {envelope,cabins} from '../world/street/fleet.js'
 import {make} from './body.js'
+import {HARDY} from './growth.js'
 
 export const CAR = 100, ROUND = [9,11.5], CORE = 3, REACH = 8, POWER = 95
 const CELL = 16, ROAD = -19.2, CHAIN = 3, ALIGHT = 5, BURNS = 16, LEFT = 45, BACK = 60
@@ -131,7 +132,7 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
       const p = man.march.position, h = felt(p)
       if (h < 2) continue
       way.subVectors(p,at).setY(.6).normalize().multiplyScalar(1.2+h/50)
-      hit({man,part:'blast'},foes.wound({man,damage:h*1.15,at:p.clone().setY(p.y+.9)},way),mine)
+      hit({man,part:'blast'},foes.wound({man,damage:h*1.15*(man.lord ? 1 : 1+(HARDY-1)*Math.min(1,h/POWER)**3),at:p.clone().setY(p.y+.9)},way),mine)
     }
     const p = motor.position, h = felt(p)*(foe || 1), d = p.distanceTo(at)
     if (h >= 1) player.struck(h,{march:{position:at.clone()}},'blast')

@@ -20,6 +20,9 @@ export const gradeOf = n => GRADES[Math.max(1,Math.min(GRADES.length,Math.floor(
 // that; at a post no more than so many stand in all.
 export const TEAM = 4, LULL = 8, HELD = 16
 export const teamOf = players => players > 1 ? 2*TEAM : TEAM
+// What one of them stands and what his rounds do, against what they once did:
+// a hundred of health, and a few hundredths of the player's.
+export const HARDY = 2, HARSH = 2
 // How many more fire at a time for each player beside the first, and how many
 // at the most have the same one under fire.
 export const besides = players => Math.ceil(1.5*Math.max(0,players-1)), ATONCE = 4

@@ -130,7 +130,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       if (!man) return
       s.shields--
       s.n--
-      s.wait = .75
+      s.wait = 1.1
       return
     }
     let left = PACE*dt
@@ -175,6 +175,11 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   }
   // The more of them stand about those whose places are planned.
   function beside(w) {
+    for (let k = 0; w.more && ground.settle && k < 12; k++) {
+      const a = w.more*2.4+k*1.3, r = 3+.2*k, x = w.x+Math.cos(a)*r, z = w.z+Math.sin(a)*r
+      if (room(x,z) && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-x,m.march.position.z-z) > 2.6)) return {...w,x,z}
+    }
+    // Where there is little room, closer.
     for (let k = 0; w.more && ground.settle && k < 12; k++) {
       const a = w.more*2.4+k*1.3, r = 1.7+.15*k, x = w.x+Math.cos(a)*r, z = w.z+Math.sin(a)*r
       if (room(x,z) && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-x,m.march.position.z-z) > 1.2)) return {...w,x,z}

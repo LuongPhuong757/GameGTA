@@ -21,7 +21,8 @@ export const three = {
       ['Vy','Chúng cho người đi tuần theo tốp ở lối vào. Nấp cho họ đi qua, hoặc hạ cả tốp.'],
       ['Cắt','Bến này giờ là của chúng à?'],
       ['Vy','Ừ. Đạn cho cả thành phố đều lên bờ ở đây.']]},
-    {kind:'post',save:true,goal:'Chiếm Kho cảng',post:'m',gift:{kind:'grenade',id:'port'},lines:[
+    // From the gate they would have him under fire as he gets up.
+    {kind:'post',save:true,back:{position:[60,-19.1,-1858],yaw:0,pitch:0},goal:'Chiếm Kho cảng',post:'m',gift:{kind:'grenade',id:'port'},lines:[
       ['Vy','Kho cảng có hai cụm lính. Người có dấu sao giữ thẻ mở máy của cảng.'],
       ['Cắt','Lại thẻ. Chúng làm gì cũng theo một bài.']],
       at:[[1,['Vy','Tôi vào được máy của cảng rồi. Có hai người lái thuyền bị giữ ở đầu kia bến!']]]},
