@@ -31,6 +31,12 @@ const finish = /* glsl */`
 if(pedestrian<.999&&pedestrian<fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837)))))discard;
 `
 
+// Which clothes someone wears, by their number: always the same.
+export function attire(a, n) {
+  const designs = n%2 ? men : women
+  a.design = designs[(n >> 3)%designs.length]
+  a.dyes = palette(a.design,(n >> 4)%4)
+}
 export function bodies(ctx,kit,texture,count) {
   const names = Object.keys(kit.meshes).filter(n => n.startsWith('w-'))
   const material = walkerPaint(ctx,kit,bend,bendDecl,finish,{castSheet:{value:texture}})
@@ -52,11 +58,8 @@ export function bodies(ctx,kit,texture,count) {
   // Who this is, for as long as they are about.
   function wear(a) {
     const n = Math.floor(Math.abs(a.seed*7919+(a.phase0 ?? 0))), sex = n%2, list = sexes[sex]
-    const name = list[(n >> 1)%list.length], designs = sex ? men : women
-    if (a.role === 'walk' || a.role === 'wait' || a.role === 'talk' || a.role === 'jog') {
-      a.design = designs[(n >> 3)%designs.length]
-      a.dyes = palette(a.design,(n >> 4)%4)
-    }
+    const name = list[(n >> 1)%list.length]
+    if (a.role === 'walk' || a.role === 'wait' || a.role === 'talk' || a.role === 'jog') attire(a,n)
     worn.set(a,name)
     return name
   }
