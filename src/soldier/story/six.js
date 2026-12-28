@@ -49,7 +49,7 @@ export const six = {
       ['Vy','Bờ hồ đang trống. Đi nhanh đi.']]},
     {kind:'go',save:true,when:{barge:['lost',null]},patrol:1,goal:'Ra cầu gỗ bên hồ',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v2'},lines:[
       ['Vy','Sạch rồi. Cầu ở bờ hồ phía đông. Dọc bờ còn một tốp tuần tra, tránh hoặc hạ.']]},
-    {kind:'clear',save:true,duel:{at:'bridge',men:2,after:2,skill:1.05},goal:'Hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4297,-430,1.3),lines:[
+    {kind:'clear',save:true,duel:{at:'bridge',men:2,after:2,skill:1.05},goal:'Hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4284,-431),lines:[
       ['Cắt','Hai trăm mét, trống trơn. Đúng kiểu cầu tôi ghét.'],
       ['Vy','Hai tên: tìm trên mái cầu và trên cột cáp treo. Nấp sau bao cát mà bắn trả.']]},
     {kind:'go',save:true,limit:[58,76],goal:'Qua cầu trước khi chúng giật sập',place:'gate',on:castle(-25,-19),within:4,lines:[

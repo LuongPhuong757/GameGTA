@@ -39,12 +39,9 @@ export const ten = {
     {kind:'use',goal:'Cởi trói cho Vy',place:'vy',time:4,lines:[
       ['Vy','Tôi cứ nghĩ giọng anh già hơn thế này.'],
       ['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']]},
-    {kind:'talk',cut:true,when:{lam:['dead',null]},lines:[
+    {kind:'talk',cut:true,lines:[
       ['Vy','Được. Cột phát của họ nối thẳng lên đỉnh tháp. Từ đó cả nước sẽ nghe thấy.'],
       ['Cắt','Cuốn sổ của Lâm đây. Anh ấy đổi mạng để nó tới được tay cô.']]},
-    {kind:'talk',cut:true,when:{lam:'alive'},lines:[
-      ['Vy','Được. Cột phát của họ nối thẳng lên đỉnh tháp. Từ đó cả nước sẽ nghe thấy.'],
-      ['Cắt','Cuốn sổ của Lâm đây. Anh ấy còn sống, và đang đợi nghe cô đọc.']]},
     {kind:'use',save:true,goal:'Mở phòng máy bằng thẻ của Lâm',place:'radio',prop:'case',on:tower(-22,22),time:6,gift:{kind:'grenade',id:'six-g'},lines:[
       ['Vy','Máy ở dưới chân cột, phía tây nam. Phải có thẻ mới mở được.'],
       ['Cắt','Lâm đưa thẻ cho tôi. Anh ấy muốn mọi người về nhà.']]},
@@ -58,7 +55,7 @@ export const ten = {
     {kind:'boss',phase:2,save:true,cut:true,goal:'Đuổi Khôi khỏi tháp canh',gift:{kind:'rocket',id:'six-k2'},force:{waves:1,size:3,shooters:2,skill:1.1,beside:1},lines:[
       ['Vy','Ông ta lên tháp canh rồi! Thấy tia đỏ thì nấp ngay, đừng đứng yên!'],
       ['Khôi','Bốn mươi người của tôi chết vì một tờ lệnh không ai đọc. Hoàn Cầu trả cho họ. Còn cậu?']],
-      at:[[.34,['Vy','Ông ta đổi sang tháp khác!']],[.67,['Khôi','Viên đạn ở lâu đài là dành cho cậu. Lâm đỡ thay cậu.']]]},
+      at:[[.34,['Vy','Ông ta đổi sang tháp khác!']],[.67,['Khôi','Viên đạn ở lâu đài là dành cho cậu. Lâm nhận thay rồi.']]]},
     {kind:'boss',phase:3,save:true,cut:true,goal:'Kết thúc với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
       ['Khôi','Hết lính rồi. Chỉ còn thầy với trò.'],
       ['Vy','Ông ta ném lựu đạn đấy! Thấy vòng đỏ dưới đất thì chạy ra ngay!']],

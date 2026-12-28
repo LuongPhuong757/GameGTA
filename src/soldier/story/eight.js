@@ -40,7 +40,7 @@ export const eight = {
     {kind:'use',save:true,goal:'Bật máy phát của Đại bản doanh',post:'d',spot:[-1.6,-10],place:'radio',prop:'mast',time:8,sets:'may-phat',gift:{kind:'grenade',id:'five-g'},lines:[
       ['Cắt','Máy của cô ấy ở đây. Còn ấm. Nhưng phải có điện mới nghe được.'],
       ['Cắt','Bật máy phát thì đèn cũng sáng. Chúng sẽ thấy tôi.']],
-      at:[[.55,['Vy','...Cắt... tháp... họ đưa tôi tới tháp Eiffel...']],[.9,['Cắt','Tôi nghe rồi. Lâm đưa tôi thẻ phòng máy trên đó. Giữ máy.']]]},
+      at:[[.55,['Vy','...Cắt... tháp... họ đưa tôi tới tháp Eiffel...']],[.9,['Cắt','Tôi nghe rồi. Lâm để lại cho tôi thẻ phòng máy trên đó. Giữ máy.']]]},
     {kind:'hold',save:true,goal:'Giữ liên lạc với Vy',place:'radio',within:17,force:{waves:3,size:5,shields:1,shooters:3,skill:1.0},
       at:[[.4,['Vy','Họ cần cột phát trên tháp. Chín giờ nữa, thành phố là của họ.']],[.8,['Vy','Đừng tới một mình... Có người...']]]},
     {kind:'talk',cut:true,lines:[

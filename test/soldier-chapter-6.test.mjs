@@ -188,6 +188,13 @@ test('Khôi falters when he is shot, and is had after three rounds or by hand', 
   assert.ok(!q.caught,'not before the bridge')
   while (!q.caught && q.s < r.long-1) flee(q,r,1/60,[{x:q.x+20,z:q.z}])
   assert.ok(q.caught && Math.abs(q.s-r.long*.62) < 1)
+  // Let alone at the end of his way he is off.
+  const w = fresh({who:'khoi',way,far:70,least:.62},r)
+  for (let k = 0; k < 60*90 && !w.end; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  for (let k = 0; k < 60*5; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  assert.ok(!w.lost && /nhảy xuống hồ/.test(words(w)))
+  for (let k = 0; k < 60*2; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  assert.ok(w.lost && !w.caught)
   assert.match(words({...q,caught:false,away:0,far:70,d:20},20),/Trúng 3\/3 viên/)
 })
 test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy falls silent', () => {
