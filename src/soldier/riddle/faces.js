@@ -12,6 +12,11 @@
 //   told(r, s, ui)           → the line that is sent to the others
 //   sheet(r, s, pick)        → the sheet; `pick`: the row that is chosen to be
 //                              sent (as in rows()), -1 for none
+//   two                      → it has two places for the hands (roles.js):
+//                              `ui.side` is his, 0 or 1, null for both, and
+//                              start() and sheet() are given it last
+//   turn(s)                  → what of `s` has to change for the hands to
+//                              begin anew, if not any of it
 import {seen,words} from './bomb.js'
 import {FORMS,cell,looks} from './radio.js'
 import {ALPHABET,rule} from './cipher.js'
@@ -157,4 +162,34 @@ const locks = {title:'Cần gạt cửa kênh',well:'Nước đã chảy',
       +row(all.length,pick,`<span>Cần LÊN là <b>${o.up ? 'MỞ' : 'ĐÓNG'}</b>, XUỐNG là <b>${o.up ? 'ĐÓNG' : 'MỞ'}</b></span>`)+(more ? row(all.length+1,pick,`<span><b>${more}</b></span>`) : '')
   }}
 
-export const FACES = {bomb,radio,cipher,locks}
+// Two locks: each has its own under his hands, and reads for the other one.
+const mine = ui => ui.side === null || ui.side === undefined ? [0,1] : [ui.side]
+const safe = {title:'Két sắt hai ổ khóa',well:'Két đã mở',two:true,turn:s => s.step,
+  start:(r, s, side = null) => ({at:side ? 2 : 0,side,dials:[[0,0],[0,0]]}),
+  press(r, s, ui, what, n) {
+    const [first,last] = [mine(ui)[0]*2,mine(ui).at(-1)*2+1], hold = k => Math.max(first,Math.min(last,k)), put = v => { ui.dials[ui.at >> 1][ui.at%2] = (v+10)%10 }
+    ui.at = hold(['at','more','less'].includes(what) ? +n : ui.at)
+    const now = ui.dials[ui.at >> 1][ui.at%2]
+    if (what === 'digit') { put(n); if (!(ui.at%2)) ui.at++ }
+    if (what === 'left' || what === 'right') ui.at = hold(ui.at+(what === 'left' ? -1 : 1))
+    if (what === 'up' || what === 'more') put(now+1)
+    if (what === 'down' || what === 'less') put(now-1)
+    if (what === 'go') { const side = ui.at >> 1; if (ui.side === null) ui.at = side ? 0 : 2; return {dial:[side,...ui.dials[side]]} }
+  },
+  device(r, s, ui) {
+    const now = r.steps[Math.min(s.step,r.steps.length-1)], its = mine(ui)
+    return `<div class="safe">${its.map(side => { const o = now[side], set = s.set[side]; return `<div class="lock${its.length > 1 && ui.at >> 1 === side ? ' on' : ''}"><strong>Ổ ${side+1}</strong>
+      <div class="shows"><span>${glyph(r.signs[o.by])}<small>${r.signs[o.by]}</small></span>${o.number === undefined ? '' : `<span><b>${o.number}</b><small>số ghi</small></span>`}${o.lamp ? `<span><em class="lamp ${TINT[o.lamp]}"></em><small>đèn ${o.lamp}</small></span>` : ''}</div>
+      <div class="dials">${ui.dials[side].map((v,k) => `<div class="wheel${on(ui.at === side*2+k)}"><button data-do="more:${side*2+k}" aria-label="Tăng">▲</button><button class="face" data-do="at:${side*2+k}">${v}</button><button data-do="less:${side*2+k}" aria-label="Giảm">▼</button></div>`).join('')}</div>
+      <small class="state${set ? ' set' : ''}">${set ? 'Đã đặt '+set.join(' ') : 'Chưa đặt'}</small></div>` }).join('')}
+      ${its.length > 1 ? '' : `<p class="lead">Ổ ${2-ui.side} của đồng đội: <b>${s.set[1-ui.side] ? 'đã đặt, chờ bạn' : 'chưa đặt'}</b></p>`}</div>${go('Đặt ổ '+((ui.at >> 1)+1),step(s.step,r.steps.length))}`
+  },
+  keys:(r, s) => [['0–9','nhập số'],['← →','chọn ô'],['Enter','đặt']],
+  told:(r, s, ui) => RIDDLES.safe.tell(r,s,ui.side ?? undefined),
+  sheet(r, s, pick, side = null) {
+    const rows = r.tables[0].map((_,k) => row(k,pick,`<span class="sign">${glyph(r.signs[k])}<small>${r.signs[k]}</small></span>${[0,1].filter(n => n !== side).map(n => { const [a,b] = r.tables[n][k]; return `<span class="two"><small>Ổ ${n+1}</small><b>${a}</b><b>${r.steps[0][0].number === undefined ? b : `<small>số ghi</small> ${b > 0 ? '+' : '−'} ${Math.abs(b)}`}</b></span>` }).join('')}`)).join('')
+    return lead(step(s.step,r.steps.length)+(side === null ? ' Tìm <b>hình trên ổ</b>, đọc hai số ở cột của ổ đó. Đặt ổ 1 rồi ổ 2.' : ` Đây là số của <b>ổ ${2-side}</b>. Hỏi đồng đội ổ đó có <b>hình gì</b>, đọc hai số cho họ.`)+' Cả hai cùng đúng thì mới mở.')
+      +`<div class="pairs">${rows}</div>`+(r.swap ? row(r.signs.length,pick,`<span><b>Đèn ${r.swap}</b>: đổi chỗ hai số</span>`) : '')
+  }}
+
+export const FACES = {bomb,radio,cipher,locks,safe}

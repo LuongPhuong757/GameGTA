@@ -8,8 +8,12 @@ import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
 import {createPatrols} from '../src/soldier/patrol.js'
+import {createDirector} from '../src/soldier/story/director.js'
+import {another,createSnipers} from '../src/soldier/story/snipers.js'
+import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
+import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
 import {six} from '../src/soldier/story/six.js'
-import {BREAKS,HILLS,PASS,WORKS,castle} from '../src/soldier/story/castle.js'
+import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,TRAPS,VILLAGE,WALLS,WORKS,YARD,castle} from '../src/soldier/story/castle.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
 const water = (x,z) => inside(LAKE,x,z) && !inside(ROCK,x,z)
@@ -20,7 +24,7 @@ const wall = BREAKS.map(b => ({...b,y:b.y+b.h/2,tag:'break'}))
 const [px,pz] = castle(10,2), barred = {x:px,z:pz,y:-18,w:18,d:2,h:4,yaw:0,tag:'x'}
 
 test('two ways lead into the inner court: the main one, and by TNT through the cracked wall', () => {
-  const [a,b] = castle(-25,-19), [x,z] = castle(-1,12.4), way = more => lay(more).route(a,b,x,z,16000)
+  const [a,b] = castle(-25,-19), [x,z] = castle(-1,14.4), way = more => lay(more).route(a,b,x,z,16000)
   assert.ok(way(wall),'the main way')
   assert.equal(way([...wall,barred]),null)
   assert.ok(way([barred]),'by the wall, once it is down')
@@ -31,11 +35,11 @@ test('two ways lead into the inner court: the main one, and by TNT through the c
   assert.equal(six.beats.find(b => b.place === 'court').gift.kind,'tnt')
 })
 
-test('those who bar the main way stand where they can, and let him be once Khôi speaks', () => {
+for (const [where,bar] of [['main way',PASS],['western yard',YARD]]) test('those who bar the '+where+' stand where they can, and let him be once Khôi speaks', () => {
   const men = [], ground = lay(wall), [mx,mz] = castle(-25,-19), motor = {position:new Vector3(mx,-18.6,mz),velocity:new Vector3()}
   const foes = {men,hunters:0,enlist({x,z},skill,{home,plate}) { const m = {on:true,home,plate,calm:true,yaw:0,wait:0,seen:false,away:40,march:{position:new Vector3(x,-18.6,z)}}; men.push(m); return m },dismiss(m) { m.on = false },gate:() => null}
   const battle = {state:'calm'}, p = createPatrols({foes,ground,motor,battle,say() {}})
-  const now = {at:3}, beat = {bar:PASS}
+  const now = {at:3}, beat = {bar}
   for (let n = 0; n < 30; n++) p.step(1/30,now,beat,null)
   assert.equal(men.length,3)
   assert.equal(men.filter(m => m.plate).length,1)
@@ -56,10 +60,179 @@ test('those who bar the main way stand where they can, and let him be once Khôi
   assert.ok(men.every(m => !m.on))
 })
 
-test('fours with a shield, and Khôi and Lâm as they were', () => {
-  for (const b of six.beats) if (b.force) assert.ok(b.force.size === 4 && b.force.shields === 1)
-  const khoi = six.beats.find(b => b.scene === 'khoi'), shot = six.beats.find(b => b.scene === 'shot')
-  assert.equal(khoi.lines.length,6)
-  assert.equal(shot.lines.length,6)
-  assert.equal(khoi.lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
+// ---- the duel ---------------------------------------------------------------
+const whole = () => { const geo = geometry({shapes:[...town,...works]},new Vector3()); return {geo,feet:body(geo,water)} }
+const sees = (geo, a, b) => { const p = new Vector3(...a), q = new Vector3(...b), l = p.distanceTo(q); return geo.cast(p,q,.03,false) > l-.05 }
+const eyeOf = (p, k = 0) => [p.x+p.hide[0]*k,-19.2+p.high+p.hide[1]*k+1.4,p.z+p.hide[2]*k]
+test('every perch is stood on, sees where they have to pass, and hides him who has drawn back', () => {
+  const {geo,feet} = whole()
+  const lane = Array.from({length:22},(_,k) => [4109.5+(k%3-1)*2.4,-17.9,-246-k*9]), shore = [[4276,-17.9,-425],[4281,-17.9,-424],[4272,-17.9,-431],[4286,-17.9,-433]]
+  const court = v => [-9,-4,1,6].flatMap(u => v.map(w => { const [x,z,y] = castle(u,w); return [x,y+1.2,z] }))
+  for (const [name,perches,ways] of [['village',VILLAGE,lane],['bridge',BRIDGE,shore],['north',WALLS.north,court([-20,-15,-10])],['south',WALLS.south,court([13,17,21])]]) for (const [k,p] of perches.entries()) {
+    const floor = feet.below(p.x,-19.2+p.high+.5,p.z,3)?.y
+    assert.ok(Math.abs(floor+19.2-p.high) < .25,`${name} ${k}: stands at ${floor+19.2}`)
+    const near = ways.filter(w => { const d = Math.hypot(w[0]-p.x,w[2]-p.z); return d > (name === 'south' ? 6 : 16) && d < 120 }), open = near.filter(w => sees(geo,eyeOf(p),w)).length, still = near.filter(w => sees(geo,eyeOf(p,1),w)).length
+    assert.ok(open >= near.length*.25 && open > 0,`${name} ${k}: sees ${open} of ${near.length}`)
+    assert.ok(still === 0,`${name} ${k}: seen ${still} times drawn back, ${open} up`)
+  }
+})
+test('the next perch is another one, free, and within his reach of someone', () => {
+  const squad = [{x:4109,z:-335}]
+  for (let k = 0; k < 40; k++) {
+    const n = another(VILLAGE,3,[1,5],squad,k/40), d = Math.hypot(VILLAGE[n].x-4109,VILLAGE[n].z+335)
+    assert.ok(![1,3,5].includes(n) && d > 16 && d < 118)
+  }
+  assert.ok(new Set(Array.from({length:40},(_,k) => another(VILLAGE,3,[],squad,k/40))).size >= 4)
+  // No one is near: still one of them.
+  assert.ok(another(BRIDGE,0,[1],[{x:0,z:0}],.5) > 1)
+})
+const field = () => {
+  const men = [], foes = {men,enlist({x,z},skill,more) { const m = {on:true,dead:false,gen:men.length,hp:150,mag:24,seen:true,yaw:0,x,z,...more,march:{position:new Vector3(x,0,z),velocity:new Vector3(),action:{}}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  return {men,foes,crew:{up:() => [{position:new Vector3(4109,-19,-250)}],list:[{}]}}
+}
+test('a marksman fires once, draws back, comes up elsewhere as badly hurt as he was, and does not rise again', () => {
+  const {men,foes,crew} = field(), now = {broken:{},run:{seed:7}}, left = [], told = [], s = createSnipers({foes,crew,tell:t => told.push(t)}), up = () => men.filter(m => m.on), go = t => { for (let k = 0; k < t*60; k++) { s.step(1/60); for (const m of men) if (m.on) m.aboard?.(m) } }
+  s.begin({name:'village',perches:VILLAGE,men:2,after:1},now,n => left.push(n))
+  go(.5)
+  assert.equal(men.length,0)
+  go(5)
+  assert.equal(up().length,2)
+  const [a] = up()
+  assert.ok(!a.calm && Math.abs(a.march.position.y+19.2-6) < .01)
+  a.hp = 90
+  a.mag--
+  go(2.2)
+  assert.ok(!a.on,'gone from there')
+  go(5)
+  const b = up().find(m => m !== men[1] && m.gen > 1)
+  assert.ok(b && b.hp === 90 && (b.x !== a.x || b.z !== a.z))
+  b.dead = true
+  b.home.killed(b)
+  assert.deepEqual([left,s.left,Object.keys(now.broken).length,b.aboard],[[1],1,1,null])
+  // They fall, and the duel begins again: with the one who is left.
+  s.reset(); s.end()
+  s.begin({name:'village',perches:VILLAGE,men:2,after:1},now,n => left.push(n))
+  assert.equal(s.left,1)
+  go(9)
+  assert.equal(up().filter(m => !m.dead).length,1)
+  go(30)
+  assert.ok(told.length && told.every(t => /^(Hắn|Ngẩng)/.test(t)))
+})
+
+// ---- the traps ---------------------------------------------------------------
+test('traps lie on the ground, the same in one run, and leave a way past', () => {
+  const {geo,feet} = whole(), ground = createGround(geo,feet,HILLS)
+  for (const zone of TRAPS) {
+    const sets = new Set()
+    for (let seed = 0; seed < 60; seed++) { const l = laid(zone,seed); assert.equal(l.length,zone.n); assert.deepEqual(laid(zone,seed),l); sets.add(l.map(t => t.id).join()) }
+    assert.ok(sets.size >= 4,zone.name)
+    for (const [k,t] of zone.spots.entries()) {
+      const floor = feet.below(t.x,t.y+1,t.z,3)?.y, c = charge(t)
+      assert.ok(Math.abs(floor-t.y) < .2,`${zone.name} ${k}: ${floor-t.y}`)
+      assert.ok(feet.clear(c.x,t.y+.3,c.z) || zone.name === 'bridge',`${zone.name} ${k}: its charge is in a wall`)
+      // Past it on one side or the other, across the way.
+      const u = Math.cos(t.yaw), v = -Math.sin(t.yaw)
+      ground.reset(); for (let n = 0; n < 60; n++) ground.step(new Vector3(t.x,0,t.z))
+      const past = Array.from({length:56},(_,n) => (n-28)*.25).filter(d => { const p = {x:t.x+u*d,y:t.y,z:t.z+v*d}; return !trips(t,p) && ground.open(Math.floor(p.x),Math.floor(p.z)) && feet.clear(p.x,t.y+.4,p.z) && Math.abs((feet.below(p.x,t.y+1,p.z,2)?.y ?? 9)-t.y) < .3 })
+      assert.ok(past.length >= 3,`${zone.name} ${k}: no way past`)
+    }
+  }
+})
+test('a wire is set off by whoever walks through it, not by one who jumps it or goes round', () => {
+  const t = {kind:'wire',x:0,y:0,z:0,yaw:0,w:4,side:1}, at = (x, z, y = 0) => ({x,y,z})
+  assert.ok(trips(t,at(1,-.4),at(1,.4)) && trips(t,at(-1.5,.1)))
+  assert.ok(!trips(t,at(1,-.4,.6),at(1,.4,.6)) && !trips(t,at(2.3,-.4),at(2.3,.4)) && !trips(t,at(1,.9),at(1,1.4)))
+  const across = {...t,yaw:Math.PI/2}
+  assert.ok(trips(across,at(.4,1),at(-.4,1)) && !trips(across,at(1,.4),at(1,-.4)))
+  const mine = {kind:'mine',x:5,y:0,z:5}
+  assert.ok(trips(mine,at(5.5,5)) && !trips(mine,at(6,5)) && !trips(mine,at(5,5,.8)))
+  assert.deepEqual(Object.values(charge(t)).map(v => +v.toFixed(3)),[2,.24,0])
+  assert.ok(passes(at(0,0,1),at(10,0,1),at(5,.2,1))[0] < .21)
+  assert.ok(passes(at(0,0,1),at(4,0,1),at(9,0,1))[0] === 5)
+})
+
+// ---- the safe, Khôi, and how it may go ---------------------------------------
+test('the safe and its second lock can be come to, too far apart for one alone', () => {
+  const g = lay(wall)
+  for (const [x,z] of [SAFE,LOCK]) assert.ok([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b]) => g.open(Math.floor(x+a),Math.floor(z+b)) && g.route(...castle(-25,-19).slice(0,2),x+a,z+b,16000)))
+  assert.ok(Math.hypot(SAFE[0]-LOCK[0],SAFE[1]-LOCK[1]) > 7)
+})
+test('each way Khôi takes is open ground, and it is on the bridge that he can be had', () => {
+  const {geo,feet} = whole(), ground = createGround(geo,feet,HILLS), chase = six.beats.filter(b => b.kind === 'chase')
+  assert.equal(chase.length,FLEES.length)
+  for (const [k,way] of FLEES.entries()) {
+    const r = road(way)
+    assert.ok(r.long > 220 && r.long < 300,'long: '+r.long)
+    let y = way[0][2], from = null
+    for (let s = 0; s <= r.long; s += .25) {
+      const p = along(r,s)
+      if (!from || Math.hypot(p.x-from.x,p.z-from.z) > 30) { from = p; ground.reset(); for (let n = 0; n < 400; n++) ground.step(new Vector3(p.x,0,p.z)) }
+      const floor = feet.below(p.x,y+1,p.z,3.4)?.y, [u,v] = [p.x-4490,p.z+300]
+      assert.ok(Math.abs(floor-y) < .45,`${k}: a step of ${floor-y} at ${s} m, ${u} ${v}`)
+      assert.ok(feet.clear(p.x,floor+.3,p.z),`${k}: something in his way at ${s} m, ${u} ${v}`)
+      // Off the bridge the ground map has to know it as well.
+      if (u > -27) assert.ok(ground.open(Math.floor(p.x),Math.floor(p.z)),`${k}: shut at ${s} m, ${u} ${v}`)
+      if (s >= r.long*chase[k].quarry.least) assert.ok(Math.abs(y+17.9) < .1,'not on the bridge at '+s)
+      y = floor
+    }
+  }
+})
+test('Khôi falters when he is shot, and is had after three rounds or by hand', () => {
+  const way = FLEES[0], r = road(way), q = fresh({who:'khoi',way,far:70,least:.62},r), far = [{x:q.x,z:q.z}]
+  for (let k = 0; k < 60; k++) flee(q,r,1/60,far)
+  const v = q.v
+  wing(q)
+  assert.ok(q.v < v*.5 && q.hits === 1)
+  wing(q); wing(q)
+  flee(q,r,1/60,far)
+  assert.ok(!q.caught,'not before the bridge')
+  while (!q.caught && q.s < r.long-1) flee(q,r,1/60,[{x:q.x+20,z:q.z}])
+  assert.ok(q.caught && Math.abs(q.s-r.long*.62) < 1)
+  // Let alone at the end of his way he is off.
+  const w = fresh({who:'khoi',way,far:70,least:.62},r)
+  for (let k = 0; k < 60*90 && !w.end; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  for (let k = 0; k < 60*5; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  assert.ok(!w.lost && /nhảy xuống hồ/.test(words(w)))
+  for (let k = 0; k < 60*2; k++) flee(w,r,1/60,[{x:w.x+20,z:w.z}])
+  assert.ok(w.lost && !w.caught)
+  assert.match(words({...q,caught:false,away:0,far:70,d:20},20),/Trúng 3\/3 viên/)
+})
+test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy falls silent', () => {
+  const run = (facts, pick, rolls, solve = true) => {
+    let ran = 0
+    const story = createDirector(six,{pick:b => ({x:b.on[0],y:b.on[2],z:b.on[1]}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},won:() => true,cleared:() => true,held:() => true,progress:() => ({beaten:1,share:1}),quarry:() => ({share:Math.min(1,ran += .001),caught:ran > .62}),saga:() => facts,run:of => of ? undefined : {seed:5,rolls}},() => .4)
+    const said = [], played = []
+    for (let k = 0; k < 60*900 && !story.now.done; k++) {
+      const b = story.beat, p = story.place
+      if (b && b !== played.at(-1)) played.push(b)
+      if (b?.kind === 'choose') story.vote(1,pick)
+      if (b?.kind === 'solve' && story.now.riddle) { if (solve) story.act(1,story.hint()); else story.now.riddle.misses = 3 }
+      story.step(1/30,[{id:1,x:p?.x ?? 0,z:p?.z ?? 0,down:false}])
+      if (story.now.line && said.at(-1) !== story.now.line.text) said.push(story.now.line.text)
+    }
+    assert.ok(story.now.done)
+    return {facts:story.now.facts,said:said.join('\n'),played}
+  }
+  for (const way of [0,1]) for (const pick of ['stay','go']) for (const facts of [{},{family:'saved',barge:'saved',boatmen:'saved',brother:'friend',engineer:'power',book:'read',proof:2},{book:'lost',brother:'dead',engineer:'radio',barge:'lost',boatmen:'lost',family:'lost'}]) for (const solved of [true,false]) {
+    const out = run(facts,pick,{way,flee:way},solved)
+    assert.ok(out.played.length >= 13 && out.played.length <= 17,'beats: '+out.played.length)
+    assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
+    assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
+    assert.match(out.said,/thẻ mở phòng máy/)
+    assert.match(out.said,/cô gái đọc tin/)
+    assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
+    assert.equal(/nước đứng yên thật/.test(out.said),pick === 'go')
+    // One riddle, one decision, and nothing is taken only to be held.
+    assert.deepEqual(['solve','choose','post','hold'].map(k => out.played.filter(b => b.kind === k).length),[1,1,0,0])
+    assert.ok(out.played.filter(b => b.kind === 'fight' && b.limit).length >= 1)
+    assert.equal(out.played.filter(b => b.kind === 'go' && b.place === 'court')[0].bar,way ? YARD : PASS)
+  }
+  assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
+  assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 2 : 3)))
+})
+test('Khôi speaks while Lâm is cut loose, and Lâm is seen lying there or gone, as it went', () => {
+  const {beats,friend} = six, at = f => beats.findIndex(f), last = f => beats.findLastIndex(f)
+  assert.equal(beats[at(b => b.scene === 'khoi')].kind,'use')
+  assert.equal(friend.hurt,at(b => b.scene === 'shot'))
+  assert.ok(last(b => b.kind === 'chase') < friend.gone && last(b => b.kind === 'fight') < friend.gone && at(b => b.place === 'back') === friend.gone)
 })

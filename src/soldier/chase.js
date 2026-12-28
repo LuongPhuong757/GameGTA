@@ -7,17 +7,26 @@
 // so that he does not come from nowhere. Caught, he stays there till the squad
 // has gone its way, or it falls.
 //
+// Khôi (`who` 'khoi') may be shot at, and once he is had he goes over the rail
+// at his side into the water.
+//
 // One machine runs it (`following` on the others, which show what they are
 // told: pack, watch).
 import {createPerson} from './story/friend.js'
+import {createRunner} from './story/khoi.js'
+import {passes} from './story/traps.js'
 import {SEATS} from './afloat/models.js'
 import {WATER,launch} from './afloat/hull.js'
 import {createTrack} from '../squad/track.js'
-import {along,flee,fresh,harm,helm,pursue,road,words} from './quarry.js'
+import {along,flee,fresh,harm,helm,pursue,road,wing,words} from './quarry.js'
 
 // Beats before which he may stand and wait; how far off he is let go of once
 // it is over; Lâm's own looks (story/two.js); the enemy's colours.
 const QUIET = ['go','use','talk','choose','break'], GONE = 75, AFAR = 150, LAM = 21, COAT = [.05,.055,.065]
+// What the player is told as each sets out, and once he is had.
+const OFF = {boat:['Đuổi theo ca nô','Bắn vào nó, hoặc bám sát để ép nó dừng'],khoi:['Đuổi theo Khôi','Bắn vào ông ta, hoặc áp sát'],lam:['Bám theo anh ấy','Đừng để mất dấu']}
+const HAD = {khoi:'Khôi trúng đạn!',lam:'Đuổi kịp rồi'}
+const LEAP = {turn:.3,over:4.6,up:4.4,wet:-22}
 const cut = v => Math.round(v*100)/100, wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const hunts = chapter => (chapter.beats ?? []).map(b => b.quarry).filter(Boolean)
 
@@ -28,14 +37,14 @@ export const berths = chapter => {
   return p ? [{kind:'boat',x:p.x,z:p.z,yaw:p.yaw}] : []
 }
 
-export function createQuarry(ctx, {chapter, motor, crew, foes, boats, battle, blaze, say = () => {}}) {
+export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats, battle, blaze, say = () => {}}) {
   const all = hunts(chapter)
   if (!all.length) return null
-  const person = all.some(o => o.who !== 'boat') ? createPerson(ctx,all.find(o => o.seed)?.seed ?? LAM) : null
+  const khoi = all.some(o => o.who === 'khoi'), person = khoi ? createRunner(ctx,kit) : all.some(o => o.who !== 'boat') ? createPerson(ctx,all.find(o => o.seed)?.seed ?? LAM) : null
   const b = all.some(o => o.who === 'boat') ? boats.fleet.at(-1) : null
   const roads = new Map(), up = [], track = createTrack([3])
   // `q`: the record of the one who runs now, or null; `at`: of which beat.
-  let q = null, at = -1, r = null, way = null, on = false, men = [], clock = 0, shown = 0, run = 0, y = 0, told = null, behind = false
+  let q = null, at = -1, r = null, way = null, on = false, men = [], clock = 0, shown = 0, run = 0, y = 0, told = null, behind = false, leap = 0, struck = 0
   const roadOf = o => { if (!roads.has(o.way)) roads.set(o.way,road(o.way)); return roads.get(o.way) }
   const floor = (x, z, from) => motor.feet.below(x,from+1,z,3.4)?.y ?? from
 
@@ -46,7 +55,7 @@ export function createQuarry(ctx, {chapter, motor, crew, foes, boats, battle, bl
     q = fresh(o,r)
     at = index
     on = behind = false
-    shown = run = 0
+    shown = run = leap = struck = 0
     if (q.who === 'boat') {
       // More rifles, more of her to shoot away.
       q.hp = q.full = Math.round(q.full*(.65+.35*crew.list.length))
@@ -127,8 +136,7 @@ export function createQuarry(ctx, {chapter, motor, crew, foes, boats, battle, bl
       if (!on && !q.caught) {
         on = true
         for (const m of men) if (lives(m)) m.man.safe = m.seat === 0
-        if (q.who === 'boat') tell('Đuổi theo ca nô','Bắn vào nó, hoặc bám sát để ép nó dừng','wave',4)
-        else tell('Bám theo anh ấy','Đừng để mất dấu','goal')
+        tell(...OFF[q.who],q.who === 'boat' ? 'wave' : 'goal',q.who === 'lam' ? 3 : 4)
       }
     } else if (!q?.caught) {
       // The one who is next stands ready.
@@ -148,11 +156,29 @@ export function createQuarry(ctx, {chapter, motor, crew, foes, boats, battle, bl
   function foot(dt) {
     const was = q.caught
     if (on) flee(q,r,dt,battle.state === 'lost' ? [] : up)
-    if (q.caught && !was) tell('Đuổi kịp rồi','','rest',2)
+    struck -= dt
+    if (q.caught && !was) tell(HAD[q.who],'','rest',2)
     y += (floor(q.x,q.z,y)-y)*(1-Math.exp(-16*dt))
     show(dt,q)
   }
+  // A round of anyone's that passes through him, on the machine that runs it.
+  function round(a, b) {
+    if (quarry.following || !q || q.who !== 'khoi' || !on || q.caught || struck > 0 || passes(a,b,{x:q.x,y:y+1,z:q.z})[0] > .5) return
+    struck = .3
+    wing(q)
+    say('tick')
+  }
+  if (khoi && marks) for (const name of ['shot','trace']) { const own = marks[name]; marks[name] = (a, b) => { own(a,b); round(a,b) } }
+  // Over the rail: to his right, up and down into the water.
+  function vault(dt, {x, z, yaw}) {
+    const was = leap, t = Math.max(0,(leap += dt)-LEAP.turn), {actor} = person, side = yaw-Math.PI/2, far = LEAP.over*Math.min(1,t/.8), high = y+LEAP.up*t-4.9*t*t
+    if (high < LEAP.wet) { if (was < 9) { leap = 9; boats.splash?.(x+Math.sin(side)*far,z+Math.cos(side)*far,1.1,LEAP.wet) } return person.hide() }
+    actor.yaw += wrap(side-actor.yaw)*(1-Math.exp(-12*dt))
+    Object.assign(actor,{x:x+Math.sin(side)*far,y:high,z:z+Math.cos(side)*far,speed:t ? 3 : 0,air:t > 0,vy:LEAP.up-9.8*t,dt,glance:0})
+    person.draw()
+  }
   function show(dt, {x, z, yaw, v, stop, end, caught, d}) {
+    if (q.who === 'khoi' && caught) return vault(dt,{x,z,yaw})
     const {actor} = person, eye = ctx.camera.position, p = motor.position, dx = p.x-x, dz = p.z-z, l = Math.hypot(dx,dz)
     if (!person.ready || Math.hypot(x-eye.x,z-eye.z) > 220) return person.hide()
     // Standing he looks to whoever is after him; at the start, away.
@@ -168,7 +194,7 @@ export function createQuarry(ctx, {chapter, motor, crew, foes, boats, battle, bl
     // Now and then over his shoulder; out of breath at the end of it.
     const back = still ? 0 : Math.max(0,Math.sin(clock*1.3)-.55)*2.2
     const spent = (end || caught) && still ? 1 : 0
-    Object.assign(actor,{x,y,z,distance:(x-eye.x)**2+(z-eye.z)**2,coverage:shown,glance:back*1.15,notice:Math.max(spent*.6,back*.8),lookSide:back ? 1 : 0,lookHeight:spent ? -.5+.12*Math.sin(clock*5) : 0})
+    Object.assign(actor,{x,y,z,distance:(x-eye.x)**2+(z-eye.z)**2,coverage:shown,glance:back*1.15,notice:Math.max(spent*.6,back*.8),lookSide:back ? 1 : 0,lookHeight:spent ? -.5+.12*Math.sin(clock*5) : 0,speed:v,air:false,vy:0,dt})
     person.draw(clock,'jog',run)
     if (l < .5 && Math.abs(p.y-y) < 1.5) { p.x = x+(l > .01 ? dx/l : 1)*.5; p.z = z+(l > .01 ? dz/l : 0)*.5 }
   }
