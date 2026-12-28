@@ -3,7 +3,9 @@
 import {Vector3} from 'three'
 import {place} from '../action/hud.js'
 import {NAMES} from './crew.js'
+import {voiceSigns} from './voice-ui.js'
 import './squad.css'
+import './voice.css'
 
 export function createSquadHud(squad, battle, motor, camera) {
   const root = document.createElement('div')
@@ -17,6 +19,7 @@ export function createSquadHud(squad, battle, motor, camera) {
     <div class="note" hidden role="status"> </div>`
   document.body.append(root)
   const get = q => root.querySelector(q), rows = [...root.querySelectorAll('.roll p')], tags = [...root.querySelectorAll('.tag')], p = new Vector3()
+  const talk = voiceSigns(squad.voice,get('.roll'),() => !!squad.code)
   const hide = (node, off) => { if (node.hidden !== off) node.hidden = off }
   const text = (node, words) => { if (node.textContent !== words) node.textContent = words }
   const fill = (node, share) => { node.style.transform = `scaleX(${Math.max(0,Math.min(1,share)).toFixed(3)})` }
@@ -47,6 +50,7 @@ export function createSquadHud(squad, battle, motor, camera) {
       text(tag.children[1],m.down ? 'Cứu · '+m.bleed+' giây' : far > 12 ? Math.round(far)+' m' : ' ')
       tag.classList.toggle('down',m.down)
     })
+    talk.draw(mates,rows,tags)
     const help = get('.help')
     hide(help,!near || down || over)
     if (near) { text(help.children[0],helping ? 'Đang cứu '+near.name+'…' : 'Giữ E để cứu '+near.name); fill(help.querySelector('u'),helping ? squad.share : 0) }

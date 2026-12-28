@@ -97,6 +97,7 @@ const SOLDIER = {
     ['Xa hoặc gần','Lăn chuột'],
     ['Bản đồ lớn: ghim nhiệm vụ, đường đi, chốt địch','M','N'],
     ['Khi đã gục ngã: thử lại','R'],
+    ['Chơi chung: bật tắt mic, bật tắt tiếng đồng đội','Y','9'],
     ['Radio','U'],
     ['Ngày hoặc đêm','L'],
     ['Ẩn chữ trên màn hình','H'],

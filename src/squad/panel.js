@@ -3,6 +3,7 @@
 import {head} from '../game/input/ink.js'
 import {addressOf} from './index.js'
 import {tidy} from './room.js'
+import {voiceSection} from './voice-ui.js'
 
 const escape = text => String(text).replace(/[&<>"']/g,c => '&#'+c.charCodeAt(0)+';')
 // What it shows. `bases`: where others on the network find this computer;
@@ -16,7 +17,7 @@ export function card({code, name, names, lead, note, bases, link, said, from}) {
     <section><p>Gửi link này cho bạn bè:</p><input class="link" readonly value="${escape(link)}" aria-label="Link vào phòng">
     ${bases && !bases.length ? '<p>Máy chủ này chỉ mở cho riêng máy bạn. Để người khác vào được, chạy: npm run lan</p>' : ''}<button type="button" class="go" data-act="copy">Sao chép link</button></section>
     <section><p>${lead ? 'Bạn là chủ phòng. Máy bạn điều khiển lính và cốt truyện, đừng tắt trang.' : 'Chủ phòng điều khiển trận đấu.'}</p><ul><li class="me">${escape(name)} (bạn)</li>${names.map(n => '<li>'+escape(n)+'</li>').join('')}</ul></section>
-    <section><button type="button" class="go" data-act="leave">Rời phòng</button></section>`+say
+    <div data-talk></div><section><button type="button" class="go" data-act="leave">Rời phòng</button></section>`+say
 }
 
 export function squadPanel(squad) {
@@ -26,18 +27,21 @@ export function squadPanel(squad) {
   node.setAttribute('role','group')
   node.setAttribute('aria-labelledby','squad-title')
   let back = () => {}, close = () => {}, from = 'menu', bases = null, said = '', last = '', ticker = 0
+  const talk = voiceSection(squad.voice,() => Object.fromEntries(squad.mates.map(m => [m.id,m.name])))
   const link = () => {
     const own = /^(localhost|127\.)/.test(location.hostname) && bases?.[0] ? new URL(location.pathname+location.search,bases[0]).href : location.href
     return addressOf(own,squad.mode,squad.code)
   }
   function paint() {
     const html = card({code:squad.code,name:squad.name,names:squad.mates.map(m => m.name),lead:squad.lead,note:squad.note,bases,link:squad.code ? link() : '',said,from})
-    if (html === last) return
+    if (html === last) return talk.paint()
     last = html
     const kept = node.querySelector('[name="code"]')?.value
     node.innerHTML = html
     const box = node.querySelector('[name="code"]')
     if (box && kept) box.value = kept
+    node.querySelector('[data-talk]')?.replaceWith(talk.node)
+    talk.paint()
   }
   async function ask() {
     try { const r = await fetch('/squad/where',{cache:'no-store'}); bases = r.ok ? (await r.json()).urls : false } catch { bases = false }
