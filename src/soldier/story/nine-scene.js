@@ -56,7 +56,7 @@ export function scene({ctx, camps, battle, foes, crew, wrecks, tanks = null}) {
     if (!broken.called && !broken.barracks && !broken.relief && battle.state === 'calm' && (main.teams < main.all || main.step > 0 && !broken.power) && crew.off(main.x,main.z) < ABOUT) {
       broken.called = 1
       main.rushed = true
-      battle.call(forceFor(RELIEF,crew.list.length,now.tries),'barracks')
+      battle.call(forceFor(RELIEF,crew.list.length),'barracks')
       battle.heard('rush',main)
     }
   }
