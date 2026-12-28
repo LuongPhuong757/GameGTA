@@ -13,7 +13,7 @@ export function card({code, name, names, lead, note, bases, link, said, from}) {
   if (!code) return top+`<section><p>Chơi cùng 2 đến 4 người. Người tạo phòng nên là máy mạnh nhất.</p><button type="button" class="go" data-act="open">Tạo phòng</button></section>
     <section><p>Bạn bè đã có phòng? Nhập mã:</p><form><input name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã phòng"><button type="submit" class="go">Vào phòng</button></form></section>`+say
   return top+`<section><p>Mã phòng</p><div class="code">${escape(code)}</div></section>
-    <section><p>Gửi link này cho người cùng wifi:</p><input class="link" readonly value="${escape(link)}" aria-label="Link vào phòng">
+    <section><p>Gửi link này cho bạn bè:</p><input class="link" readonly value="${escape(link)}" aria-label="Link vào phòng">
     ${bases && !bases.length ? '<p>Máy chủ này chỉ mở cho riêng máy bạn. Để người khác vào được, chạy: npm run lan</p>' : ''}<button type="button" class="go" data-act="copy">Sao chép link</button></section>
     <section><p>${lead ? 'Bạn là chủ phòng. Máy bạn điều khiển lính và cốt truyện, đừng tắt trang.' : 'Chủ phòng điều khiển trận đấu.'}</p><ul><li class="me">${escape(name)} (bạn)</li>${names.map(n => '<li>'+escape(n)+'</li>').join('')}</ul></section>
     <section><button type="button" class="go" data-act="leave">Rời phòng</button></section>`+say
