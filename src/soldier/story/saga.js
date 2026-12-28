@@ -21,6 +21,8 @@
 //   deal    'real' | 'fake' | 'refused'  what Khôi was given there for Vy
 //   ally    'brother' | 'boatmen' | 'folk' | 'alone'   who came along in chapter 9
 //   wing    'fuel' | 'radar' | 'barracks'              which quarter was broken first
+//   folk    'saved' | 'lost'     those shut in the bus in chapter 7
+//   tape    'kept' | 'lost'      Vy's own recording there (kept: a proof more)
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }

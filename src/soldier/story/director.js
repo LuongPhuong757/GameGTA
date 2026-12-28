@@ -99,6 +99,8 @@ export const PATIENCE = 30
 // So long the clock of a fight stands while no one comes.
 export const IDLE = 40
 
+// A beat's `gift`: {kind, id}, a box put near them as it begins; `by` a place
+// of the chapter's, or `on` [x, z, y], for one that waits further on.
 // A beat's `back`: where the fallen come back to, {position, yaw, pitch}, when
 // that is not where the squad stood as it began (out in a boat); `post` may be a list.
 export function createDirector(chapter, world, random = Math.random) {

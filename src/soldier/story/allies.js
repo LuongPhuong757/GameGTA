@@ -20,6 +20,8 @@ import {MODES} from '../../squad/mates.js'
 // `turned`: in the enemy's cloth, with a green helmet and green bands; else in
 // plain dark cloth, with neither vest nor helmet.
 export const SIDES = {brother:{n:3,turned:true,names:['Em trai Vy','Anh lính Hòa','Anh lính Dũng']},boatmen:{n:2,names:['Người lái thuyền','Người lái đò']}}
+// Their arrows on the maps.
+const ALLY = '#c9d6c2'
 // What one stands, against rounds of some ten; how much of that he gets up
 // with, after how many seconds at the least, and with no enemy how near.
 export const HP = 170, UP = {share:.6,after:18,clear:24}
@@ -51,6 +53,8 @@ export function createAllies({ctx, kit, motor, crew, foes, battle, marks, far = 
       if (own.uniforms.cap) { own.uniforms.cap.value.set(.06,.62,.24,1); own.uniforms.vest.value.set(.10,.24,.13,1) }
       else Object.assign(own.uniforms,{flash:{value:0},drench:{value:0}})
       own.uniforms.worn?.value.set(0,0)
+      // None of the squad's colours (../../squad/looks.js) on them.
+      own.uniforms.team?.value.set(.15,.14,.12,0)
       paint = {steel:paint?.steel ?? soldierPaint(ctx,kit,false,true),...paint,[side]:own}
     }
     const arms = newArms(), march = createMarch(ctx,arms,geo), figure = createFigure(ctx,kit,{body:paint[side],steel:paint.steel}), {root,rig} = figure
@@ -226,6 +230,7 @@ export function createAllies({ctx, kit, motor, crew, foes, battle, marks, far = 
 
   // ---- how they are seen ----------------------------------------------------------
   function show(man, dt, faces) {
+    man.turn = faces
     const {root} = man.figure, {pose} = man, away = man.position.distanceTo(ctx.camera.position)
     // Not into the eye of who looks past him.
     root.visible = away < 170 && (man.down || away > 1.9)
@@ -352,7 +357,7 @@ export function createAllies({ctx, kit, motor, crew, foes, battle, marks, far = 
     }
   }
   return {list,step,pack,watch,
-    marks:() => list.filter(m => m.on).map(m => ({kind:'mate',x:m.position.x,z:m.position.z,down:m.down})),
+    marks:() => list.filter(m => m.on).map(m => ({kind:'mate',id:'+',name:m.name,hue:ALLY,x:m.position.x,z:m.position.z,yaw:m.turn ?? 0,down:m.down})),
     // All at his side again at once: he has fallen, or gone some way that they cannot.
     gather() { for (const man of list) { fresh(man); man.root.visible = man.sign.visible = false } foes.aides = [] },
     reset() { this.gather(); muster(null); heard = -1 }}

@@ -2,7 +2,9 @@
 // deserted.js). One he takes or runs into leaves its place and is a body of
 // its own (`car.loose`, body.js) till no one is looking, when it goes back
 // to where it belongs. Four seats: who has the first drives, the others
-// ride, and shoot out of the window.
+// ride, and shoot out of the window. With `wheel` the driver does too, one
+// hand on the wheel, and less well. A car may have someone else at the wheel:
+// `loose.pilot`, (dt) → the keys, or null to brake (hounds.js).
 import * as T from 'three'
 import {asphalt} from '../world/street/map.js'
 import {createTrack} from '../squad/track.js'
@@ -41,11 +43,13 @@ export function looseSolids(ctx) {
 }
 
 // `me`: this player's name among those in a car's seats.
-export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums, solids, battle, say, voice, me = 0}) {
+export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums, solids, battle, say, voice, wheel = false, me = 0}) {
   const {geo,feet,position:p} = motor, {cars,sizeOf,cabinOf} = wrecks, loose = ctx.loose = []
-  const drive = {on:false,car:null,seat:-1,near:null,speed:0,loose,step,toggle,swap,leave,reset,struck,states,heed,seated,crew:null,rename(id) { if (drive.on) drive.car.loose.seats[drive.seat] = id; me = id },
+  const drive = {on:false,car:null,seat:-1,near:null,speed:0,loose,step,toggle,swap,leave,reset,struck,free,states,heed,seated,crew:null,rename(id) { if (drive.on) drive.car.loose.seats[drive.seat] = id; me = id },
     // At the wheel; or in another seat, with his hands free.
     get steering() { return drive.on && drive.seat === 0 }, get riding() { return drive.on && drive.seat > 0 },
+    // Whether he may fire from where he sits.
+    get armed() { return drive.on && (wheel || drive.seat > 0) },
     get health() { return drive.car ? Math.max(0,wrecks.book.get(drive.car)?.hp ?? 100) : 0 },
     get burning() { return !!drive.car && wrecks.book.get(drive.car)?.state === 'fire' }}
   const eye = new T.Vector3(), pivot = new T.Vector3(), way = new T.Vector3(), a = new T.Vector3(), e = new T.Euler(), q = new T.Quaternion(), one = new T.Vector3(1,1,1)
@@ -60,12 +64,12 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function free(car, must = false) {
     if (car.loose) return car.loose
     if (loose.length >= MOST) {
-      const old = must && loose.filter(c => !c.loose.seats.some(s => s !== null)).sort((c,d) => off(d.x,d.z)-off(c.x,c.z))[0]
+      const old = must && loose.filter(c => !c.loose.pilot && !c.loose.seats.some(s => s !== null)).sort((c,d) => off(d.x,d.z)-off(c.x,c.z))[0]
       if (!old) return null
       home(old)
     }
     car.loose = {vx:0,vz:0,spin:0,steer:0,f:0,travel:0,brake:0,slip:0,pull:0,dip:0,lean:0,tip:0,y:floor(car.x,car.z,asphalt+.3) ?? asphalt,
-      size:sizeOf(car.type),home:[car.x,car.z,car.dx,car.dz],solids:[],since:clock,kept:false,seats:[null,null,null,null],mine:false,driven:false,far:null,told:-9,stirred:clock}
+      size:sizeOf(car.type),home:[car.x,car.z,car.dx,car.dz],solids:[],since:clock,kept:false,seats:[null,null,null,null],mine:false,driven:false,pilot:null,knock:0,far:null,told:-9,stirred:clock}
     shut(car)
     loose.push(car)
     return car.loose
@@ -98,7 +102,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
     let best = null, least = REACH
     for (const car of cars.near(p.x,p.z,9)) {
       const d = beside(car,sizeOf(car.type),p.x,p.z)
-      if (d < least && sound(car) && (!car.loose || car.loose.seats.includes(null))) { best = car; least = d }
+      if (d < least && sound(car) && (!car.loose || !car.loose.pilot && car.loose.seats.includes(null))) { best = car; least = d }
     }
     return best
   }
@@ -129,7 +133,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   }
   function seat(dt = 0, aim = 0) {
     const {car} = drive, l = car.loose, yaw = Math.atan2(car.dx,car.dz)
-    if (drive.seat) {
+    if (drive.seat || drive.armed && arms.ready) {
       const [u,v,y] = seats(car.type,l.size)[drive.seat]
       p.set(car.x+car.dz*u+car.dx*v,l.y+y,car.z-car.dx*u+car.dz*v)
       const want = arms.ready ? aim+Math.PI-.32 : yaw
@@ -186,6 +190,8 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function crash(car, hard, other = null) {
     if (hard < 3.5) return
     const mine = car === drive.car || other === drive.car
+    // For whoever else is at the wheel; he feels it most of a car that means it.
+    for (const c of [car,other]) if (c?.loose) c.loose.knock = Math.max(c.loose.knock,hard*(mine ? 1.7 : 1))
     if (hard > 5) { wear(car,(hard-5)*1.9*(other ? make(other.type).ram : 1)); if (other) wear(other,(hard-5)*1.9*make(car.type).ram) }
     if (off(car.x,car.z) < 90 && clock-crashed > .12) { crashed = clock; say('crash',clamp(hard/18,.15,1)*(mine ? 1 : clamp(1-off(car.x,car.z)/90,0,1))) }
     if (!mine) return
@@ -234,7 +240,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
     if (v < .5) return
     for (const man of foes.men) {
       const m = man.march.position
-      if (!man.on || man.dead || Math.abs(m.y-l.y) > 1.6) continue
+      if (!man.on || man.dead || man.aboard || l.pilot || Math.abs(m.y-l.y) > 1.6) continue
       const hit = inside(car,l.size,m.x,m.z,.32)
       if (!hit) continue
       const x = m.x+hit.nx*(hit.depth+.02), z = m.z+hit.nz*(hit.depth+.02)
@@ -321,7 +327,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
       }
       l.seats[k] = id
     }
-    for (const car of loose) { const l = car.loose; l.driven = l.seats[0] !== null; if (l.seats[0] === me) { l.elsewhere = false; l.far = null } }
+    for (const car of loose) { const l = car.loose; l.driven = l.seats[0] !== null || !!l.pilot; if (l.seats[0] === me) { l.elsewhere = false; l.far = null } }
   }
   function carried(car, dt) {
     const l = car.loose, v = l.far?.at(l.when())
@@ -381,7 +387,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function settle() {
     for (const car of [...loose]) {
       const l = car.loose, [x,z] = l.home, away = off(car.x,car.z), state = wrecks.book.get(car)?.state
-      if (l.seats.some(s => s !== null)) continue
+      if (l.pilot || l.seats.some(s => s !== null)) continue
       // Nor while a teammate is by it.
       if (drive.crew?.list.some(c => !c.me && Math.min(Math.hypot(c.position.x-car.x,c.position.z-car.z),Math.hypot(c.position.x-x,c.position.z-z)) < 90)) continue
       if (off(x,z) < 130) shut(car)
@@ -415,7 +421,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function step(dt) {
     const was = clock
     clock += dt
-    for (const car of loose) if (car !== drive.car && !car.gone) move(car,dt,null)
+    for (const car of loose) if (car !== drive.car && !car.gone) move(car,dt,dt ? car.loose.pilot?.(dt) ?? null : null)
     if (Math.floor(clock*2) !== Math.floor(was*2)) settle()
     warn()
     place()
@@ -439,7 +445,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   }
   lens.update = (dt, input, at) => drive.on ? chase(dt) : onFoot(dt,input,at)
   function chase(dt) {
-    const {car} = drive, l = car.loose, [,h,d] = l.size, v = drive.speed, aims = drive.riding && arms.ready
+    const {car} = drive, l = car.loose, [,h,d] = l.size, v = drive.speed, aims = drive.armed && arms.ready
     idle += dt
     const k = 1-Math.exp(-7*dt)
     lens.pitch += backPitch*k; lens.yaw += backYaw*k; backPitch *= 1-k; backYaw *= 1-k
@@ -457,7 +463,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
     pivot.set(car.x,l.y+h+.35,car.z)
     if (out > .001) {
       // On the steps of a truck or a bus, from further out than he stands.
-      const [u,v,y] = drive.seat > 0 ? seats(car.type,l.size)[drive.seat] : [0,0,0], step = y > .4, s = step ? Math.sign(u)*(Math.abs(u) > 1 ? .75 : 0) : 0, f = step && v < -2 ? -.7 : 0
+      const [u,v,y] = seats(car.type,l.size)[Math.max(0,drive.seat)], step = y > .4, s = step ? Math.sign(u)*(Math.abs(u) > 1 ? .75 : 0) : 0, f = step && v < -2 ? -.7 : 0
       a.set(p.x+Math.cos(yaw)*.4+car.dz*s+car.dx*f,step ? p.y+1.75 : Math.max(l.y+h+.3,p.y+1.7),p.z-Math.sin(yaw)*.4-car.dx*s+car.dz*f)
       // With his own truck or bus in the way, over its roof.
       const [w,,d] = l.size, dx = -Math.sin(yaw), dz = -Math.cos(yaw)

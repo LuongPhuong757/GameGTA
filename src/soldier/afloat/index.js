@@ -37,7 +37,7 @@ export function withBoats(cars, boats) {
     boats:value(boats),
     on:get(() => boats.on || cars.on),afloat:get(() => boats.on),
     near:get(() => cars.near ?? boats.near),speed:get(() => which().speed),
-    steering:get(() => which().steering),riding:get(() => which().riding),
+    steering:get(() => which().steering),riding:get(() => which().riding),armed:get(() => boats.on ? boats.riding : cars.armed),
     health:get(() => which().health),burning:get(() => which().burning),
     // What the button beside him says (../dash.js).
     words:get(() => boats.on ? boats.words : cars.near || cars.on ? null : boats.words),
