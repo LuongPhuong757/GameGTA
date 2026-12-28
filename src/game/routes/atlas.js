@@ -12,7 +12,7 @@
 // the squares in sight are drawn as shapes instead. It draws only while it
 // is open and something changed.
 import './atlas.css'
-import { colours, radar, quest, stem } from './minimap.js'
+import { beside, called, colours, friend, radar, quest, stem } from './minimap.js'
 import { tone, paint, placesOf } from './ground.js'
 import { pink } from './goal.js'
 import { project, unproject, matrix, fit, keep, zoom, pan, named, place, ranks, measureBar, runs, onward, mapKey as plotKey, goWords, markWords, howWords, metres } from './plot.js'
@@ -57,7 +57,7 @@ const looks = {
 export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
-  let frame = 0, size = [0,0,1], drawn = 0, list = [], ways = [], picked = ''
+  let frame = 0, again = 0, size = [0,0,1], drawn = 0, list = [], ways = [], picked = ''
   const shown = new Map(), sides = new Map(), widths = new Map(), held = new Map()
   const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false}
 
@@ -89,7 +89,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
         <ul class="places"></ul>
         <h3>Chú thích</h3>
         <ul class="legend">
-          <li><i class="you"></i>Bạn</li>${war ? '<li><i class="quest"></i>Nhiệm vụ và đường đi</li><li><i class="foe"></i>Chốt địch</li>' : ''}<li><i class="goal"></i>Điểm đánh dấu</li>
+          <li><i class="you"></i>Bạn</li>${war ? '<li><i class="quest"></i>Nhiệm vụ và đường đi</li><li><i class="foe"></i>Chốt địch</li><li><i class="mate"></i>Đồng đội</li>' : ''}<li><i class="goal"></i>Điểm đánh dấu</li>
           <li><i class="sight"></i>Địa điểm nổi tiếng</li><li><i class="road"></i>Đường lớn</li>
           <li><i class="park"></i>Công viên</li><li><i class="water"></i>Sông nước</li>
         </ul>
@@ -380,6 +380,8 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     const dt = drawn ? Math.min(.1,(now-drawn)/1000) : 1
     drawn = now
     if (draw(dt)) ask()
+    // Those who play with him go on moving meanwhile.
+    else if (radar.read?.().some(m => m.kind === 'mate')) { clearTimeout(again); again = setTimeout(ask,500) }
   }
 
   // Each frame the map changes: the plan, the course, the names and you.
@@ -432,6 +434,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       else if (m.kind === 'raid') raid(m)
     for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
     marker()
+    mates(seen.filter(m => m.kind === 'mate'),quests)
     you()
     furniture()
     return fading || tracing
@@ -657,6 +660,24 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.fillStyle = '#ff3b30'
     c.fill()
     c.globalAlpha = 1
+  }
+
+  // Those who play with him (minimap.js), kept in sight at the edge.
+  function mates(all, quests) {
+    if (!all.length) return
+    const edge = 18, list = [], [px,py] = project(v,motor.position.x,motor.position.z)
+    for (const m of all) {
+      const [x,y] = project(v,m.x,m.z), [u,w] = project(v,m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))
+      const [a,b] = beside(x-px,y-py,10,25,Infinity,list.map(([,p,q]) => [p-px,q-py])), at = [Math.min(size[0]-edge,Math.max(edge,a+px)),Math.min(size[1]-edge,Math.max(edge,b+py))]
+      friend(c,...at,10,m,Math.atan2(u-x,y-w))
+      list.push([m,...at,10])
+    }
+    c.globalAlpha = 1
+    if ('letterSpacing' in c) c.letterSpacing = '0px'
+    // Clear of the pins and what is written over them (stick).
+    c.font = '800 15px Barlow,sans-serif'
+    const pins = quests.flatMap(m => { const [x,y] = project(v,m.x,m.z), w = c.measureText(m.name).width/2+38; return [[x-w,y-62,x+w,y-40],[x-13,y-42,x+13,y]] })
+    called(c,list,15,[[px-13,py-13,px+13,py+13],...pins],(x, y, half, tall) => y < tall || y > size[1]-tall ? null : Math.max(half+3,Math.min(size[0]-half-3,x)))
   }
 
   // A team on its way: where it comes from, and when.

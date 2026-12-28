@@ -9,7 +9,6 @@ import {RIDDLES} from './index.js'
 import {FACES} from './faces.js'
 import {REACH,part} from './roles.js'
 import {COST,MISSES} from '../story/director.js'
-import {NAMES} from '../../squad/crew.js'
 import {side} from '../hunt.js'
 import './panel.css'
 
@@ -29,6 +28,8 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     <div class="hears" hidden role="log"></div><button class="near" hidden data-do="open"> </button>`
   document.body.append(root)
   const get = q => root.querySelector(q), device = get('.device'), sheet = get('.sheet'), hears = get('.hears'), near = get('.near'), work = get('.work')
+  // Another's own name for himself is text and nothing more.
+  const plain = text => String(text).replace(/[&<>"']/g,c => '&#'+c.charCodeAt(0)+';')
   const hide = (node, off) => { if (node.hidden !== off) node.hidden = off }
   const written = new Map(), html = (node, words) => { if (written.get(node) !== words) { written.set(node,words); node.innerHTML = words } }
   // `r` and `s`: the riddle and how far they are with it, as this machine
@@ -215,13 +216,13 @@ export function createRiddles({story, squad, crew, battle, motor, lens, drive, s
     // On the device, over its keys; else beside the sheet.
     const home = showDevice ? device : work
     if (hears.parentNode !== home) home.insertBefore(hears,home === work ? device : home.querySelector('footer'))
-    if (lines.length) html(hears,lines.map(l => `<p><b>${l.by === squad.id ? 'Bạn' : NAMES[(l.by || 1)-1]}</b><span></span></p>`).join(''))
+    if (lines.length) html(hears,lines.map(l => `<p><b style="--hue:${squad.looks.look(l.by || 1).hue}">${l.by === squad.id ? 'Bạn' : plain(squad.looks.nameOf(l.by || 1))}</b><span></span></p>`).join(''))
     // Someone else's words are text and nothing more.
     hears.querySelectorAll('span').forEach((node,k) => { if (lines[k] && node.textContent !== lines[k].text) node.textContent = lines[k].text })
     // By the device, or on the way to the sheet.
     const at = story.now.places[story.beat?.place], by = live && at && Math.hypot(motor.position.x-at.x,motor.position.z-at.z) < (story.beat.within ?? REACH)+(n.wait ? 1.5 : 0)
     const word = !live || open || ended ? '' : by && n.wait ? 'Hạ hết lính trước' : able() ? '<kbd>F</kbd>'+(role.alone ? 'Mở thiết bị' : 'Mở thiết bị, đồng đội đọc bảng') : role.seek ? 'Bảng hướng dẫn: '+Math.round(role.away)+' m, '+side(motor.position,role.seek,lens.yaw)
-      : by && n.hand !== null && n.hand !== squad.id ? NAMES[(n.hand || 1)-1]+' đang giữ thiết bị' : ''
+      : by && n.hand !== null && n.hand !== squad.id ? plain(squad.looks.nameOf(n.hand || 1))+' đang giữ thiết bị' : ''
     hide(near,!word)
     if (word) html(near,word)
     near.classList.toggle('key',able())

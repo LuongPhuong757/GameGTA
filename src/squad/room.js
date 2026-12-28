@@ -1,12 +1,15 @@
 // The rooms of those who play together: up to four in each, found by a short
 // code. The server only passes on what they say to each other; the one who
 // made the room runs the enemies and the story on his own machine
-// (index.js). It knows nothing of sockets, only of `conn`: {send(bytes),
-// close(code, reason)}, so that any server can hold it (scripts/squad.mjs).
+// (index.js). It knows nothing of sockets, only of `conn`: {send(bytes,
+// full), close(code, reason)}, so that any server can hold it (scripts/squad.mjs).
 //
 // A message is one byte and then JSON. From a page the byte says who it is
 // for: 0 all the others, 1 to 4 one of them, 255 the room itself. To a page it
-// says who it is from, 0 being the room.
+// says who it is from, 0 being the room. A voice packet (voice-wire.js) has
+// the same first byte, and is counted by itself.
+import {BEHIND,LONGEST_VOICE,VOICE_RATE,spoken} from './voice-wire.js'
+
 export const SIZE = 4, ROOM = 255, LONGEST = 32768
 // How long the place of one who has gone is kept, while his page loads the
 // next chapter; and how much one page may say in a second.
@@ -32,6 +35,8 @@ export function createRooms({most = 40} = {}) {
   const present = room => room.seats.filter(s => s?.conn)
   const say = (room, data, but = null) => { const bytes = pack(0,data); for (const s of present(room)) if (s !== but) s.conn.send(bytes) }
   const ids = room => present(room).map(s => s.id)
+  // All who have a place, in the order they came: also one whose page is loading.
+  const order = room => room.seats.filter(Boolean).sort((a,b) => a.came-b.came).map(s => s.id)
 
   // Who runs the game: whoever made the room, or once he is gone for good the
   // first of those who are left.
@@ -50,7 +55,7 @@ export function createRooms({most = 40} = {}) {
     let room = rooms.get(code)
     if (!room) {
       if (rooms.size >= most) { conn.close(1013,'busy'); return null }
-      rooms.set(code,room = {code,host:1,mode,seats:Array(SIZE).fill(null)})
+      rooms.set(code,room = {code,host:1,mode,came:0,seats:Array(SIZE).fill(null)})
     }
     let seat = room.seats.find(s => s?.key === key)
     // The same page twice: the newer one has it.
@@ -58,20 +63,20 @@ export function createRooms({most = 40} = {}) {
     if (!seat) {
       const k = room.seats.indexOf(null)
       if (k < 0) { conn.close(1013,'full'); return null }
-      seat = room.seats[k] = {id:k+1,key,conn:null,gone:0,said:0,since:now}
+      seat = room.seats[k] = {id:k+1,key,conn:null,gone:0,said:0,talk:0,since:now,came:++room.came}
     }
     seat.conn = conn
     lead(room)
     if (seat.id === room.host) room.mode = mode
-    conn.send(pack(0,{welcome:seat.id,host:room.host,mode:room.mode,here:ids(room)}))
-    say(room,{joined:seat.id},seat)
+    conn.send(pack(0,{welcome:seat.id,host:room.host,mode:room.mode,here:ids(room),order:order(room)}))
+    say(room,{joined:seat.id,order:order(room)},seat)
     const own = () => seat.conn === conn
     return {id:seat.id,
       receive(bytes, now) {
         if (!own() || bytes.length < 3 || bytes.length > LONGEST) return
-        if (now-seat.since > 1000) { seat.since = now; seat.said = 0 }
-        if (++seat.said > RATE) return
-        const to = bytes[0]
+        if (now-seat.since > 1000) { seat.since = now; seat.said = seat.talk = 0 }
+        const to = bytes[0], voice = spoken(bytes)
+        if (voice ? bytes.length > LONGEST_VOICE || ++seat.talk > VOICE_RATE || to > SIZE : ++seat.said > RATE) return
         if (to === ROOM) {
           const data = unpack(bytes)?.data
           if (data?.mode && MODE.test(data.mode) && seat.id === room.host) room.mode = data.mode
@@ -80,8 +85,10 @@ export function createRooms({most = 40} = {}) {
         }
         const out = bytes.slice()
         out[0] = seat.id
-        if (to === 0) { for (const s of present(room)) if (s !== seat) s.conn.send(out) }
-        else room.seats[to-1]?.conn?.send(out)
+        // A voice is not queued behind what a page has yet to be sent.
+        const full = voice ? BEHIND : undefined
+        if (to === 0) { for (const s of present(room)) if (s !== seat) s.conn.send(out,full) }
+        else room.seats[to-1]?.conn?.send(out,full)
       },
       leave(now) {
         if (!own()) return

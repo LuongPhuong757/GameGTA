@@ -9,9 +9,10 @@ import {createLink} from './link.js'
 import {createMates,F,MODES} from './mates.js'
 import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
-import {NAMES} from './crew.js'
+import {createLooks} from './looks.js'
 import {may,tidy as plain} from '../soldier/riddle/roles.js'
 import {ROOM,codeOf,tidy} from './room.js'
+import {createVoice} from './voice.js'
 
 // Seconds between two words of the player, of the fight, and of the story.
 const OWN = 1/15, FIGHT = 1/12, STORY = .2, CARS = 2
@@ -21,6 +22,8 @@ export const HELP = 2.3, HOLD = 4
 const SILENT = 2.5
 const cut = v => Math.round(v*100)/100, fine = v => typeof v === 'number' && Number.isFinite(v)
 const cue = {wave:1,rest:1,goal:1}
+// Whether he was asked, since the page's window opened, who he is.
+const MET = 'squad-met', greeted = () => { try { return !!sessionStorage.getItem(MET) } catch { return false } }
 
 // `modeOf`: what is played, as the room knows it: the chapter's number, or e
 // for the war for the posts; t after it for the trial mode.
@@ -54,13 +57,25 @@ export function beside(motor, spot, k) {
 export function createSquad(env) {
   const {ctx, kit, mode, crew, motor, lens, arms, foes, battle, camps, story, scene, gear, wrecks, drive, guests, player, marks, far, say, figure} = env
   const {self} = crew
-  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,
-    get following() { return squad.on && !squad.lead }, get id() { return self.id }, get name() { return NAMES[(self.id || 1)-1] }}
+  const squad = {mode,code:null,on:false,lead:true,note:'',held:false,share:0,helping:null,mates:[],step,send:after,open,join,leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,asks:false,mirror:make => make(ctx,kit),
+    get following() { return squad.on && !squad.lead }, get id() { return self.id }, get aiming() { return arms.ready }, get name() { return looks.nameOf(self.id) }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
   let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0
   const send = (who, data) => link?.send(who,data), all = data => send(0,data)
+  const voice = squad.voice = createVoice({raw:(bytes, full) => !!link?.raw(bytes,full)})
   const mateOf = id => squad.mates.find(m => m.id === id)
+  // Names, colours and what each wears (looks.js); `fresh`: those who came in
+  // and have not said yet who they are.
+  const fresh = new Set(), looks = squad.looks = createLooks({send,changed:id => { if (id === self.id) figure.adorn(looks.look(id)); else mateOf(id)?.adorn(looks.look(id)) }})
+  looks.sort()
+  // What is heeded at once, paused or not. Whether it was such.
+  function heed(id, data) {
+    if (!data?.look) return false
+    looks.heard(id,data.look)
+    if (fresh.delete(id)) tell(looks.nameOf(id)+' đã vào phòng')
+    return true
+  }
 
   // ---- coming and going ------------------------------------------------
   function open() { join(codeOf()) }
@@ -70,7 +85,7 @@ export function createSquad(env) {
     leave()
     squad.code = code
     squad.note = 'Đang vào phòng '+code+'…'
-    link = createLink({code,mode,on:{room,lost}})
+    link = createLink({code,mode,on:{room,lost,voice:voice.hear,word:m => heed(m.who,m.data)}})
     const url = addressOf(location.href,mode,code)
     if (url !== location.href) history.replaceState(null,'',url)
     return true
@@ -79,10 +94,12 @@ export function createSquad(env) {
     if (!link) return
     link.close()
     link = null
+    voice.leave()
     for (const m of [...squad.mates]) gone(m)
     if (squad.following) alone()
     Object.assign(squad,{on:false,lead:true,code:null,note:'',held:false})
     self.id = 0
+    looks.leave()
     rename(0)
     history.replaceState(null,'',addressOf(location.href,mode,null))
   }
@@ -95,15 +112,19 @@ export function createSquad(env) {
       rename(self.id)
       squad.on = true
       squad.note = ''
+      voice.room(m)
       host = m.host
       squad.lead = host === self.id
+      looks.enter(squad.code,self.id,m.order ?? m.here)
       for (const id of m.here) if (id !== self.id) come(id)
       if (!squad.lead) { follow(true); arriving = true; told = world = null } else if (!was) follow(false)
       tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
     }
     if (m.joined) {
+      voice.room(m)
       come(m.joined)
-      tell(NAMES[m.joined-1]+' đã vào phòng')
+      fresh.add(m.joined)
+      looks.came(m.joined,m.order)
       // The lead's page was loaded anew: it knows no more of the story, but
       // those who stayed do.
       if (m.joined === host && squad.following) {
@@ -113,8 +134,11 @@ export function createSquad(env) {
       }
     }
     if (m.left) {
+      voice.room(m)
       const mate = mateOf(m.left)
+      fresh.delete(m.left)
       if (mate) { gone(mate); if (!m.back) tell(mate.name+' đã rời phòng') }
+      looks.left(m.left,m.back)
       // The lead's page may only be loading the next chapter.
       if (m.left === host && m.back) heard = now()
     }
@@ -127,12 +151,14 @@ export function createSquad(env) {
   function lost(why) {
     squad.note = why ? why : 'Mất kết nối, đang nối lại…'
     for (const m of [...squad.mates]) gone(m)
-    if (why) { if (squad.following) alone(); squad.on = false; squad.code = null; link = null; tell(why) }
+    if (why) voice.leave(); else voice.lost()
+    if (why) { if (squad.following) alone(); squad.on = false; squad.code = null; link = null; looks.leave(); tell(why) }
   }
   function come(id) {
     if (mateOf(id)) return
     const mate = mates.recruit(id)
     mate.struck = (damage, man, how) => { if (fine(damage)) send(id,{hurt:cut(damage),how,n:man.name ?? -1,p:man.march.position.toArray().map(cut)}) }
+    mate.adorn(looks.look(id))
     crew.add(mate)
     squad.mates.push(mate)
     clocks.set(id,createClock())
@@ -387,18 +413,23 @@ export function createSquad(env) {
     if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','knife','use','seat']) input[key] = 0
   }
   // For the maps.
-  squad.marks = () => squad.mates.filter(m => m.known && !m.out).map(m => ({kind:'mate',x:m.position.x,z:m.position.z,down:m.down}))
+  squad.marks = () => squad.mates.filter(m => m.known && !m.out).map(m => ({kind:'mate',id:m.id,name:m.name,hue:m.hue,x:m.position.x,z:m.position.z,yaw:m.low.yaw+Math.PI,down:m.down}))
   squad.scene = () => told?.c
   Object.defineProperty(squad,'over',{get:() => !!story?.now.done})
   // A page that stands still, paused or out of view, says so.
   const pulse = setInterval(() => {
     if (!squad.on || now()-last < .6) return
     // Of what has come in meanwhile only the news is kept, and the last word.
+    // Where the others are meanwhile, for the big map.
+    for (const {who,data:{me}} of link?.inbox ?? []) if (me && Array.isArray(me.p) && me.p.length === 12 && me.p.every(fine)) mateOf(who)?.seen(me)
     if (link?.inbox.length > 200) link.inbox = link.inbox.filter((m,k,list) => k > list.length-60 || !(m.data.me || m.data.fight || m.data.tale || m.data.rolling))
     all({away:1})
   },500)
   pulse.unref?.()
   const asked = tidy(new URLSearchParams(globalThis.location?.search ?? '').get('phong'))
-  squad.begin = () => { if (asked.length === 4) join(asked) }
+  // By a link: in at once, and asked on the way who he is, once a visit; not
+  // where chapters are tried out.
+  squad.begin = () => { if (asked.length === 4 && join(asked)) squad.asks = !mode.endsWith('t') && !greeted() }
+  squad.met = () => { squad.asks = false; try { sessionStorage.setItem(MET,'1') } catch { /* private window */ } }
   return squad
 }

@@ -16,6 +16,7 @@ export function khoiPaint(ctx, kit, body) {
   // The player's own flash and wet are not his.
   Object.assign(m.uniforms,{flash:{value:0},drench:{value:0}})
   if (body) {
+    m.defines.VETERAN = 1
     put('  // His own mark: dark red',`  vec2 on=uv_*vec2(4096.,2048.);
   float worn=dot(paint1.rgb,vec3(.3,.59,.11));
   if(on.x>3072.&&on.y>1536.)worn=.20;

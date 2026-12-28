@@ -5,6 +5,7 @@ import {createRig} from './rig.js'
 import {soldierPaint,soldierDepth} from './paint.js'
 import {dressGun} from '../ordnance/armory.js'
 import {GUNS} from '../ordnance/guns.js'
+import {createOutfit} from './outfit.js'
 
 // `foe`: the paint all enemies share, {body, steel}, for one of them, who has
 // the lighter shapes and casts no shadow of his own.
@@ -50,7 +51,16 @@ export function createFigure(ctx, kit, foe = null, arsenal = null) {
     shade.geometry = GUNS[id].hold === 'pistol' ? short : long
   }
   // Which levels of vest and helmet are seen on him, 0 none (ordnance/armour.js).
-  const dress = (vest, helmet) => body.material.uniforms.worn?.value.set(vest,helmet)
+  const dress = (vest, helmet) => { body.material.uniforms.worn?.value.set(vest,helmet); outfit?.fit(vest,helmet) }
+  // His own colour and what he wears besides (../squad/looks.js), on the body,
+  // so that they are hidden where it is.
+  let outfit = null
+  const adorn = look => {
+    outfit ??= createOutfit(ctx,kit,body,rig)
+    const {worn} = body.material.uniforms
+    outfit.wear(look)
+    outfit.fit(worn.value.x,worn.value.y)
+  }
   body.userData.dynamic = shade.userData.dynamic = true
   root.add(body,gun,mag,shade)
   function step(s, dt, first) {
@@ -63,7 +73,7 @@ export function createFigure(ctx, kit, foe = null, arsenal = null) {
     gun.matrixWorldNeedsUpdate = shade.matrixWorldNeedsUpdate = mag.matrixWorldNeedsUpdate = true
     return out
   }
-  return {root,body,gun,mag,shade,rig,step,wear,dress,steel,shapes,get worn() { return worn }}
+  return {root,body,gun,mag,shade,rig,step,wear,dress,adorn,over:matrix => outfit?.over(matrix),undress:() => outfit?.dispose(),steel,shapes,get worn() { return worn }}
 }
 
 function blocks(list) {

@@ -755,6 +755,8 @@ function realtime(ctx,game,wardrobe){
   })
   fit()
   sync()
+  // Come by a friend's link: who he is, one press away from the game.
+  if(soldier?.squad.asks)page('crowd')
   function paint(now){
     if(lost)return
     const called=performance.now()

@@ -93,6 +93,85 @@ export function stem(c, s) {
   c.closePath()
 }
 
+// A teammate, on this map and the big one: an arrow in his own colour, the way
+// he faces (`turn`, clockwise from up), `s` its half length; while he is down
+// a red disc with a cross in it, beating, his colour round it.
+export function friend(c, x, y, s, m, turn, now = 0) {
+  c.save()
+  c.translate(x,y)
+  c.lineJoin = 'round'
+  c.beginPath()
+  if (m.down) {
+    const k = s*(1.05+.14*Math.sin(now*6))
+    c.arc(0,0,k,0,2*Math.PI)
+    c.lineWidth = s*.95
+    c.strokeStyle = ink
+    c.stroke()
+    c.lineWidth = s*.5
+    c.strokeStyle = m.hue
+    c.stroke()
+    c.fillStyle = '#e02a22'
+    c.fill()
+    c.beginPath()
+    c.rect(-k*.6,-k*.18,k*1.2,k*.36)
+    c.rect(-k*.18,-k*.6,k*.36,k*1.2)
+    c.fillStyle = '#ffffff'
+    c.fill()
+  } else {
+    c.rotate(turn)
+    c.moveTo(0,-s*1.25); c.lineTo(s*.88,s*.95); c.lineTo(0,s*.42); c.lineTo(-s*.88,s*.95)
+    c.closePath()
+    c.lineWidth = s*.62
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = m.hue
+    c.fill()
+  }
+  c.restore()
+}
+// Where to draw him, measured from you: no nearer than `least`, for at this
+// scale those near you are all in one spot, beside the ones already there
+// (`others`), and no further than `most`.
+export function beside(x, y, s, least, most, others) {
+  const d = Math.hypot(x,y), to = Math.min(most,Math.max(least,d)), a = d > .01 ? Math.atan2(y,x) : -Math.PI/2
+  let at = [Math.cos(a)*to,Math.sin(a)*to]
+  if (d < least*1.7) for (let k = 0; k < 8 && others.some(([u,w]) => Math.hypot(u-at[0],w-at[1]) < s*1.7); k++) {
+    const b = a+(k%2 ? -1 : 1)*(1+(k >> 1))*.75
+    at = [Math.cos(b)*to,Math.sin(b)*to]
+  }
+  return at
+}
+// His colour light enough to be read on the dark of the map.
+const pale = hue => '#'+[1,3,5].map(k => Math.round(parseInt(hue.slice(k,k+2),16)*.45+255*.55).toString(16).padStart(2,'0')).join('')
+// Their names, `list` of [mark, x, y, s], over or under the arrow; where
+// they would run into each other or into `taken` only the number in the
+// squad, or nothing. `fit(x, y, half, tall)`: where across it is whole on the
+// map, or null.
+export function called(c, list, px, taken, fit) {
+  const full = [...taken,...list.map(([,x,y,s]) => [x-s,y-s,x+s,y+s])]
+  c.font = `800 ${px}px Barlow,sans-serif`
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.lineJoin = 'round'
+  list.forEach(([m,x,y,s],k) => {
+    const own = taken.length+k
+    for (const words of [m.name,String(m.id)]) {
+      const half = (c.measureText(words)?.width ?? 0)/2+px*.12, tall = px*.55
+      for (const ty of [y-s*1.35-tall,y+s*1.35+tall]) {
+        const tx = fit(x,ty,half,tall)
+        if (tx === null || full.some(([a,b,d,e],n) => n !== own && tx+half > a && tx-half < d && ty+tall > b && ty-tall < e)) continue
+        full.push([tx-half,ty-tall,tx+half,ty+tall])
+        c.lineWidth = px*.34
+        c.strokeStyle = ink
+        c.strokeText(words,tx,ty)
+        c.fillStyle = pale(m.hue)
+        c.fillText(words,tx,ty)
+        return
+      }
+    }
+  })
+}
+
 // `source`: gives the promise of the ground (ground.js), asked for at the
 // first draw. `north`: the city's north as a direction on the ground, [x, z].
 // `sights`: the places to dot, {name, x, z}, filled in as they arrive.
@@ -287,21 +366,14 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
       c.restore()
     }
     for (const m of seen) if (m.kind === 'raid') raid(m)
+    const friends = []
     for (const m of seen) if (m.kind === 'mate') mate(m)
-    // A teammate: a green dot, or a ring while he is down.
+    // A teammate, past the edge shown on it, and never quite under you.
     function mate(m) {
-      const dot = Math.max(3.2*scale,size/48)
-      let x = sx(m.x,m.z)-r, y = sy(m.x,m.z)-r
-      // Past the edge he is shown on it.
-      const l = Math.hypot(x,y), most = edge-dot-scale
-      if (l > most) { x *= most/l; y *= most/l }
-      c.beginPath()
-      c.arc(x+r,y+r,dot,0,2*Math.PI)
-      c.lineWidth = 1.8*scale
-      c.strokeStyle = m.down ? '#ff5444' : ink
-      c.stroke()
-      c.fillStyle = m.down ? ink : '#5fe39a'
-      c.fill()
+      const l = Math.max(5.6*scale,size/30)
+      const [x,y] = beside(sx(m.x,m.z)-r,sy(m.x,m.z)-r,l,11*scale+l,edge-l*1.05,friends.map(([,u,w]) => [u-r,w-r]))
+      friends.push([m,x+r,y+r,l])
+      friend(c,x+r,y+r,l,m,Math.atan2(sx(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))-sx(m.x,m.z),sy(m.x,m.z)-sy(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))),now)
     }
     for (const m of seen) if (m.kind === 'goal') pin(m)
     // One of the enemy: a red dot, fainter the longer ago he was seen.
@@ -459,6 +531,10 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
     c.stroke()
     c.fillStyle = arrow
     c.fill()
+    called(c,friends,Math.min(12,Math.max(10,size/scale/16))*scale,[[r-s,r-s*1.3,r+s,r+s]],(x,y,half,tall) => {
+      const wide = Math.sqrt(Math.max(0,(edge-2*scale)**2-(Math.abs(y-r)+tall)**2))-half
+      return wide > 0 ? Math.min(r+wide,Math.max(r-wide,x)) : null
+    })
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     // The nearest sight's name under its dot, or over it when that would
