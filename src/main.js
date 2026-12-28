@@ -870,7 +870,7 @@ function realtime(ctx,game,wardrobe){
     fights?.draw(n*beat,ui.hide||state.paused)
     mark?.draw(game.motor.action,n*beat,ui.hide||state.paused,gripped,pointing()?click:undefined,ui.cursor.locked)
     if(!soldier)astray.draw(n*beat,game.actor.wrists[1])
-    sight?.draw(ui.hide||state.paused||!!soldier?.drive.steering,soldier?.battle)
+    sight?.draw(ui.hide||state.paused||!!soldier?.drive.steering&&!(soldier.drive.armed&&soldier.arms.ready),soldier?.battle)
     war?.draw(n*beat,ui.hide||state.paused)
     mates?.draw(ui.hide||state.paused)
     dash?.draw(ui.hide||state.paused||soldier.player.down||!!soldier.story?.now.done)

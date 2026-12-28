@@ -8,6 +8,8 @@
 //   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
 //   boatmen 'saved' | 'lost'     and those who could steer it
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
+//   folk    'saved' | 'lost'     those shut in the bus in chapter 7
+//   tape    'kept' | 'lost'      Vy's own recording there (kept: a proof more)
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }

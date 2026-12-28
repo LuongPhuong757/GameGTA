@@ -527,7 +527,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
       gear.allowed = [...new Set([...story.chapter.knows ?? [],...gifts.map(b => b.gift.kind)])]
       if (tanks?.now && !gear.allowed.includes('rocket')) gear.allowed.push('rocket')
       gear.allowed = knownOf(gear.allowed)
-      const gift = story.beat?.gift, where = gift?.by ? story.now.places[gift.by] : p
+      const gift = story.beat?.gift, where = gift?.on ? {x:gift.on[0],y:gift.on[2] ?? -19.2,z:gift.on[1]} : gift?.by ? story.now.places[gift.by] : p
       if (gift && at !== beat) {
         if (given.has(gift.id)) beat = at
         else if (where) {

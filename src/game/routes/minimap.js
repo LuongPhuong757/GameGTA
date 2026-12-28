@@ -25,7 +25,8 @@ const SLOW = 18, FAST = 62
 // {kind:'post', x, z, letter, mine, share}, {kind:'foe', x, z, alpha} and
 // {kind:'house', x, z, done}: one that can be walked into, and {kind:'goal',
 // x, z, name, way}: where to go, with the way there, [x, z, ...], if there
-// is one, and {kind:'raid', x, z, left}: where a team is to come from, in so
+// is one, {kind:'shut', x, z, weak}: what lies across a street, `weak` if a
+// car goes through it, and {kind:'raid', x, z, left}: where a team is to come from, in so
 // many seconds. `key`: the key that opens the big map, told on this one.
 export const radar = {read:null,key:null}
 // Most other players dotted on the map: as many as a page ever holds.
@@ -288,6 +289,21 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
     }
     for (const m of seen) if (m.kind === 'raid') raid(m)
     for (const m of seen) if (m.kind === 'mate') mate(m)
+    for (const m of seen) if (m.kind === 'shut') shut(m)
+    // A street that is shut: a cross, amber where a car breaks through.
+    function shut(m) {
+      const x = sx(m.x,m.z), y = sy(m.x,m.z), s = Math.max(3.6*scale,size/44)
+      if (Math.hypot(x-r,y-r) > edge-s) return
+      c.lineCap = 'round'
+      for (const [wide,color] of [[4.6*scale,ink],[2.6*scale,m.weak ? '#ffb02e' : '#ff3b30']]) {
+        c.beginPath()
+        c.moveTo(x-s,y-s); c.lineTo(x+s,y+s); c.moveTo(x+s,y-s); c.lineTo(x-s,y+s)
+        c.lineWidth = wide
+        c.strokeStyle = color
+        c.stroke()
+      }
+      c.lineCap = 'butt'
+    }
     // A teammate: a green dot, or a ring while he is down.
     function mate(m) {
       const dot = Math.max(3.2*scale,size/48)
