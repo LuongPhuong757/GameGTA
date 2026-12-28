@@ -183,7 +183,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   if (chapter.glow) (ctx.beacon ??= {value:new T.Vector4()}).value.fromArray(chapter.glow)
   // Set below, once there is something to leave: his own gun, or a rare one.
   const spoil = (id, tell) => gear.spoil(id,tell)
-  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
@@ -204,7 +204,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // The houses that stand open, and who is in them (rooms/).
   const open = createRooms(ctx), guests = createGarrisons({foes,motor,ground,gear,battle,camps,crew,say,skill:endless ? .8 : .684+.036*chapter.number})
   const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry})
-  radar.read = () => [...squad.marks(),...guide.marks(),...guests.marks(),...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
+  radar.read = () => [...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
   function grow() {

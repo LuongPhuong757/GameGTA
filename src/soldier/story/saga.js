@@ -19,6 +19,8 @@
 //                                grid, or Hà, who knows transmitters
 //   grid    'lit' | 'dark'       the city's power in chapter 8
 //   deal    'real' | 'fake' | 'refused'  what Khôi was given there for Vy
+//   ally    'brother' | 'boatmen' | 'folk' | 'alone'   who came along in chapter 9
+//   wing    'fuel' | 'radar' | 'barracks'              which quarter was broken first
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }

@@ -19,6 +19,10 @@
 // The fact `grid` lights the city ('lit'), one quarter after another
 // (render/quarter.js), or puts the post in the dark too ('dark'). A beat with
 // `flares`: so many seconds from one flare over the squad to the next.
+//   cut, back       what is on record once the post's supply is cut, and once
+//                   it is restored, where that is not settled by `grid`
+//   city            (now) => whether the city has power, asked instead of all that
+//   yard            how bright the post's lamps are while the city is lit too
 import * as T from 'three'
 import {quarter} from '../render/quarter.js'
 import {STREET,out,within} from './posts.js'
@@ -34,7 +38,7 @@ export const FLOOD = 13, FLARE = {wide:34,burns:6.5,first:4}, FLASH = .9
 const LAMPS = 3, MOST = 28, HIGH = 3.45, MAST = 4.4, RISE = 13, FALL = 1.8
 
 // Whether the city, and the post, have power, as the story stands.
-export const powered = (spec, now) => ({city:now.said < (spec.from ?? 0) && now.at < 1 || now.facts?.grid === 'lit' && !now.broken[spec.again],post:now.facts?.grid !== 'dark'})
+export const powered = (spec, now) => ({city:spec.city ? !!spec.city(now) : now.said < (spec.from ?? 0) && now.at < 1 || now.facts?.grid === 'lit' && !now.broken[spec.again],post:spec.cut ? !now.broken[spec.cut] || !!now.broken[spec.back] : now.facts?.grid !== 'dark'})
 // The flare of a beat with `flares` at that moment: {n, t}, which it is and
 // for how long it has burnt; or null.
 export function flareAt(every, clock) {
@@ -160,7 +164,7 @@ void main(){ float a=.20*pow(max(0.,1.-far_),1.5)*pow(max(0.,rim_),1.7)*smoothst
     if (self) put(eyes,to.copy(self.position).setY(self.position.y+3.4),.30*dim(self.position))
     for (const l of floods) {
       const power = state.post*dim(l.home)
-      put(l,l.home,1.7*power)
+      put(l,l.home,1.7*power+(spec.yard ?? 0)*(state.post-power))
       if (power < .02) continue
       flares.setMatrixAt(f++,m.makeScale(1.5,.9*power,1).setPosition(l.home))
       // And the light in the air over the yard: a bright place in the city.
