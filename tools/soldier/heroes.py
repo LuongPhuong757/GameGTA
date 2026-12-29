@@ -15,16 +15,17 @@ import cast, beauty
 W, H = 4096, 2048
 unit = cast.unit
 HEROES = [
-  dict(id='vy',body='Female_Adult_04',head='Female_Adult_03',street=True),
-  dict(id='vyb',**{'as':'vy'},body='Female_Adult_04',head='Female_Adult_12',street=True),
+  dict(id='vy',body='Female_Adult_04',head='Female_Adult_01',street=True),
   dict(id='lam',body='Male_Adult_01',head='Male_Adult_10',street=True),
+  # Út twice: on the city's joints, and on the soldier's bones for where he is one (story/stealth.js); of one pair of sheets.
+  dict(id='ut',body='Military_Male_05',head='Male_Adult_16',street=True,plain=True),
+  dict(id='ut-s',**{'as':'ut'},body='Military_Male_05',head='Male_Adult_16',street=False,plain=True),
   dict(id='khoi',body='Male_Adult_03',head='Male_Adult_03',street=False),
   # The engineers as they are in their pictures; and those who are but a voice, for their pictures alone.
   *[dict(id=i,body=b,head=h,street=True,plain=True) for i,b,h in (('ha','Business_Female_03','Business_Female_03'),('tin','Male_Adult_02','Male_Adult_02'),('nguyet','Female_Adult_05','Female_Adult_05'),
-    ('ut','Military_Male_05','Business_Male_02'),('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_10'),('me','Female_Adult_11','Female_Adult_11'),
+    ('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_10'),('me','Female_Adult_11','Female_Adult_11'),
     ('xe','Female_Adult_02','Female_Adult_02'),('dan','Male_Adult_07','Male_Adult_07'),('linh','Police_Male_02','Police_Male_02'))]
 ]
-HEROES += [dict(id=k,**({'as':'vy'} if k[0] == 'v' else {'as':'ut','plain':True}),body='Female_Adult_04' if k[0] == 'v' else 'Military_Male_05',head=n,street=True) for k,(n,h) in beauty.CHOICE.items()]
 # ---- the city's people: straight arms, sixteen joints -----------------------
 HIP, SHOULDER, ELBOW, WRIST, KNEE, ANKLE, HEAD = .981, 1.414, 1.09, .809, .536, .091, 1.544
 def joint(n):
@@ -165,7 +166,7 @@ def vy(o, wear, E, body, all_, trunk_):
     for k,(y,r0,fat,lean,phase) in enumerate(((1.468,.016,.026,.020,0),(1.443,.030,.029,.030,1.9))):
         q, r = around(all_,y,neck); r = np.minimum(np.convolve(np.pad(r[:-1],6,mode='wrap'),np.ones(13)/13,'valid'),.115); r = np.r_[r,r[0]]; back = np.clip(-np.cos(q)*1.6-.1,0,1); r = r*(1-back)+np.minimum(r,.060)*back; r0 = r0*(1-back)
         line = np.stack([neck[0]+np.sin(q)*(r+r0),y+lean*-np.cos(q)*.9+.006*np.sin(3*q+phase),neck[2]+np.cos(q)*(r+r0)],-1); line[-1] = line[0]
-        wear.tube(line,fat*(1-.35*back)*(1+.13*np.sin(5*q+phase)+.07*np.sin(11*q)),'scarf',w,12,True)
+        wear.tube(line,fat*(1-.35*back)*(1+.13*np.sin(5*q+phase)+.07*np.sin(11*q)),'scarf',w,11,True)
     rows = []
     for t in np.linspace(0,1,14):
         y = 1.43-.27*t; x = .045+.018*t+.004*np.sin(9*t); half = .030+.014*t
@@ -272,11 +273,11 @@ def dyed(o, body, head):
     col = picture(o['body'],'body','color'); nor = picture(o['body'],'body','normal'); hd = picture(o['head'],'head','color'); hn = picture(o['head'],'head','normal'); S = col.shape[0]
     at = np.nan_to_num(spread(body['uv'],body['tri'],body['fit'],S)); l = light(col); ha = np.nan_to_num(spread(head['uv'],head['tri'],head['fit'],hd.shape[0])); E = o['eyes']; rough = np.full((S,S),.80,'f4'); hr = np.full(hd.shape[:2],.55,'f4')
     if o['face']: hd, hn, hr = o['face'][1].paint(head,hd,hn,hr)
-    if o['face'] and o.get('as',o['id']) != 'ut': col = beauty.limbs(o,body,col)
+    if o['face']: col = beauty.limbs(o,body,col)
     skin = is_skin(col)
     if o.get('as',o['id']) == 'vy':
         # The leather warmer and darker, worn at the seams; her own skin on the hands.
-        lea = (at[...,1] > .93)*(skin < .5)*(l < .55); col = np.where(lea[...,None] > 0,np.clip((l[...,None]*1.25)**1.12*np.array([1.30,.70,.42]),0,1),col); rough = np.where(lea > 0,.46,rough); waist = blur(((at[...,1] > .89)*(at[...,1] < 1.0)*(at[...,2] < -.01)*(abs(at[...,0]) < .145)*(col[...,0] > 1.45*col[...,1])*(o['hand'] < .3)).astype('f4')[...,None],5)[...,0] > .25; col = np.where((waist > 0)[...,None],l[...,None]*.12,col)
+        lea = (at[...,1] > .93)*(skin < .5)*(l < .55); col = np.where(lea[...,None] > 0,np.clip((l[...,None]*1.25)**1.12*np.array([1.30,.70,.42]),0,1),col); rough = np.where(lea > 0,.46,rough); hood = lea*step(1.40,1.44,at[...,1])*(1-step(.13,.16,abs(at[...,0]))); col = col+(np.clip(l[...,None]*np.array([.98,.60,.42])*1.30,0,1)-col)*hood[...,None]*.8; rough = rough+(.70-rough)*hood; waist = blur(((at[...,1] > .89)*(at[...,1] < 1.0)*(at[...,2] < -.01)*(abs(at[...,0]) < .145)*(col[...,0] > 1.45*col[...,1])*(o['hand'] < .3)).astype('f4')[...,None],5)[...,0] > .25; col = np.where((waist > 0)[...,None],l[...,None]*.12,col)
     if o.get('as',o['id']) == 'lam':
         # Navy stripes on off-white, and a darker collar; trousers of grey-green canvas.
         shirt = (at[...,1] > .80)*(skin < .45); sat = col.max(-1)-col.min(-1); dark = step(.70,.42,l); base = np.array([.88,.86,.80]); col = np.where((shirt > 0)[...,None],(base*(1-dark[...,None])+np.array([.055,.105,.23])*dark[...,None])*(.55+.5*np.clip(l+dark*.6,0,1))[...,None],col)
@@ -338,6 +339,7 @@ def main():
         for k in (48,20,8,3): q = blur(good,k); fill = np.where(q > .02,blur(a[...,:3]*good,k)/np.maximum(q,1e-4),fill)
         strand = np.where(good > 0,a[...,:3],fill)
         if o['face'] and locks: q = np.concatenate([o['face'][1].strands(strand),a[...,3:]],2); q, hair['turned'] = beauty.matched(hair,head,q,hd,o['face'][1].strand,*(o['face'][1].how.get('match',(1.2,.8)) if o['face'][1].how.get('natural') else ())); strand = q[...,:3]
+        if o['face'] and 'tail' in o['face'][1].how: beauty.core(hair,a[...,3],bones['head']); q = hair['fit']-np.array([o['face'][1].how['tail'][0],0,o['face'][1].how['tail'][1]]); q[:,1] = .010; hair['turned'] = unit(hair['turned']*.2+unit(q)*.8*(hair['fit'][:,2:] < -.06)); t = hair['tri']; f = hair['fit'][t]; g = np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0]); hair['tri'] = np.where(((g*hair['turned'][t].sum(1)).sum(1) < 0)[:,None],t[:,[0,2,1]],t)   # a tail is lit as one round thing
         if o['id'] == 'khoi': strand = light(strand)[...,None]*np.array([1.02,1.,.97])*.92
         c[:1024,3072:,:3] = strand; c[:1024,3072:,3] = np.clip(a[...,3]*1.35,0,1); d[:1024,3072:,2] = .86 if o['face'] else .66
         c[1024:,2048:3072] = stuff[0]; d[1024:,2048:3072] = stuff[1]
