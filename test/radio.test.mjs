@@ -127,7 +127,7 @@ test('the soundtrack is a station beside the radio\'s, and alone where the radio
   assert.match(radio, /sound\.soundtrack\(true\)/)
   assert.match(radio, /sound\.soundtrack\(false\)/)
   // Without the radio, as in a capture, the score is the music.
-  assert.match(src('main.js'), /if\(!tuner\)sound\.soundtrack\(true\)/)
+  assert.match(src('main.js'), /if\(!tuner\)sound\.soundtrack\(!soldier\)/)
 })
 
 test('the radio makes no crackle, and no static as a station is asked for', () => {
@@ -176,7 +176,7 @@ test('under the map, as wide as it: an On/Off switch for the radio and the tuner
   // Off, both stay, dimmed, and opening the tuner turns the radio on.
   assert.match(radio, /WORD = \{off:'Off'/)
   assert.match(radio, /on \? tuned\.name : name/)
-  assert.match(radio, /if \(!sound\.music\) music\(\)/)
+  assert.match(radio, /if \(!playing\(\)\) music\(\)/)
   assert.match(css, /\[data-status="off"\] \.radio-bar button::before \{background:/)
   assert.match(css, /\[data-status="off"\] \.lamp \{background:#262236/)
   // The pause menu's settings end with the same switch.
