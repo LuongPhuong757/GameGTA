@@ -64,12 +64,11 @@ test('who is with the enemy is not told before it is known', () => {
   for (const n of [2,3,4]) for (const [,text] of BRIDGES[n]) assert.doesNotMatch(text,/em trai|Út/i)
   for (const n of [2,3,4,5,6]) for (const [,text] of BRIDGES[n]) assert.doesNotMatch(text,/Khôi|thầy tôi/i)
 })
-test('seen of itself once, then offered', () => {
-  assert.equal(due({seen:false,begun:false}),'play')
-  assert.equal(due({seen:true,begun:false}),'offer')
-  assert.equal(due({seen:false,begun:true}),'offer')
-  assert.equal(due({seen:true,begun:true,asked:'1'}),'play')
-  assert.equal(due({seen:false,begun:false,asked:'0'}),null)
+test('it begins of itself for whoever begins the chapter, and is offered in the middle of it', () => {
+  assert.equal(due({begun:false}),'play')
+  assert.equal(due({begun:true}),'offer')
+  assert.equal(due({begun:true,asked:'1'}),'play')
+  assert.equal(due({begun:false,asked:'0'}),null)
 })
 
 test('the chapter, which has no line of its own yet, does not silence the film', () => {

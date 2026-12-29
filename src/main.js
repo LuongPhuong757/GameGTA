@@ -435,6 +435,9 @@ function realtime(ctx,game,wardrobe){
   if(soldier){
     soldier.voice.play=play=>sound.effect((bell,out)=>play(bell,soldier.speech.under(bell,out)))
     soldier.voice.bell=()=>sound.enabled&&sound.on?sound.context:null
+    soldier.voice.tunes=()=>sound.music
+    // Whether it may be heard yet: 'off', 'running', or not before a tap.
+    soldier.voice.sound=()=>{if(!sound.on)return 'off';if(!sound.context)sound.start();return sound.context?.state??'none'}
   }
   // The riddles are worked with the mouse too (soldier/riddle/panel.js).
   if(soldier)soldier.voice.mouse=ui.lend
@@ -750,7 +753,7 @@ function realtime(ctx,game,wardrobe){
       boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
     sound.update(game.listen())
     radio?.sync()
-    soldier?.speech.hold(state.paused||document.hidden)
+    soldier?.hush(state.paused||document.hidden)
     if(__JELLY__)jelly?.sync(state.paused)
     pending=0;lastStep=prev=performance.now()
     refresh=true
@@ -761,7 +764,7 @@ function realtime(ctx,game,wardrobe){
     lastStep=prev=performance.now()
     pending=0
     pace.reset()
-    soldier?.speech.hold(state.paused||document.hidden)
+    soldier?.hush(state.paused||document.hidden)
   })
   fit()
   sync()
@@ -856,6 +859,8 @@ function realtime(ctx,game,wardrobe){
       n++
       if(sound.enabled)sound.update(game.listen())
     }
+    // A film or talk: the radio and the score are still, and the city far off.
+    if(soldier){const {calm}=soldier.voice;radio?.hush(calm.on);sound.hush(calm.on,!!soldier.film?.on)}
     const {frame}=perf
     frame.step=perf.now()-began
     // Count new game frames. Fast displays may call paint several times per tick.

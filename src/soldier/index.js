@@ -57,6 +57,7 @@ import {trial} from './trial.js'
 import {createFilm} from './film/index.js'
 import {createCrew} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
+import {createCalm} from './calm.js'
 import {createSquad,modeOf} from '../squad/index.js'
 import {createSquadHud} from '../squad/hud.js'
 
@@ -106,6 +107,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   // `bell`: the audio context, while there is sound to be heard.
   const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null})
+  const calm = voice.calm = createCalm({ctx:() => voice.bell?.() ?? null,wanted:() => voice.tunes?.() ?? true})
   speech.load = () => { if (!endless && speech.on) speech.fetch(['c'+chapter.number,'all']) }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
   // Before the march: the drums are solids of the street's.
@@ -279,7 +281,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     speech.stop()
     if (!line) return
     const {who,text,left} = line, long = lengthOf(who,text), here = hereOf(who,text)
-    if (!(speech.on && here) && (text || !story.beat?.tune)) say(text ? 'squelch' : 'static')
+    // Before a line that is spoken nothing crackles: the words are to be heard.
+    if (!(speech.on && (here || long)) && (text || !story.beat?.tune)) say(text ? 'squelch' : 'static')
     if (long && left > long-.35) speech.say(who,text)
   }
   function tell(dt) {
@@ -299,7 +302,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on) speech.stop()
-    speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
+    const mates = speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
+    calm.step(dt,{film:!!film?.on,talk:!!now.line || speech.busy || mates,said:speech.heard || mates})
     if (now.at !== beat) { beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
     if (now.done) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
@@ -357,7 +361,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // tried out, unless the address asks for it.
   const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
   if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
-    play:act => voice.play?.(act),speech:() => voice.speech ?? null,facts:() => recall(chapter.number-1),look:() => squad.looks.look()})
+    play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),look:() => squad.looks.look()})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   const dipped = [true,true]
@@ -477,7 +481,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {breath:ease.frame,get film() { return film },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); calm.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {

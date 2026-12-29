@@ -109,7 +109,7 @@ function finished(line) {
 }
 export function readClips(dir = DATA) {
   const clips = new Map()
-  for (const f of existsSync(dir) ? readdirSync(dir) : []) if (f.endsWith('.bin')) {
+  for (const f of existsSync(dir) ? readdirSync(dir) : []) if (f.endsWith('.bin') && !f.startsWith('nhac-')) {
     const b = readFileSync(dir+'/'+f), size = b.readUInt32LE(0), list = JSON.parse(b.subarray(4,4+size))
     for (const [key,[from,n]] of Object.entries(list)) clips.set(key,Buffer.from(b.subarray(4+size+from,4+size+from+n)))
   }
@@ -131,7 +131,7 @@ async function pack() {
     ;(packs[name] ??= []).push(line)
   }
   mkdirSync(DATA,{recursive:true})
-  for (const f of readdirSync(DATA)) if (f.endsWith('.bin')) rmSync(DATA+'/'+f)
+  for (const f of readdirSync(DATA)) if (f.endsWith('.bin') && !f.startsWith('nhac-')) rmSync(DATA+'/'+f)
   const table = [], sizes = []
   for (const name of Object.keys(packs).sort((a,b) => a.localeCompare(b,'en',{numeric:true}))) {
     let from = 0; const list = {}, all = []

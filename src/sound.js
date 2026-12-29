@@ -86,7 +86,19 @@ export function createSound({act = null} = {}) {
   // Whether the score is the music; until when it plays on, fading out,
   // once it is not; and its phrases, fetched the first time it is chosen.
   let chosen = false, until = 0, scoring = null, notes = null
-  const playsScore = () => chosen && on.music
+  const playsScore = () => chosen && on.music && !still
+  // `still`: no score, for something quieter plays (soldier/calm.js); `far`:
+  // the city hardly heard, as in a film.
+  let still = false, far = false
+  const CITY = .22
+  function hush(quiet, distant) {
+    if (still === !!quiet && far === !!distant) return
+    still = !!quiet
+    far = !!distant
+    if (!audible) return
+    level(.25)
+    mix.effects.city.gain.setTargetAtTime(far ? CITY : 1,ctx.currentTime,.3)
+  }
   // The score's level: up as it is chosen, down as it is left, a gentle
   // crossfade with the radio's own.
   function level(time = .011) {
@@ -315,8 +327,10 @@ export function createSound({act = null} = {}) {
         const level = ctx.createGain(), pair = ctx.createChannelMerger(2)
         level.gain.value = part === 'music' ? +playsScore() : +on[part]
         level.connect(master)
-        pair.connect(level)
-        mix[part] = {level,pair}
+        const city = ctx.createGain()
+        city.gain.value = part === 'effects' && far ? CITY : 1
+        pair.connect(city).connect(level)
+        mix[part] = {level,pair,city}
       }
       audible = true
     }
@@ -331,7 +345,7 @@ export function createSound({act = null} = {}) {
     }
   }
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) stop() })
-  return { ahead, start, toggle, toggleMusic, soundtrack, set, effect, update, get enabled(){return enabled},
+  return { ahead, start, toggle, toggleMusic, soundtrack, set, hush, effect, update, get enabled(){return enabled},
     get on(){return on.effects},
     get music(){return on.music},
     // Whether the score's phrases are here, fetched once it was chosen.

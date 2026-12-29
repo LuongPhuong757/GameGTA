@@ -52,7 +52,7 @@ test('No line is missed',() => {
 
 // The packs that lie in the game are those of the table.
 test('Every line of the table is in its pack, and every pack in the table',() => {
-  const files = readdirSync(data).filter(f => f.endsWith('.bin')).sort()
+  const files = readdirSync(data).filter(f => f.endsWith('.bin') && !f.startsWith('nhac-')).sort()
   assert.deepEqual(files,Object.values(PACKS).map(p => p.file).sort())
   for (const [name,{file,lines:all}] of Object.entries(PACKS)) {
     const b = readFileSync(new URL(file,data)), {base,list} = readPack(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))

@@ -155,8 +155,11 @@ export function radio({sound, paused, hold, music, keep}) {
   }
 
   // ---- What it sounds like ----
+  // Still, while others are heard: a film, or talk (soldier/calm.js).
+  let silent = false
+  function hush(on) { if (silent !== !!on) { silent = !!on; mix(silent ? .12 : .8) } }
   function loud() {
-    return paused() ? LEVEL.menu : performance.now() < dip ? LEVEL.dip : LEVEL.play
+    return silent ? 0 : paused() ? LEVEL.menu : performance.now() < dip ? LEVEL.dip : LEVEL.play
   }
   function mix(time = performance.now() < fading ? FADE : undefined) {
     const near = tuned.score ? 0 : signal(Math.abs(needle-tuned.mhz))
@@ -459,7 +462,7 @@ export function radio({sound, paused, hold, music, keep}) {
   })
 
   paint()
-  return {sync, hear, show:reveal, toggle, get open(){ return opened }, get status(){ return status }, get station(){ return tuned.id },
+  return {sync, hear, hush, show:reveal, toggle, get open(){ return opened }, get status(){ return status }, get station(){ return tuned.id },
     // Whether there are stations here, or the game's own score alone.
     get offered(){ return list.length > 0 }}
 }
