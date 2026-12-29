@@ -14,9 +14,11 @@ export const ramp = s => s.slope && s.tag === 'building' && s.minY < STREET+BRID
 // `hills`: a box with a fifth number is ground lower than the street, out in
 // the water: there it is the highest of the sands and boards not over that.
 // With a list for the fifth it has floors over one another, that high: what is
-// known is then the floor the player is on, and only that (`storey`).
+// known is then the floor the player is on, and only that (`storey`). With a
+// function of (x, z) it is a hill higher than any bridge: how high its ground is
+// there at the most, or null where it has none and what lies about it counts.
 export function decks(geo, feet, hills = []) {
-  const spans = [], low = hills.filter(b => typeof b[4] === 'number')
+  const spans = [], low = hills.filter(b => typeof b[4] === 'number'), high = hills.filter(b => typeof b[4] === 'function')
   function shoal(x, z, most) {
     let y = -Infinity
     for (const s of geo.query(x-.05,z-.05,x+.05,z+.05,spans,WATER,most+.5)) {
@@ -28,6 +30,7 @@ export function decks(geo, feet, hills = []) {
   }
   return (x, z) => {
     for (const [a,b,c,d,most] of low) if (x > a && x < c && z > b && z < d) return shoal(x,z,most)
+    for (const [a,b,c,d,top] of high) if (x > a && x < c && z > b && z < d) { const most = top(x,z); if (most !== null) return feet.below(x,most+.6,z,2.2)?.y ?? -Infinity }
     let y = feet.street(x,z)
     if (y === -Infinity) { const s = feet.below(x,STREET+.3,z,.6); if (s) y = s.y }
     // A floor may lie a step over the land, and a bridge's boards higher.

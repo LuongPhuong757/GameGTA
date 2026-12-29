@@ -236,7 +236,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)
     if (dark > 0) veil.style.opacity = dark.toFixed(2)
-    hide(line,!now.line || down || now.done)
+    hide(line,!now.line?.text || down || now.done)
     if (now.line) { text(line.children[0],now.line.who); text(line.children[1],now.line.text) }
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {

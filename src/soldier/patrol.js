@@ -294,6 +294,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (to) for (const m of alive(t)) m.way = ground.route(m.march.position.x,m.march.position.z,to[0],to[1],7000)
       }
     },
+    // Those he was to meet again are someone else's now (story/summit.js).
+    forget() { owed = [] },
     // All gone; `fresh`: and those who were cleared are back too; `fell`: he
     // was shot down, and those he left standing are still about.
     reset(fresh = false, fell = false) {

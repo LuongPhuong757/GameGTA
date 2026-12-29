@@ -64,6 +64,12 @@
 // how long it has lasted, both being one task: only the first of them is one
 // to come back to (`save`).
 
+// A line is [who, text, {for, sets}], the last only where it is wanted: `for`:
+// how many seconds it stays, where that is not for as long as it takes to read;
+// `sets`: what is in `now.broken` from the moment it ends on, so that something
+// may happen on the very word where someone is cut short. A line of no one's
+// with no text, [null, '', {for: 3}], is so long a silence.
+
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
 
@@ -229,9 +235,10 @@ export function createDirector(chapter, world, random = Math.random) {
   }
   function talk(dt) {
     if (now.line && (now.line.left -= dt) > 0) return
+    if (now.line?.sets) now.broken[now.line.sets] = 1
     now.line = null
-    const next = now.queue.shift()
-    if (next) now.line = {who:next[0],text:next[1],left:span(next[1]),id:++now.said}
+    const next = now.queue.shift(), more = next?.[2]
+    if (next) now.line = {who:next[0],text:next[1],left:more?.for ?? span(next[1]),id:++now.said,...more?.sets && {sets:more.sets}}
   }
   // Of the places that are open besides: which has just fallen, whether the
   // squad has come to where something is told, and the start moved up.

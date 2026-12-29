@@ -82,6 +82,9 @@ export function lengths(number) {
       else if (b.kind === 'hold') work = travel+fight
       else if (b.kind === 'boss') work = BOSS[b.phase]
       else if (b.kind === 'chase') { const {who,least = .85,way} = b.quarry, fast = who === 'boat' || who === 'car'; work = road(way).long*(fast ? .7 : least)/(who === 'boat' ? 14 : who === 'car' ? 24 : pace(12)); end = way.at(-1) }
+      // A team that waits there (summit.js), and those who join in as it falls: the
+      // least of them, with no one left alive behind him.
+      else if (b.stand) work = travel+team(number,b.stand.men,b.stand.shields)+b.stand.high*HIGH+b.stand.more.reduce((n,m) => n+COME+team(number,m),0)
       else if (b.kind === 'clear') { const own = b.stage ? GUARDS[b.stage].men.slice(0,GUARDS[b.stage].least) : null; work = own ? 14+team(number,own.length)+own.filter(m => m[4] === 'high').length*HIGH+(b.stage === 'lift' ? 25 : b.stage === 'west' ? 40 : 15) : travel+extra+(b.duel ? 0 : b.watch ? 2*GUARD : guards)+(b.indoors ? 4*CORNER : 0) }
       else if (b.kind === 'solve') work = travel+fight+(b.twin ? 2 : 1)*RIDDLE[b.riddle][b.level ?? 1]+(b.panelOn ? 4*Math.hypot(b.panelOn[0]-to[0],b.panelOn[1]-to[1])/RUN : 0)
       else if (b.kind === 'break') {

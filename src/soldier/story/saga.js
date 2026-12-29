@@ -11,6 +11,8 @@
 //   book    'read' | 'lost'      the ledger of chapter 4, whole or half a page
 //   brother 'friend' | 'bound' | 'dead'  Vy's brother, a hired soldier
 //   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
+//   below   how many he has left alive behind him on the way out of there: only
+//           while that lasts (summit.js), and no chapter's to remember
 //   safe    'open' | 'shut'      Khôi's orders, in the castle of chapter 6
 //   lam     'alive' | 'dead'     whether they stayed with him there
 //   khoi    'hurt' | 'free'      or went after the colonel

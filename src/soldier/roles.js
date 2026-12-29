@@ -2,7 +2,8 @@
 // riflemen (foes.js): one who runs at the player with a shotgun, one who
 // throws grenades at whoever stays in one place, one who gets the fallen back
 // on their feet, and the one who leads them. Only men sent after the player
-// are any of these, never a post's guards, and a `chief` (camps.js) is another
+// are any of these, never a post's guards, but for those whose `home` is a
+// `team`'s that fights together (story/summit.js); and a `chief` (camps.js) is another
 // thing. A wave names the kinds that may turn up (`roles`, battle.js); which
 // of them do is drawn each time.
 import * as T from 'three'
@@ -106,7 +107,7 @@ export function createRoles(ctx, kit, {men, crew, feet, steel, raise, clear, tra
   }
   const up = man => !!man && man.on && !man.dead
   // Those who are of the team: not guards, nor the last of them all.
-  const ours = man => up(man) && !man.home && !man.high && !man.lord
+  const ours = man => up(man) && (!man.home || man.home.team) && !man.high && !man.lord
   // Whether he has something else to do than to shoot.
   const busy = man => man.shaken > 0 || man.rising > 0 || !!man.patient || man.role === 'bomber' && man.doing > 0
   const special = {news:null,nade:null,trace:null}
@@ -247,7 +248,7 @@ export function createRoles(ctx, kit, {men, crew, feet, steel, raise, clear, tra
     man.savable = savable(man,part)
     man.patient = null
     man.doing = 0
-    if (man.role !== 'captain' || man.home) return
+    if (man.role !== 'captain' || man.home && !man.home.team) return
     // No one is left to tell them what to do.
     for (const m of men) if (ours(m) && m !== man) {
       if (m.patient) leave(m)
@@ -291,7 +292,7 @@ export function createRoles(ctx, kit, {men, crew, feet, steel, raise, clear, tra
       }
     } else if (!nade.flying && pause <= 0 && (look -= dt) <= 0) {
       look = .4
-      for (const m of team) if (m.role === 'bomber' && !busy(m) && m.balk <= 0 && !m.trail && !(m.daze > 0) && aim(m,team)) break
+      for (const m of team) if (m.role === 'bomber' && !m.calm && !busy(m) && m.balk <= 0 && !m.trail && !(m.daze > 0) && aim(m,team)) break
     }
     nade.step(dt,thrower ? 1-warn/NADE.warn : null)
   }

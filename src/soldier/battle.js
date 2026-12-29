@@ -43,7 +43,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
     // `out`, past that; `told`, by which the others hear of what is for all.
     // `raid`: a team on its way: where from, how many, in how many seconds.
-    raid:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
+    // `guns`: how many fire at a time, where the story has men of its own.
+    raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
@@ -286,7 +287,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // What falls into the river is gone.
     if (man.aboard) return
     battle.fallen?.(man)
-    if (drops(battle.health,since,Math.random(),kits.carried)) { kits.add(at.copy(p).setY(man.high ? -19.2 : man.floor),aidOf(battle.health,Math.random())); since = 0 }
+    if (drops(battle.health,since,Math.random(),kits.carried)) { kits.add(at.copy(p).setY(man.high ? -19.2+(man.home?.base ?? 0) : man.floor),aidOf(battle.health,Math.random())); since = 0 }
   }
   /* What the men of roles.js are about. One got back on his feet counts again,
      and is to be put down again; a ring near him each hears of by himself. */
@@ -402,7 +403,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
         bind()
       }
     } else if (battle.state === 'lost' || battle.state === 'won') battle.clock += dt
-    foes.step(t,dt,battle.state === 'lost' ? 0 : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(crew.list.length) : wave.shooters)
+    foes.step(t,dt,battle.state === 'lost' ? 0 : battle.guns ? battle.guns+besides(crew.list.length) : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(crew.list.length) : wave.shooters)
   }
   return battle
 }
