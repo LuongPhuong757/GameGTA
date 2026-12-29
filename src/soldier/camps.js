@@ -1,7 +1,8 @@
 // The enemy's posts at war: who is left in each, the squads on their way
 // from them, and how one is taken. The state is plain data (`list`), so that
 // a story or other players can be told of it.
-import {HELD,LULL,TEAM,teamOf} from './growth.js'
+import {HELD,LULL,NEXT,TEAM,teamOf} from './growth.js'
+import {room as places} from './few.js'
 import {createPlan} from './plan.js'
 import {createCrew} from '../squad/crew.js'
 import {SITES,createPosts,out,stations,within} from './posts.js'
@@ -17,6 +18,8 @@ const WAKE = 52, CLOSE = 6, PATCH = 6
 // How long after one team of them has him the others near by take up their
 // rifles too, from where they stand; and how near that is.
 const STIR = 3, HEARD = 46
+// How near those come who are held up on their way till there is room for them.
+const CLOSER = 66
 
 // Before the streets are looked at. `about` {x, z, half, within}: which of
 // them the ways lead through, if not those of the first posts, and how near
@@ -124,10 +127,15 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     s.fresh -= dt
     s.known = s.fresh > 0 ? 1 : Math.max(0,s.known-dt/6)
     if (s.known >= 1) s.seen = {x:s.x,z:s.z}
-    if (crew.off(s.x,s.z) < REAL) {
+    const full = places(foes,crew.list.length) < 1, off = crew.off(s.x,s.z)
+    // One falls: the next is on his way (few.js). Till then they come nearer,
+    // as long as no one sees them.
+    if (s.full && !full) s.wait = Math.max(s.wait,NEXT[0]+(NEXT[1]-NEXT[0])*Math.random())
+    s.full = full
+    if (off < REAL && !(full && off > CLOSER && hidden(s,dt))) {
       // From here on they are men, one after another.
       s.wait -= dt
-      if (s.wait > 0 || foes.hunters >= foes.MOST+2*(crew.list.length-1)) return
+      if (s.wait > 0 || full) return
       const role = s.kinds[0] ?? null, man = foes.enlist({x:s.x,z:s.z},s.skill,{trail:s.way.slice(),camp:s.camp,fresh:s.fresh,plate:s.shields > 0 && !role,...role && {role}})
       if (!man) return
       s.kinds.shift()
@@ -144,6 +152,11 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     }
     // The player has gone on: after him.
     if (!s.way.length && clock > retry) { retry = clock+1; const {position:q} = crew.nearest(s.x,s.z); s.way = plan.route(s.x,s.z,q.x,q.z) ?? [] }
+  }
+  // Whether they are out of sight where they are, looked for now and then.
+  function hidden(s, dt) {
+    if ((s.look = (s.look ?? 0)-dt) <= 0) { s.look = .4; s.dark = !!foes.watched && !!ctx.camera && !foes.watched(s.x,FLOOR,s.z,ctx.camera) }
+    return s.dark
   }
   const left = (all, down, team) => all.some((w,n) => w.team === team && !w.more && !down.includes(n))
   // Those who watch the place are there while the player is near enough.

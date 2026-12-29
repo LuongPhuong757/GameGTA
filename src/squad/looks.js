@@ -6,7 +6,7 @@
 import {NAMES} from './crew.js'
 
 // None is an enemy's own (soldier/roles.js: orange, yellow, white, blue), nor
-// the red of the enemy on the maps. The first four, the seats' own, are as far
+// the red of the enemy on the maps. The first five, the seats' own, are as far
 // apart as they go, by lightness too, for those who see fewer hues.
 export const COLOURS = [
   {name:'Xanh ngọc',hue:'#1fd9c4'},{name:'Cánh sen',hue:'#e8249c'},{name:'Nõn chuối',hue:'#b8f03a'},{name:'Tím',hue:'#8d4dff'},
@@ -70,7 +70,7 @@ export function createLooks({send = () => {}, changed = () => {}, keep = shelf('
   let self = 0, code = null, order = [], claim = null, given = new Map(), shown = new Map()
   const said = new Map()
   // By his seat, what he has not chosen: no two of them start alike.
-  const filled = (o, id) => { const k = Math.max(0,(id || 1)-1)%NAMES.length; return {name:o?.name || NAMES[k],who:o?.who ?? k,head:o?.head ?? k+1,face:o?.face ?? 0,back:o?.back ?? 1} }
+  const filled = (o, id) => { const k = Math.max(0,(id || 1)-1)%NAMES.length; return {name:o?.name || NAMES[k],who:o?.who ?? k,head:o?.head ?? (k+1)%WEARS.head.length,face:o?.face ?? 0,back:o?.back ?? 1} }
   function look(id = self) {
     const o = id === self ? own : said.get(id), colour = id === self && !code ? own.colour ?? 0 : given.get(id) ?? Math.max(0,id-1)%COLOURS.length
     return {id,...filled(o,id),colour,hue:COLOURS[colour].hue}

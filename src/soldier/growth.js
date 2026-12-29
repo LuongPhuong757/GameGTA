@@ -28,3 +28,12 @@ export const hardyOf = n => HARDY*(1+.2*(Math.max(1,Math.min(GRADES.length,n || 
 // How many more fire at a time for each player beside the first, and how many
 // at the most have the same one under fire.
 export const besides = players => Math.ceil(1.5*Math.max(0,players-1)), ATONCE = 4
+
+// How few of them have the squad at a time, for one player, two, and so on:
+// all who know of it and are about, a team, marksmen, guards. As one falls the
+// next comes (few.js, battle.js), till as many have come as ever did.
+// `fewer`: so many less, where the machine is short of breath (ease.js).
+export const ABOUT = [4,5,6,8,8]
+export const aboutOf = (players, fewer = 0) => Math.max(3,ABOUT[Math.max(0,Math.min(ABOUT.length,Math.floor(players) || 1)-1)]-fewer)
+// So many seconds after one has fallen the next is on his way.
+export const NEXT = [2,4]

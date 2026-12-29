@@ -1,4 +1,4 @@
-// Playing together, two to four. Every machine moves, draws and shoots for
+// Playing together, two to five. Every machine moves, draws and shoots for
 // its own player. The one that made the room, the lead, also runs the enemies,
 // the posts and the story, and tells the others of them a dozen times a
 // second; they show what they are told (`following`), and tell it whom their

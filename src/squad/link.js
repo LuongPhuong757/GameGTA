@@ -5,7 +5,7 @@ import {pack,unpack} from './room.js'
 import {spoken} from './voice-wire.js'
 
 const AGAIN = 1500
-const said = {full:'Phòng đã đủ 4 người',busy:'Máy chủ đang có quá nhiều phòng',bad:'Mã phòng không đúng',elsewhere:'Bạn đã mở phòng này ở cửa sổ khác'}
+const said = {full:'Phòng đã đủ 5 người',busy:'Máy chủ đang có quá nhiều phòng',bad:'Mã phòng không đúng',elsewhere:'Bạn đã mở phòng này ở cửa sổ khác'}
 
 // The page's own key, by which it has its place back after loading anew.
 export function keyOf(store = globalThis.sessionStorage) {

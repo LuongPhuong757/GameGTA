@@ -2,7 +2,8 @@
 // (camps.js) till the last post is taken, the soldier's health, first-aid
 // bags and the score. With a story (story/), men come only when it calls.
 import {Vector3} from 'three'
-import {LULL,TEAM,besides,teamOf} from './growth.js'
+import {LULL,NEXT,TEAM,besides,teamOf} from './growth.js'
+import {most,room} from './few.js'
 import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {NEWS,partly} from './tasks.js'
@@ -17,6 +18,9 @@ export const HEALTH = 100
 export const BLEED = 30, RISEN = 45, BACK = 4
 // So many bodies there are for them (foes.js, MOST).
 const BODIES = 8
+// While one after another comes, the word of a new direction at most so often,
+// in seconds; and how long a team with none left on its feet waits for a place.
+const AGAIN = 12, STALL = 12
 const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
@@ -49,6 +53,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
   let age = 0, side = null, moved = 0, late = null, coming = 0, since = 0, wave = waveOf(1), tries = 0, wait = 0, fails = 0, awake = false, source = null, first = null
+  // Once the first of a team are there the rest come one by one (flow).
+  let landed = false, pause = 0, full = false, stall = 0, spoken = 0
   const at = new Vector3()
   // What is for all of them: `news`, `cue` a sound.
   function gain({news = null, cue = null}) {
@@ -68,6 +74,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     player.down = awake = false
     coming = since = tries = wait = fails = moved = 0
     battle.raid = late = null
+    landed = false
+    stall = 0
     foes.clear()
     kits.clear()
     ground.reset()
@@ -103,8 +111,10 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.left += coming
     kinds = dealt(wave.roles,coming,0,drawn,dice)
     if (kinds.length) drawn = [...kinds]
+    lead()
     plates = tries = moved = wait = 0
     battle.raid = late = null
+    landed = false
     bind()
   }
   // Someone badly hurt with nothing to bind it finds a bag near by.
@@ -131,7 +141,13 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // What kinds are among those yet to come (roles.js), and how it was last.
   // With a `seed` a wave is of the same kinds whenever it comes.
   let kinds = [], drawn = null
-  const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds] }
+  const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds]; lead() }
+  // Who leads them is among the first, and who gets them back on their feet.
+  const lead = () => { for (const kind of ['medic','captain']) { const k = kinds.indexOf(kind); if (k > 0) kinds.unshift(...kinds.splice(k,1)) } }
+  const places = () => room(foes,crew.list.length)
+  // How many of them come together, and what is said of the rest.
+  const firsts = n => Math.max(1,Math.min(n,most(foes,crew.list.length)))
+  const strong = n => { const k = firsts(n); return k < n ? k+' lính, '+(n-k)+' tên nữa theo sau' : n+' lính' }
   /* The word that men come, and from where, and then the men: whether they
      are there now. Till then the place is only shown (marks below); if the
      player comes to see it, or goes far off, they come another way. */
@@ -145,15 +161,72 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       const far = ++tries < 30, bare = tries >= 55, spot = foes.gate(ctx.camera,!bare,far ? FROM[0] : bare && tries < 85 ? 46 : CLOSE,far ? FROM[1] : 62)
       if (!spot || battle.extra && tries < 24 && same(spot)) return null
       side = {x:spot.x,z:spot.z}
-      battle.raid = {...spot,bare,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
-      share({cue:'wave',news:{...words('Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
+      const all = Math.max(1,battle.state === 'gap' ? wave.team : coming)
+      battle.raid = {...spot,bare,n:firsts(all),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
+      share({cue:'wave',news:{...words('Địch sắp tới',strong(all)+' · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
       return null
     }
     if ((raid.left = Math.max(0,raid.left-dt)) > 0 || battle.state !== 'fight') return null
+    // Others have him still: these hold back, but not for ever.
+    if (places() < 1 && (stall += dt) < STALL) return null
+    stall = 0
     battle.raid = null
     if (raid.ground && !raid.bare && foes.fits && moved < 2 && !foes.fits(raid,ctx.camera,LEAST-6*moved,MOST)) { moved++; tries = 0; return null }
     moved = tries = 0
     return raid
+  }
+  /* The rest of a team: as one falls the next is on his way, by himself, from
+     out of sight and from another side than the last. He is on the map at once
+     for a moment; the word that they come from elsewhere now is not said for
+     each of them. */
+  function flow(dt) {
+    spoken += dt
+    // Where those who have him are none of this fight's, they may not fall.
+    if (places() < 1 && (battle.left > coming || (stall += dt) < STALL)) { full = true; return }
+    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random(); tries = 0 }
+    if ((pause -= dt) > 0 || !ground.ready || (wait -= dt) > 0) return
+    wait = .12
+    const far = ++tries > 60, spot = foes.gate(ctx.camera,tries < 130,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
+    if (!spot || tries < 24 && same(spot)) return
+    const man = land(spot.x,spot.z)
+    if (!man) return
+    if (spoken > AGAIN && !same(spot)) { spoken = 0; share({news:{...words('Địch vòng sang hướng khác','',2),from:{x:spot.x,z:spot.z}}}) }
+    side = {x:spot.x,z:spot.z}
+    tries = stall = 0
+    pause = .8+.8*Math.random()
+  }
+  // The first of them at one place, one side; who finds no room there yet
+  // comes out a moment later.
+  function gather(dt) {
+    const spot = late ?? told(dt)
+    if (!spot) return
+    if (late) wait -= dt
+    if (!late) { late = {...spot,n:0,t:8,first:null,most:firsts(Math.min(coming,Math.max(1,places())))}; wait = 0 }
+    late.t -= dt
+    if (wait <= 0) {
+      wait = .35
+      for (let n = 0; n < 4 && coming > 0 && late.n < late.most; n++) {
+        const turn = Math.random()*6.283, r = late.first ? 3.5+Math.random()*3.5 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
+        // Nor out where he would be seen to come from nowhere, if it can be helped.
+        if (near && late.first && !late.bare && late.t > 5 && foes.fits && !foes.fits({x:near[0]+.5,z:near[1]+.5,ground:spot.ground ?? ground},ctx.camera,0,1e4)) continue
+        const free = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 3.4)
+        const one = free && land(near[0]+.5,near[1]+.5)
+        if (!one) continue
+        const {man,role} = one
+        const k = ++late.n
+        if (late.first) { man.bearing = late.first.bearing+(k%2 ? -.25 : .25); if (!role && !late.first.role) man.range = late.first.range+(k%2 ? 2 : -2) } else late.first = man
+      }
+    }
+    if (late.n >= late.most || late.t <= 0) { landed = late.n > 0; late = null; wait = .5; pause = spoken = 0; full = false }
+  }
+  // One more of them stands there: of the kind whose turn it is.
+  function land(x, z) {
+    const role = kinds[0] ?? null, plate = plates > 0 && !role, man = foes.enlist({x,z},wave.skill,{fresh:5,plate,...role && {role}})
+    if (!man) return null
+    kinds.shift()
+    if (plate) plates--
+    coming--
+    return {man,role}
   }
   // For the maps: where those who are on their way come from.
   function marks() { const r = battle.raid; return r ? [{kind:'raid',x:r.x,z:r.z,n:r.n,left:Math.ceil(r.left)}] : [] }
@@ -166,8 +239,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.left = coming+about
     deal()
     battle.state = 'fight'
-    battle.gap = wait = tries = fails = 0
+    battle.gap = wait = tries = fails = stall = 0
     late = null
+    landed = false
     share({cue:'wave'})
   }
   function next() {
@@ -181,6 +255,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     coming = battle.left = Math.min(wave.team,source.men)
     deal()
     battle.state = 'fight'
+    landed = false
     wait = fails = 0
     share({cue:'wave',news:words('Đợt '+battle.wave,coming+' lính đang rời '+source.name)})
   }
@@ -355,31 +430,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
           source.men = Math.max(0,source.men-coming); coming = 0; kinds = []
         } else { fails++; wait = .5 }
       } else if (coming > 0 && !hounded && !(source && fails < 20)) {
-        // All at one place, one side; who finds no room there yet comes
-        // out a moment later.
-        const spot = late ?? told(dt)
-        if (spot) {
-          if (late) wait -= dt
-          if (!late) { late = {...spot,n:0,t:8,first:null}; wait = 0 }
-          late.t -= dt
-          if (wait <= 0) {
-            wait = .35
-            for (let n = 0; n < 4 && coming > 0; n++) {
-              const turn = Math.random()*6.283, r = late.first ? 3.5+Math.random()*3.5 : 0, near = (spot.ground ?? ground).settle(spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r)
-              // Nor out where he would be seen to come from nowhere, if it can be helped.
-              if (near && late.first && !late.bare && late.t > 5 && foes.fits && !foes.fits({x:near[0]+.5,z:near[1]+.5,ground:spot.ground ?? ground},ctx.camera,0,1e4)) continue
-              const room = near && foes.men.every(m => !m.on || m.dead || Math.hypot(m.march.position.x-near[0]-.5,m.march.position.z-near[1]-.5) > 3.4)
-              const role = kinds[0] ?? null, man = room && foes.enlist({x:near[0]+.5,z:near[1]+.5},wave.skill,{fresh:5,plate:plates > 0 && !role,...role && {role}})
-              if (!man) continue
-              kinds.shift()
-              plates--
-              coming--
-              const k = ++late.n
-              if (late.first) { man.bearing = late.first.bearing+(k%2 ? -.25 : .25); if (!role && !late.first.role) man.range = late.first.range+(k%2 ? 2 : -2) } else late.first = man
-            }
-          }
-          if (late.t <= 0) { late = null; wait = .5 }
-        }
+        if (landed) flow(dt); else gather(dt)
       } else late = null
       if (battle.left <= 0) {
         battle.raid = late = null

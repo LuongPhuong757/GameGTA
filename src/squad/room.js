@@ -1,16 +1,16 @@
-// The rooms of those who play together: up to four in each, found by a short
+// The rooms of those who play together: up to five in each, found by a short
 // code. The server only passes on what they say to each other; the one who
 // made the room runs the enemies and the story on his own machine
 // (index.js). It knows nothing of sockets, only of `conn`: {send(bytes,
 // full), close(code, reason)}, so that any server can hold it (scripts/squad.mjs).
 //
 // A message is one byte and then JSON. From a page the byte says who it is
-// for: 0 all the others, 1 to 4 one of them, 255 the room itself. To a page it
+// for: 0 all the others, 1 to 5 one of them, 255 the room itself. To a page it
 // says who it is from, 0 being the room. A voice packet (voice-wire.js) has
 // the same first byte, and is counted by itself.
-import {BEHIND,LONGEST_VOICE,VOICE_RATE,spoken} from './voice-wire.js'
+import {BEHIND,LONGEST_VOICE,SEATS,VOICE_RATE,spoken} from './voice-wire.js'
 
-export const SIZE = 4, ROOM = 255, LONGEST = 32768
+export const SIZE = SEATS, ROOM = 255, LONGEST = 32768
 // How long the place of one who has gone is kept, while his page loads the
 // next chapter; and how much one page may say in a second.
 export const GRACE = 25000, RATE = 240

@@ -1,7 +1,7 @@
 // Serve a build from out/ through the same Worker handler as the deployment.
 // node scripts/serve.mjs [--build build|test|capture|edge] [--port 4173] [--board] [--lan] [--rooms n]
 // --lan lets others on the same wifi in, to play together (scripts/squad.mjs);
-// --rooms: how many rooms of four at a time, 1 for one's own friends alone.
+// --rooms: how many rooms of five at a time, 1 for one's own friends alone.
 // --board adds a leaderboard and play counts kept in memory until the server stops.
 import {once} from 'node:events'
 import {createServer} from 'node:http'
