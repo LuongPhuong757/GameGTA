@@ -18,13 +18,13 @@ HEROES = [
   dict(id='vy',body='Female_Adult_04',head='Female_Adult_03',street=True),
   dict(id='vyb',**{'as':'vy'},body='Female_Adult_04',head='Female_Adult_12',street=True),
   dict(id='lam',body='Male_Adult_01',head='Male_Adult_10',street=True),
-  dict(id='lamb',**{'as':'lam'},body='Male_Adult_01',head='Male_Adult_10',street=True),
   dict(id='khoi',body='Male_Adult_03',head='Male_Adult_03',street=False),
   # The engineers as they are in their pictures; and those who are but a voice, for their pictures alone.
   *[dict(id=i,body=b,head=h,street=True,plain=True) for i,b,h in (('ha','Business_Female_03','Business_Female_03'),('tin','Male_Adult_02','Male_Adult_02'),('nguyet','Female_Adult_05','Female_Adult_05'),
     ('ut','Military_Male_05','Business_Male_02'),('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_10'),('me','Female_Adult_11','Female_Adult_11'),
     ('xe','Female_Adult_02','Female_Adult_02'),('dan','Male_Adult_07','Male_Adult_07'),('linh','Police_Male_02','Police_Male_02'))]
 ]
+HEROES += [dict(id=k,**({'as':'vy'} if k[0] == 'v' else {'as':'ut','plain':True}),body='Female_Adult_04' if k[0] == 'v' else 'Military_Male_05',head=n,street=True) for k,(n,h) in beauty.CHOICE.items()]
 # ---- the city's people: straight arms, sixteen joints -----------------------
 HIP, SHOULDER, ELBOW, WRIST, KNEE, ANKLE, HEAD = .981, 1.414, 1.09, .809, .536, .091, 1.544
 def joint(n):
@@ -271,7 +271,8 @@ def stuffs():
 def dyed(o, body, head):
     col = picture(o['body'],'body','color'); nor = picture(o['body'],'body','normal'); hd = picture(o['head'],'head','color'); hn = picture(o['head'],'head','normal'); S = col.shape[0]
     at = np.nan_to_num(spread(body['uv'],body['tri'],body['fit'],S)); l = light(col); ha = np.nan_to_num(spread(head['uv'],head['tri'],head['fit'],hd.shape[0])); E = o['eyes']; rough = np.full((S,S),.80,'f4'); hr = np.full(hd.shape[:2],.55,'f4')
-    if o['face'] and o['id'] != 'ut': col = beauty.limbs(o,body,col)
+    if o['face']: hd, hn, hr = o['face'][1].paint(head,hd,hn,hr)
+    if o['face'] and o.get('as',o['id']) != 'ut': col = beauty.limbs(o,body,col)
     skin = is_skin(col)
     if o.get('as',o['id']) == 'vy':
         # The leather warmer and darker, worn at the seams; her own skin on the hands.
@@ -297,8 +298,7 @@ def dyed(o, body, head):
         # Harder in the face, the hair a colder grey.
         hl = light(hd)[...,None]; hd = hd+((hl-.5)*1.10+.47-hd)*.22
     # Hair shines less than skin does, on the head as in the strands.
-    if o['face']: hd, hn, hr = o['face'][1].paint(head,hd,hn,hr)
-    else: hr = hr+(.70-hr)*step(.24,.12,light(hd))
+    if not o['face']: hr = hr+(.70-hr)*step(.24,.12,light(hd))
     return col, nor, rough, hd, hn, hr
 
 def main():
@@ -337,7 +337,7 @@ def main():
         good = (a[...,3:] > .25)*(a[...,:3].max(-1,keepdims=True) > .03).astype('f4'); fill = np.zeros_like(a[...,:3])+(a[...,:3]*good).sum((0,1))/max(1,good.sum())
         for k in (48,20,8,3): q = blur(good,k); fill = np.where(q > .02,blur(a[...,:3]*good,k)/np.maximum(q,1e-4),fill)
         strand = np.where(good > 0,a[...,:3],fill)
-        if o['face'] and locks: q = np.concatenate([beauty.dyed(strand,o['face'][1].how['hair']),a[...,3:]],2); q, hair['turned'] = beauty.matched(hair,head,q,hd,o['face'][1].strand); strand = q[...,:3]
+        if o['face'] and locks: q = np.concatenate([o['face'][1].strands(strand),a[...,3:]],2); q, hair['turned'] = beauty.matched(hair,head,q,hd,o['face'][1].strand,*(o['face'][1].how.get('match',(1.2,.8)) if o['face'][1].how.get('natural') else ())); strand = q[...,:3]
         if o['id'] == 'khoi': strand = light(strand)[...,None]*np.array([1.02,1.,.97])*.92
         c[:1024,3072:,:3] = strand; c[:1024,3072:,3] = np.clip(a[...,3]*1.35,0,1); d[:1024,3072:,2] = .86 if o['face'] else .66
         c[1024:,2048:3072] = stuff[0]; d[1024:,2048:3072] = stuff[1]
