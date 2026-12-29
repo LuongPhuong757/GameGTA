@@ -601,10 +601,10 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     const rare = !needs && man.high && Math.random() < MARKSMAN, kind = needs || rare ? 'gun' : leaves(Math.random(),gear.allowed)
     const p = man.march.position
     // Rounds, the more surely the fewer he has.
-    if (!needs && rack.short && Math.random() < roundsOf(rack.men)) loot.add('ammo',b.set(p.x-Math.cos(luck)*.6,man.high ? FLOOR : man.floor ?? FLOOR,p.z-Math.sin(luck)*.6))
+    if (!needs && rack.short && Math.random() < roundsOf(rack.men)) loot.add('ammo',b.set(p.x-Math.cos(luck)*.6,man.high ? FLOOR+(man.home?.base ?? 0) : man.floor ?? FLOOR,p.z-Math.sin(luck)*.6))
     if (!kind) return
     luck = (luck+2.4)%6.283
-    a.set(p.x+Math.cos(luck)*.55,man.high ? FLOOR : man.floor ?? FLOOR,p.z+Math.sin(luck)*.55)
+    a.set(p.x+Math.cos(luck)*.55,man.high ? FLOOR+(man.home?.base ?? 0) : man.floor ?? FLOOR,p.z+Math.sin(luck)*.55)
     if (needs) loot.leave(found(Math.random() < .5 ? 'rifle' : 'ak'),a).kept = true
     else if (kind === 'gun') loot.leave(found(gunOf(Math.random(),rare)),a)
     else if (kind === 'armour') loot.lay(...armourOf(Math.random()),a)

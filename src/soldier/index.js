@@ -198,7 +198,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const locks = endless ? null : createLocks(ctx,{chapter,houses,slots:bolted,crew,motor,foes,ground,battle,say,loud,blaze,loot,pick})
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
-  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,figure:() => figure,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
@@ -277,7 +277,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
-    if (now.said !== spoken) { spoken = now.said; if (now.line) say('squelch') }
+    if (now.said !== spoken) { spoken = now.said; if (now.line) say(now.line.text ? 'squelch' : 'static') }
     if (now.at !== beat) { beat = now.at; if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
     if (now.done) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
@@ -461,6 +461,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       next.lean ||= gear.leaning || 0
       squad.read(next)
       riddles?.read(next)
+      if (!player.down) scene?.hands?.(next)
       gear.away = arms.away = !!drive.on
       // One hand on the wheel he shoots the worse the faster he goes.
       arms.jolt = drive.steering ? .006+.0005*drive.speed : 0

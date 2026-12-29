@@ -5,9 +5,10 @@
 // beat with `watch` guards stand about unaware (stealth.js), and in one with
 // `quiet` they have still to call the rest: once they do, what follows is
 // loud and against time. In the ones with `spares` someone stands before him.
-import {BREAKS,HIDES,SETS,WATCH,WAYS,WORKS,brother,kyoto} from './kyoto.js'
+import {BREAKS,HIDES,SETS,STEPS,TOPS,WATCH,WAYS,WORKS,brother,kyoto} from './kyoto.js'
 import {HA,LAM} from './saga.js'
 import {createStealth} from './stealth.js'
+import {createSummit} from './summit.js'
 
 const GATE = {goal:'Tới cổng lớn Kyoto',place:'gate',on:kyoto(226,239),within:12}
 // Where it is, as the cipher tells it; how he gets there; and what burns if
@@ -31,10 +32,16 @@ const HALF = {goal:'Giữ nửa trang sổ, đánh lui toán lính',force:{waves
 const RELIEF = {goal:'Hạ toán đổi gác ở cổng',force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush']},lines:[
   ['Vy','Toán đổi gác ra sớm hơn ta tính! Hạ chúng trước khi chúng vào thay gác!']]}
 const OUT = [
-  {far:'Chạy tới đường ngàn cổng',run:'Chạy lên đường ngàn cổng',door:'Phá cổng lên đền',end:'Lên ngôi đền trên đồi',
-    cold:'Đường ngàn cổng, phía đông.',say:'Cổng lớn bị chặn. Còn đường ngàn cổng đỏ phía đông, dẫn lên ngôi đền trên đồi.',after:'Chúng bám theo lên đồi! Đừng dừng lại, còn mấy bậc nữa thôi!'},
-  {far:'Chạy tới rừng tre',run:'Chạy xuyên rừng tre',door:'Phá cổng bắc',end:'Chạy ra khỏi cổng bắc',
-    cold:'Rừng tre, phía bắc.',say:'Cổng lớn bị chặn. Còn cổng bắc, đi xuyên qua rừng tre phía sau tháp.',after:'Chúng bám theo sau! Xe tôi gửi ở bên phải, ngoài cổng!'}]
+  {far:'Tới chân đồi, chỗ đường ngàn cổng',door:'Phá cổng, mở đường lên đền',hold:'Hạ toán lính giữ đền trên đồi',end:'Vào đền trên đồi',rear:'Dưới chân đồi',
+    cold:'Đường ngàn cổng, phía đông.',say:'Cổng lớn bị chặn. Còn đường ngàn cổng đỏ phía đông, dẫn lên ngôi đền trên đồi.',
+    top:'Trên đền có một toán mạnh giữ sẵn: toán trưởng, khiên, một tay bắn tỉa trên chòi.',below:'Bọn còn sót dưới này mà nghe súng thì sẽ lên bít đường sau lưng anh. Dọn trước, hoặc chịu hai đầu.',clean:'Dưới này sạch rồi, sẽ không ai bít đường sau lưng anh. Lên đi.',
+    many:'Bọn dưới kia lên tới rồi! Anh bị kẹp hai đầu!',none:'Dưới kia sạch rồi, dồn sức lên trên đi.',front:'Sau đền còn một tốp nữa, chúng vòng ra kìa!',
+    coldTop:'Trên đền có một toán. Mạnh.',coldBelow:'Bọn dưới này nghe súng sẽ lên theo.',coldClean:'Dưới này sạch.',coldMany:'Bọn dưới lên. Hai đầu.',coldNone:'Dưới sạch. Còn trên đó.',coldFront:'Thêm một tốp, sau đền.'},
+  {far:'Tới rừng tre phía bắc',door:'Phá cổng bắc',hold:'Hạ toán lính chặn ngoài cổng bắc',end:'Ra chỗ xe đậu',rear:'Trong vườn sau lưng',
+    cold:'Rừng tre, phía bắc.',say:'Cổng lớn bị chặn. Còn cổng bắc, đi xuyên qua rừng tre phía sau tháp.',
+    top:'Ngoài cổng bắc có một toán mạnh chặn ngã tư, chỗ tôi gửi xe: toán trưởng, khiên, một tay bắn tỉa.',below:'Bọn còn sót trong vườn mà nghe súng thì sẽ ra bít cổng sau lưng anh. Dọn trước, hoặc chịu hai đầu.',clean:'Trong vườn sạch rồi, sẽ không ai bít cổng sau lưng anh. Ra đi.',
+    many:'Bọn trong vườn ra tới cổng rồi! Anh bị kẹp hai đầu!',none:'Trong vườn sạch rồi, dồn sức ra phía trước đi.',front:'Còn một tốp nữa từ đầu phố kia, chúng tới kìa!',
+    coldTop:'Ngoài cổng có một toán. Mạnh.',coldBelow:'Bọn trong vườn nghe súng sẽ ra theo.',coldClean:'Trong vườn sạch.',coldMany:'Bọn trong vườn ra. Hai đầu.',coldNone:'Trong vườn sạch. Còn ngoài đó.',coldFront:'Thêm một tốp, đầu phố.'}]
 
 // Seen, and the bell has rung: hard, and against time. What sank with the
 // ammunition ship they do without.
@@ -42,34 +49,37 @@ const alarm = (bell, id, lines) => [['loose',null],'sunk'].map((arms,k) => ({kin
   force:{waves:1,size:k ? 4 : 5,shields:1,shooters:2,skill:.9,roles:k ? ['rush','medic'] : ['rush','bomber','medic']},facts:{kyoto:'loud'},lines}))
 
 // How he leaves, by what became of the one who stood before him: the doors
-// opened and the men called off; a bar to blow; or all of them after him.
+// opened and the men called off; a bar to blow; or all of them after him. At the
+// end of either way a strong team stands (summit.js), whatever he chose; who
+// was left alive on the way there (`counts`) comes up behind him then.
 const leave = OUT.flatMap((o, k) => {
-  const way = WAYS[k], roll = ['out',k], end = {place:'out',on:way.end,within:way.within}, foot = {place:'foot',on:way.foot,within:6}
+  const way = WAYS[k], roll = ['out',k], end = {place:'out',on:way.end,within:way.within}, foot = {place:'foot',on:way.foot,within:6}, counts = {counts:true,rear:o.rear}
+  const door = {kind:'break',timed:true,roll,...counts,top:k,goal:o.door,place:'bar',what:way.id,on:way.bar}
+  const hold = {kind:'clear',save:true,roll,rear:o.rear,top:k,goal:o.hold,place:'summit',on:TOPS[k].at,stand:{men:6,more:[4,4],shields:1,high:1}}
+  // What she says of those left behind him: before he goes on, and once there is shooting.
+  const words = {some:['Vy',o.below],clean:['Vy',o.clean],many:['Vy',o.many],none:['Vy',o.none],front:['Vy',o.front]}
+  const cold = {some:['Vy',o.coldBelow],clean:['Vy',o.coldClean],many:['Vy',o.coldMany],none:['Vy',o.coldNone],front:['Vy',o.coldFront]}
   return [
-    {kind:'go',save:true,roll,when:{brother:'friend'},limit:[150,180],goal:o.far,...foot,lines:[['Vy',o.say],['Vy','Nó gọi chúng sang cổng tây rồi. Đường này đang trống, đi ngay đi.']]},
-    {kind:'go',timed:true,roll,when:{brother:'friend'},goal:o.end,...end,force:{waves:1,size:3,shooters:1,skill:.88,roles:['rush']},lines:[
-      ['Em trai Vy','Chúng biết bị lừa rồi. Cửa mở sẵn đấy, chạy đi!'],['Vy',o.after]],
-      wake:{goal:'Chặn tốp bám theo, cho em trai Vy kịp trốn',force:{waves:1,size:3,shooters:1,skill:.88,roles:['rush']},lines:[['Vy','Bọn bám theo thấy ai mở cửa thì em tôi chết mất! Đừng để tên nào quay về báo!']]}},
-
-    {kind:'go',save:true,roll,when:{brother:'bound'},patrol:1,limit:[210,240],goal:o.far,...foot,gift:{kind:'tnt',id:'four-b'+k},lines:[
-      ['Vy',o.say],['Vy','Cửa ở đó khoá, cầm theo TNT. Có một tốp đang lùng, nấp hoặc hạ cả tốp.']]},
-    {kind:'go',save:true,roll,when:{brother:'dead'},limit:[200,230],goal:o.far,...foot,gift:{kind:'tnt',id:'four-d'+k},force:{waves:1,size:4,shooters:2,skill:.92,roles:['rush','bomber']},lines:[
+    {kind:'go',save:true,...counts,roll,when:{brother:'bound'},patrol:1+k,limit:[210,240],goal:o.far,...foot,gift:{kind:'tnt',id:'four-b'+k},lines:[
+      ['Vy',o.say],['Vy','Cửa ở đó khoá, cầm theo TNT. Có một tốp đang lùng: hạ chúng ở đây, hoặc chúng sẽ bám theo anh.']]},
+    {kind:'go',save:true,...counts,roll,when:{brother:'dead'},limit:[200,230],patrol:k,goal:o.far,...foot,gift:{kind:'tnt',id:'four-d'+k},force:{waves:1,size:5,shooters:2,skill:.92,roles:['rush','bomber']},lines:[
       ['Vy',o.cold],['Vy','Cửa khoá. Cầm TNT theo.']]},
-    {kind:'go',timed:true,roll,when:{brother:['bound','dead']},goal:o.run,place:'bar',on:way.bar,within:5,force:{waves:1,size:4,shooters:2,skill:.92,roles:['rush']},lines:[
-      ['Vy','Chúng thấy anh rồi! Chạy đi, tới cửa thì đặt TNT!']]},
-    {kind:'break',timed:true,least:100,roll,when:{brother:['bound','dead']},force:{waves:1,size:4,shooters:2,skill:.92,roles:['rush']},goal:o.door,place:'bar',what:way.id,on:way.bar,gift:{kind:'tnt',id:'four-t'+k},lines:[['Cắt','Cửa sắt. Năm giây.'],['Vy','Chúng tới sau lưng anh kìa! Hạ chúng thì mới yên mà đi tiếp!']]},
-    {kind:'go',timed:true,roll,when:{brother:'bound'},goal:o.end,...end,force:{waves:1,size:4,shooters:2,skill:.9,roles:['rush']},lines:[['Vy',o.after]]},
-    {kind:'go',timed:true,roll,when:{brother:'dead'},goal:o.end,...end,force:{waves:1,size:5,shooters:2,skill:.94,roles:['captain','rush','bomber']},lines:[['Giọng lạ','Hắn giết người của ta! Không để hắn ra khỏi đây!']]}]
+    {...door,when:{brother:'bound'},patrol:1,words,gift:{kind:'tnt',id:'four-tb'+k},lines:[['Vy',o.top]]},
+    {...door,when:{brother:'dead'},patrol:2,words:cold,gift:{kind:'tnt',id:'four-td'+k},lines:[['Vy',o.coldTop]]},
+    {...hold,when:{brother:'friend'},words,lines:[['Vy',o.say],['Vy',o.top],['Em trai Vy','Cửa tôi mở rồi, nhưng toán đó không nghe lệnh tôi. Anh phải tự qua thôi.']]},
+    {...hold,when:{brother:'bound'},words,lines:[['Cắt','Cổng mở rồi. Tôi đi đây.']]},
+    {...hold,when:{brother:'dead'},words:cold,lines:[['Giọng lạ','Hắn giết người của ta! Không để hắn ra khỏi đây!']]},
+    {kind:'go',timed:true,roll,goal:o.end,...end}]
 })
 
 export const four = {
   title:'Cuốn sổ', number:4, left:'Còn 44 giờ', next:'Chương 5: Đảo San Hô', post:'b', from:[-580,-235], knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, scene:env => burning(env,createStealth(env,{teams:WATCH,spares:brother,calls:facts => facts.radio === 'heard' ? 14 : 10})),
+  works:WORKS, breaks:BREAKS, solids:() => STEPS, scene:env => burning(env,createSummit(env,createStealth(env,{teams:WATCH,spares:brother,calls:facts => facts.radio === 'heard' ? 14 : 10}),{tops:TOPS,stones:STEPS})),
   beats:[
     {kind:'talk',lines:[
       ['Vy','Tôi thả anh ở sau lưng Chốt B, chúng không biết đâu. Kyoto ở cuối đại lộ này.'],
       ['Cắt','Lâm giấu cuốn sổ ở chỗ nào trong đó?',LAM],
-      ['Cắt','Trước khi mất, Lâm chỉ kịp nói cuốn sổ ở Kyoto. Chỗ nào trong đó?',HA],
+      ['Cắt','Lâm chỉ kịp để lại cho ta một chỗ: khu Kyoto. Nằm đâu trong đó?',HA],
       ['Vy','Chỉ có một máy mã trong khu ghi lại. Và chúng cũng đang tìm nó để đốt.']]},
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Tôi chở thêm cho anh một thùng đây. Mạng tôi còn là nhờ anh.']]},
@@ -146,9 +156,15 @@ export const four = {
     {kind:'use',cut:true,save:true,when:{brother:'bound'},goal:'Trói cậu ấy lại',place:'soldier',time:3,lines:[
       ['Em trai Vy','Anh trói chặt vào, để chúng tin là tôi bị đánh úp.'],
       ['Vy','Cảm ơn anh đã không bắn. Út, nằm yên đó, chị sẽ quay lại.']]},
-    {kind:'talk',cut:true,when:{brother:'dead'},lines:[
+    // She does not get to the end of it: his rifle goes off in the middle of a
+    // word (stealth.js, deed.js). Told once; who falls after it begins past it.
+    {kind:'talk',cut:true,save:true,spares:true,when:{brother:'dead'},lines:[
+      ['Vy','Khoan! Cắt, đừng! Nó là em tôi, nó mới có mười ch—',null,{for:3.2,sets:'brother-shot'}],
+      [null,'',null,{for:3}],
       ['Cắt','Vy.'],
+      [null,'',null,{for:1.6}],
       ['Cắt','Vy, trả lời tôi đi.'],
+      [null,'',null,{for:3}],
       ['Giọng lạ','Có tiếng súng! Một người của ta chết rồi. Khoá cả khu lại, tìm cho ra hắn!']]},
     {kind:'fight',save:true,when:{kyoto:'loud',brother:['bound','dead']},limit:[150,180],goal:'Phá toán lính chặn đường ra',gift:{kind:'grenade',id:'four-out'},force:{waves:1,size:4,shields:1,shooters:2,skill:.92,roles:['captain','medic']},lines:[
       ['Giọng lạ','Hắn còn trong khu! Toán trưởng đâu, dẫn quân chặn hết các lối ra!']]},

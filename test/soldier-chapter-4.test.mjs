@@ -79,7 +79,8 @@ test('the cipher tells where the ledger is: solved it is read, got wrong or too 
 })
 
 test('what is done with the brother is felt on the way out, by either way, and all of it leads to the coral island', () => {
-  const hard = b => b.force ? b.force.size : 0
+  // Those sent, and those who look for him on the way.
+  const hard = b => (b.force?.size ?? 0)+4*(b.patrol ?? 0)
   for (let out = 0; out < 2; out++) {
     const [friend,bound,dead] = ['friend','bound','dead'].map(wish => play({rolls:{road:0,set:0,hide:1,out},wish}))
     assert.ok(friend.broken[WAYS[out].id] && !friend.played.some(b => b.kind === 'break'),'he opens it')

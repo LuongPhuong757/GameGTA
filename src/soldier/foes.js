@@ -247,6 +247,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // a shield, and those who are told what to do (story/).
   const bold = man => man.role === 'rush' || special.busy(man) || man.high || man.chief || man.calm || man.pinned || man.halt || man.aim || man.turn !== null || man.plate > 0
 
+  // Whether that is at the foot of the hill the player is on, or on it while he
+  // is below: near him on the map alone. No bridge is so high.
+  const under = (ground, x, z, q) => ground.open(Math.floor(q.x),Math.floor(q.z)) && Math.abs(ground.height(x,z)-ground.height(q.x,q.z)) > 10
+
   // Somewhere to fight from: in sight of the player, not too near or far,
   // apart from the others, and best with something close by to stand behind.
   function choose(man) {
@@ -263,6 +267,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       let score = (man.sally > 0 ? -.12*Math.hypot(x-p.x,z-p.z)-16*Math.abs(wrap(bearing-man.side)) : -.32*Math.hypot(x-p.x,z-p.z))+any(0,3)
       if (men.some(m => m !== man && m.on && !m.dead && Math.hypot((m.spot?.x ?? m.march.position.x)-x,(m.spot?.z ?? m.march.position.z)-z) < 5)) score -= 24
       if (!ground.paved(i,j)) score -= 26
+      if (under(ground,x,z,q)) score -= 60
       if (foes.hot(x,z)) score -= 40
       a.set(x,ground.height(x,z)+EYE,z)
       const sees = clear(a,playerChest(chest,man.prey))
@@ -301,7 +306,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       const turn = any(0,6.283), r = wide*Math.sqrt(Math.random()), to = ground.settle(trace.x+Math.cos(turn)*r,trace.z+Math.sin(turn)*r)
       if (!to) continue
       const [i,j] = to, x = i+.5, z = j+.5
-      let score = any(0,5)-.12*Math.hypot(x-p.x,z-p.z)-(ground.paved(i,j) ? 0 : 6)-(foes.hot(x,z) ? 40 : 0)
+      let score = any(0,5)-.12*Math.hypot(x-p.x,z-p.z)-(ground.paved(i,j) ? 0 : 6)-(foes.hot(x,z) ? 40 : 0)-(under(ground,x,z,trace) ? 60 : 0)
       if (Math.hypot(x-p.x,z-p.z) < 5) score -= 6
       for (const m of men) if (m !== man && m.on && !m.dead && Math.hypot(m.march.position.x-x,m.march.position.z-z) < 6) score -= 3
       for (const [s,t] of [[1,0],[-1,0],[0,1],[0,-1]]) if (!ground.open(i+s,j+t)) { score += 3; break }

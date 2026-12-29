@@ -80,6 +80,12 @@
 // went is on record in `now.log`, [{at, well}], and on the card at the end
 // (../status.js).
 
+// And after its `when` (null for always) how it is said, {for, sets}: `for`:
+// how many seconds it stays, where that is not for as long as it takes to read;
+// `sets`: what is in `now.broken` from the moment it ends on, so that something
+// may happen on the very word where someone is cut short. A line of no one's
+// with no text, [null, '', null, {for: 3}], is so long a silence.
+
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
 
@@ -97,7 +103,7 @@ const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) f
 export const ALONE = {solve:1.5,other:1.25}
 export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
 // Of some lines those that are said, as things stand.
-export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts)).map(([who,text]) => [who,text])
+export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts)).map(([who,text,,how]) => how ? [who,text,how] : [who,text])
 
 // The least a task takes, in seconds; how long before the time is up the last
 // men set out at the latest; and how near the least it is let be.
@@ -266,9 +272,10 @@ export function createDirector(chapter, world, random = Math.random) {
   }
   function talk(dt) {
     if (now.line && (now.line.left -= dt) > 0) return
+    if (now.line?.sets) now.broken[now.line.sets] = 1
     now.line = null
-    const next = now.queue.shift()
-    if (next) now.line = {who:next[0],text:next[1],left:span(next[1]),id:++now.said}
+    const next = now.queue.shift(), more = next?.[2]
+    if (next) now.line = {who:next[0],text:next[1],left:more?.for ?? span(next[1]),id:++now.said,...more?.sets && {sets:more.sets}}
   }
   // Of the places that are open besides: which has just fallen, whether the
   // squad has come to where something is told, and the start moved up.
