@@ -3,9 +3,12 @@
 // with the same keys. A boat's body is hull.js, what stops it banks.js, how
 // it looks models.js, the water it throws up spray.js.
 //
-// One with `foe`, a function told of what harm it takes, is the enemy's: no
+// One with `foe`, a function told of what harm it takes and how ('shot',
+// 'blast', 'bank': something it ran into; 'ram': one of the squad's boats, and
+// then how hard in metres a second), is the enemy's: no
 // one gets into it, it goes as its `helm` says, {x, y} as a player's keys,
-// or where it is put, and out of use it is as one sunk (../chase.js).
+// or where it is put, and out of use it is as one sunk (../chase.js). It goes
+// up by `burst(boat)`, on every machine by itself, which hurts no one.
 import * as T from 'three'
 import {KINDS,WATER,names,launch,sail,lie,advance,bump,beside,swell,packed,place,elsewhere} from './hull.js'
 import {createBanks} from './banks.js'
@@ -56,7 +59,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   const banks = createBanks(ctx,geo), spray = createSpray(ctx), engine = createEngine(voice)
   const ways = (ctx.moorings ?? []).filter(m => KINDS[m.kind ?? 'boat']).map(m => ({kind:'boat',yaw:0,...m})), ids = names(ways)
   const fleet = ways.map((m,k) => launch(m,ids[k])), lamps = createLamps(ctx,fleet.length)
-  const boats = {fleet,banks,on:false,boat:null,seat:-1,near:null,speed:0,step,toggle,swap,leave,reset,struck,hit,mount,splash:spray.splash,sitting:null,
+  const boats = {fleet,banks,on:false,boat:null,seat:-1,near:null,speed:0,step,toggle,swap,leave,reset,struck,hit,mount,burst,thump,fetch,splash:spray.splash,sitting:null,
     get steering() { return boats.on && boats.seat === 0 }, get riding() { return boats.on && boats.seat > 0 },
     get health() { return boats.boat ? 100*Math.max(0,boats.boat.hp)/KINDS[boats.boat.kind].hp : 0 },
     get burning() { return boats.boat?.fire >= 0 },
@@ -74,7 +77,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     // boat put where another machine says it is.
     states:() => fleet.filter(b => b.taken).map(packed),
     set(state) { const b = fleet.find(b => b.id === state.id); if (b) { place(b,state,me); if (b.seats[0] !== null) b.since = clock } return b }}
-  let clock = 0, now = 0, asked = false, changed = false, spent = false, idle = 0, look = 0, arm = 6, out = 0, backYaw = 0, backPitch = 0, lift = 0, knocked = -9, height = WATER
+  let mild = false, clock = 0, now = 0, asked = false, changed = false, spent = false, idle = 0, look = 0, arm = 6, out = 0, backYaw = 0, backPitch = 0, lift = 0, knocked = -9, height = WATER
   const eye = new T.Vector3(), pivot = new T.Vector3(), way = new T.Vector3(), a = new T.Vector3(), e = new T.Euler(0,0,0,'YXZ'), q = new T.Quaternion(), turned = new T.Quaternion(), m = new T.Matrix4(), one = new T.Vector3(1,1,1), up = new T.Vector3(0,1,0), wave = {y:0,pitch:0,roll:0}
   const off = (x, z) => Math.hypot(x-p.x,z-p.z)
   const seen = (x, z) => { a.set(x-ctx.camera.position.x,0,z-ctx.camera.position.z); const l = a.length(); way.set(0,0,-1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize(); return l < 8 || l < 380 && a.dot(way) > l*.35 }
@@ -237,8 +240,8 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   }
 
   // ---- harm ---------------------------------------------------------------
-  function hurt(b, damage) {
-    if (b.foe) return b.foe(damage)
+  function hurt(b, damage, how = 'shot') {
+    if (b.foe) return b.foe(damage,how)
     if (b.sunk >= 0 || b.fire >= 0 || (b.hp -= damage) > 0) return
     b.fire = 0
     const at = a.set(b.x,WATER+.5,b.z), l = at.distanceTo(ctx.camera.position)
@@ -268,9 +271,56 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     boom(at,over ? dry ? sand : WATER : floor,size)
     blaze.wet = false
     if (over && !dry) blaze.layers.scorch.list.pop()
-    for (const b of fleet) if (b.sunk < 0) { const l = Math.hypot(beside(b,at.x,at.z),at.y-WATER-.6); if (l < 7*size) hurt(b,150*(1-l/(7*size))) }
+    if (!mild) for (const b of fleet) if (b.sunk < 0) { const l = Math.hypot(beside(b,at.x,at.z),at.y-WATER-.6); if (l < 7*size) hurt(b,150*(1-l/(7*size)),'blast') }
+  }
+  // Fire, noise and water thrown up, and no harm to anyone: the squad's own boat
+  // is hard by when one of theirs goes up.
+  function flare(at, size) {
+    mild = true
+    wrecks.blast(at,size,3,false,1e-3)
+    mild = false
+    for (let k = 0; k < 7; k++) { const a = k*.9, l = 1.1*size*(1+k%3); spray.splash(at.x+Math.cos(a)*l,at.z+Math.sin(a)*l,1.7*size*(1+.35*(k%2))) }
+  }
+  // An enemy's boat goes up where she is: first her tank, then what is left of
+  // her; she goes down, and her fuel burns on the water for a while.
+  const after = []
+  function burst(b) {
+    Object.assign(b,{fire:-1,sunk:0,helm:null,vx:b.vx*.45,vz:b.vz*.45,spin:b.spin+.8})
+    flare(new T.Vector3(b.x,WATER+.9,b.z),1.25)
+    const dx = Math.sin(b.yaw)*2.6, dz = Math.cos(b.yaw)*2.6
+    after.push({t:.32,at:new T.Vector3(b.x-dx,WATER+.7,b.z-dz),size:.8},{t:.85,at:new T.Vector3(b.x+dx,WATER+.6,b.z+dz),size:.6})
+  }
+  function smoulder(b, dt) {
+    if (b.sunk > 9 || off(b.x,b.z) > 260) return
+    blaze.wet = true
+    blaze.burn(a.set(b.x,WATER+.75,b.z),dt,Math.min(1,(9-b.sunk)/5),6.5,Math.sin(b.yaw),Math.cos(b.yaw))
+    blaze.wet = false
+  }
+  // A drum goes up at the bow of the boat he is in (../flotsam.js).
+  function thump(at, harm = 0) {
+    flare(at,.62)
+    const b = boats.boat
+    if (!harm || !b) return
+    if (boats.seat === 0) { b.vx *= .55; b.vz *= .55; b.spin += (b.seed%2 < 1 ? 1 : -1)*.7 }
+    hurt(b,harm)
+    if (!player.down) battle.struck(harm*.3,{march:{position:at.clone()}})
+  }
+  // One who swims far from any boat, with the chase behind him: one no one has
+  // drifts near. Whether one was found.
+  function fetch() {
+    if (boats.on || fleet.some(b => !b.foe && sound(b) && b.seats.includes(null) && off(b.x,b.z) < 90)) return false
+    const b = fleet.filter(b => !b.foe && b.kind === 'boat' && sound(b) && b.seats.every(s => s === null)).sort((b,c) => off(c.x,c.z)-off(b.x,b.z))[0]
+    if (!b) return false
+    for (const l of [26,18,34,12]) for (let k = 0; k < 8; k++) {
+      const x = p.x+Math.cos(k*.785)*l, z = p.z+Math.sin(k*.785)*l
+      if (!banks.free(x,z,4.5)) continue
+      Object.assign(b,launch({kind:b.kind,x,z,yaw:k},b.id),{home:b.home,taken:true,since:clock})
+      return true
+    }
+    return false
   }
   function burn(b, dt) {
+    if (b.foe && b.sunk >= 0) return smoulder(b,dt)
     if (b.fire < 0) return
     b.fire += dt
     blaze.wet = true
@@ -288,16 +338,26 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
   function clash(b, hard, sand = false) {
     if (hard < 1.6) return
     const mine = b === boats.boat, away = off(b.x,b.z)
-    if (hard > 6) hurt(b,(hard-6)*2.2)
+    if (b.foe || hard > 6) hurt(b,b.foe ? hard : (hard-6)*2.2,'bank')
     if (away < 80 && clock-knocked > .16) { knocked = clock; engine.knock(clamp(hard/16,.08,1)*(mine ? 1 : 1-away/80),sand) }
     if (!mine) return
     lens.kick(Math.min(.03,hard*.0016),(Math.random()-.5)*Math.min(.05,hard*.003))
     if (hard > 14 && !player.down) battle.struck((hard-14)*2,{march:{position:new T.Vector3(b.x+Math.sin(b.yaw)*3,p.y,b.z+Math.cos(b.yaw)*3)}})
   }
+  // His own boat against one of theirs: a jolt and a bang, a scratch at most.
+  function jar(b, hard) {
+    if (clock-knocked < .16) return
+    knocked = clock
+    engine.knock(clamp(hard/8,.2,1))
+    lens.kick(Math.min(.045,hard*.004),(Math.random()-.5)*Math.min(.07,hard*.008))
+    if (hard < 3) return
+    b.hp = Math.max(Math.min(b.hp,30),b.hp-6)
+    if (!player.down && battle.health > 15) battle.struck(3,{march:{position:new T.Vector3(b.x+Math.sin(b.yaw)*3,p.y,b.z+Math.cos(b.yaw)*3)}})
+  }
   function against(b) {
     const {rounds,size} = KINDS[b.kind]
     for (const o of fleet) {
-      if (o === b || o.sunk > 1.5 || Math.abs(o.x-b.x) > 9 || Math.abs(o.z-b.z) > 9) continue
+      if (o === b || o.sunk > (o.foe ? -1 : 1.5) || Math.abs(o.x-b.x) > 9 || Math.abs(o.z-b.z) > 9) continue
       const to = KINDS[o.kind].rounds
       if (Math.hypot(o.x-b.x,o.z-b.z) > (size[2]+KINDS[o.kind].size[2])/2) continue
       for (const [u,r] of rounds) for (const [v,s] of to) {
@@ -308,8 +368,17 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
         b.x += nx*deep*share; b.z += nz*deep*share
         if (!held) { o.x -= nx*deep*(1-share); o.z -= nz*deep*(1-share); o.taken = true; if (o !== boats.boat) o.since = clock }
         const hard = bump(b,ax-nx*r,az-nz*r,nx,nz,held ? null : o,bx+nx*s,bz+nz*s)
+        // Hull to hull, one of the squad's and one of theirs.
+        const foe = b.foe ? b : o.foe ? o : null, ours = foe === b ? o : b
+        if (foe && ours.seats.some(s => s !== null)) {
+          if (hard < .4) continue
+          if (ours === boats.boat) jar(ours,hard)
+          foe.foe(hard,'ram')
+          if (foe.sunk >= 0) return
+          continue
+        }
         clash(b,hard)
-        if (hard > 6 && !held) hurt(o,(hard-6)*2.2)
+        if (hard > 6 && !held) hurt(o,(hard-6)*2.2,'bank')
       }
     }
   }
@@ -324,7 +393,9 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
       const {x,z,yaw} = b
       advance(b,dt/n)
       clash(b,banks.meet(b,x,z,yaw))
+      if (b.sunk >= 0) return
       against(b)
+      if (b.sunk >= 0) return
     }
     banks.touch(b,dt)
     if (was < .25 && b.aground >= .25 && v > 2) clash(b,Math.min(7,v),true)
@@ -384,6 +455,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     const was = clock
     clock += dt
     wakes.length = 0
+    for (let k = after.length; k--;) if ((after[k].t -= dt) <= 0) flare(after[k].at,after.splice(k,1)[0].size)
     for (const b of fleet) {
       const own = b === boats.boat && (boats.seat === 0 || b.seats[0] === null)
       if (b.sunk >= 0) { b.sunk += dt; b.vx *= Math.exp(-dt); b.vz *= Math.exp(-dt); if (b.sunk < UNDER && b !== boats.boat) advance(b,dt) }
@@ -415,6 +487,7 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
       b.seats.fill(null)
       Object.assign(b,{vx:0,vz:0,spin:0,f:0,steer:0,slip:0,since:clock})
     }
+    after.length = 0
     spray.clear()
     shut()
     draw()

@@ -7,6 +7,11 @@
 // so that he does not come from nowhere. Caught, he stays there till the squad
 // has gone its way, or it falls.
 //
+// Her end is always seen: rammed she goes up at once; shot to pieces, by those
+// of a squad who do not steer, or with no one at her helm, she burns first and
+// runs on. Then what she carried floats up (`load`, quarry.js) and is fished
+// out. On her way her men throw drums of fuel overboard (flotsam.js).
+//
 // Khôi (`who` 'khoi') may be shot at, and once he is had he goes over the rail
 // at his side into the water.
 //
@@ -16,16 +21,21 @@ import {createPerson} from './story/friend.js'
 import {createRunner} from './story/khoi.js'
 import {passes} from './story/traps.js'
 import {SEATS} from './afloat/models.js'
-import {WATER,launch} from './afloat/hull.js'
+import {WATER,beside,launch} from './afloat/hull.js'
 import {createTrack} from '../squad/track.js'
-import {along,flee,fresh,harm,helm,pursue,road,wing,words} from './quarry.js'
+import {createFlotsam} from './flotsam.js'
+import {DRUM,GONE as DOWN_FOR,RISE,SWIFT,along,drops,flee,fresh,harm,helm,pursue,ram,road,spent,strand,stray,wing,words} from './quarry.js'
 
 // Beats before which he may stand and wait; how far off he is let go of once
 // it is over; the looks of one on foot who was given none; the enemy's colours.
 const QUIET = ['go','use','talk','choose','break'], GONE = 75, AFAR = 150, LAM = 21, COAT = [.05,.055,.065]
 // What the player is told as each sets out, and once he is had.
-const OFF = {boat:['Đuổi theo ca nô','Bắn vào nó, hoặc bám sát để ép nó dừng'],khoi:['Đuổi theo Khôi','Bắn vào ông ta, hoặc áp sát'],lam:['Bám theo anh ấy','Đừng để mất dấu']}
+const OFF = {khoi:['Đuổi theo Khôi','Bắn vào ông ta, hoặc áp sát'],lam:['Bám theo anh ấy','Đừng để mất dấu']}
 const HAD = {khoi:'Khôi trúng đạn!',lam:'Đuổi kịp rồi'}
+// Of a boat: one who is alone can only run into her.
+const HOW = alone => alone ? 'Đuổi kịp rồi đâm thẳng vào nó' : 'Người ngồi sau bắn, hoặc đâm thẳng vào nó'
+// What a drum does to the boat that runs into it.
+const HARM = 18
 const LEAP = {turn:.3,over:4.6,up:4.4,wet:-22}
 const cut = v => Math.round(v*100)/100, wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const hunts = chapter => (chapter.beats ?? []).map(b => b.quarry).filter(Boolean)
@@ -42,9 +52,13 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
   if (!all.length) return null
   const khoi = all.some(o => o.who === 'khoi'), person = khoi ? createRunner(ctx,kit) : all.some(o => o.who !== 'boat') ? createPerson(ctx,all.find(o => o.seed)?.seed ?? LAM) : null
   const b = all.some(o => o.who === 'boat') ? boats.fleet.at(-1) : null
+  const flotsam = b ? createFlotsam(ctx,{load:all.some(o => o.load)}) : null, bow = {x:0,y:0,z:0}
   const roads = new Map(), up = [], track = createTrack([3])
   // `q`: the record of the one who runs now, or null; `at`: of which beat.
   let q = null, at = -1, r = null, way = null, on = false, men = [], clock = 0, shown = 0, run = 0, y = 0, told = null, behind = false, leap = 0, struck = 0
+  // Her drums afloat, {id, x, z, t, hit}; which are still to be thrown; those
+  // this player has run into; whether he was told of them, and that she tires.
+  let drums = [], due = [], met = new Set(), warned = false, tired = false, looked = 0
   const roadOf = o => { if (!roads.has(o.way)) roads.set(o.way,road(o.way)); return roads.get(o.way) }
   const floor = (x, z, from) => motor.feet.below(x,from+1,z,3.4)?.y ?? from
 
@@ -59,6 +73,7 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
     if (q.who === 'boat') {
       // More rifles, more of her to shoot away.
       q.hp = q.full = Math.round(q.full*(.65+.35*crew.list.length))
+      due = drops(o,r.long)
       return float(o)
     }
     y = floor(q.x,q.z,o.way[0][2] ?? -19.2)
@@ -66,14 +81,14 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
   }
   function float(o) {
     if (!b) return
-    Object.assign(b,launch({kind:'boat',x:q.x,z:q.z,yaw:q.yaw},b.id),{helm:null})
+    Object.assign(b,launch({kind:'boat',x:q.x,z:q.z,yaw:q.yaw},b.id),{helm:null,swift:SWIFT})
     b.taken = true
-    // One at the helm; behind him those who fire, one more against three.
-    const n = foes.following ? 0 : o.men ?? (crew.list.length > 2 ? 3 : 2)
-    for (let k = 0; k < Math.min(3,n); k++) {
+    // One at the helm; behind him those who fire, one more against a squad.
+    const n = foes.following ? 0 : o.men ?? (crew.list.length > 1 ? 4 : 3)
+    for (let k = 0; k < Math.min(4,n); k++) {
       const home = {x:b.x,z:b.z,r:6,yaw:b.yaw,down:[],chase:false,killed() {}}
       const man = foes.enlist(b,o.skill ?? .8,{home})
-      if (man) men.push(crewman(man,k ? k+1 : 0))
+      if (man) men.push(crewman(man,[0,2,3,1][k]))
     }
     for (const m of men) m.man.safe = true
   }
@@ -120,6 +135,12 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
     men = []
     if (b) Object.assign(b,{sunk:99,helm:null,vx:0,vz:0,spin:0,f:0})
     q = told = null
+    drums = []
+    due = []
+    met.clear()
+    warned = tired = false
+    looked = 0
+    flotsam?.draw(0,drums,1,null)
     at = -1
     on = false
     track.clear()
@@ -136,7 +157,8 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
       if (!on && !q.caught) {
         on = true
         for (const m of men) if (lives(m)) m.man.safe = m.seat === 0
-        tell(...OFF[q.who],q.who === 'boat' ? 'wave' : 'goal',q.who === 'lam' ? 3 : 4)
+        if (q.who === 'boat') tell('Đuổi theo ca nô',HOW(crew.list.length < 2),'wave',4)
+        else tell(...OFF[q.who],'goal',q.who === 'lam' ? 3 : 4)
       }
     } else if (!q?.caught) {
       // The one who is next stands ready.
@@ -201,55 +223,136 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
 
   // ---- on the river ------------------------------------------------------------
   function sail(dt) {
-    carry()
-    if (!on) return
-    const was = q.caught
-    pursue(q,r,b,dt,battle.state === 'lost' ? [] : up)
-    const steersman = men[0]
-    if (steersman && q.share >= q.least) steersman.man.safe = false
-    // With no one at the helm she is had too.
-    if (!q.caught && steersman && !lives(steersman)) { q.caught = true; q.share = 1 }
-    if (q.caught && !was) tell('Ca nô đã dừng',q.hp <= 0 ? 'Máy hỏng rồi' : 'Chúng bỏ súng','rest')
-    b.helm = helm(q,r,b,dt,boats.banks.free)
-    smoke(dt)
+    if (q.sunk < 0) carry()
+    if (!on) return float_(dt)
+    const was = q.caught, alone = crew.list.length < 2, steersman = men[0], run = battle.state === 'lost' ? [] : up
+    if (steersman && q.sunk < 0) {
+      // One who is alone does not bring her down with his rifle.
+      steersman.man.safe = alone || !spent(q)
+      if (!lives(steersman) && !q.loose) { stray(q); tell('Ca nô địch mất lái','Tránh ra, nó sắp nổ','wave') }
+    }
+    pursue(q,r,b,dt,run)
+    if (q.sunk >= 0 && b.sunk < 0) goUp(false)
+    if (q.sunk < 0) {
+      if (!tired && spent(q)) { tired = true; tell('Máy ca nô địch đuối rồi',HOW(alone),'goal') }
+      throwOver()
+      b.helm = helm(q,r,b,dt,boats.banks.free)
+      smoke(dt)
+    }
+    if (q.caught && !was && q.load) tell('Đã vớt được','','rest',2)
+    float_(dt)
+  }
+  // She goes up: all aboard with her, and what she carried is thrown clear, so
+  // that it is seen and steered for, where a boat can come to it.
+  function goUp(mine) {
+    for (const m of men) {
+      if (!lives(m)) continue
+      const {man} = m, p = man.march.position, prey = {man,part:'blast',damage:1e5,at:p.clone().setY(p.y+.5)}
+      man.safe = false
+      battle.hit?.(prey,foes.wound(prey,p.clone().set(p.x-b.x,1.1,p.z-b.z).multiplyScalar(1.6)),mine)
+    }
+    boats.burst(b)
+    if (q.load) {
+      let best = [b.x,b.z]
+      search:for (const l of [30,22,38,14,7]) for (let k = 0; k < 10; k++) { const a = b.yaw+1.1+k*.628, x = b.x+Math.sin(a)*l, z = b.z+Math.cos(a)*l; if (boats.banks.free(x,z,3.5)) { best = [x,z]; break search } }
+      ;[q.x,q.z] = best
+    }
+    tell('Ca nô địch nổ tung',q.load ? 'Có thứ nổi lên kìa, lại gần mà vớt' : '','rest',2.6)
+  }
+  // Over the stern with a drum, where her way has it.
+  function throwOver() {
+    if (!due.length || q.s < due[0].s || q.fire >= 0) return
+    const {s,side} = due.shift(), dx = Math.sin(b.yaw), dz = Math.cos(b.yaw)
+    // For one who is far behind it would be gone before he comes.
+    if (!men.some(m => m.seat > 0 && lives(m)) || q.d > 230) return
+    drums.push({id:Math.round(s),x:b.x-dx*6+dz*side,z:b.z-dz*6-dx*side,t:0,hit:false})
+    if (!warned) { warned = true; tell('Chúng thả thùng xăng xuống nước','Lái vòng qua, đừng chạm vào','wave',3.4) }
+  }
+  // What floats, on every machine: whoever runs into a drum has it go up.
+  function float_(dt) {
+    for (const d of drums) {
+      d.t += dt
+      if (d.hit) { if (!met.has(d.id)) { met.add(d.id); boats.thump(at_.clone().set(d.x,WATER+.5,d.z)) } continue }
+      if (met.has(d.id) || !boats.boat || beside(boats.boat,d.x,d.z) > DRUM.near) continue
+      met.add(d.id)
+      boats.thump(at_.clone().set(d.x,WATER+.5,d.z),HARM)
+      if (quarry.following) quarry.told?.(d.id,'drum')
+      else burstDrum(d.id)
+    }
+    if (!quarry.following) drums = drums.filter(d => d.t < DRUM.floats)
+    const lies = q.load && q.sunk > RISE-.6 && !q.caught ? Object.assign(bow,{x:q.x,z:q.z,up:Math.min(1,(q.sunk-RISE+.6)/.9)}) : null
+    flotsam.draw(dt,drums.filter(d => !d.hit && !met.has(d.id)),DRUM.floats,lies)
+    // No one is left out on the river without a boat.
+    if (q.sunk > DOWN_FOR && (looked += dt) > 1.5) {
+      looked = 0
+      if (motor.action?.mode === 'swim' && battle.state !== 'lost' && boats.fetch?.()) battle.news = {head:'Có chiếc ca nô trôi gần đây',line:'Bơi lại rồi lên thuyền',time:3.4}
+    }
+  }
+  // It stays in the list a moment, for the others to be told of.
+  const burstDrum = id => { const d = drums.find(d => d.id === id && !d.hit); if (d) { d.hit = true; d.t = Math.max(d.t,DRUM.floats-1) } }
+  // What her hull has taken, on the machine that runs her; `mine`: from this
+  // player. He who steers a boat has no hand free for his rifle.
+  function strike(damage, how, mine) {
+    if (how === 'drum') return burstDrum(damage)
+    if (!q || q.who !== 'boat' || !on || q.caught || q.sunk >= 0 || !(damage > 0) || !(damage < 400)) return
+    if (how === 'ram') { if (ram(q,damage)) goUp(mine) }
+    else if (how === 'bank') { if (strand(q,damage)) goUp(false) }
+    else harm(q,damage,crew.list.length)
   }
   function smoke(dt) {
-    const bad = 1-q.hp/q.full
+    const bad = q.fire >= 0 ? 1 : 1-q.hp/q.full
     if (!blaze || bad < .35) return
     boats.aboard(b,[0,.7,-3.2],at_)
     blaze.wet = true
-    blaze.burn(at_,dt,bad > .8 ? .2 : 0,.8,Math.sin(b.yaw),Math.cos(b.yaw))
+    blaze.burn(at_,dt,q.fire >= 0 ? .5+.5*Math.min(1,q.fire/1.5) : bad > .8 ? .2 : 0,q.fire >= 0 ? 4 : .8,Math.sin(b.yaw),Math.cos(b.yaw))
     blaze.wet = false
   }
   const at_ = motor.position.clone()
 
   // ---- for the others -----------------------------------------------------------
-  // [beat, bits, x, y, z, faces, pace, turn or stop, share, time away, hold,
-  // harm, then name and seat of each of her men].
+  // [beat, bits, x, y, z, faces, pace, turn or stop, share, time away, seconds
+  // since she went up or began to burn, harm, then name and seat of each of her
+  // men, and -1 and her last drums (six keep it within what `watch` takes),
+  // each with its number (less than none once it has gone up), x and z]. Once
+  // she is down, x and z are where her load floats.
   function pack() {
     if (!q) return undefined
     const boat = q.who === 'boat'
-    return [at,(on ? 1 : 0)|(q.end ? 2 : 0)|(q.caught ? 4 : 0),q.x,boat ? 0 : y,q.z,boat ? b.yaw : q.yaw,boat ? b.f : q.v,boat ? b.spin : q.stop,q.share,q.away,q.hold,q.hp,...boat ? men.filter(lives).flatMap(m => [m.man.name,m.seat]) : []].map(cut)
+    return [at,(on ? 1 : 0)|(q.end ? 2 : 0)|(q.caught ? 4 : 0)|(q.sunk >= 0 ? 8 : 0)|(q.fire >= 0 ? 16 : 0)|(warned ? 32 : 0),q.x,boat ? 0 : y,q.z,boat ? b.yaw : q.yaw,boat ? b.f : q.v,boat ? b.spin : q.stop,q.share,q.away,q.sunk >= 0 ? q.sunk : Math.max(0,q.fire),q.hp,...boat ? men.filter(lives).flatMap(m => [m.man.name,m.seat]) : [],...drums.length ? [-1,...drums.slice(-6).flatMap(d => [d.hit ? -d.id : d.id,d.x,d.z])] : []].map(cut)
   }
   function watch(o, t) {
     if (!o) { if (q) clear(); return }
-    if (!Array.isArray(o) || o.length < 12 || o.length > 18 || o.length%2 || !o.every(v => typeof v === 'number' && Number.isFinite(v))) return
+    if (!Array.isArray(o) || o.length < 12 || o.length > 40 || !o.every(v => typeof v === 'number' && Number.isFinite(v))) return
     const spec = chapter.beats[o[0]]?.quarry
     if (!spec) return
     if (at !== o[0]) { put(spec,o[0]); y = o[3] }
-    track.push(t,o.slice(2,8))
+    // Where she went up is where she was last seen; what lies there now is not her.
+    const down = !!(o[1]&8), mark = o.indexOf(-1,12), crew_ = mark < 0 ? o.slice(12) : o.slice(12,mark), list = mark < 0 ? [] : o.slice(mark+1)
+    if (!down) track.push(t,o.slice(2,8))
     told = o
     on = !!(o[1]&1)
-    Object.assign(q,{end:!!(o[1]&2),caught:!!(o[1]&4),share:o[8],away:o[9],hold:o[10],hp:o[11],stop:q.who === 'boat' ? 0 : o[7]})
+    Object.assign(q,{end:!!(o[1]&2),caught:!!(o[1]&4),share:o[8],away:o[9],hp:o[11],fire:o[1]&16 && !down ? o[10] : -1,stop:q.who === 'boat' ? 0 : o[7]})
+    if (q.who === 'boat') {
+      warned = !!(o[1]&32)
+      if (down) {
+        Object.assign(q,{x:o[2],z:o[4],v:0})
+        // One who joins late has not seen it.
+        if (b.sunk < 0) { if (o[10] < DOWN_FOR) boats.burst(b); else b.sunk = 99 }
+        q.sunk = o[10]
+      }
+      const was = new Map(drums.map(d => [d.id,d]))
+      drums = []
+      for (let k = 0; k+2 < list.length && drums.length < 8; k += 3) { const id = Math.abs(list[k]); drums.push(Object.assign(was.get(id) ?? {id,t:0},{x:list[k+1],z:list[k+2],hit:list[k] < 0})) }
+    }
     const crewed = []
-    for (let k = 12; k < o.length; k += 2) { const man = foes.men[o[k]]; if (man?.on && !man.dead && SEATS.boat[o[k+1]]) crewed.push(crewman(man,o[k+1])) }
+    for (let k = 0; k+1 < crew_.length; k += 2) { const man = foes.men[crew_[k]]; if (man?.on && !man.dead && SEATS.boat[crew_[k+1]]) crewed.push(crewman(man,crew_[k+1])) }
     for (const m of men) if (!crewed.some(c => c.man === m.man) && lives(m)) m.man.pose.seat = null
     men = crewed
   }
   function shadow(dt) {
     if (!q) return
     // Her men first, by where she was drawn; then where she is next.
-    if (q.who === 'boat') carry()
+    if (q.who === 'boat') { if (q.sunk < 0) carry(); else q.sunk += dt; float_(dt); if (q.sunk >= 0) return }
     const v = quarry.moment === null ? null : track.at(quarry.moment)
     if (!v) return
     Object.assign(q,{x:v[0],z:v[2],yaw:v[3],v:v[4]})
@@ -260,18 +363,31 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
 
   const quarry = {following:false,moment:null,told:null,step,pack,watch,
     // What the story asks: how far it has come with the one of this beat.
-    state:beat => q && on && beat.quarry === way ? {share:q.share,lost:q.lost,caught:q.caught} : {share:0,lost:false,caught:false},
+    // Of a boat that went down on her way, only so much of it: what is said
+    // further on is then not said.
+    state:beat => q && on && beat.quarry === way ? {share:q.sunk >= 0 ? q.s/r.long : q.share,lost:q.lost,caught:q.caught} : {share:0,lost:false,caught:false},
     // Where he is, for the arrow and the maps, and the line on top.
-    get at() { return q && on ? {x:q.x,y:q.who === 'boat' ? WATER+.4 : y,z:q.z} : null },
+    // None while she goes down with nothing to be had of her.
+    get at() { return q && on && !(q.sunk >= 0 && (!q.load || q.sunk < RISE-.6)) ? {x:q.x,y:q.who === 'boat' ? WATER+.4 : y,z:q.z} : null },
     get late() { return !!q && q.away > 0 },
-    words:() => q && on ? words(q,Math.hypot(q.x-motor.position.x,q.z-motor.position.z)) : ' ',
-    // From another machine: a round of one of the squad's in her.
-    harm:damage => { if (q?.who === 'boat' && on && !q.caught && damage > 0 && damage < 400) harm(q,damage) },
+    // What is to be done, where that is no longer what the beat says.
+    get goal() { return q && on && q.sunk >= 0 && q.load || null },
+    words:() => q && on ? words(q,Math.hypot(q.x-motor.position.x,q.z-motor.position.z),crew.list.length) : ' ',
+    // From another machine: a round of one of the squad's in her, their boat's
+    // bow (`how` 'ram', if one of them is near enough), or a drum run into.
+    harm(damage, how = 'shot') {
+      if (!['shot','ram','drum'].includes(how) || how === 'ram' && !(q?.who === 'boat' && crew.list.some(c => beside(b,c.position.x,c.position.z) < 14))) return
+      strike(damage,how,false)
+    },
     get now() { return q },
     reset:clear}
   if (b) {
     b.coat = COAT
-    b.foe = damage => { if (quarry.following) quarry.told?.(damage); else quarry.harm(damage) }
+    b.foe = (damage, how = 'shot') => {
+      if (!quarry.following) return strike(damage,how,true)
+      // A blast is had by every machine, and by the lead's own; so is a bank.
+      if (how === 'shot' ? crew.list.length > 1 : how === 'ram' && damage > .8 && q?.sunk < 0) quarry.told?.(damage,how)
+    }
   }
   clear()
   return quarry

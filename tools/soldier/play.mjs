@@ -56,8 +56,15 @@ if (import.meta.main) {
     if (b?.kind === 'solve' && now.clock > 2) { if (__m.dull) now.riddle.misses = 3; else story.act(0,story.hint(0)) }
     // Of two at once, on to the other once the first is done.
     if (b?.twin && now.riddle?.done && now.places[b.twin.place]) { const q = now.places[b.twin.place]; motor.reset(motor.position.clone().set(q.x,q.y+.15,q.z),s.lens.yaw) }
-    // Hard by whoever runs, and the rest is his own way.
-    if (b?.kind === 'chase' && s.quarry?.at) { const {x,y,z} = s.quarry.at, boat = b.quarry.who === 'boat'; motor.reset(motor.position.clone().set(x+(boat ? 5 : .9),y+.15,z),s.lens.yaw) }
+    // Hard by whoever runs, and the rest is his own way; a boat is run into,
+    // full tilt from astern (left to close once he is on his way), and what floats up from her is gone to.
+    if (b?.kind === 'chase' && b.quarry.who === 'boat') {
+      const {boats} = s.drive, own = boats.boat, q = s.quarry.now, foe = boats.fleet.find(o => o.foe)
+      if (!own) { const o = boats.fleet.find(o => !o.foe && o.kind === 'boat' && o.sunk < 0 && o.fire < 0 && o.seats.every(v => v === null)); if (boats.near) s.drive.toggle(); else motor.reset(motor.position.clone().set(o.x,-21.9,o.z),s.lens.yaw) }
+      else if (q?.sunk >= 0) { if (s.quarry.at) Object.assign(own,{x:s.quarry.at.x+3,z:s.quarry.at.z,vx:0,vz:0}) }
+      else if (q && now.clock > 5 && !(Math.hypot(own.x-foe.x,own.z-foe.z) < 15 && own.f > foe.f+5)) { const {x,z,yaw} = foe, dx = Math.sin(yaw), dz = Math.cos(yaw); Object.assign(own,{x:x-dx*13,z:z-dz*13,yaw,spin:0,vx:dx*(foe.f+16),vz:dz*(foe.f+16)}) }
+    }
+    else if (b?.kind === 'chase' && s.quarry?.at) { const {x,y,z} = s.quarry.at; motor.reset(motor.position.clone().set(x+.9,y+.15,z),s.lens.yaw) }
     if (b?.kind === 'choose') story.vote(0,(b.options[__m.pick] ?? b.options[0]).id)
     const w = s.ward?.at
     if (w && typeof __m.shoot === 'number' && now.at >= __m.shoot && now.clock > 1.5 && s.ward.stage !== 'down') { const y = w.y+(__m.head ? s.ward.tall-.1 : s.ward.tall*.5), v = motor.position.clone(); s.marks.shot(v.clone().set(w.x-3,y,w.z),v.clone().set(w.x+2,y,w.z)) }
