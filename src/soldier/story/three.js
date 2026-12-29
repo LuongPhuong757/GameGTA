@@ -12,6 +12,7 @@
 // one can walk into that are this chapter's alone: here the boathouse, where
 // the boatmen are held (houses.js).
 import {HA,LAM} from './saga.js'
+import {overheard} from './one.js'
 import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
 // What is to be blown up in the yard, by the dice: the first of them unseen
@@ -25,6 +26,18 @@ const THEN = {
   ammo:['Phá kho đạn khi còn kịp',['Vy','Chúng đang chuyển đạn đi! Kho đạn ở sân phía đông, sát mép nước.']],
   oil:['Phá bồn xăng khi còn kịp',['Vy','Chúng đang bơm xăng cho cả đội ca nô! Bồn xăng ở sân phía tây.']],
   aerial:['Phá xe liên lạc khi còn kịp',['Vy','Chúng đang gọi tiếp viện! Xe liên lạc đậu giữa bến, có cột ăng ten.']]}
+// Who keeps the way in, by how he comes from chapter 2: by water; by the street
+// with half of them behind him, so that they are awake; or by the street
+// because the gates jammed, where they knew he would. With the radio of chapter
+// 1 overheard there is a team less.
+const ENTRY = [
+  {when:{route:['river',null],canal:['open',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',lines:[
+    ['Vy','Chúng đi tuần theo tốp ở lối vào. Nấp cho qua, hoặc hạ cả tốp.']]},
+  {when:{route:'road',canal:['open',null]},patrol:2,goal:'Vào Bến du thuyền',lines:[
+    ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
+  {when:{canal:'shut'},patrol:1,goal:'Vào Bến du thuyền',bar:{name:'entry-bar',n:4,shields:1,at:quay(28,-1899)},lines:[
+    ['Vy','Cổng kênh kẹt nên chúng biết anh phải tới bằng đường này. Một tốp có khiên chặn sẵn lối vào.']]}]
+const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối vào đi chỗ khác. Vào ngay đi.']
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
 const raid = (k, a, b) => [
@@ -39,41 +52,53 @@ const raid = (k, a, b) => [
 const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
-  title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
+  title:'Bến du thuyền', number:3, temper:overheard, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, houses:[BOATHOUSE],
   // The boathouse is shut (locks.js); to break in is to choose them.
   locks:[{id:'boatmen',place:'boatmen',look:'wood',key:'boatmen',when:{port:['boatmen',null]},
     early:{bell:'boatmen-early',before:now => (now.facts.port ?? null) === null,facts:() => ({port:'boatmen'}),lines:() => [['Vy','Hai người lái thuyền bị nhốt trong đó! Đã động tới thì phải cứu họ, tàu đạn đành để nó đi.']]}}],
   friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
+    // Six in the morning: he rang her every day at this hour (one.js, SIX).
     {kind:'talk',when:HA,lines:[
-      ['Vy','Cắt, tin xấu. Chúng biết Lâm mất rồi, nên đang lùng bắt những người từng đo cùng anh ấy.'],
-      ['Cắt','Lâm chết vì đạn của tôi, Vy. Không phải của chúng.'],
-      ['Vy','Tôi biết. Chúng vừa áp giải một kỹ sư qua Bến du thuyền, ngay trước mặt anh. Đừng để mất thêm ai.']]},
+      ['Vy','Sáu giờ sáng rồi.'],
+      [null,'',null,{for:5}],
+      ['Vy','Không ai gọi. ...Nghe đây. Chúng đang lùng bắt những người từng đo cùng Lâm.'],
+      ['Vy','Chúng vừa áp giải một kỹ sư qua Bến du thuyền, ngay trước mặt anh.']]},
     {kind:'talk',when:{...LAM,route:['river',null]},lines:[
-      ['Vy','Cắt, tin xấu. Thuyền chở Lâm bị chặn giữa sông. Tôi nhảy xuống nước nên thoát được.'],
-      ['Cắt','Còn Lâm?'],
-      ['Vy','Chúng bắt rồi. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
+      ['Vy','Cắt, tin xấu. Thuyền bị chặn giữa sông, chúng bắt lại Lâm rồi. Tôi nhảy xuống nước mới thoát.'],
+      ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.'],
+      ['Vy','Trên đó còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
     {kind:'talk',when:{...LAM,route:'road'},lines:[
-      ['Vy','Cắt, tin xấu. Xe chở Lâm bị chặn ở đầu cầu. Tôi lăn xuống bờ sông nên thoát được.'],
-      ['Cắt','Còn Lâm?'],
-      ['Vy','Chúng bắt rồi, đưa qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
-    // He came by the street with half of them behind him: they are awake.
-    {kind:'go',save:true,when:{route:['river',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',place:'entry',on:quay(28,-1902),within:8,lines:[
-      ['Vy','Chúng đi tuần theo tốp ở lối vào. Nấp cho qua, hoặc hạ cả tốp.']]},
-    {kind:'go',save:true,when:{route:'road'},patrol:2,goal:'Vào Bến du thuyền',place:'entry',on:quay(28,-1902),within:8,lines:[
-      ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
+      ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
+      ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
+      ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
+    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
+
+    // Her brother's tune, hummed as it should be. To the one who shot Lâm she
+    // would not; he only hears it.
+    {kind:'talk',tune:'vy',lines:[
+      ['Vy','♪ ♪ ♪',null,{for:4.4}],
+      ['Vy','Bài thằng Út em tôi hay huýt lúc sợ. Lần nào nó cũng sai một nốt.',LAM],
+      ['Vy','Tôi vừa gọi nó lần nữa. Vẫn không bắt máy.',LAM],
+      ['Cắt','Vy, máy cô còn mở.',HA],
+      ['Vy','...Bài thằng Út em tôi hay huýt lúc sợ. Lần nào nó cũng sai một nốt.',HA],
+      ['Vy','Nó không bắt máy. Tắt đây.',HA]]},
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:'Gỡ bom cạnh sà lan',place:'bomb',prop:'bomb',on:quay(63,-1977),within:3.4,lines:[
       ['Vy','Cắt! Chúng dồn dân lên sà lan cạnh cầu tàu, rồi gài bom ngay mép bến để xoá dấu vết!'],
-      ['Vy','Đồng hồ đang chạy. Mười hai người trên đó. Nhanh lên!']]},
+      ['Vy','Ông Tư lái đò ở trên đó, đếm khách lúc nào cũng hai lần. Mười hai người. Nhanh lên!']]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:'Gỡ bom cạnh sà lan',place:'bomb',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
       stake:{name:'Bom ở sà lan',won:'Mười hai người sống, họ tiếp tế cho bạn về sau.',lost:'Mười hai người chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
       lines:[
       ['Vy','Bảng hướng dẫn nằm ở trạm điều khiển, cách đó một đoạn. Người ở bom tả, người ở bảng đọc.']],
-      fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Sà lan... mất rồi. Mười hai người. Chúng sẽ phải trả lời chuyện này.']]}},
-    {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười hai người, đủ cả! Để chúng tôi tản ra báo tin, anh cứ đi trước.']]},
+      fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!']]}},
+    {kind:'talk',when:{barge:'lost'},lines:[
+      [null,'',null,{for:6}],
+      ['Vy','Ông Tư đếm hai lần. Mười hai người.'],
+      [null,'',null,{for:4}]]},
+    {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười một, mười hai. Tôi đếm hai lần rồi, đủ cả! Để chúng tôi tản ra báo tin, anh đi trước đi.']]},
 
     {kind:'choose',id:'port',save:true,quiet:'boatmen-early',goal:'Chọn việc phải làm ngay',options:[
       {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
@@ -103,18 +128,20 @@ export const three = {
       ['Vy','Hắn chạy rồi! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
       ['Vy','Cặp giấy có lớp chống nước. Thuyền hắn chìm thì nó sẽ nổi lên.']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
-    {kind:'clear',save:true,back:MOLE,patrol:1,captors:6,shields:1,goal:'Cập bờ phía tây, dọn sạch bãi cát',place:'beach',on:quay(-195,-1950),lines:[
+    ...[[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, dọn sạch bãi cát',place:'beach',on:quay(-195,-1950),lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".',LAM],
       ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, nhưng chúng đang giữ bãi. Dọn sạch rồi hãy lên.',LAM],
       ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống tới khi có cuốn sổ".',HA],
-      ['Vy','Hà đo cùng Lâm. Vậy là cô ấy còn sống. Vào bãi cát phía tây đi, chúng đang giữ bãi. Dọn sạch rồi hãy lên.',HA]]},
+      ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống. Vào bãi cát phía tây đi, dọn sạch rồi hãy lên.',HA],
+      ['Vy','Chúng đổi sóng, tôi không nghe được gì. Hai tốp tuần trên bãi, xong tốp này là tới tốp kia.',{radio:'lost'}]]})),
     {kind:'talk',cut:true,lines:[
       ['Vy','Kyoto nằm sau Chốt B. Cuốn sổ trước, rồi tới Lâm.',LAM],
-      ['Cắt','Tôi hứa với anh ấy là đi được.',LAM],
-      ['Vy','Vậy thì giữ lời. Nhưng phải có cuốn sổ, nếu không cứu ra cũng chẳng ai tin anh ấy.',LAM],
+      ['Cắt','Anh ấy còn nợ tôi một cốc cà phê.',LAM],
+      ['Vy','Tôi nói rồi, dở lắm. ...Lấy cuốn sổ đi, không có nó thì chẳng ai tin anh ấy.',LAM],
       ['Vy','Kyoto nằm sau Chốt B. Lấy cuốn sổ Lâm để lại trước, rồi tới Hà.',HA],
       ['Cắt','Lâm thì tôi không đưa ra được. Hà thì phải được.',HA],
-      ['Vy','Vậy phải có cuốn sổ. Không có nó, cứu ra cũng chẳng ai tin cô ấy.',HA]]}
+      [null,'',HA,{for:3}],
+      ['Vy','Sáu giờ sáng mai, anh gọi tôi đi. Đọc số gì cũng được.',HA]]}
   ]
 }
 // They sit bound till someone cuts them loose, and have left by the time he is

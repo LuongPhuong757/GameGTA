@@ -7,7 +7,8 @@
 // round again. One team at a time: while others fight him they hold off.
 //
 // A beat of the story asks for them: `patrol`: how many teams are about on
-// the way to its place, of `size` men each; `captors`: how many stand round it;
+// the way to its place, of `size` men each, all at once or, `inTurn`, the next
+// only when the last is down; `captors`: how many stand round it;
 // `sides`: where a team waits at the kerb, [x, z], for who drives by: they
 // have been told of him, and fire as soon as he is near. `bar`: {name, n,
 // shields, at: [x, z, y]}, those who stand in one of the ways there, and need
@@ -371,7 +372,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         const mine = teams.filter(t => t.beat === at && !t.place && !t.side && !t.owed).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
-        if (n < beat.patrol && mine < beat.patrol) {
+        if (n < beat.patrol && mine < (beat.inTurn ? 1 : beat.patrol)) {
           // Most places tried are in sight, or no good: soon again.
           wait = .2
           const t = walkers(place,beat.shields,size(beat.size))

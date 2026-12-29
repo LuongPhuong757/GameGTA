@@ -81,6 +81,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // `from`: the post they set out from, if any (its id). `force.least`: till it
   // has gone on for so many seconds another team comes as soon as the last is
   // all but down, a few men, from another side, with no pause between.
+  // `force.early`: so many seconds more from the word that a team comes to the
+  // team itself, their calls being overheard.
   function call(force, from = null, done = 0) {
     wave = {team:TEAM,...force}
     source = from && camps?.list.find(c => c.id === from && c.owner === 'foe') || null
@@ -145,8 +147,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       const far = ++tries < 30, bare = tries >= 55, spot = foes.gate(ctx.camera,!bare,far ? FROM[0] : bare && tries < 85 ? 46 : CLOSE,far ? FROM[1] : 62)
       if (!spot || battle.extra && tries < 24 && same(spot)) return null
       side = {x:spot.x,z:spot.z}
-      battle.raid = {...spot,bare,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
-      share({cue:'wave',news:{...words('Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
+      battle.raid = {...spot,bare,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)+(moved ? 0 : wave.early ?? 0)}
+      share({cue:'wave',news:{...words(wave.early ? 'Nghe được sóng: địch sắp tới' : 'Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
       return null
     }
     if ((raid.left = Math.max(0,raid.left-dt)) > 0 || battle.state !== 'fight') return null

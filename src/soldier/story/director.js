@@ -74,7 +74,10 @@
 // other task has to be done: out of time or down, it is done over, and so is a
 // riddle at which the squad falls. `sets` as of a beat; `to`: the `mark` of the
 // beat that follows, where that is not simply the next one not passed over.
-// From there on is also where the fallen come back to.
+// From there on is also where the fallen come back to. One that is passed over,
+// he whom it was about being lost, counts neither as won nor as lost.
+// `hush`: what is said on the way (`at`), or in a beat of talk all of it, waits
+// till no one is after them; the talk no longer than IDLE.
 // `stake`: {name, won, lost, later}: what hangs on a riddle, in the player's own
 // words, told as it begins and again as the time runs short. How it
 // went is on record in `now.log`, [{at, well}], and on the card at the end
@@ -123,9 +126,10 @@ export const span = text => Math.min(7,1.5+text.length*.056)
 // `size`: how many come at once, where it is not the usual team.
 // `shields`: how many of a wave come behind a shield (../riot.js).
 // `roles`: what kinds of men may be among them (../roles.js).
-export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM, roles = null}, squad = 1, most = 8) {
+// `early`: so many seconds sooner than usual it is told where they come from.
+export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM, roles = null, early = 0}, squad = 1, most = 8) {
   const more = Math.max(0,squad-1), team = Math.min(most,Math.round(size*teamOf(squad)/TEAM))-beside
-  return {waves,team,...roles && {roles},...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))),
+  return {waves,team,...roles && {roles},...early && {early},...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))),
     skill:Math.max(.5,Math.min(2.2,skill+.05*more))}
 }
 
@@ -264,7 +268,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.limit = 0
     world.failed?.(b)
     if (b.kind === 'solve') now.solved = {at:now.at,well:false}
-    else if (b.force) world.ease?.()
+    if (b.force) world.ease?.()
     const to = b.fail.to ? beats.findIndex((o,k) => k > now.at && o.mark === b.fail.to && !skipped(o)) : -1
     begin(to < 0 ? now.at+1 : to,squad,false)
     // He who falls from here on does not get it back.
@@ -274,6 +278,8 @@ export function createDirector(chapter, world, random = Math.random) {
     if (now.line && (now.line.left -= dt) > 0) return
     if (now.line?.sets) now.broken[now.line.sets] = 1
     now.line = null
+    const b = beat()
+    if (b?.hush && b.kind === 'talk' && now.clock < IDLE && !(world.quiet?.() ?? true)) return
     const next = now.queue.shift(), more = next?.[2]
     if (next) now.line = {who:next[0],text:next[1],left:more?.for ?? span(next[1]),id:++now.said,...more?.sets && {sets:more.sets}}
   }
@@ -301,7 +307,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) return
     now.clock += dt
     if (now.late) return
-    if (now.broken[b.quiet] || now.broken[b.without]) { if (b.without && b.force) world.ease?.(); now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
+    if (now.broken[b.quiet] || now.broken[b.without]) { if (b.without && b.force) world.ease?.(); now.stake = null; now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
     if (now.riddle?.wait && world.won()) for (const r of riddles()) r.wait = false
     const solved = !!now.riddle && !undone().length
     if (b.kind === 'solve' && !solved && riddles().some(r => r.misses >= MISSES)) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
@@ -331,7 +337,7 @@ export function createDirector(chapter, world, random = Math.random) {
       if (b.at) {
         const d = Math.min(...squad.filter(p => !p.down).map(p => Math.hypot(p.x-at.x,p.z-at.z)))
         if (d < Infinity) { now.way ||= Math.max(1,d); now.share = Math.max(now.share,1-d/now.way) }
-        for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { say(line); now.told++ }
+        if (!b.hush || (world.quiet?.() ?? true)) for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { say(line); now.told++ }
       }
     }
     // Those who stand about a place are to be put down; a thing to be blown up.
