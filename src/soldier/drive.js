@@ -45,7 +45,7 @@ export function looseSolids(ctx) {
 // `me`: this player's name among those in a car's seats.
 export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums, solids, battle, say, voice, wheel = false, me = 0}) {
   const {geo,feet,position:p} = motor, {cars,sizeOf,cabinOf} = wrecks, loose = ctx.loose = []
-  const drive = {on:false,car:null,seat:-1,near:null,speed:0,loose,step,toggle,swap,leave,reset,struck,free,states,heed,seated,crew:null,rename(id) { if (drive.on) drive.car.loose.seats[drive.seat] = id; me = id },
+  const drive = {on:false,car:null,seat:-1,near:null,speed:0,loose,step,toggle,swap,leave,reset,struck,free,states,heed,seated,back:car => { if (car.loose) home(car) },crew:null,rename(id) { if (drive.on) drive.car.loose.seats[drive.seat] = id; me = id },
     // At the wheel; or in another seat, with his hands free.
     get steering() { return drive.on && drive.seat === 0 }, get riding() { return drive.on && drive.seat > 0 },
     // Whether he may fire from where he sits.

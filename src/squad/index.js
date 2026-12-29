@@ -274,6 +274,7 @@ export function createSquad(env) {
   function hear({who, data:m}) {
     const mate = mateOf(who), lead = who === host
     if (!mate) return
+    if (m.film) env.film()?.hear(who,m.film,lead)
     if (m.me && Array.isArray(m.me.p) && m.me.p.length === 12 && m.me.p.every(fine)) {
       const first = lead && arriving
       mate.tell(m.me,now())
@@ -437,6 +438,10 @@ export function createSquad(env) {
   // By a link: in at once, and asked on the way who he is, once a visit; not
   // where chapters are tried out.
   squad.begin = () => { if (asked.length === 4 && join(asked)) squad.asks = !mode.endsWith('t') && !greeted() }
+  // Of the film before a chapter (soldier/film/): from the lead to all, from the others to him.
+  squad.film = data => { if (squad.following) send(host,{film:data}); else if (squad.on) all({film:data}) }
+  squad.asked = asked.length === 4
+  Object.defineProperty(squad,'leading',{get:() => squad.on && squad.lead})
   squad.met = () => { squad.asks = false; try { sessionStorage.setItem(MET,'1') } catch { /* private window */ } }
   return squad
 }

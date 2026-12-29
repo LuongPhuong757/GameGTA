@@ -286,7 +286,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     i.getAnimations?.().forEach(a => { a.cancel(); a.play() })
   }
   function tell(down) {
-    const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(5.2-now.time)/1.6)) : 0
+    const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(story.titled ? 0 : 5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)
     if (dark > 0) veil.style.opacity = dark.toFixed(2)
     hide(line,!now.line?.text || down || now.done)
