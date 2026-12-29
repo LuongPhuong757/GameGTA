@@ -13,8 +13,9 @@ import {out} from '../posts.js'
 // while all is quiet and once there has been a shot; how long a room holds out
 // alone; how far away all is forgotten, and they are not there any more; from
 // where on it does not matter that they come where one could see it; and how
-// much nearer a room has to be for the men of another to give way to its own.
-const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24
+// much nearer a room has to be for the men of another to give way to its own;
+// and how long till it is tried again where one could not be put.
+const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24, TRY = .4
 // What one round, or a blast close by, at those they came for costs.
 export const COSTS = 10
 const CLOSE = 3.4, GIRTH = .34, AGAIN = 1.3
@@ -37,7 +38,7 @@ export function grazes(from, to, p) {
 export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, left = () => false, skill = .92}) {
   const rooms = houses.flatMap(h => h.rooms.map(box => {
     const [id,a,b,c,d] = box, mid = out(h,(a+c)/2,(b+d)/2)
-    const room = {id,box,house:h,at:mid,n:0,down:new Set(),awake:false,seen:0,clock:0,on:false}
+    const room = {id,box,house:h,at:mid,n:0,down:new Set(),awake:false,seen:0,clock:0,next:0,on:false}
     room.home = {id:'room-'+id,x:mid.x,z:mid.z,r:3.4,yaw:h.yaw,down:[],quiet() {},killed:man => { room.down.add(man.post) },lends:true,
       // They go about it, their eyes on its middle and its doors (../rounds.js).
       rounds:{r:3.6,stay:0,inward:true,eye:{x:mid.x,z:mid.z},within:(x, z) => inRoom(box,into(h,x,z),-.5)},leash:16}
@@ -74,7 +75,7 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
     if (k < 0) return
     const p = out(h,...spots[k])
     // Nobody turns up before his eyes.
-    if (far(h) < FAR && plain(h,p) || !lend(r)) return
+    if (far(h) < FAR && plain(h,p) || !lend(r)) { r.next = clock+TRY; return }
     const role = k === r.n-1 && rush(r.id) ? 'rush' : null
     const m = foes.enlist(p,skill,{home:r.home,post:k,role})
     if (!m) return true
@@ -87,7 +88,7 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
     const men = here(r), h = r.house, away = far(h)
     // Those who were not there as he came in do not come any more.
     if (inIt(r)) { if (!men.length) return done(r) }
-    else if ((men.length < r.n-r.down.size || !r.n) && away < NEAR && put(r)) return
+    else if ((men.length < r.n-r.down.size || !r.n) && away < NEAR && clock >= r.next && put(r)) return
     if (r.n && r.down.size >= r.n) return done(r)
     if (loud && away < 45) up.set(h,up.get(h) || 'heard')
     if (!men.length) return
@@ -167,7 +168,7 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
     },
     reset(state) {
       for (const r of rooms) {
-        Object.assign(r,{awake:false,seen:0,clock:0,on:false})
+        Object.assign(r,{awake:false,seen:0,clock:0,next:0,on:false})
         r.home.chase = false
         if (!state.broken?.[r.id]) { r.down.clear(); r.n = 0 }
       }

@@ -35,7 +35,7 @@ const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFA
 // How near they are at last put in place though it is in sight, and how long
 // that is waited for while the squad is farther off than FAIR; how far off one
 // of those before a house may give way to another, and how near they are put.
-const PLAIN = 30, FAIR = 52, PATIENT = 4, FIELD = 112, ASIDE = 44, HERE = 70
+const PLAIN = 30, FAIR = 52, PATIENT = 4, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -194,6 +194,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     for (const [k,g] of groups.entries()) {
       const name = all[k], last = k === groups.length-1
       if (cleared.has(name) || teams.some(t => t.place === name) || later(name)) continue
+      // Those within are behind walls: they need not be there from so far off.
+      if (spare && last && groups.length > 1 && crew.off(place.x,place.z) > WITHIN) continue
       const at = g.round ? strollers(g.round,outer,ground) : !house ? null : last ? posts(house,place.cell,n,ground,true) : keepers(house,outer,ground)
       if (!at?.length || plain(name,at)) continue
       yieldTo(at.length)
@@ -299,8 +301,11 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   function garrison(place, o, spare = 0) {
     if (!place || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
     if (o.groups) return hold(place,o,spare)
-    if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && o.led && crew.off(place.x,place.z) > HERE) return
-    guard(captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led),place)
+    if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && crew.off(place.x,place.z) > HERE) return
+    const t = captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led)
+    // Not possible just now: soon again, but not at every step.
+    if (!t && spare) tries.set(o.place,{since:tries.get(o.place)?.since ?? clock,next:clock+.4})
+    guard(t,place)
   }
   const patrols = {teams,cleared,shown,
     get ahead() { return ahead_ },set ahead(list) { ahead_ = list },
