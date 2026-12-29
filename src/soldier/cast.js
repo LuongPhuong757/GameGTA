@@ -9,14 +9,12 @@ import {soldierDepth,soldierPaint} from './paint.js'
 
 // By number, as sent to the others; the first is the soldier himself.
 export const CAST = [null,'en','yen','ung','bang']
-// Till the three of the old squad have bodies of their own.
-const STAND_IN = {ken:'bang',vac:'ung',nhan:'yen'}
 
 const had = new Map()
-export function castKit(name) {
-  const id = STAND_IN[name] ?? name
+// `sheets`: whose sheets he has, if not his own.
+export function castKit(id, sheets = id) {
   if (!had.has(id)) {
-    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+id+'.webp'),sheet('cast-'+id+'-n.webp')]))()
+    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+sheets+'.webp'),sheet('cast-'+sheets+'-n.webp')]))()
       .then(([buffer,colour,detail]) => ({body:readCast(buffer),colour,detail}))
     // Not to be had now: asked for again the next time.
     all.catch(() => had.delete(id))
@@ -47,7 +45,9 @@ export function createCast(ctx, kit, body, hero = false) {
   // Drawn only once there is something in it, but known to the shadows before.
   paint.visible = false
   body.add(mesh)
-  let who = 0
+  let who = 0, open = false
+  // The mask, if he has one, is the last of him.
+  const masked = () => geometry.setDrawRange(0,open && geometry.userData.mask || Infinity)
   function fill(from, index) {
     for (const [name,attribute] of Object.entries(from)) geometry.setAttribute(name,attribute)
     geometry.setIndex(index)
@@ -55,6 +55,8 @@ export function createCast(ctx, kit, body, hero = false) {
   function wear(one) {
     if (one) { fill(one.body.attributes,one.body.index); paint.uniforms.colour.value = one.colour; paint.uniforms.detail.value = one.detail }
     else fill(empty,none)
+    geometry.userData.mask = one?.body.userData.mask
+    masked()
     paint.visible = !!one
     uniforms.bare.value = one ? 1 : 0
   }
@@ -70,6 +72,8 @@ export function createCast(ctx, kit, body, hero = false) {
       if (!k) { wear(null); return null }
       return castKit(id).then(one => { if (who === k) wear(one) },error => { console.warn('character',error); if (who === k) { who = 0; wear(null) } })
     },
+    // `on`: without the mask.
+    bare(on) { if (open !== !!on) { open = !!on; masked() } },
     cover(on) { paint.uniforms.cover.value = on ? 1 : 0 },
     dispose() { geometry.dispose(); paint.dispose(); mesh.customDepthMaterial.dispose() }}
 }

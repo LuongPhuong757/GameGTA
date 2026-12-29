@@ -31,7 +31,8 @@ export function readSoldier(buffer) {
   return {body:shape(meta.body),gun:shape(meta.gun),mag:shape(meta.mag),bones:meta.bones,grip:meta.grip,ease:meta.ease}
 }
 // Another character's body (tools/soldier/cast.py), on the same bones.
-export const readCast = buffer => { const {meta,shape} = opened(buffer); return shape(meta.body) }
+// `mask`: from which corner on it is a mask, if the character has one to take off.
+export const readCast = buffer => { const {meta,shape} = opened(buffer), body = shape(meta.body); if (meta.mask) body.userData.mask = meta.mask; return body }
 
 // The same three shapes with far fewer triangles (tools/soldier/lighter.mjs):
 // lists of their own into the same vertices.

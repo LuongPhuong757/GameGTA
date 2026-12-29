@@ -147,7 +147,7 @@ export function nhanSpec(ctx, {first, yaw = 0, exit, centre, y = -19.2}) {
   // From the smoke on, wherever she stands.
   function begin(r) { r.data = {casts:0}; flying = []; vanish(r) }
   const leave = r => { const {data:d, man} = r; if (d.gone && d.p) { d.gone = false; put(r,...d.p) } man.aboard = null; flying = [] }
-  return {id:'nhan',tall:0.88,name:'Nhạn',gun:'pistol',hold:'one',worth:2,first,yaw,exit,skill:2,range:9,
+  return {id:'nhan',name:'Nhạn',gun:'pistol',hold:'one',worth:2,first,yaw,exit,skill:2,range:9,
     parts:[
       {whole:1500,steps:5,hint:['Vệt đỏ là lối Nhạn sẽ lao tới','Bước ra khỏi vệt: lao hụt là cô ấy loạng choạng, bắn ngay'],begin,step:first_,turned:vanish},
       {whole:1500,steps:5,hint:['Nhạn ném dao rồi mới lao tới','Đứng giữa hai vệt, hoặc sau bao cát, chờ cô ấy lao hụt'],begin,step:second,turned:vanish}],

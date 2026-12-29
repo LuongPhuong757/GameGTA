@@ -131,7 +131,7 @@ export function vacSpec(ctx, {first, yaw = 0, exit, grave, perches, covers, y = 
     if (d.near > 2.2) { d.near = 0; r.smoke(); next(r) }
   }
   const down = r => { r.man.aboard = null; r.man.high = 0; for (const n of [0,1]) hang(n,-1) }
-  return {id:'vac',tall:1.02,name:'Vạc',gun:'kar',hold:'rifle',worth:2,first,yaw,exit,grave,skill:2,
+  return {id:'vac',name:'Vạc',gun:'kar',hold:'rifle',worth:2,first,yaw,exit,grave,skill:2,
     parts:[
       {whole:1200,steps:4,hint:['Vạc luôn đọc đúng cự ly','Đếm nhà theo số mét ông ấy đọc. Ánh khác chỉ là gương'],
         begin(r) { r.data = {at:-1}; above(r) },step:high,

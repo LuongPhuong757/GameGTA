@@ -131,12 +131,12 @@ export const eight = {
       ['Cắt','Đọc đi. "Bến số bốn: ngắt đèn". Ai ký thì em xem.'],
       [null,'',null,{for:3}],
       ['Nhạn','...Đèn không tự tắt.']]},
-    {kind:'talk',when:{grid:'lit'},rival:'down',mood:'sorrow',cut:true,lines:[
+    {kind:'talk',when:{grid:'lit'},rival:'down',bare:true,mood:'sorrow',cut:true,lines:[
       ['Cắt','Đèn tắt, anh tưởng em về rồi. Anh đã không đếm lại.'],
       [null,'',null,{for:2.4}],
       ['Nhạn','Chín ngày. Giờ anh hỏi đi.'],
       ['Cắt','...Em có lạnh không?']]},
-    {kind:'talk',when:{grid:'lit'},rival:'gone',mood:'tender',facts:{nhan:'home'},lines:[[null,'',null,{for:3.4}]]},
+    {kind:'talk',when:{grid:'lit'},rival:'gone',bare:true,mood:'tender',facts:{nhan:'home'},lines:[[null,'',null,{for:3.4}]]},
     {kind:'talk',when:{grid:['dark',null]},rival:'down',mood:'sorrow',cut:true,lines:[
       ['Cắt','Đèn tắt, anh tưởng em về rồi.'],
       ['Nhạn','Ai chẳng nói thế được. Giấy đâu?'],
