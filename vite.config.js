@@ -288,6 +288,8 @@ export default defineConfig(({command,mode})=>{
       writeBundle({dir:out}){
         // The streets' photographed surfaces and detailed models (tools/street).
         if(existsSync('data/street'))cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
+        // What the characters say (tools/voices).
+        if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
         // Saigon's, made by tools/saigon from OpenStreetMap.
         if(existsSync('data/saigon/index.json'))cpSync('data/saigon',out+'/saigon',{recursive:true,filter:src=>!/(centreline|shore)\.json$/.test(src)})

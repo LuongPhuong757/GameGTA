@@ -41,6 +41,7 @@ import {earlyMode} from './island/perf/early.js'
 import {livePill,courseButton,mapPanel,hold} from './game/live.js'
 import {controlsPanel} from './game/input/guide.js'
 import {speedRows} from './game/input/speeds.js'
+import {withSpeech} from './soldier/speech-ui.js'
 import {dancer} from './game/dances.js'
 import {atlas} from './game/routes/atlas.js'
 import {door} from './game/routes/plot.js'
@@ -431,7 +432,10 @@ function realtime(ctx,game,wardrobe){
   const dash=soldier?.dash()
   const mates=soldier?.mates(ctx.camera)
   soldier?.squad.begin()
-  if(soldier)soldier.voice.play=play=>sound.effect(play)
+  if(soldier){
+    soldier.voice.play=play=>sound.effect((bell,out)=>play(bell,soldier.speech.under(bell,out)))
+    soldier.voice.bell=()=>sound.enabled&&sound.on?sound.context:null
+  }
   // The riddles are worked with the mouse too (soldier/riddle/panel.js).
   if(soldier)soldier.voice.mouse=ui.lend
   // A click shoots a line at what is under the crosshair (or the cursor, not
@@ -653,7 +657,7 @@ function realtime(ctx,game,wardrobe){
     make:()=>actions.maker()}},look:()=>actions.look(),resume}),'map')
   // Controls: every control, for the device in use first.
   ui.menu.offer(controlsPanel({device:()=>ui.device,sense,soldier:!!soldier}),'controls')
-  if(soldier){soldier.arms.sense=sense;ui.menu.sliders(speedRows(sense))}
+  if(soldier){soldier.arms.sense=sense;ui.menu.sliders(withSpeech(speedRows(sense),soldier.speech))}
   if(!proof)remember()
   // Courses players make: the maker, and a course a link brings, loaded the
   // first time either is wanted and never before.
@@ -746,6 +750,7 @@ function realtime(ctx,game,wardrobe){
       boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
     sound.update(game.listen())
     radio?.sync()
+    soldier?.speech.hold(state.paused||document.hidden)
     if(__JELLY__)jelly?.sync(state.paused)
     pending=0;lastStep=prev=performance.now()
     refresh=true
@@ -756,9 +761,12 @@ function realtime(ctx,game,wardrobe){
     lastStep=prev=performance.now()
     pending=0
     pace.reset()
+    soldier?.speech.hold(state.paused||document.hidden)
   })
   fit()
   sync()
+  // Behind everything the city needs, and in nobody's way.
+  soldier?.speech.load()
   // Come by a friend's link: who he is, one press away from the game.
   if(soldier?.squad.asks)page('crowd')
   function paint(now){

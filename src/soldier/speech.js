@@ -8,7 +8,8 @@
 // const speech = createSpeech({ctx:() => audio context or null})
 // speech.say(who, text, {radio}) → the seconds it takes; 0 if no one has
 //   spoken it, or it is switched off: then there is only the text to read.
-//   It cuts off whoever is speaking. `radio`: false for one who stands there.
+//   It cuts off whoever is speaking. `radio`: false for one who stands there;
+//   if it is not given, as the table has it (tools/voices/cast.mjs, THERE).
 // speech.stop(); speech.hold(on): a pause, and on from the same word after it.
 // speech.ready(lines) → Promise: the packs of these [who, text] are here, or
 //   are not to be had; it never fails. speech.fetch(names): the same by name.
@@ -37,12 +38,15 @@ export function keyOf(who, text) {
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a^c,0x01000193); b = Math.imul(b^c,0x5bd1e995); b ^= b>>>15 }
   return (a>>>0).toString(36).padStart(7,'0')+((b>>>0)%46656).toString(36).padStart(3,'0')
 }
-// key → [pack's name, seconds]
+// key → [pack's name, seconds, whether he stands there]
 const lengths = new Map()
-for (const [name,{lines}] of Object.entries(PACKS)) for (const [key,hundredths] of Object.entries(lines)) lengths.set(key,[name,hundredths/100])
-/* How long a line takes to say, the radio's click before it included; 0 for
-   one that no one has spoken. The same on every machine. */
+for (const [name,{lines}] of Object.entries(PACKS)) for (const [key,hundredths] of Object.entries(lines)) lengths.set(key,[name,Math.abs(hundredths)/100,hundredths < 0])
+/* How long a line takes to say, with the radio's click before it and the
+   silence it leaves behind it; 0 for one that no one has spoken. The same on every machine. */
 export const lengthOf = (who, text) => { const at = text && lengths.get(keyOf(who,text)); return at ? at[1]+OPEN : 0 }
+
+// Whether he who says it stands there, and is not heard by radio.
+export const hereOf = (who, text) => !!(text && lengths.get(keyOf(who,text))?.[2])
 
 // A pack: a length, a list {key: [first, count]}, and the lines one after
 // another, each a small file of its own.
@@ -76,13 +80,12 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
   // ---- the way to the ear: straight, or as from a small radio ------------------
   function wire(bell) {
     if (desk?.bell === bell) return desk
-    const out = bell.createGain(), low = bell.createBiquadFilter(), high = bell.createBiquadFilter(), body = bell.createBiquadFilter(), radio = bell.createGain()
-    low.type = 'highpass'; low.frequency.value = 330; low.Q.value = .7
-    high.type = 'lowpass'; high.frequency.value = 3700; high.Q.value = .7
-    body.type = 'peaking'; body.frequency.value = 1700; body.Q.value = .8; body.gain.value = 4
+    const out = bell.createGain(), low = bell.createBiquadFilter(), high = bell.createBiquadFilter(), radio = bell.createGain()
+    low.type = 'highpass'; low.frequency.value = 260; low.Q.value = .7
+    high.type = 'lowpass'; high.frequency.value = 4200; high.Q.value = .7
     // What the filters take away is given back.
-    radio.gain.value = 1.2
-    low.connect(high).connect(body).connect(radio).connect(out).connect(bell.destination)
+    radio.gain.value = 1.26
+    low.connect(high).connect(radio).connect(out).connect(bell.destination)
     desk = {bell,out,radio:low}
     out.gain.value = want()
     return desk
@@ -96,11 +99,11 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
   const duck = on => hush?.gain.gain.setTargetAtTime(on ? DUCK : 1,hush.bell.currentTime,on ? .04 : .18)
 
   // ---- one line ---------------------------------------------------------------
-  function say(who, text, {radio = true} = {}) {
+  function say(who, text, {radio} = {}) {
     const at = text && lengths.get(keyOf(who,text))
     stop()
     if (!at || !speech.on) return 0
-    const line = now = {turn:++turn,key:keyOf(who,text),name:at[0],long:at[1],radio,asked:env.performance.now(),from:0,buffer:null,source:null}
+    const line = now = {turn:++turn,key:keyOf(who,text),name:at[0],long:at[1],radio:radio ?? !at[2],asked:env.performance.now(),from:0,buffer:null,source:null}
     const p = arrived.get(at[0])
     if (p) decode(line,p)
     else pack(at[0]).then(p => p ? decode(line,p) : over(line))
