@@ -277,8 +277,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
-    if (now.said !== spoken) { spoken = now.said; if (now.line) say(now.line.text ? 'squelch' : 'static') }
-    if (now.at !== beat) { beat = now.at; if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
+    if (now.said !== spoken) { spoken = now.said; if (now.line && (now.line.text || !story.beat?.tune)) say(now.line.text ? 'squelch' : 'static') }
+    if (now.at !== beat) { beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
     if (now.done) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
     for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)

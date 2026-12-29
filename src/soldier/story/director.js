@@ -85,6 +85,10 @@
 // `sets`: what is in `now.broken` from the moment it ends on, so that something
 // may happen on the very word where someone is cut short. A line of no one's
 // with no text, [null, '', null, {for: 3}], is so long a silence.
+// `tune` of a beat of talk: 'vy', her tune hummed as it goes, or 'ut', whistled
+// with the one note wrong (../sounds.js), four seconds from its beginning on; a
+// silence in such a beat is without the hiss of the radio. It is for the ear
+// alone: what is to be known by it stands in no text.
 
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
