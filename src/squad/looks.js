@@ -13,7 +13,9 @@ export const COLOURS = [
   {name:'Hồng phấn',hue:'#ffa3cf'},{name:'Xanh lá',hue:'#1fa653'},{name:'Oải hương',hue:'#c9b0ff'},{name:'Mận chín',hue:'#9c1c4e'}]
 // What is written on it: dark on the light ones, white on the others.
 export const inkOn = hue => { const [r,g,b] = [1,3,5].map(k => parseInt(hue.slice(k,k+2),16)); return .3*r+.59*g+.11*b > 128 ? '#14121a' : '#ffffff' }
+// `who`: which character he is (../soldier/cast.js), all alike but in looks.
 export const WEARS = {
+  who:['Đặc nhiệm','Nữ trinh sát','Nữ du kích','Biệt kích','Lão binh'],
   head:['Không','Mũ nồi','Mũ tai bèo','Mũ lưỡi trai','Khăn buộc'],
   face:['Không','Kính râm','Kính bảo hộ','Khăn rằn'],
   back:['Không','Ba lô','Bộ đàm']}
@@ -27,7 +29,7 @@ const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : null
 export const colourOf = v => whole(v,COLOURS.length)
 // What another machine says of its player, whatever it is: {name, colour,
 // head, face, back}, each null where nothing sound was said.
-export const readLook = o => ({name:cleanName(o?.n),colour:colourOf(o?.c),head:whole(o?.h,WEARS.head.length),face:whole(o?.f,WEARS.face.length),back:whole(o?.b,WEARS.back.length)})
+export const readLook = o => ({name:cleanName(o?.n),colour:colourOf(o?.c),who:whole(o?.p,WEARS.who.length),head:whole(o?.h,WEARS.head.length),face:whole(o?.f,WEARS.face.length),back:whole(o?.b,WEARS.back.length)})
 
 const rgb = COLOURS.map(({hue}) => [1,3,5].map(k => parseInt(hue.slice(k,k+2),16)/255))
 // How unlike two of them are: lightness for everyone, then the two hues.
@@ -60,20 +62,20 @@ const shelf = where => ({read(key) { try { return JSON.parse(globalThis[where]?.
    one of them, or to all with 0; `changed(id)`: one looks otherwise now.
    `keep` lasts on this machine, `stay` as long as the page's window. */
 export function createLooks({send = () => {}, changed = () => {}, keep = shelf('localStorage'), stay = shelf('sessionStorage')} = {}) {
-  const own = {name:'',colour:null,head:null,face:null,back:null}
+  const own = {name:'',colour:null,who:null,head:null,face:null,back:null}
   const was = keep.read(KEY)
-  Object.assign(own,readLook({n:was?.name,c:was?.colour,h:was?.head,f:was?.face,b:was?.back}))
+  Object.assign(own,readLook({n:was?.name,c:was?.colour,p:was?.who,h:was?.head,f:was?.face,b:was?.back}))
   // `self`: his seat, 0 alone; `order`: the seats, first come first; `said`:
   // what is known of each; `claim`: the colour this one asks for in this room.
   let self = 0, code = null, order = [], claim = null, given = new Map(), shown = new Map()
   const said = new Map()
   // By his seat, what he has not chosen: no two of them start alike.
-  const filled = (o, id) => { const k = Math.max(0,(id || 1)-1)%NAMES.length; return {name:o?.name || NAMES[k],head:o?.head ?? k+1,face:o?.face ?? 0,back:o?.back ?? 1} }
+  const filled = (o, id) => { const k = Math.max(0,(id || 1)-1)%NAMES.length; return {name:o?.name || NAMES[k],who:o?.who ?? k,head:o?.head ?? k+1,face:o?.face ?? 0,back:o?.back ?? 1} }
   function look(id = self) {
     const o = id === self ? own : said.get(id), colour = id === self && !code ? own.colour ?? 0 : given.get(id) ?? Math.max(0,id-1)%COLOURS.length
     return {id,...filled(o,id),colour,hue:COLOURS[colour].hue}
   }
-  const word = () => { const l = look(); return {look:{n:own.name,c:claim,h:l.head,f:l.face,b:l.back}} }
+  const word = () => { const l = look(); return {look:{n:own.name,c:claim,p:l.who,h:l.head,f:l.face,b:l.back}} }
   // Settles the colours anew. Who was not given his own takes what he got for
   // his own from now on, so that it stays his when the other one leaves.
   function sort() {

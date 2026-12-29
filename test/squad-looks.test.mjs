@@ -23,9 +23,9 @@ test('a name keeps its Vietnamese letters and nothing that could do harm', () =>
 })
 
 test('what others say of themselves is taken only where it is sound', () => {
-  const none = {name:'',colour:null,head:null,face:null,back:null}
+  const none = {name:'',colour:null,who:null,head:null,face:null,back:null}
   for (const odd of [undefined,null,5,'x',[],{n:{},c:'1',h:-1,f:99,b:1.5},{c:COLOURS.length,h:NaN,f:Infinity,b:'__proto__'}]) assert.deepEqual(readLook(odd),none)
-  assert.deepEqual(readLook({n:'Én',c:2,h:1,f:0,b:2}),{name:'Én',colour:2,head:1,face:0,back:2})
+  assert.deepEqual(readLook({n:'Én',c:2,h:1,f:0,b:2}),{name:'Én',colour:2,who:null,head:1,face:0,back:2})
 })
 
 test('no colour is that of one of the enemy’s own', () => {
@@ -159,7 +159,7 @@ test('a look is told when it changes or somebody comes, and never else', () => {
   assert.equal(sent.length,2)
   looks.choose({head:0})
   assert.equal(sent.length,3)
-  assert.deepEqual(sent[2][1],{look:{n:'Tuấn',c:0,h:0,f:0,b:1}})
+  assert.deepEqual(sent[2][1],{look:{n:'Tuấn',c:0,p:0,h:0,f:0,b:1}})
   assert.ok(JSON.stringify(sent[2][1]).length < 80)
   // Unsound words of others are no news either, and leave a player to be seen.
   for (const odd of [null,7,{n:'<b>',c:'red'}]) looks.heard(2,odd)

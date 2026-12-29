@@ -16,7 +16,7 @@ const DRESS = '<section class="dress"></section>'
 // null while asked for, false where the server has no rooms. `me`, `others`:
 // {id, name, hue} of each; `asks`: he came by a link and is asked who he is.
 export function card({code, me, others, lead, note, bases, link, said, from, asks = false}) {
-  const top = head('squad-title',asks ? 'Bạn là ai?' : 'Chơi chung',from === 'play')+DRESS, say = '<p role="status">'+escape(said || note || '')+'</p>'
+  const top = head('squad-title',asks ? 'Bạn là ai?' : 'Nhân vật · Chơi chung',from === 'play')+DRESS, say = '<p role="status">'+escape(said || note || '')+'</p>'
   if (bases === false) return top+'<section><p>Trang này đang chạy ở máy chủ chưa có phòng chơi chung. Trên máy chủ, chạy: npm run lan</p></section>'
   if (asks && code) return top+`<section class="enter"><button type="button" class="go" data-act="close">Vào chơi</button><p>Phòng ${escape(code)}${others.length ? ' · đang có '+others.map(o => escape(o.name)).join(', ') : ''}</p></section><div data-talk></div>`+say
   if (!code) return top+`<section><p>Chơi cùng 2 đến 4 người. Người tạo phòng nên là máy mạnh nhất.</p><button type="button" class="go" data-act="open">Tạo phòng</button></section>
@@ -84,7 +84,7 @@ export function squadPanel(squad) {
     }
     paint()
   })
-  return {node,label:'Chơi chung',
+  return {node,label:'Nhân vật và chơi chung',
     open(panel, done, origin = 'menu', shut = done) {
       back = done; close = shut; from = origin; last = ''; said = ''
       asks = squad.asks

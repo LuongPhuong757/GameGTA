@@ -4,7 +4,7 @@
 import {COLOURS,LONGEST,SLOTS,WEARS} from './looks.js'
 import {createMirror} from './mirror.js'
 
-const TITLES = {head:'Đầu',face:'Mặt',back:'Lưng'}
+const TITLES = {who:'Người',head:'Đầu',face:'Mặt',back:'Lưng'}
 // How long he may be typing before the others are told of the name.
 const TYPED = 500
 
@@ -41,12 +41,12 @@ export function createDress(squad) {
     }
     text(get('.which'),COLOURS[look.colour].name)
     for (const [k,s] of SLOTS.entries()) text(node.querySelectorAll('.slot b')[k],WEARS[s][look[s]])
-    const now = [look.colour,look.head,look.face,look.back,look.id].join()
+    const now = [look.colour,look.who,look.head,look.face,look.back,look.id].join()
     if (now === seen) return
     mirror ??= squad.mirror(createMirror)
     if (!mirror.canvas.isConnected) get('.view').append(mirror.canvas)
     seen = now
-    mirror.show(look)
+    mirror.show(look,() => dispatchEvent(new Event('resize')))
     // And one picture more of the game that stands still behind (main.js).
     dispatchEvent(new Event('resize'))
   }

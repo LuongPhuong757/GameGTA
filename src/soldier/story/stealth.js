@@ -83,7 +83,7 @@ const TOGETHER = 3
    See ../index.js for `env`. */
 export function createStealth({motor, drive, wrecks, arms, player, ground, foes, battle, say, far = null, crew = createCrew({motor,player,ground,arms})}, {teams, spares, calls = () => CALL}) {
   if (drive) crew.drive ??= drive
-  const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,name:t.name,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false})))
+  const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,name:t.name,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false,paces:null})))
   // The teams that have him; and those that have lost him, by how long they
   // have searched about where.
   const awake = new Set(), lost = new Map(), hunt = new Map()
@@ -202,6 +202,13 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     const p = man.march.position, at = ground.settle(x,z)
     return at && Math.hypot(at[0]+.5-p.x,at[1]+.5-p.z) > 1.2 && ground.route(p.x,p.z,at[0]+.5,at[1]+.5,most) || null
   }
+  // One with a single place to watch from takes a step to the side and back,
+  // where there is room for it.
+  function aside(g) {
+    const [x,z] = g.beat[0], c = Math.cos(g.home.yaw), s = Math.sin(g.home.yaw)
+    for (const way of [1,-1]) if ([.9,1.7,2.4].every(r => ground.open(Math.floor(x+c*way*r),Math.floor(z-s*way*r)))) return [[x,z],[x+c*way*1.7,z-s*way*1.7]]
+    return g.beat
+  }
   function guard(g, dt, loud, place) {
     const d = crew.off(g.x,g.z)
     // Whom of the squad he makes out best.
@@ -247,7 +254,8 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
       g.looked = 0
     }
     man.halt = wonder && !(g.going > 0)
-    man.turn = man.halt && g.last ? Math.atan2(-(g.last.x-at.x),-(g.last.z-at.z)) : null
+    // To the side and back he goes with his eyes where they were.
+    man.turn = man.halt && g.last ? Math.atan2(-(g.last.x-at.x),-(g.last.z-at.z)) : g.paces && man.way && !g.off && !seek && !(g.going > 0) ? g.home.yaw+Math.PI : null
     man.aim = !!seek
     if (g.going > 0 || man.halt || man.way || man.wait > 0) return
     if (seek) {
@@ -256,10 +264,11 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
       man.wait = .8+Math.random()*1.4
       return
     }
-    const [x,z] = g.beat[g.next], far = Math.hypot(x-at.x,z-at.z)
+    if (g.beat.length < 2 && !g.paces && ground?.ready && ground.open) g.paces = aside(g)
+    const beat = g.paces ?? g.beat, [x,z] = beat[g.next%beat.length], far = Math.hypot(x-at.x,z-at.z)
     // Along his beat straight on; back to it from elsewhere by the ground.
     if (far > 1.2) { man.way = g.off && ground?.ready && off(man,x,z) || [x,z]; g.off = false }
-    else g.next = (g.next+1)%g.beat.length
+    else g.next = (g.next+1)%beat.length
   }
   // The guards of a beat that is over: gone once no one can see them; those
   // who already have him fight on.
@@ -354,7 +363,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     reset(now) {
       tale = now
       const over = new Set(now.at < 0 ? [] : teams.map((_,k) => k).filter(k => list.some(g => g.team === k && g.down) && list.every(g => g.team !== k || g.down || !fits(g))))
-      for (const g of list) Object.assign(g,{down:over.has(g.team),man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false,x:g.beat[0][0],z:g.beat[0][1]})
+      for (const g of list) Object.assign(g,{down:over.has(g.team),man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false,paces:null,x:g.beat[0][0],z:g.beat[0][1]})
       awake.clear(); lost.clear(); hunt.clear()
       bodies.length = 0
       him = call = null

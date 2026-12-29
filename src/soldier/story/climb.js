@@ -97,7 +97,7 @@ export function scene(env) {
   const alive = g => g.men.filter(m => m.on && !m.dead && m.home === g.home)
   function garrison(id, name) {
     const spec = GUARDS[id], [u,v,r] = spec.about, g = {id,name,left:manned(spec,crew.list.length),men:[],yet:[],awake:false,over:false}
-    g.home = {id:'stage-'+id,x:TOWER.x+u,z:TOWER.z+v,r,yaw:0,down:[],killed(man) {
+    g.home = {id:'stage-'+id,x:TOWER.x+u,z:TOWER.z+v,r,yaw:0,down:[],rounds:{r:3.6,stay:0},leash:22,killed(man) {
       if (!g.men.includes(man)) return
       if (--g.left > 0) return
       g.over = true
@@ -115,7 +115,7 @@ export function scene(env) {
     // They look where he must come from.
     const yaw = Math.atan2(-(TOWER.x+a-x),-(TOWER.z+b-z))
     if (kind !== 'high') man.march.reset(at.set(x,y+.06,z),yaw+Math.PI)
-    Object.assign(man,{yaw,range:15,calm:true,post:g.men.length,floor:y,look:yaw})
+    Object.assign(man,{yaw,range:15,calm:true,post:g.men.length,floor:y,faces:yaw})
     g.men.push(man)
   }
   function hold(g) {
@@ -132,9 +132,10 @@ export function scene(env) {
       if (m.high) continue
       // Only on the player's own floor does he know the ground.
       const apart = floorAt(m.march.position.y) !== (m.prey.ground?.storey ?? LEVEL.street)
-      m.halt = m.calm || apart
-      m.turn = m.calm ? m.look : null
-      if (m.halt) m.way = m.spot = null
+      // On another floor he goes on with his round, and fires from it.
+      const pinned = !m.calm && apart
+      if (pinned !== m.pinned) Object.assign(m,{pinned,strolls:false,way:null,spot:null})
+      if (pinned) m.strafe = 0
     }
   }
   const least = g => Math.min(...GUARDS[g.id].men.map(w => HIGH[w[2]]))
