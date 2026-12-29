@@ -18,17 +18,17 @@
 @media (prefers-reduced-motion:reduce) {.mates .talks b::after {animation:none}}
 @media (pointer:coarse) {.mates .talk button {pointer-events:auto;min-width:44px;min-height:40px}.mates .talk kbd {display:none}}
 
-.ink-controls .squad-card .voice .row {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
-.ink-controls .squad-card .voice .row+.row {border-top:1px solid #54304c26}
-.ink-controls .squad-card .voice .row>span,.ink-controls .squad-card .voice label {display:flex;align-items:center;gap:8px;font:600 17px/1.2 Barlow,sans-serif;color:var(--ink)}
-.ink-controls .squad-card .voice svg {width:22px;height:22px}
-.ink-controls .squad-card .voice kbd {background:var(--ink);color:var(--sheet);border-color:var(--ink);font-size:13px;padding:3px 6px}
-.ink-controls .squad-card .voice .flip {min-width:84px;height:42px;border:2px solid var(--ink);color:var(--ink);background:#fff8e6;font:italic 800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
-.ink-controls .squad-card .voice .flip[aria-pressed="true"] {background:var(--ink);color:var(--sheet)}
-.ink-controls .squad-card .voice :is(.flip,input):focus-visible {outline:2px solid var(--pop);outline-offset:2px}
-.ink-controls .squad-card .voice input {flex:1;min-width:0;max-width:240px;height:40px;margin:0;accent-color:var(--ink)}
-.ink-controls .squad-card .voice output {position:static;transform:none;clip-path:none;background:none;color:inherit;padding:0;min-width:46px;text-align:right;font:700 15px/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums}
-.ink-controls .squad-card .voice p {margin:8px 0 0}
-.ink-controls .squad-card .voice p.bad {color:#a3262a;font-weight:600}
-.ink-controls .squad-card .voice .hint {font-size:14px}
-.ink-controls .squad-card .voice .who:empty {display:none}
+.squad-card:is(.ink-controls *,.hall *) .voice .row {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.squad-card:is(.ink-controls *,.hall *) .voice .row+.row {border-top:1px solid #54304c26}
+.squad-card:is(.ink-controls *,.hall *) .voice .row>span,.squad-card:is(.ink-controls *,.hall *) .voice label {display:flex;align-items:center;gap:8px;font:600 17px/1.2 Barlow,sans-serif;color:var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) .voice svg {width:22px;height:22px}
+.squad-card:is(.ink-controls *,.hall *) .voice kbd {background:var(--ink);color:var(--sheet);border-color:var(--ink);font-size:13px;padding:3px 6px}
+.squad-card:is(.ink-controls *,.hall *) .voice .flip {min-width:84px;height:42px;border:2px solid var(--ink);color:var(--ink);background:#fff8e6;font:italic 800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
+.squad-card:is(.ink-controls *,.hall *) .voice .flip[aria-pressed="true"] {background:var(--ink);color:var(--sheet)}
+.squad-card:is(.ink-controls *,.hall *) .voice :is(.flip,input):focus-visible {outline:2px solid var(--pop);outline-offset:2px}
+.squad-card:is(.ink-controls *,.hall *) .voice input {flex:1;min-width:0;max-width:240px;height:40px;margin:0;accent-color:var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) .voice output {position:static;transform:none;clip-path:none;background:none;color:inherit;padding:0;min-width:46px;text-align:right;font:700 15px/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.squad-card:is(.ink-controls *,.hall *) .voice p {margin:8px 0 0}
+.squad-card:is(.ink-controls *,.hall *) .voice p.bad {color:#a3262a;font-weight:600}
+.squad-card:is(.ink-controls *,.hall *) .voice .hint {font-size:14px}
+.squad-card:is(.ink-controls *,.hall *) .voice .who:empty {display:none}

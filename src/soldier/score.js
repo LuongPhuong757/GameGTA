@@ -37,8 +37,9 @@ export const pieceOf = (mood, chapter = 1) => { const all = PLAYS[mood]; return 
 // lies so far below them while nobody speaks (`still`) and under their words
 // (`words`), and `shot` lower yet while there is firing. Of what is taken off
 // under words, `dip` is taken where the words are. TRIM: a mood that is to be
-// louder or softer than the others.
-export const VOICE = -16, UNDER = {still:-8,words:-14,shot:-3,dip:-4}, TRIM = {}
+// louder or softer than the others: where men are about, his steps and shots
+// far off (-28 to -31) have to come through.
+export const VOICE = -16, UNDER = {still:-8,words:-14,shot:-3,dip:-4}, TRIM = {tense:-3,fight:-3,boss:-2}
 // The pieces as they lie in their files, in LUFS; what the dip takes off by itself.
 const PIECE = -20, DIPPED = -.5
 const gainOf = db => 10**(db/20)

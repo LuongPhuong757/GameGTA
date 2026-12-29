@@ -21,8 +21,8 @@ function full(n, mode = '1') {
 
 test('a room holds five, told of each other, and turns the sixth away', () => {
   const {rooms,pages} = full(5)
-  assert.deepEqual(pages[0].got[0].data,{welcome:1,host:1,mode:'1',here:[1],order:[1]})
-  assert.deepEqual(pages[4].got[0].data,{welcome:5,host:1,mode:'1',here:[1,2,3,4,5],order:[1,2,3,4,5]})
+  assert.deepEqual(pages[0].got[0].data,{welcome:1,host:1,mode:'1',begun:false,here:[1],order:[1]})
+  assert.deepEqual(pages[4].got[0].data,{welcome:5,host:1,mode:'1',begun:false,here:[1,2,3,4,5],order:[1,2,3,4,5]})
   assert.deepEqual(pages[0].got.slice(1).map(m => m.data.joined),[2,3,4,5])
   const sixth = page()
   assert.equal(rooms.join(sixth,{code:'ABCD',key:key(9),mode:'1'},0),null)
@@ -44,7 +44,7 @@ test('what is said goes to all the others or to one, under the name of who said 
 
 test('a page that comes back has its place; one gone for good gives up the lead', () => {
   const {rooms,pages,seats} = full(2)
-  seats[0].receive(pack(ROOM,{mode:'2'}),0)
+  seats[0].receive(pack(ROOM,{mode:'2',begun:true}),0)
   seats[0].leave(0)
   assert.deepEqual(pages[1].last().data,{left:1,back:true})
   const again = page(), seat = rooms.join(again,{code:'ABCD',key:key(0),mode:'2'},5000)

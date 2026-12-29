@@ -733,9 +733,19 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   function after(dt) { clear(dt); knife.ease(); Object.assign(gear,{held:false,wind:0,fling:-1}); gear.aid = gear.offer = null; for (const o of [dots,hand,ring,tube,round,...slung]) o.visible = false; flight(dt); burn(dt); knife.step(dt); gather(dt); clouds.step(dt) }
   // Back to the very beginning: a pistol, and nothing on him.
   function strip() { rack.strip(); armour.lose() }
+  // For one who comes into the middle of a chapter: a long gun, if he has none,
+  // two magazines for each, and the first of vest and helmet.
+  function equip() {
+    if (!rack.armed) rack.take(found('rifle'))
+    for (const s of rack.slots) if (s) s.left = Math.max(s.left,2*rack.sizeOf(s.id))
+    for (const kind of WORN) if (!armour[kind]) armour.wear(piece(kind,1))
+    draw(rack.first,true)
+    rack.save()
+    if (had) remember()
+  }
   // What of a hit he feels through what he wears.
   const shield = (damage, how) => armour.take(damage,how)
   reset()
   knife.told = o => gear.told?.(o)
-  return Object.assign(gear,{knife,strip,remember,shield,plant,trench,settledBy,settled:null,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
+  return Object.assign(gear,{knife,strip,equip,remember,shield,plant,trench,settledBy,settled:null,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
 }

@@ -15,6 +15,12 @@
 // const film = createFilm(env)
 // film.tick(dt) before all else in a tick; film.pose(pose) before he is drawn;
 // film.show(dt) once all has moved; film.read(input); film.reset(done).
+//
+// In a room (../../squad/): `film.squad` {n, names}, how many play and what
+// they are called, the lead first, settled as it begins; film.await(): the
+// lead's is about to begin; film.watch(): once more for the player alone, from
+// the pause menu, `film.alone` meanwhile: the others play on; film.past(): the
+// room is past it, for one who comes late.
 import {BRIDGES,OPENING} from './script.js'
 import {BRIDGE,along,cutAt,ways} from './bridges.js'
 import {createScreen} from './screen.js'
@@ -24,6 +30,8 @@ import {opening} from './opening.js'
 import {due,partAt,plan} from './plan.js'
 
 export const HELD = .6, FORCE = 1.6, OFFER = 9
+// How long the lead's next chapter waits for the pages that still load.
+export const PATIENT = 25
 const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }
 
 /* `env`: {ctx, kit, plain, figure, wrecks, drive, motor, lens, squad, crew,
@@ -33,9 +41,9 @@ const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); ret
 export function createFilm(env) {
   const {ctx, motor, lens, squad, crew, story, chapter, say} = env, n = chapter.number, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const first = n === 1, screen = createScreen({number:'Chương '+n,title:chapter.title,left:chapter.left},touch)
-  let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, tuned = 0, chord = 0, passed = 0, gone = false
+  let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
   const home = {x:0,y:0,z:0}, eye = [0,0,0], look = [0,0,0], keep = {position:ctx.camera.position.clone(),turn:ctx.camera.quaternion.clone(),fov:50}
-  const film = {on:true,tick,pose,show,read,reset,hear,play:begin,leave:() => finish(true),
+  const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,past,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
     get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
     // For the tools: to a moment of it, all before it gone through in steps.
     seek(to) { if (to < t) { part = -1; stage?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
@@ -67,15 +75,19 @@ export function createFilm(env) {
   // lead, who asks a second time, takes all along.
   screen.leave.addEventListener('click',() => {
     if (state !== 'play') return
-    if (!squad.on || others() < 2 || mine && !squad.following) return finish(true)
+    if (!squad.on || film.alone || others() < 2 || mine && !squad.following) return finish(true)
     ask()
   })
   function ask() { if (mine) return; mine = true; asks.add(squad.id); if (squad.following) squad.film({ask:1}) }
   const listeners = [['keydown',e => push(e,e.code)],['keyup',e => let_(e.code)],['pointerdown',e => push(e,screen.leave.contains(e.target) ? 'leave' : screen.button.contains(e.target) ? 'offer' : 'press')],
     // Nor does the press take the mouse for the game.
     ['mousedown',e => { if (playing()) e.stopPropagation() }],['pointerup',() => let_('offer')],['pointercancel',() => let_('offer')],['blur',() => down.clear()]]
-  const listen = on => { for (const [type,f] of listeners) (on ? addEventListener : removeEventListener)(type,f,true) }
+  const listen = on => { heard = on; for (const [type,f] of listeners) (on ? addEventListener : removeEventListener)(type,f,true) }
+  let heard = false
   if (!env.off) listen(true)
+
+  // Who of the squad has not loaded yet, by name.
+  const slow = () => squad.hall ? squad.hall.slow.map(squad.hall.nameOf) : []
 
   // ---- from one to the next ----------------------------------------------------
   function decide() {
@@ -89,7 +101,9 @@ export function createFilm(env) {
     score = plan(parts(),env.facts())
     if (!score.lines.length && !first) return off()
     env.speech()?.ready(score.lines.map(l => [l.who,l.text]))
+    if (squad.cast) film.squad = squad.cast()
     Object.assign(film,{on:true,frozen:false})
+    sure = false
     state = 'play'
     t = from
     part = -1
@@ -120,7 +134,7 @@ export function createFilm(env) {
   // `cut`: left out by someone; else it has run to its end, in his own view.
   function finish(cut) {
     if (state !== 'play') return
-    if (squad.on && !squad.following) squad.film({end:1,cut:cut ? 1 : 0})
+    if (squad.on && !squad.following && !film.alone) squad.film({end:1,cut:cut ? 1 : 0})
     env.speech()?.stop()
     letGo = down.size > 0 || cut
     if (cut) { state = 'close'; ended = 0; return }
@@ -134,6 +148,27 @@ export function createFilm(env) {
     screen.dark(0)
     off()
     if (lent) { lent = false; env.mouse(false) }
+    if (view) { lens.yaw = view.yaw; lens.pitch = view.pitch; view = null }
+    if (film.alone) { film.alone = crew.self.away = false; squad.guard = Math.max(squad.guard ?? 0,3) }
+  }
+  // The lead has said that all begin: dark till his first word of it.
+  function expect() { if (env.off || state === 'play') return; state = 'wait'; waited = 0; sure = true; film.on = true; screen.show(true); screen.offer(false); screen.dark(1) }
+  // Out of the room while waiting for its lead's.
+  function apart() { sure = false; if (state === 'wait') off() }
+  // Come late, into a chapter that plays: there is none to wait for.
+  function past() { sure = false; if (state === 'new' || state === 'wait') { story.titled = true; off() } }
+  // For him alone, not from within anything else: whether it is on. To the
+  // others he is away as long as it lasts, and nobody goes for him.
+  function watch() {
+    if (film.on || crew.self.down || crew.drive?.on || squad.held) return false
+    if (!heard) listen(true)
+    view = {yaw:lens.yaw,pitch:lens.pitch}
+    film.alone = crew.self.away = true
+    begin()
+    if (state === 'play') return true
+    film.alone = crew.self.away = false
+    view = null
+    return false
   }
 
   // ---- each tick --------------------------------------------------------------------
@@ -141,15 +176,18 @@ export function createFilm(env) {
     if (state === 'off' || film.frozen) return
     if (state === 'new') {
       // In a room, or on the way into one, the lead says whether there is one.
-      if (squad.code && !squad.leading) { state = 'wait'; waited = 0; screen.show(true); screen.dark(1) }
+      // The lead, on to the next chapter, waits for those who still load it.
+      if (squad.code && (!squad.leading || slow().length)) { state = 'wait'; waited = 0; screen.show(true); screen.dark(1) }
       else decide()
     }
     if (state === 'wait') {
       waited += dt
       screen.dark(1)
-      screen.gate(waited > .8 ? 'Đang vào phòng…' : '')
-      if (squad.following) { if (story.now.time > 0 || story.now.at > 0 || waited > 12) off() }
-      else if (squad.on ? waited > 2.5 : waited > 4) { screen.gate(''); decide() }
+      const late = squad.leading ? slow() : []
+      screen.gate(waited > .8 ? late.length ? 'Đang đợi '+late.join(', ')+'…' : squad.on ? 'Chờ một chút…' : 'Đang vào phòng…' : '')
+      if (squad.following) { if (!sure && (story.now.time > 0 || story.now.at > 0) || waited > (sure ? 12 : PATIENT+8)) off() }
+      else if (late.length && waited < PATIENT) return
+      else if (squad.leading || waited > 4) { screen.gate(''); decide() }
       return
     }
     if (state === 'offer') {
@@ -169,12 +207,12 @@ export function createFilm(env) {
       if (ended >= .34) release()
       return
     }
-    if (squad.held && squad.following) return
+    if (squad.held && squad.following && !film.alone) return
     t += dt
     if (dumb) hear1()
     hold(dt)
     if (state !== 'play') return
-    if (squad.on && !squad.following && (told -= dt) <= 0) { told = .3; squad.film({t:Math.round(t*100)/100,a:asks.size,of:others()}) }
+    if (squad.on && !squad.following && !film.alone && (told -= dt) <= 0) { told = .3; squad.film({t:Math.round(t*100)/100,a:asks.size,of:others()}) }
     if (t >= score.long) finish(false)
   }
   const others = () => crew.list.filter(c => !c.away).length
@@ -189,7 +227,7 @@ export function createFilm(env) {
   }
   function hold(dt) {
     held = down.size ? held+dt : 0
-    const lead = !squad.following, many = squad.on && others() > 1
+    const lead = !squad.following, many = squad.on && !film.alone && others() > 1
     if (held >= HELD) { if (!many && lead) return finish(true); ask() }
     if (lead && many && (held >= FORCE || crew.list.every(c => c.away || asks.has(c.id)))) return finish(true)
     const by = Math.max(asks.size,film.asked ?? 0), key = touch ? '' : 'giữ phím cách'
@@ -198,7 +236,7 @@ export function createFilm(env) {
   }
   // What another machine says of it (../../squad/index.js); `lead`: it is the lead's.
   function hear(who, m, lead) {
-    if (state === 'off' && !m.t) return
+    if (film.alone || state === 'off' && !m.t) return
     if (!squad.following) { if (m.ask && state === 'play') asks.add(who); return }
     if (!lead) return
     if (m.end) { if (m.cut) finish(true); return }

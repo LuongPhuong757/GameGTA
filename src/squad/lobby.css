@@ -1,0 +1,109 @@
+/* The pages of a room before it plays (lobby.js), a sheet of paper over all. */
+.hall,.tale-card {--ink:#201b34;--night:#161328;--sheet:#ffedcf;--sun:#ffbd75;--pop:#ef6161;--soft:#5a3340;--good:#1c7a45}
+.hall {position:fixed;inset:0;z-index:8;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;color:var(--ink);font:500 16px/1.4 Barlow,sans-serif;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+  background:radial-gradient(#ffbd7522 1px,transparent 1.4px) 0 0/9px 9px,linear-gradient(#2a2145,#161328)}
+.hall [hidden],.hall[hidden],.tale-card[hidden] {display:none!important}
+.hall>.squad-card {position:relative;box-sizing:border-box;width:min(1040px,100%);padding:22px 26px 0;background:radial-gradient(ellipse at 12% 10%,#fff5d9 7%,transparent 63%),var(--sheet);box-shadow:-2px 2px #1d1a36,2px 2px #1d1a36,5px 7px var(--pop)}
+.hall button {font-family:Barlow,sans-serif;color:var(--ink);border-radius:0;touch-action:manipulation}
+.hall button:focus-visible,.hall select:focus-visible,.hall input:focus-visible {outline:3px solid var(--pop);outline-offset:2px}
+.hall header {position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;margin:0 0 4px}
+.hall header::after {content:'';position:absolute;height:5px;background:var(--ink);inset:auto 0 0;clip-path:polygon(0 0,21% 22%,18% 9%,75% 38%,99% 28%,84% 46%,100% 62%,97% 86%,49% 76%,16% 71%,4% 100%,2% 76%)}
+.hall h1 {margin:0;font:italic 800 50px/1 'Barlow Condensed',sans-serif;letter-spacing:-.02em;text-transform:uppercase;text-shadow:-1.8px 1px #ff9f74}
+.hall .squad-card h2 {margin:0 0 9px;font:italic 800 25px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;text-shadow:none}
+.hall .squad-card h2 span {color:var(--soft)}
+.hall header p.what {margin:5px 0 0;font:600 18px/1.3 Barlow,sans-serif;color:var(--soft)}
+.hall header button {flex:none;min-height:44px;padding:0 16px;font:600 16px/1 Barlow,sans-serif;background:#fff8e6;border:2px solid var(--ink);cursor:pointer}
+.hall .cols {display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:0 30px}
+.hall .own {padding-top:14px}
+.hall .own .dress {margin-top:0}
+.hall .own .dress .view:empty {aspect-ratio:520/440}
+.hall .own .dress .view:empty::after {content:'Tải xong sẽ thấy hình bạn';padding:0 14px;text-align:center;font:600 15px/1.35 Barlow,sans-serif;color:var(--soft)}
+.hall .own .dress {grid-template-columns:minmax(0,1fr) 200px;gap:10px}
+.hall .own .dress .view {align-content:center}
+.hall .own .dress .hues {gap:8px;margin:10px 0 4px}
+.hall .own .dress .hues button {height:44px}
+.hall .own .dress .slots {grid-template-columns:1fr;gap:5px}
+.hall .own .dress .slot {grid-template-columns:52px 44px minmax(0,1fr) 44px;align-items:center}
+.hall .own .dress .slot span {grid-column:auto}
+.hall .own .dress .slot :is(button,b) {height:44px;line-height:40px}
+.hall .own .dress .slot button {width:44px;line-height:1}
+.hall .own .dress .slot b {font-size:18px}
+.hall .own .voice .flip {height:44px}
+.hall .own .voice :is(.hint,.who) {display:none!important}
+.hall .own .voice kbd {display:none}
+.hall .own .voice .row {min-height:44px}
+.hall .own .voice p {margin:6px 0 0;font-size:15px}
+.hall .own .voice input {height:44px}
+
+.hall .seats ul {display:grid;gap:7px;flex-wrap:nowrap}
+.hall .seats li {display:grid;grid-template-columns:30px 58px minmax(0,1fr) auto;align-items:center;gap:11px;padding:4px 12px 4px 9px;background:#fff8e6;border:2px solid var(--ink)}
+.hall .seats li.me {background:#ffe2b4}
+.hall .seats li i {width:28px;height:28px;font-size:18px}
+.hall .seats li canvas {display:block;width:56px;height:56px;background:#f6ecd5}
+.hall .seats li b {display:block;font:italic 800 23px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hall .seats li small {display:block;font:600 15px/1.3 Barlow,sans-serif;color:var(--soft)}
+.hall .seats li.there small {color:var(--good)}
+.hall .seats li em {font:600 14px/1.2 Barlow,sans-serif;color:#8a6a6c}
+.hall .seats li em.on {color:var(--good)}
+.hall :is(.seats li,.load) u {display:block;height:5px;margin-top:4px;background:#201b3426;text-decoration:none}
+.hall :is(.seats li,.load) s {display:block;height:100%;background:var(--pop);transform-origin:0 50%;transform:scaleX(0);transition:transform .3s}
+.hall .seats li.there u {visibility:hidden}
+.hall .seats li.free {min-height:0;height:26px;padding-block:3px;background:none;border-style:dashed;border-color:#201b3466}
+.hall .seats li.free :is(canvas,small,u,em) {display:none}
+.hall .seats li.free i {width:22px;height:22px;font-size:14px;background:none;border-color:#201b3466;color:#201b3499}
+.hall .seats li.free {grid-template-columns:30px minmax(0,1fr)}
+.hall .seats li.free b {font:500 15px/1.2 Barlow,sans-serif;color:#201b3499}
+
+.hall .invite p strong {font:italic 800 26px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:var(--ink);user-select:text;-webkit-user-select:text}
+.hall .invite div {display:flex;gap:8px}
+.hall .invite .link {flex:1;min-width:0;height:48px}
+.hall .invite .near {margin:8px 0 0;color:#a3262a}
+.hall .chapter {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hall .chapter label,.hall .from>span {font:600 17px/1.2 Barlow,sans-serif}
+.hall select {flex:1 1 220px;min-width:0;height:48px;padding:0 10px;font:600 17px/1.2 Barlow,sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
+.hall .from {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hall .from div {display:flex}
+.hall .from button {min-height:44px;padding:0 14px;font:600 16px/1 Barlow,sans-serif;background:#fff8e6;border:2px solid var(--ink);cursor:pointer}
+.hall .from button+button {border-left:0}
+.hall .from button[aria-pressed=true] {background:var(--ink);color:var(--sheet)}
+
+.hall .tale ol {margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.hall .tale li {display:block;padding:0 0 0 14px;border:0;border-left:4px solid var(--pop);background:none;font:500 20px/1.35 Barlow,sans-serif}
+.hall .tale .load {margin:20px 0 0}
+.hall .tale .load u {height:10px;margin:0 0 7px}
+.hall[data-page=late] .seats {margin-top:22px}
+
+.hall footer {position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px -26px 0;padding:12px 26px;background:var(--ink);color:var(--sheet)}
+.hall footer p {margin:0!important;font:500 18px/1.35 Barlow,sans-serif;color:var(--sheet)!important}
+.hall footer .go {flex:none;min-width:236px;min-height:62px;font-size:33px;transform:rotate(-.6deg)}
+.hall footer .go:disabled {background:#6a5d74;color:#d9cbbd;cursor:default}
+.hall footer .go.sure {background:#ff9d7d}
+.hall footer .wait {flex:none;font:italic 800 28px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--sun)}
+
+/* In play, for a while. */
+.tale-card {position:fixed;z-index:3;left:50%;top:calc(env(safe-area-inset-top,0px) + 128px);transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100vw - 28px));padding:11px 16px 13px;pointer-events:none;color:#f4f3ee;background:rgba(16,18,22,.8);border-left:4px solid var(--sun);font:500 16px/1.35 Barlow,sans-serif}
+.tale-card b {display:block;margin-bottom:3px;font:italic 800 20px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--sun)}
+.tale-card p {margin:4px 0 0}
+body.filming .tale-card {visibility:hidden}
+/* Beside the great words in the middle of the picture, not under them: at the
+   right over the guns, or on a low screen at the left under the map. */
+@media (min-width:861px) {.tale-card {left:auto;right:calc(env(safe-area-inset-right,0px) + 20px);top:calc(env(safe-area-inset-top,0px) + 72px);transform:none;width:360px}}
+@media (min-width:640px) and (max-height:700px) {.tale-card {left:calc(env(safe-area-inset-left,0px) + 16px);right:auto;top:228px;transform:none;width:300px;padding:8px 12px 9px;font-size:14px}}
+/* On a telephone held upright, beside the round buttons, not over them. */
+@media (max-width:639px) {.tale-card {left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 147px);transform:none;width:min(236px,calc(100vw - 154px));padding:8px 11px 10px;font-size:14px;background:rgba(16,18,22,.92)}}
+@media (pointer:coarse) {.hall .own .dress {grid-template-columns:minmax(0,1fr) 200px}}
+
+@media (max-width:860px) {
+  .hall {place-items:start center;padding:0}
+  .hall>.squad-card {padding:16px 14px 0;min-height:100%;box-shadow:none;display:flex;flex-direction:column}
+  .hall h1 {font-size:40px}
+  .hall .cols {grid-template-columns:minmax(0,1fr)}
+  .hall footer {margin:18px -14px 0;padding:10px 14px max(10px,env(safe-area-inset-bottom,0px));flex-direction:column;align-items:stretch;gap:8px;margin-top:auto}
+  .hall .own {padding-bottom:18px}
+  .hall footer p {font-size:16px;text-align:center}
+  .hall footer .go {width:100%;min-height:58px;transform:none}
+  .hall footer .wait {text-align:center;font-size:25px}
+  .hall .tale li {font-size:18px}
+  .hall .own .dress {grid-template-columns:minmax(0,1fr) 200px}
+}
