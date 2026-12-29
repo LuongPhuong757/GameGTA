@@ -72,6 +72,8 @@ class Face:
         E = self.E = (m['joints']['REye']+m['joints']['LEye'])/2; p = m['pos']-E; w = among(m['uv']); q = p.copy(); on = w > 0
         for name,k in self.how.get('blend',()):
             to, ok = fellow(name)(m['uv'][on]); q[on] += (to-p[on])*(k*w[on]*ok)[:,None]
+        if 'skull' in self.how:      # shaven: the skull of one who is, where this one's hair stood up
+            u, v = abs(m['uv'][:,0]-.5), m['uv'][:,1]; k = np.maximum(step(.245,.165,v),step(.275,.325,u)*step(.50,.44,v)); at = k > 0; to = fellow(self.how['skull'])(m['uv'][at])[0]; q[at] += (to-p[at])*k[at][:,None]
         # What the blend tore between points that share a place is drawn together again.
         key = np.unique(np.round(p*1e5).astype(int),axis=0,return_inverse=True)[1].ravel(); n = np.bincount(key); q = np.stack([np.bincount(key,q[:,k])/n for k in range(3)],1)[key]
         if 'less' in self.how: m = dict(m,tri=m['tri'][~self.how['less'](m['uv'])[m['tri']].all(1)])
