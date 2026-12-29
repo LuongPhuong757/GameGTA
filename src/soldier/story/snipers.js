@@ -13,7 +13,7 @@ import {seeded} from './director.js'
 // Seconds: coming up and drawing back; how long he stays up once he has
 // fired, and once he is hit; how long he is down. And from how far he comes
 // up for someone: till then he is not there to be drawn at all.
-const RISE = .7, STAYS = .95, HIT = .4, WAY = [2.4,4.2], FAR = 118
+const RISE = .7, STAYS = .95, HIT = .4, WAY = [2.4,4.2], FAR = 128
 // No more than so many are up at a time against one, and one more for each
 // player beside him; the others wait till one of them draws back.
 export const ATONCE = 4
