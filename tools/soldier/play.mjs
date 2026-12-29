@@ -61,6 +61,8 @@ if (import.meta.main) {
       else if (in_) go(in_.x,in_.y,in_.z)
       return fell(foes.men.find(m => m.on && !m.dead && !m.safe && (!m.home?.lends || l.rooms?.some(id => m.home.id === 'room-'+id))))
     }
+    // He is put down in there, by whichever door is nearest, maybe one on a closed yard: all are opened, or no one could come after him.
+    if (now.woke) for (const l of locks?.all ?? []) if (l.place === story.chapter.beats[now.at].place && l.doors.some(d => !d.state)) locks.turn(2)
     const to = locks?.toward(now,b), rooms = b?.kind === 'break' && locks?.all.some(l => l.rooms?.includes([b.what].flat()[0]))
     if (to) {
       const d = locks.all.flatMap(l => l.doors).reduce((a,d) => !a || Math.hypot(d.x-to.x,d.z-to.z) < Math.hypot(a.x-to.x,a.z-to.z) ? d : a,null)
