@@ -45,13 +45,18 @@ heroes.HEROES += [dict(id=f'd{i:02d}',body=n,head=n,street=True,plain=True) for 
 heroes.HEROES += [dict(id=f'v{i}',body=n,head=n,street=True,plain=True) for i,n in enumerate(('Military_Male_04','Police_Male_03','Military_Male_02'))]   # men with guns, dark against the light
 for o in flock.WHO:
     if o['id'] in ('vac-q','ken-q','nhan-q'): o['extra'] = []   # bareheaded, that their faces are seen; the caps are for those who play
-# One who plays: the squad's green and its cap, no face that need be known.
-flock.WHO += [dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]) for i,(h,g) in enumerate((('Male_Adult_16',.98),('Male_Adult_08',1.02),('Male_Adult_14',.95),('Male_Adult_05',1.),('Male_Adult_12',1.04)))]
+# One who plays: the squad's green and its cap, five men of one country, black-haired and dark-eyed, no two the same.
+# All of one head, whose hair is short and lies under the cap; moulded and coloured apart.
+PLAY = [('Business_Male_02',.98,(.750,.560,.430),[('scale',(0,-48,5),28,80,(.965,1.02,1.))]),
+  ('Business_Male_02',1.02,(.690,.510,.385),[('wide',.045),('jaw',-.08,-.05),('scale',(0,-40,28),11,30,(1.08,.97,.97))]),
+  ('Business_Male_02',.95,(.790,.600,.470),[('jaw',.07,.04),('scale',(0,-48,5),28,80,(.93,1.03,1.))]),
+  ('Business_Male_02',1.,(.720,.535,.405),[('wide',.02),('jaw',-.03,-.02),('scale',(0,-36,32),9,30,(1.05,1.08,1.05)),('push',(42,-46,6),8,28,(-2.2,0,-1.5))]),
+  ('Business_Male_02',1.04,(.700,.525,.400),[('wide',.06),('scale',(33,-1,-2),17,40,(.97,.93,1.))])]
+for i,(h,g,tone,mould) in enumerate(PLAY):
+    beauty.LOOKS[f'toi{i}'] = beauty.natural(mould,tone=tone,toned=1.,iris=(.17,.09,.05),even=.2,flush=.2,rested=.3,brows=.9,lips=[.95,.86,.85],matt=.5)
+    flock.WHO.append(dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]))
 
 beauty.LOOKS['vac']['skull'] = 'Business_Male_04'   # long hair tied back lay on it; ours is short (cropped, below)
-own_faced = flock.faced
-def faced(o, who, head, hd, hn): o.setdefault('rough',np.where(flock.light(hd) < .22,.80,.56).astype('f4')); return own_faced(o,who,head,hd,hn)
-flock.faced = faced
 # The squad's green, near the eye: braces over both shoulders, two pouches on the belt.
 own_green = flock.green
 def green(o, k, body, trunk, T):
