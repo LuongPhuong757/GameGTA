@@ -1,6 +1,7 @@
 // What chapter 6 has besides its fights: the marksmen who have to be beaten
 // one by one (snipers.js; a beat's `duel` {at, men, after}), what is laid on
-// the way (traps.js), Khôi on his balcony, and the shot that Lâm steps into.
+// the way (traps.js), Khôi on his balcony, and the shot that Lâm, or Hà, steps
+// into.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createGlints,createSnipers} from './snipers.js'

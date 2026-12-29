@@ -7,7 +7,7 @@ import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids,out} from '../src/soldier/posts.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,met} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quarters.js'
 import {five,heldIn} from '../src/soldier/story/five.js'
@@ -93,7 +93,9 @@ test('no one is left on the island, or on the water, without a boat; and the one
   assert.ok(Math.hypot(START.position[0]-HEAD.position[0],START.position[2]-HEAD.position[2]) < 230)
   for (const [k,way] of RUNS.entries()) {
     const r = road(way)
-    assert.ok(r.long > 900 && r.long < 1250,k+': '+r.long)
+    // Once round the reef, two minutes of it before he can be had.
+    assert.ok(r.long > 2800 && r.long < 3200,k+': '+r.long)
+    assert.ok(beats(b => b.quarry?.way === way)[0].quarry.least*r.long/15.5 > 100)
     assert.deepEqual(way[0],RUNS[0][0],'one berth')
     for (let s = 0; s <= r.long; s += 3) { const p = along(r,s); assert.ok(banks.free(p.x,p.z,s < 60 ? 7 : 25),`${k}: at ${s} m, ${local(p.x,p.z)}`) }
   }
@@ -103,9 +105,9 @@ test('the captain keeps to his way and touches nothing; one who sets out late fr
   const plots = [[SHORE],...Object.values(ISLES).map(r => [r]),...outlines().flatMap(o => o.rings.map(r => [r]))], DT = 1/60
   const banks = createBanks({waterAt:(x,z) => inland(...local(x,z)) < 0 && !plots.some(r => inside(r,x,z))},geometry({shapes:[...shore(true).flatMap(p => p.solids),...town,...works]},new Vector3()))
   const chase = (way, late) => {
-    const r = road(way), q = fresh({who:'boat',way},r), p = along(r,0), b = launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw}), [x,z] = world(37,112), me = launch({kind:'boat',x,z,yaw:Math.atan2(p.x-x,p.z-z)})
+    const r = road(way), q = fresh({who:'boat',way,least:.6},r), p = along(r,0), b = launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw}), [x,z] = world(37,112), me = launch({kind:'boat',x,z,yaw:Math.atan2(p.x-x,p.z-z)})
     let t = 0, hard = 0
-    for (; !q.caught && !q.lost && t < 200; t += DT) {
+    for (; !q.caught && !q.lost && t < 320; t += DT) {
       const {x,z,yaw} = b, u = me.x, v = me.z, w = me.yaw
       sail(b,DT,helm(q,r,b,DT,banks.free)); advance(b,DT); hard = Math.max(hard,banks.meet(b,x,z,yaw))
       if (t > late) { const a = Math.atan2(b.x-me.x,b.z-me.z)-me.yaw, off = Math.atan2(Math.sin(a),Math.cos(a)); sail(me,DT,{x:Math.max(-1,Math.min(1,-off*2)),y:Math.abs(off) > .9 || q.d < 9 ? .5 : .92}); advance(me,DT); banks.meet(me,u,v,w) }
@@ -115,7 +117,7 @@ test('the captain keeps to his way and touches nothing; one who sets out late fr
   }
   for (const [k,way] of RUNS.entries()) {
     const late = chase(way,14), none = chase(way,Infinity)
-    assert.ok(late.q.caught && late.hard === 0,`${k}: ${late.t} s, struck ${late.hard}`)
+    assert.ok(late.q.caught && late.hard === 0 && late.t > 110 && late.t < 170,`${k}: ${late.t} s, struck ${late.hard}`)
     assert.ok(none.q.lost && none.t > 15 && none.hard === 0,`${k}: ${none.t} s`)
   }
 })
@@ -125,17 +127,21 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
   const [solve] = beats(b => b.kind === 'solve')
   assert.ok(solve.twin && Math.hypot(solve.on[0]-solve.twin.on[0],solve.on[1]-solve.twin.on[1]) > 30)
   for (const k of [0,1]) assert.notEqual(heldIn('radio',k),heldIn('power',k))
-  for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) {
-    const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer}, met = b => Object.entries(b.when ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
-    const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b))
-    assert.ok(run.length >= 12 && run.length <= 17,run.length+' beats')
-    const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off')
+  for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) for (const who of [undefined,'ha']) {
+    const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer,held:who}
+    const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b.when,facts))
+    assert.ok(run.length >= 13 && run.length <= 18,run.length+' beats')
+    const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
     assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
     assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
-    assert.ok(end.force && end.limit)
+    // Out through a ring of them, and on to the jetty by the same clock, or to
+    // the hidden boat, which others have found.
+    assert.ok(shut.kind === 'fight' && shut.limit && (off ? end.force && end.timed : end.captors >= 4 && end.limit && end.wake.force))
+    assert.ok(run.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
+    assert.ok(run.filter(b => ['fight','break','clear'].includes(b.kind)).every(b => (b.force?.waves ?? 0)*(b.force?.size ?? 0) >= 4 || b.captors && (b.patrol || b.wake)))
     // Whoever is saved tells of the wall that chapter 6 needs.
     assert.ok(free.lines.some(([,l]) => /tường nứt, dấu vàng/.test(l)))
-    assert.equal(run.filter(b => b.force).length,bombs === 'lost' ? 3 : 2)
+    assert.equal(run.filter(b => b.force).length,(bombs === 'lost' ? 6 : 5)-(off ? 0 : 1))
   }
 })
 
