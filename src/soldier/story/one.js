@@ -5,6 +5,7 @@
 // from the first of its kind on, men shot down leave that kind too.
 // He is hunted, with next to nothing: how it begins and how he gets away are
 // drawn anew each time (`roll`), and whom he goes for first is his to choose.
+// The family is held inside one of the city's open houses (houses.js).
 export const one = {
   title:'Thành phố trống', number:1, left:'Còn 72 giờ', next:'Chương 2: Nước đứng', post:'t',
   friend:{place:'family',yaw:.4,seed:52}, friends:[{place:'family',yaw:-.6,seed:29,dx:1.4,dz:.3},{place:'family',yaw:1,seed:64,dx:-1.3,dz:.5}],
@@ -42,10 +43,12 @@ export const one = {
       {id:'truck',title:'Chặn xe thùng',text:'Trong xe có giấy tờ của Hoàn Cầu. Bằng chứng này về sau rất đáng giá.'}]},
 
     // Those who were not overheard are more on their guard.
-    {kind:'clear',save:true,when:{first:'family',radio:'heard'},captors:3,limit:[120,150],goal:'Cứu gia đình trước khi xe tới',place:'family',far:[46,68],lines:[
-      ['Vy','Ba tên canh họ. Xe tới đón rồi, nhanh lên! Tới từ sau lưng thì chúng không kịp trở tay.']]},
-    {kind:'clear',save:true,when:{first:'family',radio:'lost'},captors:4,limit:[150,180],goal:'Cứu gia đình trước khi xe tới',place:'family',far:[46,68],lines:[
-      ['Vy','Chúng gọi thêm người, nhiều tên canh họ hơn. Xe cũng sắp tới, nhanh lên!']]},
+    {kind:'clear',save:true,when:{first:'family',radio:'heard'},captors:3,limit:[120,150],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,lines:[
+      ['Vy','Họ bị nhốt trong một toà nhà gần đây. Theo mũi tên tới cửa, xe sắp tới đón rồi!'],
+      ['Vy','Chúng canh cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
+    {kind:'clear',save:true,when:{first:'family',radio:'lost'},captors:4,limit:[150,180],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,lines:[
+      ['Vy','Họ bị nhốt trong một toà nhà gần đây, chúng gọi thêm người canh. Xe sắp tới, theo mũi tên tới cửa!'],
+      ['Vy','Chúng ở cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{first:'family'},goal:'Cởi trói cho gia đình',place:'family',time:3,within:3.2,facts:{family:'saved'},lines:[
       ['Người mẹ','Chúng tôi không chịu đi. Có ai ho, có ai ngất đâu mà khí độc.'],
       ['Người mẹ','Anh tôi có chiếc thuyền ở bến. Lúc nào cần, cứ nói tên tôi.']]},
@@ -79,4 +82,4 @@ export const one = {
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.
 const freed = one.beats.findIndex(b => b.kind === 'use' && b.place === 'family')
-for (const f of [one.friend,...one.friends]) Object.assign(f,{hide:one.beats.map((_,k) => k).filter(k => k <= freed),gone:freed+2})
+for (const f of [one.friend,...one.friends]) Object.assign(f,{hide:one.beats.map((_,k) => k).filter(k => k <= freed),gone:freed+2,bound:freed})
