@@ -80,6 +80,13 @@ test('what is said on the way waits till no one is after them', () => {
   assert.equal(told(calm),2); assert.equal(told(never),0)
 })
 
+test('his last words wait till the shooting is over, but not for ever', () => {
+  const words = quiet => { const d = createDirector({beats:[{kind:'talk',hush:true,lines:[['Lâm','x']]},{kind:'talk',lines:[['Vy','y']]}]},{quiet:() => quiet(d)}); let t = 0; while (d.now.line?.who !== 'Lâm' && t < 90) { d.step(.1,[{x:0,z:0}]); t += .1 } return t }
+  assert.ok(words(() => true) < .3)
+  const t = words(d => d.now.clock > 12); assert.ok(t > 12 && t < 12.5)
+  const most = words(() => false); assert.ok(most > 39 && most < 41)
+})
+
 // ---- the people ---------------------------------------------------------------------
 test('told of before they are met: the seven, six o\'clock, the brother and his roof, the coffee, the lift, the tune', () => {
   for (const rolls of ways[1]) for (const pick of [0,1]) {

@@ -76,7 +76,8 @@
 // beat that follows, where that is not simply the next one not passed over.
 // From there on is also where the fallen come back to. One that is passed over,
 // he whom it was about being lost, counts neither as won nor as lost.
-// `hush`: what is said on the way (`at`) waits till no one is after them.
+// `hush`: what is said on the way (`at`), or in a beat of talk all of it, waits
+// till no one is after them; the talk no longer than IDLE.
 // `stake`: {name, won, lost, later}: what hangs on a riddle, in the player's own
 // words, told as it begins and again as the time runs short. How it
 // went is on record in `now.log`, [{at, well}], and on the card at the end
@@ -267,7 +268,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.limit = 0
     world.failed?.(b)
     if (b.kind === 'solve') now.solved = {at:now.at,well:false}
-    else if (b.force) world.ease?.()
+    if (b.force) world.ease?.()
     const to = b.fail.to ? beats.findIndex((o,k) => k > now.at && o.mark === b.fail.to && !skipped(o)) : -1
     begin(to < 0 ? now.at+1 : to,squad,false)
     // He who falls from here on does not get it back.
@@ -277,6 +278,8 @@ export function createDirector(chapter, world, random = Math.random) {
     if (now.line && (now.line.left -= dt) > 0) return
     if (now.line?.sets) now.broken[now.line.sets] = 1
     now.line = null
+    const b = beat()
+    if (b?.hush && b.kind === 'talk' && now.clock < IDLE && !(world.quiet?.() ?? true)) return
     const next = now.queue.shift(), more = next?.[2]
     if (next) now.line = {who:next[0],text:next[1],left:more?.for ?? span(next[1]),id:++now.said,...more?.sets && {sets:more.sets}}
   }

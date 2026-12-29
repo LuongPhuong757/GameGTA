@@ -113,15 +113,16 @@ export const two = {
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),
 
-    // He is dead, by the squad's own fire.
-    lost({kind:'talk',cut:true,unless:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
+    // He is dead, by the squad's own fire. What is left to say is said once the
+    // shooting is over, and then it is quiet.
+    lost({kind:'talk',cut:true,hush:true,unless:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
       ['Lâm','Cuốn sổ... khu Kyoto. Số đo thật... ở trong đó.'],
       ['Lâm','Sáu giờ... anh gọi Vy giúp tôi. Cô ấy... hay quên ăn sáng.'],
       [null,'',null,{for:4}],
       ['Vy','Lâm? ...Lâm!'],
       ['Vy','Là đạn của anh, Cắt.'],
       [null,'',null,{for:6}]]}),
-    lost({kind:'talk',cut:true,loud:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
+    lost({kind:'talk',cut:true,hush:true,loud:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
       ['Vy','Lâm? ...Lâm!'],
       ['Vy','Là đạn của anh, Cắt.'],
       [null,'',null,{for:4}],
