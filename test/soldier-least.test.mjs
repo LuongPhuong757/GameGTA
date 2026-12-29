@@ -143,3 +143,11 @@ test('a task goes on under its clock, is won with the last of it, and is open ag
   d.back(1,true)
   assert.deepEqual(d.now.log,[{at:0,well:true}])
 })
+
+// Only a riddle can be lost with the story going on; all else is done over.
+test('nothing but a riddle has a way on for who fails, or a stake', async () => {
+  for (const name of ['one','two','three','five','six','seven','eight','ten']) {
+    const {beats} = (await import(`../src/soldier/story/${name}.js`))[name]
+    for (const b of beats) if (b.fail || b.stake) assert.equal(b.kind,'solve',name+': '+b.goal)
+  }
+})

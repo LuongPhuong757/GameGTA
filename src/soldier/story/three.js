@@ -61,17 +61,17 @@ export const three = {
       ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
 
-    {kind:'go',save:true,limit:[190,220],alone:1.4,goal:'Gỡ bom cạnh sà lan',place:'bomb',prop:'bomb',on:quay(63,-1977),within:3.4,
-      stake:{name:'Bom ở sà lan',won:'Mười hai người sống, họ tiếp tế cho bạn về sau.',lost:'Mười hai người chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
-      fail:{facts:{barge:'lost'},to:'port',lines:[['Vy','Hết giờ rồi, đừng lại gần! Sà lan... mất rồi. Mười hai người.']]},lines:[
+    {kind:'go',save:true,limit:[190,220],alone:1.4,goal:'Gỡ bom cạnh sà lan',place:'bomb',prop:'bomb',on:quay(63,-1977),within:3.4,lines:[
       ['Vy','Cắt! Chúng dồn dân lên sà lan cạnh cầu tàu, rồi gài bom ngay mép bến để xoá dấu vết!'],
       ['Vy','Đồng hồ đang chạy. Mười hai người trên đó. Nhanh lên!']]},
-    {kind:'solve',timed:true,riddle:'bomb',level:1,least:70,goal:'Gỡ bom cạnh sà lan',place:'bomb',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},lines:[
+    {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:'Gỡ bom cạnh sà lan',place:'bomb',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
+      stake:{name:'Bom ở sà lan',won:'Mười hai người sống, họ tiếp tế cho bạn về sau.',lost:'Mười hai người chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
+      lines:[
       ['Vy','Bảng hướng dẫn nằm ở trạm điều khiển, cách đó một đoạn. Người ở bom tả, người ở bảng đọc.']],
       fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Sà lan... mất rồi. Mười hai người. Chúng sẽ phải trả lời chuyện này.']]}},
     {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười hai người, đủ cả! Để chúng tôi tản ra báo tin, anh cứ đi trước.']]},
 
-    {kind:'choose',id:'port',mark:'port',save:true,goal:'Chọn việc phải làm ngay',options:[
+    {kind:'choose',id:'port',save:true,goal:'Chọn việc phải làm ngay',options:[
       {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
       {id:'ship',title:'Đánh chìm tàu đạn',text:'Tàu sắp rời bến. Nó đi được thì các chốt phía sau sẽ đầy đạn.'}]},
     {kind:'clear',save:true,when:{port:'boatmen'},captors:4,limit:[150,180],goal:'Cứu hai người lái thuyền',place:'boatmen',indoors:true,

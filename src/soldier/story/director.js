@@ -69,15 +69,14 @@
 // to come back to (`save`). As a number, one with a start of its own all the
 // same: whoever falls there and comes back has so many seconds at the least.
 //
-// Nothing that is on the clock is done over because the time was up: it is
-// lost, and the story goes on without it. `fail` may stand with a beat of any
-// kind that has a clock, and with a chase for when he gets away: {lines,
-// facts, sets, to}. `sets` as of a beat; `to`: the `mark` of the beat that
-// follows, where that is not simply the next one that is not passed over.
+// Only a riddle (`solve`) may be lost for good: its time is up or its MISSES are
+// made, `fail` {lines, facts, sets, to} follows and the story goes on. Every
+// other task has to be done: out of time or down, it is done over, and so is a
+// riddle at which the squad falls. `sets` as of a beat; `to`: the `mark` of the
+// beat that follows, where that is not simply the next one not passed over.
 // From there on is also where the fallen come back to.
-// `stake`: {name, won, lost, later}: what hangs on a task, in the player's own
-// words, told as it begins and again as the time runs short; it is with the
-// first beat of the task and goes for those after it that are `timed`. How it
+// `stake`: {name, won, lost, later}: what hangs on a riddle, in the player's own
+// words, told as it begins and again as the time runs short. How it
 // went is on record in `now.log`, [{at, well}], and on the card at the end
 // (../status.js).
 
