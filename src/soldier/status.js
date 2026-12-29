@@ -236,11 +236,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   // The chapter's name over black, who speaks, what to do and where.
   // Who speaks: the face over the name, in their colour. For the players it is
   // the lead's, the same on every machine.
-  let shown = ''
+  let faced = ''
   function face(who) {
     const {looks} = squad ?? {}, look = who === 'Cắt' ? looks?.look(squad.on ? looks.order[0] : undefined) : null, key = who+'|'+(look ? look.who+look.hue : '')
-    if (key === shown) return
-    shown = key
+    if (key === faced) return
+    faced = key
     const {x,y,colour,style} = faceOf(who,look), i = line.firstChild
     line.style.setProperty('--who',colour)
     i.className = style
