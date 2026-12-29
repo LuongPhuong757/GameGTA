@@ -12,7 +12,7 @@ import {newLow} from '../soldier/stance.js'
 
 export const MODES = ['ground','land','air','jump','swim']
 // What is told of him, as bits.
-export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128,torch:256}
+export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128,torch:256,away:512}
 // Those of the numbers sent that turn: which way he faces, and looks.
 const TURNS = [3,4], wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
@@ -39,7 +39,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
     root.name = 'Teammate'
     root.visible = false
     ctx.scene.add(root)
-    const mate = {id,name:'',hue:'#fff',me:false,position:new T.Vector3(),velocity:new T.Vector3(),down:false,out:false,away:true,bleed:0,car:false,shots:0,share:1,low:newLow(),
+    const mate = {id,name:'',hue:'#fff',me:false,position:new T.Vector3(),velocity:new T.Vector3(),down:false,out:false,away:true,watching:false,bleed:0,car:false,shots:0,share:1,low:newLow(),
       seat:null,help:null,aid:0,root,figure,clock:createClock(),track:createTrack(TURNS),flags:0,heard:-9,known:false,rounds:[]}
     const flash = marks.flare(), pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0,wind:0,fling:-1}
     let first = true, fallen = false, begin = false, lay = 0, base = 0
@@ -52,7 +52,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       mate.track.push(s.t,s.p)
       mate.heard = now
       mate.known = true
-      mate.away = false
+      mate.away = mate.watching = !!(s.f&F.away)
       mate.flags = s.f
       mate.last = s
       mate.share = s.h

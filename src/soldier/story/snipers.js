@@ -10,6 +10,7 @@
 import * as T from 'three'
 import {seeded} from './director.js'
 import {perches as fits} from '../few.js'
+import {strength} from '../../squad/crew.js'
 
 // Seconds: coming up and drawing back; how long he stays up once he has
 // fired, and once he is hit; how long he is down. And from how far he comes
@@ -74,7 +75,7 @@ export function createSnipers({foes, crew, tell = () => {}, say = () => {}}) {
   }
   function rise(h) {
     const p = perches[h.at]
-    if (reach(h) > FAR || all.filter(o => !o.dead && o.state !== 'away').length >= Math.min(ATONCE,fits(foes,crew.list.length))) { h.t = 0; h.wait = .5; return }
+    if (reach(h) > FAR || all.filter(o => !o.dead && o.state !== 'away').length >= Math.min(ATONCE,fits(foes,strength(crew)))) { h.t = 0; h.wait = .5; return }
     const man = foes.enlist({x:p.x,z:p.z},skill,{high:p.high,home:{id:'tia',x:p.x,z:p.z,r:2,yaw:p.yaw,down:nobody,killed:() => killed(h)},post:0,fresh:0})
     if (!man) { h.t = 0; h.wait = .6; return }
     Object.assign(h,{man,gen:man.gen,state:'rise',t:0,k:1,mag:man.mag})

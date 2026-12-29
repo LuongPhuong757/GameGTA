@@ -96,8 +96,8 @@ export function streetStart(near, motor, sun = null) {
 }
 
 // `endless`: the war for the posts alone, without the story; else `chapter`:
-// which one, by its number.
-export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = {}) {
+// which one, by its number. `hall`: the room the page is in (squad/hall.js).
+export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, hall = null} = {}) {
   const chapter = chapterOf(number)
   // The posts in the city: all, or the chapter's own and those before it.
   // `base`: one of its own, no part of the war for the posts; `outposts`:
@@ -135,7 +135,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // Told of every round he fires: where it went.
   const fired = [], shoot = marks.shot
   marks.shot = (muzzle, at) => { shoot(muzzle,at); for (const f of fired) f(at,muzzle) }
-  const player = {motor,down:false,struck:(damage,man,how) => { if (film?.on) return; gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
+  const player = {motor,down:false,struck:(damage,man,how) => { if (film?.on || squad.guard > 0) return; gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
   const ground = createGround(motor.geo,motor.feet,HILLS), material = steel(ctx)
   const loot = createLoot(ctx,material,{first:{gun:figure.shapes.gun,steel:figure.steel},plain})
   // What heals, among what lies about, as the fight and the marks have it.
@@ -291,15 +291,15 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   function tell(dt) {
     // How many of them come at a time is settled between one team and the next.
     const team = [battle.state,battle.part,battle.extra,battle.wave,story?.now.at].join()
-    if (team !== among) { among = team; foes.fewer = ease.fewer }
+    if (team !== among) { among = team; foes.fewer = ease.fewer; for (const c of crew.list) c.fresh = false }
     foes.lean = ease.lean
     if (!story) return
     const {now} = story
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
     battle.duel = story.beat?.kind === 'boss'
-    const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away}))
-    if (!squad.following && !crew.idle && !film?.on) { story.step(dt,us); appoint(story,us) }
+    const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away,fresh:c.fresh}))
+    if (!squad.following && !crew.idle && (!film?.on || film.alone && crew.list.length > 1)) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null
     if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
@@ -357,7 +357,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const feet = [new T.Vector3(),new T.Vector3()], eyes = new T.Vector3(), wrists = [new T.Vector3(),new T.Vector3()]
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
-  const squad = createSquad({film:() => film,ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
+  const squad = createSquad({hall,film:() => film,start:() => start,ctx,kit,ground,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
   // What is shown before the chapter begins (film/); not where chapters are
   // tried out, unless the address asks for it.

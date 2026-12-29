@@ -24,6 +24,7 @@
 import * as T from 'three'
 import {NEXT} from '../growth.js'
 import {most,room} from '../few.js'
+import {strength} from '../../squad/crew.js'
 import {notice} from './stealth.js'
 import {shape} from './props.js'
 
@@ -61,7 +62,7 @@ export function createSummit(env, guards, {tops, stones = null}) {
   const left = list => list.filter(o => !o.down).length
   const groundOf = (x, z) => crew.nearest(x,z).ground
   const living = () => foes.men.filter(m => m.on && !m.dead).length
-  const all = () => most(foes,crew.list.length), places = () => room(foes,crew.list.length)
+  const all = () => most(foes,strength(crew)), places = () => room(foes,strength(crew))
   // How many places those behind him have, and how many of them are open still.
   const behind_ = () => Math.min(left(rear),Math.max(1,Math.round(all()*BACKS)))
   const kept = () => Math.max(0,behind_()-rear.filter(here).length)

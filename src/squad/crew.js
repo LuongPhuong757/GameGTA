@@ -3,6 +3,9 @@
 // it is a list of one, and all goes as it always did.
 export const NAMES = ['Cắt','Ưng','Én','Cú','Sếu']
 export const MOST = NAMES.length
+// How many the fight has reckoned with: whoever came in the middle of it
+// (`fresh`, index.js) counts from the next team on.
+export const strength = crew => crew.list.reduce((n,c) => n+!c.fresh,0)
 
 /* `ground`: what is known of the ground about the player here (soldier/
    ground.js); `survey()`: another of the same, for a teammate far from him. */
