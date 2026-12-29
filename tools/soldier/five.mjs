@@ -84,16 +84,30 @@ export async function wire(port, {ms, by = 0, stall = 0, often = 0}) {
     let slow = null
     near.setNoDelay(true); far.setNoDelay(true)
     const way = (from, to, key) => {
-      let due = 0, flying = 0
+      // One after the other: timers of their own could change places by a
+      // millisecond, and what TCP brings is never out of order.
+      let due = 0, flying = 0, timer = null
+      const under = [], pump = () => {
+        timer = null
+        while (under.length && under[0].due <= performance.now()) {
+          const {chunk} = under.shift()
+          flying -= chunk.length
+          if (!to.destroyed) to.write(chunk)
+        }
+        if (flying < WINDOW) from.resume()
+        if (under.length) timer = setTimeout(pump,Math.max(1,under[0].due-performance.now()))
+        else if (from.destroyed) to.end()
+      }
       from.on('data',chunk => {
         if (slow === null && key === 'up') slow = chunk.subarray(0,12).toString().startsWith('GET /squad')
         if (!slow) { if (!to.write(chunk)) { from.pause(); to.once('drain',() => from.resume()) } return }
         const now = performance.now(), late = ms+(Math.random()*2-1)*by+(Math.random() < often/20 ? stall : 0)
         due = Math.max(due,now+late)
         if ((flying += chunk.length) > WINDOW) from.pause()
-        setTimeout(() => { flying -= chunk.length; if (flying < WINDOW) from.resume(); if (!to.destroyed) to.write(chunk) },due-now)
+        under.push({chunk,due})
+        timer ??= setTimeout(pump,Math.max(1,due-now))
       })
-      from.on('close',() => to.destroy()); from.on('error',() => to.destroy())
+      from.on('close',() => { if (!under.length) to.destroy() }); from.on('error',() => to.destroy())
     }
     way(near,far,'up'); way(far,near,'down')
   })
@@ -105,9 +119,10 @@ export async function wire(port, {ms, by = 0, stall = 0, often = 0}) {
 export function bot(port, mode, k, {talks = true} = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/squad?code=${CODE}&key=bot-number-${k}&mode=${mode}`,{headers:{origin:`http://127.0.0.1:${port}`}})
   ws.binaryType = 'arraybuffer'
-  const me = {id:0,host:1,men:[],spot:null,shots:0,close:() => { clearInterval(own); clearInterval(voice); ws.close() }}
+  const me = {id:0,host:1,men:[],spot:null,shots:0,close:() => { me.over = true; clearInterval(own); clearInterval(voice); ws.close() }}
   const send = (who, data) => ws.readyState === 1 && ws.send(pack(who,data)), t0 = performance.now(), cut = v => Math.round(v*100)/100
   let got = 0, told = 0
+  ws.onclose = e => { if (!me.over) console.log(`   bot ${k} is gone: ${e.code} ${e.reason}`) }
   ws.onmessage = e => {
     const bytes = new Uint8Array(e.data)
     if ((got += bytes.length)-told >= SAYS) { told = got; send(ROOM,{got}) }
@@ -203,7 +218,9 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
       story.back(players,false)
       motor.reset(motor.position.clone().set(...at),0)
       __m.five = {at,down:0}
-      setInterval(() => { battle.health = 100; if (fewer) foes.fewer = fewer; if (now.limit > 0) now.limit = 200; if (now.line) now.line.left = Math.min(now.line.left,.3); if (!__m.five.free) for (const m of foes.men) if (m.on && !m.dead) m.hp = Math.max(m.hp,900) },100)
+      // Held there: the game sets it anew with every team.
+      if (fewer) Object.defineProperty(foes,'fewer',{get:() => fewer,set() {}})
+      setInterval(() => { battle.health = 100; if (now.limit > 0) now.limit = 200; if (now.line) now.line.left = Math.min(now.line.left,.3); if (!__m.five.free) for (const m of foes.men) if (m.on && !m.dead) m.hp = Math.max(m.hp,900) },100)
     },[{...plan,find:null},String(plan.find),players,fewer])
     await sleep(2500)
     // About the maker, a few metres apart, where one can stand.
