@@ -42,6 +42,8 @@ The detailed places (`place-*.webp`, made by `tools/street/places.mjs`): [Poly H
 
 The soldier (`soldier.bin`, `soldier.webp`, `soldier-n.webp`, made by `tools/soldier/`): "S.W.A.T. Operator" by jeandiz, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://sketchfab.com/3d-models/9e82fabf26194896b5ad4a364d864eab — simplified, re-baked, recoloured and given his own markings and badge here.
 
+The other characters (`cast-*.bin`, `cast-*.webp`, made by `tools/soldier/cast.py`): from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) Microsoft Corporation, [MIT License](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md) — Security_Female_01, Military_Female_02, Military_Male_05, Male_Adult_10, Police_Male_04, Male_Adult_05 — bodies and heads put together, moved onto the soldier's bones, dyed, and with every name, flag and badge removed here.
+
 The boats (`boats.bin`, `boat.webp`, `ski.webp`, made by `tools/boats/`), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified, re-baked, and with every name, badge and piece of lettering removed here:
 - "bateau RIVA boat" by Configcars / maxipub — https://sketchfab.com/3d-models/bateau-riva-boat-91f0f11ba42b4000abf788d54d73b9b1
 - "Kawasaki 310XUltra Jet Ski" by XOIAL — https://sketchfab.com/3d-models/kawasaki-310xultra-jet-ski-37a2348f02da472d98310fd5621307c6

@@ -112,7 +112,7 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
     const restart = get('.actions [data-do="reset"]')
     restart.removeAttribute('aria-keyshortcuts')
     restart.querySelector('kbd')?.remove()
-    get('.actions [data-panel="crowd"] span').textContent = 'Chơi chung'
+    get('.actions [data-panel="crowd"] span').textContent = 'Nhân vật · Chơi chung'
   }
   const pauseCard = get('article'), raceCard = get('article.race'), atlasCard = get('article.atlas')
   // The pages of the menu, each behind a tile of the main page: Account

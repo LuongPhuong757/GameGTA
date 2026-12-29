@@ -1,5 +1,5 @@
 // Those who hold the open houses, and what is found there. A house's men
-// stand their watch till the player comes in or fires on them, one team at a
+// go their rounds in it (../rounds.js) till the player comes in or fires on them, one team at a
 // time; once shot they are not back till the chapter starts anew.
 import {createCrew} from '../../squad/crew.js'
 import {FLOOR,STREET,inside,rooms} from './plans.js'
@@ -14,7 +14,8 @@ export function createGarrisons({foes, motor, ground, gear, battle, camps = null
   const list = rooms.map(r => {
     const all = r.watch.flatMap((team,k) => team.map(at => ({...r.at(at),team:k})))
     const patches = r.watch.map((_,k) => { const mine = all.filter(w => w.team === k), n = mine.length; return {x:mine.reduce((s,w) => s+w.x,0)/n,z:mine.reduce((s,w) => s+w.z,0)/n,r:Math.min(9,r.d/2-1)} })
-    const home = {id:'house-'+r.plan,room:r,all,patches,yaw:0,down:new Set(),team:-1,done:false,box:null,emptied:false,lent:false}
+    const home = {id:'house-'+r.plan,room:r,all,patches,yaw:0,down:new Set(),team:-1,done:false,box:null,emptied:false,lent:false,
+      rounds:{r:8,stay:0,inward:true,within:(x,z) => inside(r,x,z,-.7)},leash:24}
     home.killed = man => {
       home.down.add(man.post)
       const {team} = all[man.post]

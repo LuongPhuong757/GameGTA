@@ -13,6 +13,10 @@ varying vec2 uv_;
 varying float kind_;
 #ifdef SKINNED_MARKS
 uniform vec2 worn;
+uniform float bare;
+#endif
+#ifdef CAST
+uniform float cover;
 #endif
 #include <common>
 #include <skinning_pars_vertex>
@@ -22,6 +26,16 @@ void main(){
   uv_=uv;
   vec3 objectNormal=normal;
   vec3 transformed=position;
+  #ifdef CAST
+  // Another character (cast.js): under the soldier's vest his cloth is pressed
+  // flat, and under a hat or the helmet his hair.
+  if(worn.x>.5&&kind<.5)transformed-=normal*.024*smoothstep(.92,.98,position.y)*(1.-smoothstep(1.47,1.55,position.y))*(1.-smoothstep(.17,.22,abs(position.x)));
+  if(cover>.5&&kind>.5&&position.y>1.75){
+    vec3 mid=vec3(-.005,1.75,.054),q=(position-mid)/vec3(.088,.086,.107);
+    float l=length(q);
+    if(l>1.)transformed=mid+(position-mid)/l;
+  }
+  #endif
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
@@ -29,6 +43,8 @@ void main(){
   // What he has not got is folded away: the vest with its pouches and badge,
   // the helmet with the goggles on it.
   if(worn.x<.5&&(abs(kind-1.)<.5||abs(kind-8.)<.5||abs(kind-10.)<.5)||worn.y<.5&&(abs(kind-3.)<.5||abs(kind-7.)<.5))transformed=vec3(0.,.9,0.);
+  // Where another has his place (cast.js), nothing of him but the vest and helmet.
+  if(bare>.5&&(kind<.5||kind>1.5&&kind<2.5||kind>3.5&&kind<6.5||abs(kind-9.)<.5))transformed=vec3(0.,.9,0.);
   #endif
   n_=normalize(mat3(modelMatrix)*objectNormal);
   vec4 w=modelMatrix*vec4(transformed,1.);
@@ -122,11 +138,13 @@ void main(){
   #endif
 
   // Black and city grey: the jacket, the armour over it darker still.
+  #ifndef CAST
   if(k==0)base*=vec3(.80,.81,.84);
   else if(k==1)base*=vec3(.50,.51,.53);
   else if(k==8||k==9)base*=.72;
   else if(k==2)base*=.7;
   else if(k==6)base=mix(vec3(dot(base,vec3(.3,.59,.11))),base,.80)*.62;
+  #endif
   #ifdef SKINNED_MARKS
   // Plain grey cloth at the first level, slate at the second, black at the
   // third.
@@ -191,6 +209,10 @@ void main(){
   }
   if(k==1)mark=smoothstep(1.352,1.356,rest_.y);
   if(k==3)mark=(1.-smoothstep(.030,.032,abs(rest_.x+.004)))*smoothstep(1.700,1.704,rest_.y);
+  #ifdef CAST
+  // Cloth only: not the bare arm below a short sleeve.
+  mark*=paint1.a;
+  #endif
   if(mark>0.){
     base=mix(base,team.rgb*(.58+1.05*light1)*(1.-.75*ink1),mark*.96);
     rough=mix(rough,.80,mark);
@@ -267,7 +289,8 @@ void main(){
   lit+=team.rgb*mark*night*(.16+.10*n.y);
   #endif
   // The goggles' lenses.
-  #ifdef FOE
+  #ifdef CAST
+  #elif defined(FOE)
   lit=mix(lit,vec3(.05,.06,.07)+.12*lit,paint1.a);
   #else
   lit=mix(lit,paint1.rgb*mix(1.9,2.2,night)+vec3(.22,.01,.01),paint1.a);
@@ -278,12 +301,13 @@ void main(){
 // `ctx.bare`: without the city's sky and shadows, to look at the pose alone.
 // `plain`: for a thing without a sheet, by what each part is made of alone;
 // 'team': one with cloth of the player's own colour besides (outfit.js).
-export function soldierPaint(ctx, kit, body, foe = false, plain = false) {
-  const own = {colour:{value:kit.colour},detail:{value:kit.detail},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
+// `other`: the sheets of another character ({colour, detail}, cast.js).
+export function soldierPaint(ctx, kit, body, foe = false, plain = false, other = null) {
+  const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,
-    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...foe && {FOE:1},...plain && {PLAIN:1},...plain === 'team' && {TEAM:1}},
+    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...other && {CAST:1},...foe && {FOE:1},...plain && {PLAIN:1},...plain === 'team' && {TEAM:1}},
     uniforms:{...ctx.u,lantern:ctx.u.lantern,flare:ctx.u.flare,...own},
     vertexShader,
     fragmentShader:fragmentShader
@@ -294,5 +318,5 @@ export function soldierPaint(ctx, kit, body, foe = false, plain = false) {
   })
 }
 // `paint`: whose shadow it is, for what he wears.
-export const soldierDepth = paint => new T.ShaderMaterial({name:'Soldier silhouette',...paint?.uniforms?.worn && {defines:{SKINNED_MARKS:1},uniforms:{worn:paint.uniforms.worn}},side:T.DoubleSide,colorWrite:false,vertexShader,
+export const soldierDepth = paint => new T.ShaderMaterial({name:'Soldier silhouette',...paint?.uniforms?.worn && {defines:{SKINNED_MARKS:1},uniforms:{worn:paint.uniforms.worn,bare:paint.uniforms.bare}},side:T.DoubleSide,colorWrite:false,vertexShader,
   fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
