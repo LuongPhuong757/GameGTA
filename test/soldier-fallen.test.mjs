@@ -22,6 +22,7 @@ function play(number, facts, {seed = 1, dull = false, votes = {}} = {}) {
     if (b?.kind === 'solve' && d.now.riddle && !d.now.riddle.done) { if (dull) d.now.riddle.misses = 3; else d.act(0,d.hint(0)) }
     d.step(.25,[{x:p?.x ?? 0,z:p?.z ?? 0,y:p?.y,down:false}])
     const l = d.now.line
+    if (l) assert.equal(typeof l.text,'string','one line in another in '+number+': '+l.text)
     if (l && said.at(-1)?.[2] !== l.id) said.push([l.who,l.text,l.id])
   }
   assert.ok(d.now.done,'stuck in '+number+' at '+d.now.at+' '+d.beat?.kind)

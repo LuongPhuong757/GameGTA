@@ -65,7 +65,7 @@ const ISLE = ['Bác Mẫn','Mẫn đây. Dò ngược từ đường ra về t�
 const MORE = ['Cắt','Toán Khôi gọi thêm tới rồi. Nửa cuốn sổ thì không giữ chân được ông ta.',{book:'lost'}]
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
 const NO = 'Không có gì để ông ta cầm. Ông ta sẽ đưa Vy đi ngay, và anh phải tự đánh vào Đại bản doanh.'
-const offer = (book, lines, options, more) => ({kind:'choose',id:'deal',save:true,when:{book},goal:'Trả lời Khôi',lines:lines.map(l => l.at ? ['Khôi',l] : l),options,...more})
+const offer = (book, lines, options, more) => ({kind:'choose',id:'deal',save:true,when:{book},goal:'Trả lời Khôi',lines:lines.map(l => typeof l === 'string' ? ['Khôi',l] : l),options,...more})
 // Who made the false book: Lâm, or Hà in his hand; or no one but himself.
 const NONE = {lam:['dead',null],ha:['dead',null]}
 const trap = (by, size, lines) => ({kind:'fight',save:true,cut:true,when:{deal:'fake',...by},limit:[155,185],flares:15,goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'grenade',id:'eight-n'+size+(by.ha === 'alive' ? 'h' : '')},

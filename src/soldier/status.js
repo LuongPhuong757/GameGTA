@@ -195,11 +195,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     hide(later,!over || !s.later)
     if (over && s.later) text(later,'Việc này sẽ được nhớ · '+s.later)
   }
-  // The same for the whole chapter, on the card at its end; after the last who
-  // comes home, who does not, and why (`rows` of its ending, story/ten.js).
+  // The same for the whole chapter, on the card at its end; or, after the last,
+  // who comes home, who does not, and why (`rows` of its ending, story/ten.js).
   function reckon({now,chapter}) {
     const ul = card.querySelector('ul'), rows = now.done && chapter.ending?.(now.facts)?.rows || []
-    const all = now.done ? [...rows.map(({name,text,well}) => ({name,won:text,lost:text,well})),...now.log.map(({at,well}) => ({...chapter.beats[at]?.stake,well}))].filter(s => s.name) : []
+    const all = !now.done ? [] : rows.length ? rows.map(({name,text,well}) => ({name,won:text,lost:text,well})) : now.log.map(({at,well}) => ({...chapter.beats[at]?.stake,well})).filter(s => s.name)
     hide(ul,!all.length)
     ul.replaceChildren(...all.map(({name,won,lost,later,well}) => {
       const li = document.createElement('li'), mark = document.createElement('i'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small')
