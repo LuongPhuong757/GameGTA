@@ -289,6 +289,7 @@ export default defineConfig(({command,mode})=>{
         // The streets' photographed surfaces and detailed models (tools/street).
         if(existsSync('data/street'))cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
         // What the characters say (tools/voices).
+        if(existsSync('data/music'))cpSync('data/music',out+'/music',{recursive:true,filter:src=>!src.endsWith('.md')})
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
         // Saigon's, made by tools/saigon from OpenStreetMap.

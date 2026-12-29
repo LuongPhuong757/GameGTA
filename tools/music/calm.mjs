@@ -1,4 +1,4 @@
-// The quiet music of the films and of talk (src/soldier/calm.js): written
+// An earlier quiet music for films and talk, now out of use (data/music has what is played): written
 // here, note by note, and played by sums. Twelve bars of four seconds, a loop.
 //
 //   node tools/music/calm.mjs     -> data/voices/nhac-<hash>.bin (an MP3)

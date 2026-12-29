@@ -25,7 +25,7 @@ function rules(text){
   return out
 }
 
-const samples=['/assets/index-Bx4rztk1.js','/assets/courses-8bIKU5yT.css','/assets/barlow-latin-800-BaEn-VSx.woff2',
+const samples=['/music/goliath-4ec5101e97.bin','/assets/index-Bx4rztk1.js','/assets/courses-8bIKU5yT.css','/assets/barlow-latin-800-BaEn-VSx.woff2',
   '/assets/barlow-latin-800-CIcWFzQg.woff','/assets/crossings-D0Ya__3e.mp3','/assets/kai-Cp9SFhKV.webp',
   '/island/base-8cdfb690df.bin','/island/index.json','/island/plan.json','/favicon.ico','/apple-touch-icon.png',
   '/icon-192.png','/icon-512.png','/manifest.webmanifest','/share.jpg']

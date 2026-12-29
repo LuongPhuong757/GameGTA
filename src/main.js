@@ -48,6 +48,7 @@ import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
 import {squadPanel} from './squad/panel.js'
+import {settle} from './radio/aside.js'
 
 // Over a home's wifi (scripts/serve.mjs --lan) the page has no secure address,
 // and the browser keeps this one thing back.
@@ -436,6 +437,7 @@ function realtime(ctx,game,wardrobe){
     soldier.voice.play=play=>sound.effect((bell,out)=>play(bell,soldier.speech.under(bell,out)))
     soldier.voice.bell=()=>sound.enabled&&sound.on?sound.context:null
     soldier.voice.tunes=()=>sound.music
+    soldier.voice.radio=()=>!!radio?.sounding
     // Whether it may be heard yet: 'off', 'running', or not before a tap.
     soldier.voice.sound=()=>{if(!sound.on)return 'off';if(!sound.context)sound.start();return sound.context?.state??'none'}
   }
@@ -497,16 +499,19 @@ function realtime(ctx,game,wardrobe){
   }).catch(error=>console.warn('Could not load the action modes',error))
   // Without the radio, the game's own score is the music.
   let radio=null
-  if(!tuner)sound.soundtrack(true)
+  // The soldier has music of his own (soldier/score.js), and the radio is
+  // aside of it.
+  if(!tuner)sound.soundtrack(!soldier)
   else import('./radio/index.js').then(m=>{
     radio=m.radio({sound,paused:()=>state.paused,
       hold(on){if(on!==state.paused)actions.togglePause()},
       music:()=>actions.toggleMusic(),
-      keep:(node,back)=>ui.menu.keep(node,back)})
+      keep:(node,back)=>ui.menu.keep(node,back),aside:!!soldier})
     // Where there are no stations, the pause menu's switch is the music's.
-    if(!radio.offered)ui.menu.rename?.('toggleMusic','Music')
+    if(!radio.offered&&!soldier)ui.menu.rename?.('toggleMusic','Music')
     sync()
-  }).catch(()=>{sound.soundtrack(true);sync()})
+  }).catch(()=>{if(!soldier)sound.soundtrack(true);sync()})
+  if(soldier)ui.menu.rename?.('toggleMusic','Nhạc')
   // The Character panel, offered to the pause menu: a person, an outfit or a
   // rope color applies at once, on the figure behind it.
   // The player's name, the leaderboard's, is its first section: changed
@@ -859,8 +864,8 @@ function realtime(ctx,game,wardrobe){
       n++
       if(sound.enabled)sound.update(game.listen())
     }
-    // A film or talk: the radio and the score are still, and the city far off.
-    if(soldier){const {calm}=soldier.voice;radio?.hush(calm.on);sound.hush(calm.on,!!soldier.film?.on)}
+    // The radio is still but on a quiet way; in a film the city is far off.
+    if(soldier){const {on}=soldier.voice.score;radio?.hush(on);sound.hush(on,!!soldier.film?.on)}
     const {frame}=perf
     frame.step=perf.now()-began
     // Count new game frames. Fast displays may call paint several times per tick.
@@ -978,6 +983,7 @@ function realtime(ctx,game,wardrobe){
 }
 
 // The sound, made with the page. Nothing of it plays before a key or tap.
+if(fighting)settle()
 const sound=createSound({act:name=>report?.act(name)})
 
 async function start(){
