@@ -11,10 +11,10 @@ import {SPECS,PAINTS,refitRare} from '../manhattan/rare.js'
 // One in so many; how far apart two of a kind stand, and any two.
 export const ONE_IN = 15, KIND = 100, ANY = 14
 // Where one always stands: {x, z, yaw, kind, and its paint or by lot}. All are kerbside places about
-// the street he starts in, the first a few steps ahead of him: not beside
-// him, where streetStart (soldier/index.js) wants room. The map's own come
-// with it (ctx.showcars).
-export const SPOTS = [{x:35.1,z:16.7,yaw:0,kind:'bull',paint:0xe8b400},{x:35.2,z:51.9,yaw:0,kind:'g'},{x:56.3,z:21.8,yaw:Math.PI,kind:'grand'},{x:14.6,z:95.1,yaw:-Math.PI/2,kind:'nine'},{x:56.3,z:47.5,yaw:Math.PI,kind:'saloon'}]
+// the street he starts in: one down that street, the others some two hundred
+// metres off, each another way, so that they are to be come upon and not
+// had by asking. The map's own come with it (ctx.showcars).
+export const SPOTS = [{x:56.3,z:47.5,yaw:Math.PI,kind:'bull',paint:0xe8b400},{x:-112.64,z:-113.31,yaw:0,kind:'g'},{x:204.7,z:164.09,yaw:0,kind:'grand'},{x:-120.88,z:138.64,yaw:0,kind:'nine'},{x:213.6,z:-78.04,yaw:0,kind:'saloon'}]
 const PLAIN = ['sedan','hatch','mpv','wagon','taxi'], CELL = 128
 
 export function showroom(ctx, made) {

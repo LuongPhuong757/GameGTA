@@ -2,7 +2,7 @@
 // the avenue by the park, twice past streets that are shut, by the enemy's
 // post on the small square at the park's corner, a bus on an empty lot, and to
 // the wide street or the plaza by the studio where the tank is. All of it is
-// on the level of the street; the places are between the cars that stand there.
+// on the level of the street; what few cars stand there are clear of the places.
 const FLOOR = -19.2
 export const street = (x, z, y = FLOOR) => [x,z,y]
 

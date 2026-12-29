@@ -14,6 +14,7 @@ import {repaint} from '../manhattan/fleet.js'
 import {motorbikes} from '../saigon/bikes.js'
 import {desert} from './deserted.js'
 import {showroom} from './showroom.js'
+import {scarce} from './scarce.js'
 
 // The parked cars' bodies by the tile under each, for a map that brings its
 // tiles as the player nears. A car's hood and its cabin are a body each, and
@@ -58,12 +59,20 @@ export function kerbBodies(cars,models = {}) {
   }}
 }
 
+// What the emptied city has of cars, once they have fled it.
+export function emptied(ctx, made) {
+  desert(ctx,made)
+  showroom(ctx,made)
+  made.parked = scarce(made.parked)
+  return made
+}
+
 export function islandTraffic(ctx,plan) {
   const lights = optics()
   ctx.mapTraffic = traffic(ctx.low ? onPhone(plan) : plan)
   if (saigon) localise(ctx.mapTraffic)
   else repaint(ctx.mapTraffic)
-  if (ctx.deserted) { desert(ctx,ctx.mapTraffic); showroom(ctx,ctx.mapTraffic) }
+  if (ctx.deserted) emptied(ctx,ctx.mapTraffic)
   // A parked car's bodies join the streamed tiles' colliders rather than
   // the fixed ones: the fleet makes none of them (lent), and each tile's
   // are made as the tile comes (kerbBodies), not kept for the whole island.

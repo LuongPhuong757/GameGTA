@@ -15,6 +15,7 @@ import {traffic} from '../src/island/traffic/routes.js'
 import {repaint} from '../src/island/manhattan/fleet.js'
 import {desert} from '../src/island/traffic/deserted.js'
 import {showroom,ONE_IN,KIND,ANY,SPOTS} from '../src/island/traffic/showroom.js'
+import {RARES} from '../src/island/traffic/scarce.js'
 
 const car = (type, vz = 0) => ({x:0,z:0,dx:0,dz:1,type,loose:{vx:0,vz,spin:0,steer:0,f:vz,travel:0,size:SPECS[type]?.size ?? [1.88,1.46,4.6]}})
 const go = (c, s, ask) => { for (let t = 0; t < s; t += 1/120) { roll(c,1/120,ask); advance(c,1/120) } return c }
@@ -98,9 +99,12 @@ test('two of a kind never stand near each other, and each fits its place', () =>
     }
   }
 })
-test('one of each always stands near the start, and where the map asks', () => {
+test('one of each always stands about the start, well apart and no more than one near, and where the map asks', () => {
   assert.deepEqual(SPOTS.map(s => s.kind).sort(),[...RARE].sort())
-  for (const s of SPOTS) assert.ok(made.parked.some(c => c.type === s.kind && c.x === s.x && c.z === s.z) && Math.hypot(s.x-32,s.z-22) < 90,s.kind)
+  const off = s => Math.hypot(s.x-32,s.z-22)
+  for (const s of SPOTS) assert.ok(made.parked.some(c => c.type === s.kind && c.x === s.x && c.z === s.z) && off(s) < 260,s.kind)
+  assert.equal(SPOTS.filter(s => off(s) < 150).length,1)
+  for (const a of SPOTS) for (const b of SPOTS) if (a !== b) assert.ok(Math.hypot(a.x-b.x,a.z-b.z) >= RARES,a.kind+b.kind)
   const own = city({showcars:[{x:-900,z:40,yaw:1,kind:'nine'},{x:0,z:0,yaw:0,kind:'nonsense'}]}).parked
   const c = own.find(c => c.x === -900 && c.z === 40)
   assert.ok(c?.type === 'nine' && Math.abs(Math.atan2(c.dx,c.dz)-1) < 1e-9)

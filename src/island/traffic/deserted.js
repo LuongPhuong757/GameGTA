@@ -1,7 +1,7 @@
 // The city once everyone has fled it (ctx.deserted, where the soldier
 // fights): nothing drives. Some of the cars that would have been on the
 // move stand where their drivers left them, and are parked cars from then
-// on. What is left of the moving ones are a few places for the cars someone
+// on; most of all these are then taken away (scarce.js). What is left of the moving ones are a few places for the cars someone
 // drives (soldier/drive.js), which have their lamps on.
 import {rng} from '../../world/batch.js'
 import {envelope} from '../../world/street/fleet.js'

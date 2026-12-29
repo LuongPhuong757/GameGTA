@@ -69,7 +69,7 @@ export const four = {
       fail:{facts:{shift:'late'},lines:[['Vy','Đổi gác xong rồi. Giờ trong đó đông hơn, anh phải cẩn thận hơn đấy.']]}},
     {kind:'go',save:true,roll:['road',0],when:{shift:'late'},...GATE},
     {kind:'go',save:true,roll:['road',1],sides:[[-568,-566],[-572,-320]],...GATE,lines:[
-      ['Vy','Lấy một chiếc xe mà đi. Chúng nấp sau xe đậu ở hai chỗ dọc đường, đừng dừng lại giữa phố.']]},
+      ['Vy','Lấy một chiếc xe mà đi. Chúng phục sẵn ở hai chỗ dọc đường, đừng dừng lại giữa phố.']]},
     {kind:'talk',when:{barge:'saved'},lines:[
       ['Người lái đò','Người trên sà lan vừa đốt pháo ngoài bờ sông. Vài tên gác cổng chạy ra đó rồi.']]},
 

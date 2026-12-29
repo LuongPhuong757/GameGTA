@@ -18,7 +18,7 @@ import {BREAKS,COURIER,FIRST,SQUARE,TANKS,WORKS,street} from './avenue.js'
 const HURT = 'hurt', LED = ['free',null], DEAD = ['dead',null]
 // The first drive: who comes, by the dice; a hurt colonel has fewer to send.
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[85,105],hounds,sides,size:4,goal:'Lấy xe, chạy về phía phòng thu',place:'chan',on:street(3142,88),within:18,lines:[
-  ['Cắt','Xe đậu kín lề đường. Lại gần một chiếc, bấm F.'],
+  ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines]})
 const TOLD = ['Khôi','Tất cả các chốt: cậu ta đang xuống phố. Cho xe đuổi theo. Bắn vào xe.'], LOST = ['Lính Khôi','Đại tá bị thương rồi, ai chỉ huy đây? ...Cứ đuổi theo nó đã!']
 
