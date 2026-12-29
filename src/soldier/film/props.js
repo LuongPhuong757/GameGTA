@@ -3,6 +3,7 @@
 // from the start, unseen, so that nothing is made ready while a film runs, and
 // taken out of it once it is over.
 import * as T from 'three'
+import {FALCON} from './falcon.js'
 
 const V = (x, y, z) => new T.Vector3(x,y,z)
 export const box = (x, y, z, w, h, d) => new T.BoxGeometry(w,h,d).translate(x,y,z)
@@ -38,17 +39,11 @@ const SIDE = 512
 const TILE = {falcon:[0,0,.5,.5],sign:[.5,0,1,.25],page:[.5,.25,.75,.5],clock:[.75,.25,1,.5],band:[0,.5,1,.75],foam:[0,.75,.25,1]}
 function sheet() {
   const c = Object.assign(document.createElement('canvas'),{width:SIDE*2,height:SIDE*2}), g = c.getContext('2d')
-  // The badge: a falcon in its dive, on the green of the squad.
+  // The badge: the squad's falcon, on its green.
   g.fillStyle = '#17352f'; g.fillRect(0,0,SIDE,SIDE)
   g.save()
-  g.translate(256,256); g.rotate(-.5)
-  g.fillStyle = '#e9dfc4'
-  const wing = s => { g.beginPath(); g.moveTo(0,-34); g.bezierCurveTo(s*70,-96,s*140,-120,s*196,-196); g.bezierCurveTo(s*196,-96,s*150,-20,s*96,34); g.lineTo(s*84,-6); g.lineTo(s*62,58); g.lineTo(s*50,18); g.lineTo(s*26,86); g.closePath(); g.fill() }
-  wing(1); wing(-1)
-  // The body, its head down between the wings, and the tail.
-  g.beginPath(); g.moveTo(0,-150); g.bezierCurveTo(34,-120,34,-60,30,10); g.lineTo(44,150); g.lineTo(16,132); g.lineTo(0,168); g.lineTo(-16,132); g.lineTo(-44,150); g.lineTo(-30,10); g.bezierCurveTo(-34,-60,-34,-120,0,-150); g.fill()
-  g.fillStyle = '#17352f'; g.beginPath(); g.arc(12,-108,6,0,7); g.fill()
-  g.fillStyle = '#d99a2b'; g.beginPath(); g.moveTo(-9,-142); g.lineTo(9,-142); g.lineTo(3,-176); g.closePath(); g.fill()
+  g.translate(256,256); g.scale(2.3,2.3)
+  g.fillStyle = '#e9dfc4'; g.fill(new Path2D(FALCON),'evenodd')
   g.restore()
   // The company's: a ring with a wave of air in it, and its name.
   const mark = (x, y, r, ink) => {

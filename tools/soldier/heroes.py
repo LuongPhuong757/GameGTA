@@ -256,13 +256,14 @@ def stuffs():
             a = (y*3 >= i)&(y*3 < i+1)&(x*3 >= j)&(x*3 < j+1); u = abs((x*3-j)-.5); v = y*3-i; edge = (v < .07)|(v > .93)|(u > .475); k = rows[i*3+j]; w = (u < .10)|(u > .32)&(u < .40)
             col[a] = np.where(w[...,None],k[1],k[0])[a]; col[a&edge] = .02; hi[a&~edge] = 1
     put('ribbons',col*(.85+.2*np.sin(y*n*2.1)[...,None]),hi*2,.7,0,1.)
-    # The falcon, stooping, gold on dark red: wings, body, tail.
-    X, Y = (x-.5)*2, (.5-y)*2; bird = np.zeros((n,n),bool); ax = abs(X)
-    for k in range(6): t = (ax-.10)/.62; mid = .34-.12*k+.30*t-.62*t*t*(.4+.12*k); bird |= (t > 0)&(t < 1-.10*k)&(abs(Y-mid) < .050*(1-t*.55))
-    bird |= ((X/.15)**2+((Y-.02)/.40)**2 < 1)|(np.hypot(X,(Y-.47)) < .13)|((X > .05)&(X < .25)&(abs(Y-.45) < .05*(1-(X-.05)/.2)))
-    for k in (-1,0,1): bird |= (Y < -.30)&(Y > -.74)&(abs(X-k*.16*(-.30-Y)/.44) < .055)
-    ring = abs(np.hypot(X,Y)-.93) < .055; g = (bird|ring).astype('f4'); disc = np.hypot(X,Y) < .99
-    k = STUFF.index('falcon'); put('falcon',np.where(g[...,None] > 0,np.array([.86,.64,.25]),np.array([.30,.022,.028])),blur(g[...,None],2)[...,0]*3,np.where(g > 0,.28,.8),np.where(g > 0,.95,0),1.); c[k//4*n:(k//4+1)*n,k%4*n:(k%4+1)*n,3] = disc
+    # The squad's falcon, gold on dark red in a gold ring: the outline all share (falcon.mjs), filled by what each row crosses.
+    X, Y = (x-.5)*2, (.5-y)*2; fine = 4; g = np.zeros((n*fine,n*fine),bool); mid = (np.arange(n*fine)+.5)/n/fine*2-1; told = open(os.path.dirname(os.path.abspath(__file__))+'/../../src/soldier/film/falcon.js').read().split("'")
+    for ring in next(q for q in told if q.startswith('M'))[1:].split('M'):
+        P = np.array([[float(v) for v in q.split(',')] for q in ring.rstrip('Z').split('L')])/100*.78
+        for a,b in zip(P,np.roll(P,-1,0)):
+            for r_ in np.where((mid >= min(a[1],b[1]))&(mid < max(a[1],b[1])))[0]: g[r_] ^= mid > a[0]+(b[0]-a[0])*(mid[r_]-a[1])/(b[1]-a[1])
+    g = np.maximum(g.reshape(n,fine,n,fine).mean((1,3)),abs(np.hypot(X,Y)-.93) < .045); disc = np.hypot(X,Y) < .99
+    k = STUFF.index('falcon'); put('falcon',np.array([.30,.022,.028])+g[...,None]*(np.array([.86,.64,.25])-np.array([.30,.022,.028])),blur(g[...,None].astype('f4'),1)[...,0]*3,.8-.52*g,.95*g,1.); c[k//4*n:(k//4+1)*n,k%4*n:(k%4+1)*n,3] = disc
     # A shoulder board: gold braid at its edges, two stars and a stripe on dark red.
     u, v = (x-.5)*2, y; star = np.zeros((n,n),bool)
     for cy in (.36,.58,.80): a = np.arctan2(u,(cy-v)*2.6); q = np.hypot(u*.9,(cy-v)*2.6*1.0); star |= q < .20+.11*np.cos(5*a)
