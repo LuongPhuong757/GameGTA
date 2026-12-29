@@ -14,7 +14,7 @@ import {createStealth} from './stealth.js'
 import {createSummit} from './summit.js'
 
 // On the drive there, of the brother she cannot reach.
-const UT = [[.3,['Vy','Út canh cửa hàng ở xa lắm. Tháng nào nó cũng gửi tiền về lợp mái.']],[.3,['Cắt','Vậy cậu ấy an toàn hơn cả hai ta.']]]
+const UT = [[.3,['Vy','Kho nó gác ở xa lắm. Tháng nào cũng gửi tiền lợp mái, tôi dặn giữ lại mà nó không nghe.']],[.3,['Cắt','Vậy cậu ấy an toàn hơn cả hai ta.']]]
 const GATE = {goal:'Tới cổng lớn Kyoto',place:'gate',on:kyoto(226,239),within:12}
 // Where it is, as the cipher tells it, and how he gets there.
 const WHERE = [
@@ -81,9 +81,7 @@ export const four = {
   title:'Cuốn sổ', number:4, left:'Còn 44 giờ', next:'Chương 5: Đảo San Hô', post:'b', from:[-580,-235], knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, solids:() => STEPS, scene:env => burning(env,createSummit(env,createStealth(env,{teams:WATCH,spares:brother,calls:facts => facts.radio === 'heard' ? 14 : 10}),{tops:TOPS,stones:STEPS})),
   beats:[
-    {kind:'talk',tune:'vy',lines:[
-      ['Cắt','Cô đang hát gì vậy?',null,{for:4.2}],
-      ['Vy','Bài ru em tôi hồi nhỏ. Tôi gọi Út hoài, nó vẫn không bắt máy.'],
+    {kind:'talk',lines:[
       ['Vy','Ta đang ở sau lưng Chốt B. Kyoto cuối đại lộ này, Lâm giấu cuốn sổ trong đó.'],
       ['Vy','Chỉ một máy mã ghi chỗ giấu. Chúng cũng đang tìm nó để đốt sổ.']]},
     // The gates of the canal in chapter 2, open or stuck.
@@ -93,6 +91,9 @@ export const four = {
       ['Vy','Cổng kênh Venice còn kẹt, không thuyền nào chở đồ lên cho anh được.']]},
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Tôi chở thêm cho anh một thùng đây. Mạng tôi còn là nhờ anh.']]},
+    {kind:'talk',tune:'vy',lines:[
+      ['Cắt','Lại bài đó.',null,{for:4.2}],
+      ['Vy','Bài của Út. Tôi ngân lúc chờ máy, mà nó vẫn không bắt.']]},
 
     // By car, before the watch is changed; or past those who wait at the kerb.
     {kind:'go',save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Tới Kyoto trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
@@ -158,8 +159,8 @@ export const four = {
       ['Cắt','Vậy sao giờ cậu chĩa súng vào tôi?'],
       ['Vy','Út? Là em hả Út? Cắt, đó là em trai tôi!'],
       ['Giọng lính','Chị Vy...? Người ta nói chị chết vì khí độc rồi mà.'],
-      ['Vy','Em nói em canh cửa hàng ở xa.'],
-      ['Em trai Vy','Canh cửa hàng thì bao giờ mới đủ tiền lợp mái, chị.'],
+      ['Vy','Em nói em gác kho ở xa mà.'],
+      ['Em trai Vy','Gác kho thì bao giờ mới đủ tiền lợp mái, chị.'],
       ['Vy','Mái dột thì lấy thau hứng. Về đi, Út.']]})),
     {kind:'choose',id:'brother',spares:true,save:true,goal:'Quyết định về em trai Vy',options:[
       {id:'friend',title:'Tin cậu ấy',text:'Để cậu ấy đi, cậu ấy hứa mở cửa và gọi lính đi chỗ khác.'},
