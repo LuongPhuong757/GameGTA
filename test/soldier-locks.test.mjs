@@ -372,3 +372,25 @@ test('no drums are stood before a door that is shut, though it looks like a wall
   const door = z => Math.abs(z-all[0]) < 5
   assert.ok(put((x,z) => !door(z)).every(z => Math.abs(z-all[0]) > 3))
 })
+
+test('nobody is put at a house in the moment its doors go shut: the ways there are still the old ones', () => {
+  const w = world(one,{facts:{first:'family'}}), k = choice(one)
+  w.at(k)
+  let first = null
+  for (let n = 0; n < 40 && !first; n++) { w.step(.05); first = w.patrols.ahead.find(o => o.place === 'family') }
+  assert.equal(first?.wait,true)
+  w.step(.4)
+  assert.equal(w.patrols.ahead.find(o => o.place === 'family').wait,false)
+  // Told so, none of them comes, not for the beat that asks for them either.
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  const foes = {men,watched:() => false,enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,open:() => true,height:() => -19.2,settle:(x,z) => [x,z],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {}}), at = {x:0,y:-19.2,z:0}, beat = {kind:'clear',place:'x',captors:3}
+  p.ahead = [{place:'x',captors:3,at,wait:true}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.equal(men.length,0)
+  p.ahead = [{place:'x',captors:3,at,wait:false}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.ok(men.length > 2)
+})

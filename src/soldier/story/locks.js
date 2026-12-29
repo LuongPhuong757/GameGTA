@@ -265,11 +265,14 @@ void main(){
     const list = []
     for (const l of all) {
       if (l.off || !l.h) continue
+      // Just shut, its doors are still open for whoever asks for a way: nobody
+      // is put there yet, or he might stand in a yard with no way to it.
+      const wait = l.doors.some(d => d.stir > 0)
       // Those outside stay for as long as there is a door to be opened.
-      if (l.team && !(done(l) && opened(l))) { const {place,on:[x,z,y],...rest} = l.team; list.push({...rest,place,led:true,at:{x,z,y}}) }
+      if (l.team && !(done(l) && opened(l))) { const {place,on:[x,z,y],...rest} = l.team; list.push({...rest,place,led:true,wait,at:{x,z,y}}) }
       if (done(l)) continue
       const b = l.place && beats[l.mine.find(k => { const {roll,when} = beats[k]; return (!roll || now.run.rolls[roll[0]] === roll[1]) && met(when,{...now.facts,...l.when && Object.fromEntries(Object.entries(l.when).map(([k,v]) => [k,[v].flat()[0]]))}) }) ?? l.mine[0]]
-      if (b && now.places[l.place]) list.push({place:l.place,at:now.places[l.place],captors:b.captors,groups:b.groups,shields:b.shields})
+      if (b && now.places[l.place]) list.push({place:l.place,wait,at:now.places[l.place],captors:b.captors,groups:b.groups,shields:b.shields})
     }
     return list
   }

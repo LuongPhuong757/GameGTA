@@ -19,7 +19,7 @@
 //
 // Those who hold a place that is locked up (story/locks.js) are there before
 // any beat asks for them, `ahead`: [{place, at: {x, y, z, ...}, captors or
-// groups, shields}], as soon as the squad comes that way, and not before its
+// groups, shields, wait: not just yet}], as soon as the squad comes that way, and not before its
 // eyes. Whom it has shot stays down, also if it goes off and comes back. One
 // of those outside is their leader (roles.js, captain).
 import {TEAM,teamOf} from './growth.js'
@@ -316,7 +316,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
   // Those of a place that is held, if it is time for them.
   function garrison(place, o, spare = 0) {
-    if (!place || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
+    if (!place || o.wait || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
     if (o.groups) return hold(place,o,spare)
     if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && crew.off(place.x,place.z) > HERE) return
     const t = captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led)

@@ -283,6 +283,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (now.done) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
     for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)
+    // The doors first: nobody is put at a house before it is shut.
+    locks.step(dt,now)
     patrols.step(dt,now,story.beat,story.place)
     lodge(now)
     held?.step(dt,now)
@@ -293,7 +295,6 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     blackout?.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
-    locks.step(dt,now)
     bolt(now)
     if (barricades.length) barricades[0].time.value += dt
   }
