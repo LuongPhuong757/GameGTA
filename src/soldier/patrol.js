@@ -33,9 +33,9 @@ import {keepers,posts,strollers} from './story/houses.js'
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
 const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
 // How near they are at last put in place though it is in sight, and how long
-// that is waited for while the squad is farther off than FAIR; how far off one
+// that is waited for while the squad is farther off than FAIR, or nearer; how far off one
 // of those before a house may give way to another, and how near they are put.
-const PLAIN = 30, FAIR = 52, PATIENT = 4, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
+const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -187,9 +187,18 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // but not for ever.
   function plain(name, places) {
     if (!foes.watched || !camera) return false
-    const p = places[0], d = crew.off(p.x,p.z), s = tries.get(name) ?? {since:clock,next:0}
+    const p = places[0], d = crew.off(p.x,p.z), s = tries.get(name) ?? {since:clock,next:0}, seen = ({x, z}) => foes.watched(x,ground.height(x,z),z,camera)
     tries.set(name,s)
-    if (d < PLAIN || d > FAIR && clock-s.since > PATIENT || !places.some(p => foes.watched(p.x,ground.height(p.x,p.z),p.z,camera))) { tries.delete(name); return false }
+    // One on his round may as well begin it where nobody looks.
+    for (const p of places) if (p.round?.length > 1 && seen(p)) {
+      const k = p.round.findIndex(([x,z]) => !seen({x,z}) && places.every(o => o === p || Math.hypot(o.x-x,o.z-z) > 2)), [x,z] = p.round[k] ?? []
+      if (k < 1) continue
+      if (p.patch && p.patch.x === p.x && p.patch.z === p.z) p.patch = {...p.patch,x,z}
+      p.round = [...p.round.slice(k),...p.round.slice(0,k)]
+      const [u,v] = p.round[1]
+      Object.assign(p,{x,z,yaw:Math.atan2(x-u,z-v)})
+    }
+    if (d < PLAIN || clock-s.since > (d > FAIR ? PATIENT : LONGER) || !places.some(seen)) { tries.delete(name); return false }
     s.next = clock+.4
     return true
   }

@@ -333,3 +333,27 @@ test('men who hold a place are there before any beat asks, whole but for those h
   for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
   assert.ok(p.cleared.has('gate') && !there().length)
 })
+
+test('looked at without a break they still come: on a round from where nobody looks, or after a while', () => {
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  let eyes = () => false
+  const foes = {men,watched:(x,y,z) => eyes(x,z),enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,seen:false,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,known:() => true,open:() => true,height:() => -19.2,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const r = rooms.find(r => r.plan === 'bank'), cell = r.cells.findIndex(c => c.hold), there = () => men.filter(m => m.on && !m.dead)
+  const begin = () => { for (const m of men) m.on = false; const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {},rooms}); p.ahead = [{place:'family',captors:3,at:{...r.at(r.cells[cell].hold),y:-19.1,house:r.plan,cell}}]; return (n) => { for (let k = 0; k < n; k++) p.step(.1,{at:2},{kind:'talk'},null) } }
+  me.position.set(r.box[2]+14,-19.1,r.middle.z)
+  begin()(10)
+  const chief = there().find(m => m.role === 'captain'), start = chief.march.position.clone()
+  // Only that one spot is looked at: he comes at once, from elsewhere.
+  eyes = (x,z) => Math.hypot(x-start.x,z-start.z) < 2
+  begin()(10)
+  const other = there().find(m => m.role === 'captain')
+  assert.ok(other && other.march.position.distanceTo(start) > 2)
+  // Everything is: not at once, but not never.
+  eyes = () => true
+  const go = begin(), off = crew.off(...Object.values(r.at(r.cells[cell].hold)))
+  if (off > 30) { go(20); assert.equal(there().length,0) }
+  go(130)
+  assert.equal(there().length,4)
+})
