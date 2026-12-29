@@ -7,7 +7,7 @@ import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
 import {four} from '../src/soldier/story/four.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,spoken} from '../src/soldier/story/director.js'
 import {createStealth,notice,CALL} from '../src/soldier/story/stealth.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {WORKS,HILLS,HIDES,SETS,WATCH,WAYS,brother} from '../src/soldier/story/kyoto.js'
@@ -26,7 +26,7 @@ function play({rolls = {road:0,set:0,hide:0,out:0}, facts = {}, wish = 'friend',
     const b = d.beat, r = d.now.riddle
     if (b && played.at(-1) !== b) played.push(b)
     if (rings.includes(b?.quiet)) squad[0].x = 9999
-    else if (d.place && !(slow && b.fail)) Object.assign(squad[0],{x:d.place.x,z:d.place.z})
+    else if (d.place && !(slow && b.kind === 'solve')) Object.assign(squad[0],{x:d.place.x,z:d.place.z})
     else if (slow) squad[0].x = 9999
     if (state.fighting && d.now.clock > 2) state.fighting = false
     if (rings.includes(b?.quiet) && d.now.clock > 1) d.now.broken[b.quiet] = 1
@@ -36,7 +36,7 @@ function play({rolls = {road:0,set:0,hide:0,out:0}, facts = {}, wish = 'friend',
     d.step(1/60,squad)
   }
   assert.ok(d.now.done && !d.now.late,'it came to its end: '+d.now.at)
-  return {played,facts:d.now.facts,broken:d.now.broken,fights:played.filter(b => b.kind === 'fight' && !UNBID.includes(b.goal)).length}
+  return {played,log:d.now.log,facts:d.now.facts,broken:d.now.broken,fights:played.filter(b => b.kind === 'fight' && !UNBID.includes(b.goal)).length}
 }
 
 test('no post to take or hold; no more than four or five at once with one shield, told of when first met', () => {
@@ -63,7 +63,7 @@ test('unseen there is no fight at all; every bell brings one against time, and m
   assert.ok(throwers('loose') && !throwers('sunk'))
 })
 
-test('the cipher tells where the ledger is: solved it is read, got wrong or too late half a page is left', () => {
+test('the cipher tells where the ledger is: solved it is read, got wrong or too late half a page is left; and nothing else burns it', () => {
   for (let hide = 0; hide < 3; hide++) for (const how of [{},{dull:true},{slow:true}]) {
     const {played,facts} = play({rolls:{road:1,set:hide%2,hide,out:0},...how}), lost = !!(how.dull || how.slow)
     assert.equal(facts.book,lost ? 'lost' : 'read')
@@ -73,9 +73,39 @@ test('the cipher tells where the ledger is: solved it is read, got wrong or too 
     // Both ways the two engineers are named, and he knows whose hand it is.
     assert.match(said(played.find(b => b.kind === 'use' && b.place === 'ledger')),/Chim Cắt.*Hà.*Tín/)
   }
-  // Found out on the way there and too slow, it burns as well.
-  const {facts} = play({rings:['bell-2']})
-  assert.equal(facts.book,'read')
+  assert.equal(play({rings:['bell-2']}).facts.book,'read')
+  // Found out on the way there, or slow on the road, he does it over.
+  const others = four.beats.filter(b => b.kind !== 'solve')
+  assert.ok(others.some(b => b.loud === 'bell-2') && others.every(b => !b.fail && !b.stake && b.facts?.book !== 'lost' && b.facts?.shift !== 'late'))
+  assert.ok(!four.beats.some(b => [b.when?.shift].flat().includes('late')) && !WATCH.some(t => [t.when?.shift].flat().includes('late')))
+})
+
+// What is told of what hangs on it, and the director's own table of it.
+test('what the cipher decides is told as it begins, and stands on the card', () => {
+  const all = four.beats.filter(b => b.kind === 'solve')
+  assert.ok(all.every(b => b.stake === all[0].stake || JSON.stringify(b.stake) === JSON.stringify(all[0].stake)))
+  const {name,won,lost,later} = all[0].stake
+  assert.ok(name.length <= 24 && won.length <= 70 && lost.length <= 70 && /5, 8, 9/.test(later))
+  for (const dull of [false,true]) assert.deepEqual(play({dull}).log.map(l => l.well),[!dull])
+})
+
+test('the tune: hers as it begins; his behind the houses and again round the corner, both before the player decides, and told in no text', () => {
+  for (const wish of ['friend','bound','dead']) for (const dull of [false,true]) {
+    const {played} = play({wish,dull}), choose = played.findIndex(b => b.kind === 'choose'), before = played.slice(0,choose).filter(b => b.tune).map(b => b.tune)
+    assert.deepEqual(before,dull ? ['vy','ut'] : ['vy','ut','ut'])
+    const last = played[choose-1]
+    assert.ok(last.spares && last.tune === 'ut' && last.lines[0][1] === '' && last.lines[0][3].for > 3.5,'heard to its end before a word is said')
+    for (const b of played.slice(0,choose)) assert.doesNotMatch(said(b).split('Đứng yên!')[0],/sai.*nốt|em trai|giống bài/i)
+    // Three ways, each with its own answer; dead he is heard no more, nor she for a while.
+    const after = played.slice(choose+1), his = after.some(b => b.tune === 'ut' || (b.lines ?? []).some(l => l[0] === 'Em trai Vy'))
+    assert.equal(his,wish !== 'dead')
+    if (wish !== 'dead') continue
+    const lines = after.flatMap(b => spoken(b.lines,{brother:'dead',book:dull ? 'lost' : 'read'})), cut = lines.findIndex(l => /ch—$/.test(l[1])), next = lines.findIndex((l,k) => k > cut && l[0] === 'Vy')
+    assert.ok(next > cut+6)
+    assert.ok(lines.slice(cut+1).findIndex(l => l[0] === 'Giọng lạ') > 4 && lines.slice(cut+1,cut+6).reduce((n,l) => n+(l[2]?.for ?? 0),0) >= 6,'quiet before it goes on')
+    assert.ok(lines.filter((l,k) => k > cut && l[0] === 'Vy').every(l => l[1].length < 85))
+    assert.ok(lines.some(l => /phong bì tiền/.test(l[1])))
+  }
 })
 
 test('what is done with the brother is felt on the way out, by either way, and all of it leads to the coral island', () => {
@@ -89,7 +119,7 @@ test('what is done with the brother is felt on the way out, by either way, and a
     assert.ok(men(friend) < men(bound) && men(bound) < men(dead))
     for (const [k,p] of [friend,bound,dead].entries()) {
       assert.equal(p.facts.brother,['friend','bound','dead'][k])
-      assert.ok(p.played.length >= 12 && p.played.length <= 21,'beats: '+p.played.length)
+      assert.ok(p.played.length >= 12 && p.played.length <= 23,'beats: '+p.played.length)
       assert.match(said(p.played.at(-1)),/Hà.*Tín.*Đảo San Hô/)
       assert.ok(p.played.at(-2).place !== 'hold' && p.played.filter(b => b.limit).length >= 2)
     }
@@ -101,8 +131,9 @@ test('earlier chapters are felt: the boatmen, the barge, the boat full of people
   const who = facts => play({facts,rolls:{road:0,set:0,hide:0,out:1}}).played.flatMap(b => (b.lines ?? []).map(l => l[0]))
   for (const [facts,name] of [[{boatmen:'saved'},'Người lái thuyền'],[{barge:'saved'},'Người lái đò'],[{family:'saved'},'Người mẹ']]) { assert.ok(who(facts).includes(name)); assert.ok(!who({}).includes(name)) }
   assert.equal(play().facts.shift,'in')
-  const late = play({slow:true})
-  assert.equal(late.facts.shift,'late')
+  // The gates of the canal in chapter 2: open, a box; stuck, she says why there is none.
+  assert.ok(play({facts:{canal:'open'}}).played.some(b => b.gift?.id === 'four-canal') && !play().played.some(b => b.gift?.id === 'four-canal'))
+  assert.match(play({facts:{canal:'shut'}}).played.map(said).join(' '),/kênh Venice còn kẹt/)
 })
 
 test('those who go to see, or search, can get from their beats to wherever the player passes, and back', () => {
@@ -239,6 +270,11 @@ test('the brother: he holds his fire and goes, stays bound, or falls', () => {
     y.run(.5); y.men[0].stung = y.men[0].seen = true; y.run(1)
     assert.equal(y.s.awake.size,1)
     Object.assign(y.story.beat,{watch:false,quiet:undefined,spares:true}); y.now.at = 5
+    // He comes whistling, and has not seen him; then his rifle is up.
+    Object.assign(y.story.beat,{tune:'ut'}); y.now.line = {who:null,text:''}; y.now.said = 3
+    y.run(1)
+    assert.ok(y.s.him.man.safe && !y.s.him.man.aim)
+    y.now.line = {who:'Giọng lính',text:'Đứng yên!'}; y.now.said = 4
     y.run(1)
     const {man} = y.s.him
     assert.ok(man.safe && man.aim && y.men[0].calm)

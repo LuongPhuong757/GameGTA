@@ -70,12 +70,12 @@ export const brother = now => ({...HIDES[now.run?.rolls?.hide ?? 0].brother,fate
 // Who watches it, by teams of no more than three: each walks from point to
 // point of his `beat`, or stands at its only one, facing `yaw` (0: south);
 // `plate`: behind a shield; `pair`, `when`, `roll`: see stealth.js. Those of
-// the lanes are there till the bell has rung; more of them if the squad came
-// late, or lost the boat; and more by the ledger once they are warned.
+// the lanes are there till the bell has rung; more of them if the squad did not
+// come between two watches, or lost the boat; and more by the ledger once they are warned.
 const still = {kyoto:null}
 export const WATCH = [
   {name:'street',when:still,men:[{beat:[[222,186],[222,126]]}]},
-  {name:'late',when:{...still,shift:[null,'late']},men:[{beat:[[230,130],[230,190]]}]},
+  {name:'late',when:{...still,shift:null},men:[{beat:[[230,130],[230,190]]}]},
   // Before the houses, on the side the device is not.
   ...[[240,252],[212,200]].map(([a,b],k) => ({name:'porch',when:{...still,barge:['lost',null]},roll:['set',k],men:[{beat:[[a,206],[b,206]]}]})),
   ...[204.5,247.5].map((u,k) => ({name:'alley',when:still,roll:['set',k],men:[{beat:[[u,150]],yaw:NORTH}]})),

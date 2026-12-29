@@ -105,14 +105,18 @@ export const HEAD = {position:(([x,z,y]) => [x,y+.03,z])(isle(JETTY.u,JETTY.to,S
 export const LANDINGS = [isle(20,33),isle(-94,29,-21.05),isle(92,28,-21.1)]
 export const SEA = isle(-330,140,-22), PIER = isle(JETTY.u,JETTY.to-4,STREET+BOARDS)
 
-// Who watches each of them (stealth.js), by teams, `at`: which landing.
+// Who watches each of them (stealth.js), by teams, `at`: which landing; one
+// more where the boat full of people went up in chapter 3.
 export const WATCH = [
   {at:0,men:[{beat:[[11,30],[30,30]]},{beat:[[20,14]],yaw:0},{beat:[[31,18],[38,30]]}]},
   {at:0,spare:true,men:[{beat:[[-30,44],[-8,41]]},{beat:[[-26,24],[-12,22]]}]},
+  {at:0,when:{barge:'lost'},men:[{beat:[[48,20],[60,20]]},{beat:[[54,14]],yaw:-.4}]},
   {at:1,men:[{beat:[[-88,18],[-104,16]]},{beat:[[-80,14]],yaw:-.8}]},
   {at:1,spare:true,men:[{beat:[[-46,24],[-32,26]]},{beat:[[-40,6],[-28,4]]}]},
+  {at:1,when:{barge:'lost'},men:[{beat:[[-70,22],[-58,22]]},{beat:[[-64,14]],yaw:-.4}]},
   {at:2,men:[{beat:[[87,18],[101,18]]},{beat:[[78,16]],yaw:.8}]},
-  {at:2,spare:true,men:[{beat:[[52,14],[40,10]]},{beat:[[44,-4],[34,-8]]}]}
+  {at:2,spare:true,men:[{beat:[[52,14],[40,10]]},{beat:[[44,-4],[34,-8]]}]},
+  {at:2,when:{barge:'lost'},men:[{beat:[[62,26],[72,26]]},{beat:[[64,18]],yaw:.4}]}
 ].map(t => ({...t,men:t.men.map(m => ({...m,yaw:PLACE.yaw+Math.PI+(m.yaw ?? 0),beat:m.beat.map(([u,v]) => world(u,v))}))}))
 
 // The ways the island's captain takes in his boat (../quarry.js), from the
