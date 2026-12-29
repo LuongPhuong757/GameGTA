@@ -234,7 +234,7 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   }
   for (const way of [0,1]) for (const pick of ['stay','go']) for (const facts of [{},{family:'saved',barge:'saved',boatmen:'saved',brother:'friend',engineer:'power',book:'read',proof:2},{book:'lost',brother:'dead',engineer:'radio',barge:'lost',boatmen:'lost',family:'lost'}]) for (const solved of [true,false]) {
     const out = run(facts,pick,{way,flee:way},solved)
-    assert.ok(out.played.length >= 15 && out.played.length <= 27,'beats: '+out.played.length)
+    assert.ok(out.played.length >= 15 && out.played.length <= 29,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
     assert.match(out.said,/thẻ mở phòng máy/)

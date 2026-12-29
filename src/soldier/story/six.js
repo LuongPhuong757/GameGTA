@@ -84,8 +84,8 @@ export const six = {
       ['Vy','Đầu làng có cái thùng của đội săn. Trong đó phải có súng ngắm, anh sẽ cần đấy.']]},
     {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[['Vy','Út, em huýt thế cả làng nghe đấy.',null,{for:4}],[brother,'Tại em sợ. Trên này cao như thang máy vậy.']]},
     {kind:'talk',when:{brother:'friend'},lines:[
-      [brother,'Anh Cắt, làng trống trơn. Có mỗi một ông, áo dài tới gót.'],
-      [brother,'Ông ấy thấy em... rồi quay súng đi chỗ khác.']]},
+      [brother,'Anh Cắt, làng trống trơn. Có mỗi một chú, áo khoác dài tới gót.'],
+      [brother,'Chú ấy thấy em... rồi quay súng đi chỗ khác.']]},
     {kind:'talk',when:{brother:['bound','dead',null]},lines:[
       // Where he would have told them.
       [null,'',{brother:'dead'},{for:3.5}],['Vy','...Không có ai báo trước nữa. Để tôi tự đếm.',{brother:'dead'}],
