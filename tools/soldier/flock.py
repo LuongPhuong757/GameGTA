@@ -14,20 +14,21 @@ from cast import *
 import cast, heroes, beauty
 from heroes import Wear, W, H, CELL, STUFF, around, front
 unit = cast.unit
-SMILE = {'HB_07_MouthSmile':.12,'SR_34_Mouth_Smile_Left':.62,'SR_35_Mouth_Smile_Right':.72,'CheekSquintLeft':1.0,'CheekSquintRight':1.0,'EyeSquintLeft':.55,'EyeSquintRight':.55}
+SMILE = {'HB_07_MouthSmile':.12,'SR_34_Mouth_Smile_Left':.78,'SR_35_Mouth_Smile_Right':.88,'CheekSquintLeft':1.0,'CheekSquintRight':1.0,'EyeSquintLeft':.55,'EyeSquintRight':.55}
 LEAN, HUGE, SLIGHT = dict(trunk=.93,arm=.86,leg=.95), dict(trunk=1.13,arm=1.17,leg=1.13,neck=1.14,hand=1.06), dict(trunk=.95,arm=.90,leg=.95)
 WHO = [
-  dict(id='vac',body='Male_Adult_15',head='Gardener_Male_01',girth=LEAN,extra=[('Male_Adult_18','hood'),('Gardener_Male_01','boots')]),
-  dict(id='ken',body='Military_Male_04',head='Business_Male_04',girth=HUGE,mien=SMILE,big=1.05,extra=[]),
-  dict(id='nhan',body='Female_Adult_07',head='Female_Adult_13',girth=SLIGHT,big=1.04,extra=[]),
-  dict(id='vac-q',body='Military_Male_05',head='Gardener_Male_01',girth=LEAN,extra=[('Military_Male_02','cap')]),
-  dict(id='ken-q',body='Military_Male_05',head='Business_Male_04',girth=HUGE,mien=SMILE,big=1.05,extra=[('Military_Male_02','cap')]),
-  dict(id='nhan-q',body='Security_Female_01',head='Female_Adult_13',girth=SLIGHT,big=1.04,extra=[('Military_Male_02','cap')]),
+  dict(id='vac',body='Male_Adult_15',head='Male_Adult_09',girth=LEAN,extra=[('Male_Adult_18','hood'),('Gardener_Male_01','boots')]),
+  dict(id='ken',body='Military_Male_04',head='Business_Male_02',girth=HUGE,mien=SMILE,big=1.05,extra=[]),
+  dict(id='nhan',body='Female_Adult_07',head='Sports_Female_02',girth=SLIGHT,big=1.04,extra=[]),
+  dict(id='vac-q',body='Military_Male_05',head='Male_Adult_09',girth=LEAN,extra=[('Military_Male_02','cap')]),
+  dict(id='ken-q',body='Military_Male_05',head='Business_Male_02',girth=HUGE,mien=SMILE,big=1.05,extra=[('Military_Male_02','cap')]),
+  dict(id='nhan-q',body='Security_Female_01',head='Sports_Female_02',girth=SLIGHT,big=1.04,extra=[('Military_Male_02','cap')]),
 ]
-beauty.LOOKS['nhan'] = beauty.natural([],dye=(.115,.112,.130),grey=1.,level=.55,brows=.9,flush=.25,even=.45,lips=[1.0,.86,.86],iris=(.26,.14,.07),soft=.03,front=(.62,.66))
-
-# Leaner and longer in the face than it came: of the same head there is one more in the game (cast.py, bang).
-beauty.LOOKS['vac'] = dict(mould=[('scale',(0,-48,5),28,80,(.90,1.045,.985)),('scale',(0,-36,32),9,30,(.90,1.07,1.05)),('scale',(33,-1,-2),17,40,(.97,.93,1.)),('push',(38,-34,12),6,26,(-2.2,0,-1.2))])
+# Three heads as they came, and all black of hair and dark of eye; moulded a little: he leaner and more
+# tired, he broader, she sharper.
+beauty.LOOKS['vac'] = beauty.natural([('push',(42,-46,6),8,28,(-2.6,0,-1.8)),('scale',(0,-48,5),28,80,(.955,1.03,.99)),('scale',(33,-1,-2),12,34,(1.,.93,1.)),('push',(24,-76,20),3,17,(.3,-1.2,-.3)),('neck',.06)],tone=(.715,.545,.425),toned=1.,iris=(.17,.09,.05),even=.12,flush=.12,rested=0.,brows=.9,lips=[.90,.84,.84],matt=.60)
+beauty.LOOKS['ken'] = beauty.natural([('jaw',-.075,-.05),('wide',.035),('scale',(0,-42,30),12,34,(1.06,1.,.99)),('neck',-.06)],skull='Business_Male_04',tone=(.745,.565,.435),toned=1.,iris=(.17,.09,.05),even=.2,flush=.2,rested=.3,brows=1.,lips=[.95,.86,.85],matt=.52)
+beauty.LOOKS['nhan'] = beauty.natural([('scale',(0,-40,28),11,30,(.95,.97,.97)),('jaw',.055,.03),('scale',(33,-1,-2),17,40,(1.03,1.03,1.02))],tone=(.815,.635,.505),toned=1.,iris=(.17,.09,.05),even=.35,flush=.2,rested=.5,brows=.9,lips=[1.0,.88,.87])
 
 # ---- bodies ------------------------------------------------------------------
 def stout(m, g):
@@ -63,6 +64,14 @@ def pieces(m):  # which of its loose parts each triangle is of
         up = new
 def only(m, keep):  # its triangles where `keep`, and the points they need
     t = m['tri'][keep]; used, inv = np.unique(t,return_inverse=True); return dict(m,tri=inv.reshape(-1,3),**{k:m[k][used] for k in ('pos','nor','uv','w','fit','turned','hand') if k in m})
+def closed(m):  # where a tail of hair was cut off: drawn together over the hole
+    key = np.unique(np.round(m['fit']*1e4).astype(int),axis=0,return_inverse=True)[1].ravel(); t = m['tri']; e = np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); k = key[e]; have = set(map(tuple,k.tolist())); q = m['fit']-EYES
+    rim = np.array([a for a,b in zip(e,k) if (b[1],b[0]) not in have and (q[a][:,2] < -.13).all() and (q[a][:,1] > -.14).all()]).reshape(-1,2)
+    if len(rim) < 3: return
+    n = len(m['fit']); on = np.unique(rim); c = len(on); print('   closed',len(rim))
+    for x in ('pos','nor','uv','w','fit','turned','hand'):
+        if x in m: a = m[x][on]; a = np.concatenate([a,a.mean(0,keepdims=True)]) if x != 'uv' else np.repeat(m[x][on[:1]],c+1,0); m[x] = np.concatenate([m[x],a])
+    m['turned'][n+c] = unit(m['turned'][n+c]); q = n+np.searchsorted(on,rim); m['tri'] = np.concatenate([t,np.c_[q[:,::-1],np.full(len(q),n+c)]])
 def under(tree, m, C, gap=.006):  # what would stand out through a hood or a cap lies beneath it
     n = 0
     for i,p in enumerate(m['fit']):
@@ -187,7 +196,7 @@ def nhan(o, k, body, trunk, T):
     # The collar up over her neck; and the mask, by itself, last.
     neck = np.array([0,1.52,.03]); P = []
     for y,e in ((1.455,.010),(1.485,.007),(1.525,.007),(1.562,.0075),(1.569,.003)):
-        q, r = around(T['all'],y,neck+np.array([0,0,.012*(y-1.455)/.1]),20); r = np.minimum(r,.095); r = np.r_[np.convolve(np.pad(r[:-1],2,mode='wrap'),np.ones(5)/5,'valid'),0]; r[-1] = r[0]; P.append(np.stack([np.sin(q)*(r+e),np.full(len(q),y)-.010*np.cos(q)+.030*(1-np.cos(q))/2*(y < 1.46)+.012*(1-np.cos(q))/2*(1.46 < y < 1.49),neck[2]+np.cos(q)*(r+e)],-1))
+        up = y > 1.5; q, r = around(T['face' if up else 'all'],y,neck+np.array([0,0,.012*(y-1.455)/.1]),20); r = np.minimum(r,.095); w = np.pad(r[:-1],2,mode='wrap'); w = np.r_[w[0],np.max([w[:-2],w[1:-1],w[2:]],0),w[-1]] if up else w; r = np.r_[np.convolve(w,np.ones(5)/5,'valid'),0]; r[-1] = r[0]; P.append(np.stack([np.sin(q)*(r+e),np.full(len(q),y)-.010*np.cos(q)+.030*(1-np.cos(q))/2*(y < 1.46)+.012*(1-np.cos(q))/2*(1.46 < y < 1.49),neck[2]+np.cos(q)*(r+e)],-1))
     k.grid(np.array(P),'knit',k.near(body)); k.facing(np.array([0,1.5,.03]))
 def mask(o, k, T):
     """From the bridge of the nose to under the chin, and back below the ears."""
@@ -271,26 +280,44 @@ def cloth(o, who, body, col, nor):
     k = own/np.maximum(.02,mean(own,30)); lum = np.clip(.5+(k-1)*.55*(1-sewn)+np.clip(own-mean(own,4),-.05,.05)*1.6,.1,1); nor = nor+(blur(nor,24)-nor)*(sewn*step(1.0,1.05,y))[...,None]*.6; out = c3([.225,.270,.135])*(.42+1.05*lum[...,None])*(.86+.25*big[...,None])*(.94+.12*tiny[...,None])
     out = np.where(boots[...,None],c3([.075,.062,.052])*(.5+.9*lum[...,None]),out); skin = is_skin(col)*np.maximum(step(.05,.2,hand),step(1.46,1.48,y)); tone = o['tone']; skin_ = np.clip(col*(1+(tone/np.median(col[skin > .9],0)*.97-1)),0,1) if tone is not None and (skin > .9).sum() > 400 else col; out = out+(skin_-out)*skin[...,None]; return np.clip(out,0,1), nor, np.where(skin > .5,.55,rough), alpha
 
+def hairs(place, n, long, seed, wide=1.15, away=.35, dark=(.55,1.)):
+    """Short hairs, each drawn: `place`: how thick they stand, on the sheet; they grow downwards and a little outwards."""
+    r = np.random.default_rng(seed); q = place[::4,::4]; at = r.choice(q.size,n,p=(q/q.sum()).ravel()); v, u = np.unravel_index(at,q.shape); a = (np.stack([u,v],-1)+r.random((n,2)))/q.shape[0]
+    turn = away*np.clip((a[:,0]-.5)/.12,-1.4,1.4)+r.normal(0,.28,n); l = long*(.6+.8*r.random(n)); d = np.stack([np.sin(turn),np.cos(turn)],-1); c = a+d*l[:,None]; b = (a+c)/2+np.stack([-d[:,1],d[:,0]],-1)*(r.normal(0,.12,n)*l)[:,None]
+    return beauty.strokes(zip(a,b,c,r.uniform(*dark,n)),wide)
+def bearded(hd, hn, hr, place, n, long, seed, colour, grey=0., base=.5):
+    """A short beard: the skin a shade darker under it, then hair by hair, so that it has no edge but where they thin out."""
+    ground = blur(place[...,None],10)[...,0]*(.75+.5*noise(np.stack([beauty.U*46,beauty.V*46,beauty.V*0+seed],-1))); hd = hd+(np.array([.115,.092,.080])-hd)*(np.clip(ground,0,1)*base)[...,None]
+    one = hairs(place,n,long,seed); hd = hd+(np.array(colour)-hd)*(one*.92)[...,None]; gy, gx = np.gradient(blur(one[...,None],1)[...,0]); hn = hn.copy(); hn[...,0] = np.clip(hn[...,0]-gx*.35,0,1); hn[...,1] = np.clip(hn[...,1]+gy*.35,0,1)
+    if grey: two = hairs(place*(.35+1.3*step(.40,.50,beauty.V)),int(n*grey),long,seed+1,1.05,dark=(.45,.95)); hd = hd+(np.array([.50,.475,.45])-hd)*(two*.85)[...,None]
+    return hd, hn, hr+(.86-hr)*np.clip(ground,0,1)
 def faced(o, who, head, hd, hn):
-    hr = np.where(light(hd) < .22,.80,.56).astype('f4'); S = hd.shape[0]; V, U = (np.mgrid[0:S,0:S].astype('f4')+.5)/S; M = abs(U-.5)
+    hr = o['rough']; S = hd.shape[0]; V, U, M = beauty.V, beauty.U, beauty.M; oval, bell = beauty.oval, beauty.bell; l = light(hd); lt = light(np.median(hd[(M > .08)&(M < .11)&(V > .36)&(V < .42)],0)); on = l > .02
+    eye, brow, nose, lip = oval(.069,.284,.040,.026), oval(.071,.2485,.047,.020), oval(0,.355,.047,.022), oval(0,.4075,.054,.017)
+    rag = noise(np.stack([U*34,V*34,V*0+7],-1))-.5
+    def aged(name, k, where):   # the lines of an older man, whose face lies the same on its sheet, on this one's skin
+        old, on_ = picture(name,'head','color'), picture(name,'head','normal'); q = light(old); line = np.clip(blur(q[...,None],1)[...,0]/np.maximum(.05,blur(q[...,None],22)[...,0]),.55,1.18); return hd*(1+(line-1)*where*k)[...,None], hn+(on_-hn)*(where*k*.88)[...,None]
+    mimic = oval(0,.30,.17,.115,.22)*(1-oval(0,.445,.13,.075,.25))*(1-oval(.069,.284,.030,.013,.2))*(1-brow*.8)*(1-oval(0,.352,.040,.016))
+    def browed(tall, n, colour, k): b = dict(wide=1.2,line=[(.030,.2545),(.050,.2480),(.078,.2435),(.104,.2470),(.120,.2560)],tall=tall,hairs=n,colour=colour,dark=.70,soft=.26,long=1.); return hd+(np.array(colour)-hd)*(np.clip(beauty.brows(b,9),0,1)*k)[...,None]
     if who == 'ken':
-        hd = hd*np.array([.95,.885,.83])
-        # A short beard: the other man's, whose face lies the same on its sheet, darkened.
-        src = picture('Gardener_Male_01','head','color'); sn = picture('Gardener_Male_01','head','normal'); sl = light(src); t = light(src[int(.30*S):int(.33*S),int(.42*S):int(.46*S)]).mean(); jaw = beauty.fall(np.hypot(M/.225,(V-.440)/.135),.80,1.02)*np.maximum(step(.352,.385,V+.10*np.maximum(0,.085-M)*0),0)
-        cheek = step(.085,.150,M)*step(.300,.350,V)*step(.225,.200,M)*step(.52,.46,V); lip = beauty.oval(0,.4075,.056,.016,.25); edge = np.interp(M,[0,.030,.056,.075,.100,.135,.170,.200,.215],[.368,.366,.372,.392,.392,.374,.345,.305,.290]); beard = step(-.012,.012,V-edge)*step(.226,.208,M+.10*np.maximum(0,V-.42))*(1-lip)*np.clip(jaw+step(.46,.43,V),0,1)*step(.565,.500,V); near = blur(sl[...,None],10)[...,0]; hairs = np.clip(.5+(sl-near)*5.0,0,1.4); patch = blur((noise(np.stack([U*60,V*60,V*0],-1)))[...,None],1)[...,0]
-        tint = np.array([.205,.128,.086])*(.22+1.45*hairs[...,None]); beard = np.clip((beard-.5)*2.2+.5+(hairs-.6)*.75*(beard > .03),0,1); k = np.clip(beard*(.90+.18*(hairs-.5)),0,1)*(.93+.07*patch); hd = hd+(tint-hd)*(k*.93)[...,None]; hn = hn+(sn-hn)*(beard*.8)[...,None]; hr = hr+(.84-hr)*k
-        # Shaven: the shadow of what would grow, and brows with something to them.
-        crown = step(.245,.17,V)*step(.10,.17,M+(.20-V)*.5); hd = hd*(1-(crown*.16)[...,None]*np.array([1.,.75,.55])); brow = beauty.oval(.071,.2485,.046,.013); dark = np.clip((blur(light(hd)[...,None],8)[...,0]-light(hd))*7,0,1); hd = hd*(1-(brow*np.clip(.25+dark,0,1)*.60)[...,None]); wide = blur(hd,14); face = beauty.oval(0,.30,.17,.12,.15)*(1-beauty.oval(.069,.284,.040,.024))*(1-beard); hd = hd+(np.clip(hd-blur(hd,3)+wide*1.0,0,1)-hd)*(face*.35)[...,None]
-    if who == 'nhan':
-        # Her hairline at the temples, drawn anew: skin before it, dark hair in threads behind it.
-        thread = noise(np.stack([V*900+M*520,M*14,V*0],-1)); line_ = np.interp(V,[.12,.14,.16,.20,.25,.30,.335,.36],[.075,.110,.142,.166,.176,.184,.200,.240])+.013*(thread-.5)
-        plain = np.median(hd[(U > .53)&(U < .59)&(V > .17)&(V < .215)],0)*(.985-.10*step(.10,.18,M)+.05*(noise(np.stack([U*700,V*700,V*0],-1))-.5))[...,None]*np.array([1.,.985,.975]); at_ = step(.085,.110,M)*step(.004,-.004,M-line_)*step(.13,.16,V)*step(.350,.325,V); hd = hd+(plain-hd)*at_[...,None]
-        back = step(-.003,.004,M-line_)*step(.352,.340,V-.05*np.maximum(0,.235-M))*(1-beauty.oval(.250,.355,.036,.060,.15)); own = np.array([.066,.064,.075])*(.55+.9*noise(np.stack([V*300+M*330,M*9,V*0+4],-1)))[...,None]; hd = hd+(own-hd)*(back*(M < .30)*step(.155,.18,V))[...,None]
-        ha = np.nan_to_num(spread(head['uv'],head['tri'],head['fit'],S)); low = step(1.552,1.546,ha[...,1])*(ha[...,1] != 0)*(V < .97); hd = hd+(np.array([.030,.031,.036])*(.7+.5*(.5+.5*np.sin(U*900)))[...,None]-hd)*low[...,None]; return np.clip(hd,0,1).astype('f4'), hn, np.where(low > .5,.9,o['rough']).astype('f4')
+        # Shaven: his hair taken away, the skin of the face drawn over the skull, and on it the shadow of what would grow.
+        was = np.clip((lt*.86-l)/(lt*.30),0,1)*(V < .50)*(1-np.maximum.reduce([oval(.069,.270,.062,.052),oval(0,.36,.13,.13),oval(.246,.358,.030,.056,.15)])); was = np.clip(blur(was[...,None],7)[...,0]*2.4,0,1); bald = beauty.fill(hd,(was < .04)&on&(V < .56)&(l > lt*.62),(110,48,20,8))
+        grain = noise(np.stack([U*520,V*520,V*0],-1)); tan = np.median(hd[(abs(U-.5) < .05)&(V > .17)&(V < .21)],0); bald = bald+(tan-bald)*(.55*step(.30,.16,V))[...,None]; hd = hd+(bald*(.965+.07*grain)[...,None]-hd)*was[...,None]; hn = hn+(np.array([.5,.5,1.])-hn)*(was*.85)[...,None]
+        near = blur(was[...,None],16)[...,0]*was; hd = hd*(1-(near*(.27+.10*(grain-.5)+.08*(noise(np.stack([U*24,V*24,V*0+3],-1))-.5)))[...,None]*np.array([1.,.92,.84])); hr = hr+(.50-hr)*was
+        hd, hn = aged('Business_Male_04',.55,mimic); hd = browed((.0060,.0072,.0060,.0022),360,(.052,.043,.039),.82)
+        up = np.interp(M,[0,.018,.045,.062,.085,.115,.145,.175,.198,.215],[.372,.374,.383,.400,.428,.436,.422,.392,.330,.290])+.016*rag; thick = np.interp(M,[0,.02,.06,.10,.15,.19,.215],[.85,1.,1.,.90,.62,.48,.32]); soul = 1-.75*oval(.030,.440,.016,.014,.6)
+        place = step(-.010,.022,V-up)*step(.225,.196,M+.4*rag*.05)*step(.540,.475,V+.03*rag)*thick*(1-lip)*soul; hd, hn, hr = bearded(hd,hn,hr,place,9000,.0092,3,(.034,.029,.028),0,.62); o['place'] = place
     if who == 'vac':
-        # Forty-five, not sixty: the white of the beard brought down, grey left in it and at the temples.
-        l = light(hd); sat = (hd.max(-1)-hd.min(-1))/np.maximum(.05,hd.max(-1)); beard = np.clip(beauty.fall(np.hypot(M/.225,(V-.455)/.125),.88,1.05),0,1)*step(.42,.24,sat)*(1-beauty.oval(0,.4075,.056,.016,.25)); beard = np.maximum(beard,beauty.fall(np.hypot(M/.225,(V-.455)/.125),.88,1.05)*step(.350,.375,V)*step(.36,.24,sat)); beard = blur(beard[...,None],2)[...,0]; hd = hd*(1-(beard*.34)[...,None]*np.array([.94,1.,1.04])); hr = hr+(.82-hr)*beard; tan = np.array([.90,.80,.71]); hd = hd*(1+(tan-1)*(1-beard)[...,None]*step(.18,.3,l)[...,None])
-    return np.clip(hd,0,1).astype('f4'), hn, hr.astype('f4')
+        # Forty-five and tired.
+        hd, hn = aged('Gardener_Male_01',.85,mimic); hd = browed((.0052,.0062,.0050,.0018),230,(.135,.120,.112),.66)
+        hd = hd*(1-(bell(.066,.314,.034,.011)*.16+bell(.050,.395,.012,.035)*.10+bell(.130,.400,.040,.040)*.10)[...,None]*np.array([.8,1.,1.05]))
+        up = np.interp(M,[0,.018,.045,.062,.085,.115,.150,.180,.21],[.374,.376,.385,.404,.436,.446,.436,.410,.38])+.018*rag; thick = np.interp(M,[0,.02,.055,.075,.12,.17,.21],[.6,.95,1.,.72,.32,.12,.03]); place = step(-.010,.024,V-up)*step(.215,.180,M)*step(.555,.480,V+.03*rag)*thick*(1-lip); hd, hn, hr = bearded(hd,hn,hr,place,4200,.0105,5,(.060,.054,.052),1.05,.34)
+        # What shows of his hair, grey in it, most before the ears.
+        crown = step(.190,.165,V+.35*np.maximum(0,.05-M)+.02*rag)*step(.10,.13,V)*(M < .15); hd = hd+(np.array([.10,.09,.085])-hd)*(hairs(crown,2600,.016,8)*.9)[...,None]; hd = hd+(np.array([.42,.40,.38])-hd)*(hairs(crown,900,.016,9)*.8)[...,None]
+        thread = noise(np.stack([V*70+U*30,U*620,V*0+2],-1)); hair = np.clip((lt*.55-l)/(lt*.25),0,1)*(V < .50)*on*(1-np.maximum(eye,brow))*(M > .10); hd = hd+(np.array([.40,.385,.37])-hd)*(hair*step(.50,.82,thread)*(.30+.45*bell(.20,.27,.07,.11)))[...,None]
+    if who == 'nhan' and '-' not in o['id']:
+        ha = np.nan_to_num(spread(head['uv'],head['tri'],head['fit'],S)); low = step(1.552,1.546,ha[...,1])*(ha[...,1] != 0)*(V < .97); hd = hd+(np.array([.030,.031,.036])*(.7+.5*(.5+.5*np.sin(U*900)))[...,None]-hd)*low[...,None]; hr = np.where(low > .5,.9,hr)
+    return np.clip(hd,0,1).astype('f4'), hn.astype('f4'), hr.astype('f4')
 
 # ---- one after the other -----------------------------------------------------
 def main():
@@ -317,10 +344,16 @@ def main():
             coat = ~((abs(body['uv'][:,0]-.5) > .165)&(body['uv'][:,1] < .45)); o['hem'] = np.percentile(q[coat&(q[:,1] > .40)&(body['hand'] < .1)&(abs(q[:,0]) < .3)][:,1],.5); print('   hem',o['hem'])
         hair = None
         if locks: hair = fitted(o['head'],'opacity',o.get('mien'),big); hair['kind'] = 4
+        # No long hair: of him under the hood and him who is shaven only the lashes; of her all but the tail.
+        t = head['tri']; head.update(only(head,~((head['uv'][t][...,0] > .36)&(head['uv'][t][...,1] > .60)&((head['fit']-EYES)[t][...,2] < -.13)).all(1)))
+        if who == 'nhan': f = head['fit'][head['tri']]; head.update(only(head,~((f[...,1] < (1.50 if dress == 'own' else 1.38)).all(1)|((f[...,1] < 1.535)&(abs(f[...,0]) > .064)).any(1))))   # what lies under her jacket
+        if who != 'ken': closed(head)
+        if locks: part = pieces(hair); f = (hair['fit']-EYES)[hair['tri']]; hair.update(only(hair,np.isin(part,[p for p in np.unique(part) if (lambda q: not (q[:,2].max() < -.09 and q[:,1].min() < -.04) if who == 'nhan' else abs(q[:,1]).max() < .028 and q[:,2].min() > -.045)(f[part == p].reshape(-1,3))]))); print('   hair',len(hair['tri']),'head',len(head['tri'])); locks = len(hair['tri']) > 0; hair = hair if locks else None
         C = EYES+np.array([0,.035,-.085]); bvh = lambda *ms: BVHTree.FromPolygons([tuple(map(float,p)) for m in ms for p in m['fit']],[tuple(int(v)+n for v in t) for m,n in zip(ms,np.cumsum([0]+[len(m['fit']) for m in ms[:-1]])) for t in m['tri']])
         for m in extra:
             if m['from'][2] in ('hood','cap'):
                 cover = bvh(m); [under(cover,x,C) for x in (head,hair) if x is not None]
+                if m['from'][2] == 'hood': head.update(only(head,~((head['fit']-EYES)[head['tri']][...,2] < -.095).all(1)))   # the back of his head, which came through the hood when he bent
                 if m['from'][2] == 'cap' and hair is not None: q = hair['fit']; rim = m['fit'][:,1].min(); hair['tri'] = hair['tri'][~(q[hair['tri']][...,1] > rim+.03).all(1)]
         if hair is not None:
             q = unit(hair['fit']-C+np.array([0,.035,0])); t = hair['tri']; f = hair['fit'][t]; turn = (np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0])*q[t].mean(1)).sum(1) < 0; hair['tri'] = np.where(turn[:,None],t[:,[0,2,1]],t); s_ = np.sign((hair['turned']*q).sum(1,keepdims=True)); hair['turned'] = unit(hair['turned']*np.where(s_ == 0,1,s_)*.45+q*.55)
@@ -334,8 +367,8 @@ def main():
         for S in 'lr': a, b = P_('hand_'+S), P_('middle_01_'+S); d = unit(b-a); side = body['fit'][:,0]*(1 if S == 'l' else -1) > 0; reach = np.where(side,(body['fit']-a)@d,reach)
         o['reach'] = np.nan_to_num(spread(body['uv'],body['tri'],reach[:,None]+.0,2048))[...,0]
         hd, hn = picture(o['head'],'head','color'), picture(o['head'],'head','normal')
-        if face and face[1]: hd, hn, o['rough'] = face[1].paint(head,hd,hn,None); hd, hn, hr = faced(o,who,head,hd,hn) if dress == 'own' else (hd,hn,o['rough'])
-        else: hd, hn, hr = faced(o,who,head,hd,hn)
+        if face and face[1]: hd, hn, o['rough'] = face[1].paint(head,hd,hn,None)
+        hd, hn, hr = faced(o,who,head,hd,hn)
         o['tone'] = np.median(hd[int(.36*2048):int(.41*2048),int(.60*2048):int(.61*2048)].reshape(-1,3),0) if who == 'nhan' else np.median(hd[int(.31*2048):int(.335*2048),int(.60*2048):int(.61*2048)].reshape(-1,3),0); print('   tone',o['tone'].round(3))
         col, nor, rough, alpha = cloth(o,who if dress == 'own' else 'green',body,picture(o['body'],'body','color'),picture(o['body'],'body','normal'))
         c = np.zeros((H,W,4),'f4'); d = np.zeros((H,W,4),'f4'); c[...,3] = 1; d[...,:2] = .5; d[...,2] = .8; c[:,:2048,:3] = col; c[:,:2048,3] = alpha; d[:,:2048,:2] = nor[...,:2]; d[:,:2048,2] = rough; c[:1024,2048:3072,:3] = half(hd); d[:1024,2048:3072,:2] = half(hn)[...,:2]; d[:1024,2048:3072,2] = half(hr[...,None])[...,0]
