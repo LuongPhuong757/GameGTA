@@ -309,7 +309,7 @@ def bearded(hd, hn, hr, place, n, long, seed, colour, grey=0., base=.5):
     if grey: two = hairs(place*(.35+1.3*step(.40,.50,beauty.V)),int(n*grey),long,seed+1,1.05,dark=(.45,.95)); hd = hd+(np.array([.50,.475,.45])-hd)*(two*.85)[...,None]
     return hd, hn, hr+(.86-hr)*np.clip(ground,0,1)
 def faced(o, who, head, hd, hn):
-    hr = o['rough']; S = hd.shape[0]; V, U, M = beauty.V, beauty.U, beauty.M; oval, bell = beauty.oval, beauty.bell; l = light(hd); lt = light(np.median(hd[(M > .08)&(M < .11)&(V > .36)&(V < .42)],0)); on = l > .02
+    hr = o['rough'] if o.get('rough') is not None else np.where(light(hd) < .22,.80,.56).astype('f4'); S = hd.shape[0]; V, U, M = beauty.V, beauty.U, beauty.M; oval, bell = beauty.oval, beauty.bell; l = light(hd); lt = light(np.median(hd[(M > .08)&(M < .11)&(V > .36)&(V < .42)],0)); on = l > .02
     eye, brow, nose, lip = oval(.069,.284,.040,.026), oval(.071,.2485,.047,.020), oval(0,.355,.047,.022), oval(0,.4075,.054,.017)
     rag = noise(np.stack([U*34,V*34,V*0+7],-1))-.5
     def aged(name, k, where):   # the lines of an older man, whose face lies the same on its sheet, on this one's skin
