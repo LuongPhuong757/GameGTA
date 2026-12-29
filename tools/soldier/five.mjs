@@ -5,7 +5,7 @@
 //   npx vite build --mode trial          (--sourcemap --outDir out/maps: a profile with names, see profile.mjs)
 //   node tools/soldier/five.mjs --fight hill --players 5 [--as host|mate]
 //     [--build trial[,before]] [--turns 2] [--secs 15] [--quiet] [--profile out/hill.cpuprofile] [--shot out/hill.png]
-//     [--seen near|all] [--down 4] [--w 1440 --h 900 --dpr 2] [--url '&quality=high'] [--net] [--line wifi|web|poor]
+//     [--seen near|all] [--down 4] [--most 4] [--w 1440 --h 900 --dpr 2] [--url '&quality=high'] [--net] [--line wifi|web|poor]
 //
 // Fights: gate and hill (chapter 4), village and yard (6), square (7), staff (9), cage
 // and lawn (10). `--as mate`: the real page is a follower, and the room's
@@ -13,6 +13,7 @@
 // several builds (out/a, out/b), by turns, so that what else the machine does
 // meets them alike. `--down 4`: one of them is felled every four seconds, so
 // that others come; without it they stand whatever they are hit with.
+// `--most 4`: no more than so many of them at a time, whatever growth.js says.
 // `--quiet`: no one talks. `--line`: the way between the server and all but
 // the room's maker, who is where the server is: 5 ms, 60 +- 20, or 150 +- 60
 // with a stall of 300 now and then; in order, as TCP has it.
@@ -27,8 +28,9 @@ import {writeFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {chromium} from 'playwright-core'
 import {serve} from '../../scripts/serve.mjs'
-import {createRooms,pack,unpack,LONGEST} from '../../src/squad/room.js'
+import {createRooms,pack,unpack,LONGEST,ROOM,SAYS} from '../../src/squad/room.js'
 import {frame,spoken,OPUS,STATE,MIC,EAR,CAN} from '../../src/squad/voice-wire.js'
+import {ABOUT} from '../../src/soldier/growth.js'
 import {upgrade} from '../crowd/socket.mjs'
 
 const CODE = 'BOTS'
@@ -57,7 +59,7 @@ export async function house(build) {
     const conn = upgrade(req,socket,{most:LONGEST,backlog:1024*1024})
     if (!conn) return
     const ask = Object.fromEntries(new URL(req.url,'http://x').searchParams), send = conn.send, count = {up:0,down:0,voiceUp:0,voiceDown:0,n:0,kinds:{},waits:0}
-    conn.send = (bytes, full) => { const was = conn.written; send(bytes,full); count.down += conn.written-was; if (spoken(bytes)) count.voiceDown += conn.written-was; count.waits = Math.max(count.waits,socket.writableLength) }
+    conn.send = (bytes, full) => { const was = conn.written, sent = send(bytes,full); count.down += conn.written-was; if (spoken(bytes)) count.voiceDown += conn.written-was; count.waits = Math.max(count.waits,socket.writableLength); return sent }
     const seat = rooms.join(conn,ask,Date.now())
     if (!seat) return
     count.conn = conn
@@ -105,8 +107,10 @@ export function bot(port, mode, k, {talks = true} = {}) {
   ws.binaryType = 'arraybuffer'
   const me = {id:0,host:1,men:[],spot:null,shots:0,close:() => { clearInterval(own); clearInterval(voice); ws.close() }}
   const send = (who, data) => ws.readyState === 1 && ws.send(pack(who,data)), t0 = performance.now(), cut = v => Math.round(v*100)/100
+  let got = 0, told = 0
   ws.onmessage = e => {
     const bytes = new Uint8Array(e.data)
+    if ((got += bytes.length)-told >= SAYS) { told = got; send(ROOM,{got}) }
     if (spoken(bytes)) return
     const m = unpack(bytes)
     if (m?.data.welcome) { me.id = m.data.welcome; me.host = m.data.host; send(0,{look:{n:'Bot '+me.id,c:null}}); if (talks) ws.send(frame({kind:STATE,body:[MIC|EAR|CAN]})) }
@@ -178,7 +182,7 @@ async function page(browser, url, {w, h, dpr}, errors, metered) {
 }
 const median = (list, q = .5) => list.length ? [...list].sort((a,b) => a-b)[Math.min(list.length-1,Math.floor(list.length*q))] : 0
 
-export async function run({fight, players = 5, as = 'host', build = 'trial', secs = 15, down = 0, talks = true, w = 1440, h = 900, dpr = 2, profile = null, shot = null, url = '', seen = 'near', way = null}) {
+export async function run({fight, players = 5, as = 'host', build = 'trial', secs = 15, down = 0, talks = true, w = 1440, h = 900, dpr = 2, profile = null, shot = null, url = '', seen = 'near', way = null, most = 0}) {
   const plan = FIGHTS[fight], errors = [], place = await house(build), slow = way ? await wire(place.port,LINES[way]) : null, flags = {headless:true,channel:'chrome',args:FLAGS}
   const browsers = [await chromium.launch(flags)], bots = [], door = port => `http://127.0.0.1:${port}/?chapter=${plan.chapter}&thu`+(players > 1 ? '&phong='+CODE : ''), out = slow?.port ?? place.port
   try {
@@ -188,7 +192,8 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
     const real = mate ? await page(browsers[0],door(out)+url,{w,h,dpr},errors,true) : host
     for (let k = mate ? 2 : 1; k < players; k++) { bots.push(bot(out,plan.chapter+'t',k,{talks})); await sleep(120) }
     await sleep(1500)
-    await host.evaluate(([plan,find,players]) => {
+    const fewer = most ? ABOUT[Math.min(ABOUT.length,players)-1]-most : 0
+    await host.evaluate(([plan,find,players,fewer]) => {
       const s = __m.soldier, {story,battle,foes,motor,camps} = s, {now} = story, f = (0,eval)('('+find+')')
       Object.assign(now.run.rolls,plan.rolls)
       Object.assign(now.facts,plan.facts)
@@ -198,8 +203,8 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
       story.back(players,false)
       motor.reset(motor.position.clone().set(...at),0)
       __m.five = {at,down:0}
-      setInterval(() => { battle.health = 100; if (now.limit > 0) now.limit = 200; if (now.line) now.line.left = Math.min(now.line.left,.3); if (!__m.five.free) for (const m of foes.men) if (m.on && !m.dead) m.hp = Math.max(m.hp,900) },100)
-    },[{...plan,find:null},String(plan.find),players])
+      setInterval(() => { battle.health = 100; if (fewer) foes.fewer = fewer; if (now.limit > 0) now.limit = 200; if (now.line) now.line.left = Math.min(now.line.left,.3); if (!__m.five.free) for (const m of foes.men) if (m.on && !m.dead) m.hp = Math.max(m.hp,900) },100)
+    },[{...plan,find:null},String(plan.find),players,fewer])
     await sleep(2500)
     // About the maker, a few metres apart, where one can stand.
     const spots = await host.evaluate(() => { const {ground,motor} = __m.soldier, p = motor.position, out = []; for (let k = 0; k < 40 && out.length < 4; k++) { const a = k*2.4, r = 3+k*.25, s = ground.settle(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r); if (s && out.every(o => Math.hypot(o.x-s[0]-.5,o.z-s[1]-.5) > 2) && Math.abs(ground.height(s[0]+.5,s[1]+.5)-p.y) < 2) out.push({x:s[0]+.5,y:ground.height(s[0]+.5,s[1]+.5),z:s[1]+.5}) } while (out.length < 4) out.push({x:p.x+out.length+1,y:p.y,z:p.z}); return out })
@@ -233,10 +238,10 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
 export const line = r => `${r.build.padEnd(7)} ${r.fight.padEnd(8)} ${r.players} ${r.as.padEnd(4)}${r.way ? ' '+r.way : ''} men ${r.men.toFixed(1)} (most ${r.most})  median ${r.median.toFixed(1)}  p95 ${r.p95.toFixed(1)}  p99 ${r.p99.toFixed(1)}  worst ${r.worst.toFixed(0)}  over 33: ${r.over}  gaps ${r.late}/${r.frames}  fps ${r.fps.toFixed(0)}  task ${r.task.toFixed(1)}  garbage ${r.heap.toFixed(1)} MB/s  leaps ${r.leaps} stands ${r.stands} of ${r.seen}  load ${loadavg()[0].toFixed(0)}${r.errors.length ? '  ERRORS '+r.errors.length+' '+r.errors[0] : ''}`
 
 if (import.meta.main) {
-  const {values:v} = parseArgs({options:{fight:{type:'string',default:'hill'},players:{type:'string',default:'5'},as:{type:'string',default:'host'},build:{type:'string',default:'trial'},turns:{type:'string',default:'1'},secs:{type:'string',default:'15'},quiet:{type:'boolean',default:false},profile:{type:'string'},shot:{type:'string'},down:{type:'string',default:'0'},seen:{type:'string',default:'near'},w:{type:'string',default:'1440'},h:{type:'string',default:'900'},dpr:{type:'string',default:'2'},url:{type:'string',default:''},net:{type:'boolean',default:false},line:{type:'string'}}})
+  const {values:v} = parseArgs({options:{fight:{type:'string',default:'hill'},players:{type:'string',default:'5'},as:{type:'string',default:'host'},build:{type:'string',default:'trial'},turns:{type:'string',default:'1'},secs:{type:'string',default:'15'},quiet:{type:'boolean',default:false},profile:{type:'string'},shot:{type:'string'},down:{type:'string',default:'0'},seen:{type:'string',default:'near'},w:{type:'string',default:'1440'},h:{type:'string',default:'900'},dpr:{type:'string',default:'2'},url:{type:'string',default:''},net:{type:'boolean',default:false},line:{type:'string'},most:{type:'string',default:'0'}}})
   const all = [], name = r => [r.build,r.fight,r.players,r.as,r.way ?? ''].join(' ')
   for (let k = 0; k < +v.turns; k++) for (const fight of v.fight.split(',')) for (const players of v.players.split(',')) for (const way of (v.line ?? '').split(',')) for (const build of k%2 ? v.build.split(',').reverse() : v.build.split(',')) {
-    const r = await run({fight,players:+players,as:v.as,build,secs:+v.secs,down:+v.down,talks:!v.quiet,w:+v.w,h:+v.h,dpr:+v.dpr,profile:v.profile,shot:v.shot,url:v.url,seen:v.seen,way:way || null})
+    const r = await run({fight,players:+players,as:v.as,build,secs:+v.secs,down:+v.down,talks:!v.quiet,w:+v.w,h:+v.h,dpr:+v.dpr,profile:v.profile,shot:v.shot,url:v.url,seen:v.seen,way:way || null,most:+v.most})
     all.push(r)
     console.log(line(r))
     if (r.tall.length) console.log('   tall frames, [ms, at]:',JSON.stringify(r.tall.slice(0,12)))

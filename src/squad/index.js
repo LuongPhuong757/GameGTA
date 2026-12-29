@@ -10,6 +10,7 @@ import {createMates,F,MODES} from './mates.js'
 import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
 import {createLooks} from './looks.js'
+import {createDelta} from './delta.js'
 import {may,tidy as plain} from '../soldier/riddle/roles.js'
 import {ROOM,codeOf,tidy} from './room.js'
 import {createVoice} from './voice.js'
@@ -61,7 +62,9 @@ export function createSquad(env) {
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get aiming() { return arms.ready }, get name() { return looks.nameOf(self.id) }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
-  let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, spoke = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0
+  let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, spoke = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0, word_ = 0
+  // What of the story and the posts is news to the others.
+  const news = createDelta()
   const send = (who, data) => link?.send(who,data), all = data => send(0,data)
   const voice = squad.voice = createVoice({raw:(bytes, full) => !!link?.raw(bytes,full)})
   const mateOf = id => squad.mates.find(m => m.id === id)
@@ -123,6 +126,7 @@ export function createSquad(env) {
     if (m.joined) {
       voice.room(m)
       come(m.joined)
+      news.renew()
       fresh.add(m.joined)
       looks.came(m.joined,m.order)
       // The lead's page was loaded anew: it knows no more of the story, but
@@ -253,12 +257,17 @@ export function createSquad(env) {
     last = now()
     if (!squad.on || !link?.open || crew.list.length < 2) return
     for (const key in due) due[key] -= dt
+    word_ += dt
+    // Where the line is slow the word of this moment is left out for the next.
+    if (link.behind) return
     if (due.own <= 0) { due.own = Math.max(0,due.own+OWN); all({me:word()}) }
     // At once when someone else speaks, or no one any more.
     if (due.story <= 0 || story && story.now.said !== spoke) {
       due.story = STORY
       spoke = story?.now.said
-      if (squad.lead) all({tale:{e:epoch,s:story?.snapshot() ?? null,c:camps?.pack() ?? null}})
+      const o = squad.lead ? news.tell({...story?.now,c_:camps?.pack()},word_) : null
+      word_ = 0
+      if (o) { const {c_:c = null,...s} = o; all({tale:{e:epoch,s,c}}) }
     }
     if (squad.lead && due.fight <= 0) { due.fight = Math.max(0,due.fight+FIGHT); all({fight:fight()}) }
     const often = due.cars <= 0
@@ -366,6 +375,7 @@ export function createSquad(env) {
     squad.share = 0
     if (!squad.on || !squad.lead) return
     epoch++
+    news.renew()
     all({reset:{e:epoch,spot:{position:[...ctx.summit.position],yaw:ctx.summit.yaw ?? 0,pitch:ctx.summit.pitch ?? .04}}})
   }
   function vote(option) { if (squad.following) send(host,{vote:option}); else story.vote(self.id,option) }
