@@ -1,0 +1,119 @@
+// That no task is over in a moment: further teams while a fight is young
+// (../src/soldier/battle.js), those who come to win back what was done too soon
+// and what goes on under one clock (../src/soldier/story/director.js), and the
+// chapters as they are written (../tools/soldier/lengths.mjs).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector3} from 'three'
+import {createBattle} from '../src/soldier/battle.js'
+import {LEAST,ROOM,createDirector,leastOf} from '../src/soldier/story/director.js'
+import {chapters} from '../src/soldier/story/chapters.js'
+import {WARN} from '../src/soldier/hunt.js'
+import {lengths} from '../tools/soldier/lengths.mjs'
+
+// A fight without a city, against one who fells every man the moment he comes.
+function slaughter(force, players = 1, slow = 0) {
+  const men = [], sides = [], most = {n:0}, position = new Vector3()
+  let turn = 0, spot = null, t = 0
+  const up = () => men.filter(m => !m.dead).length
+  const foes = {men,clear() { men.length = 0 },strayed:() => 0,get hunters() { return up() },gate:() => { const a = turn++*.7; return spot = {x:60*Math.cos(a),z:60*Math.sin(a)} },
+    enlist(at) { const m = {on:true,dead:false,since:t,bearing:0,range:10,floor:0,march:{position:new Vector3(at.x,0,at.z)}}; men.push(m); sides.push([t,at.x,at.z]); return m },step() {}}
+  const ground = {ready:true,reset() {},step() {},settle:(x,z) => [Math.floor(x),Math.floor(z)],open:() => false,height:() => 0}
+  const crew = {list:Array.from({length:players},() => ({position})),up() { return this.list },off:(x,z) => Math.hypot(x,z),nearest() { return this.list[0] }}
+  const battle = createBattle({ctx:{camera:{}},motor:{position},lens:{kick() {}},foes,ground,kits:{list:[],add() {},clear() {},step:() => false},player:{down:false},crew,say() {},story:true})
+  battle.call(force)
+  for (; t < 900 && battle.state !== 'calm'; t += .05) {
+    battle.step(t,.05,{x:1})
+    most.n = Math.max(most.n,up())
+    for (const m of men) if (!m.dead && t-m.since >= slow) { m.dead = true; battle.hit({part:'body',man:m},true) }
+  }
+  return {time:t,men:men.length,most:most.n,sides,battle}
+}
+
+test('however good he is, a fight lasts its two minutes, and one that is older ends with its last man', () => {
+  for (const players of [1,2,4]) for (const seed of [1,2,3]) {
+    const f = slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:LEAST},players)
+    assert.ok(f.time >= LEAST-WARN-1 && f.time < LEAST+2*WARN,`${f.time.toFixed(0)} s`)
+    assert.ok(f.most <= 8 && f.battle.extra >= 3)
+  }
+  // Slow about it he gets fewer of them, and nobody new once it is late.
+  const quick = slaughter({waves:1,team:4,shooters:2,skill:1,seed:1,least:LEAST}), slow = slaughter({waves:1,team:4,shooters:2,skill:1,seed:1,least:LEAST},1,30)
+  assert.ok(slow.battle.extra < quick.battle.extra)
+  assert.ok(slow.sides.every(([t]) => t < LEAST+1))
+  const old = slaughter({waves:3,team:4,shooters:2,skill:1,seed:1,least:LEAST},1,60)
+  assert.deepEqual([old.men,old.battle.extra],[12,0])
+  // Without it, as it was.
+  assert.equal(slaughter({waves:1,team:4,shooters:2,skill:1}).men,4)
+})
+
+test('those who come besides are the same for the same fight', () => {
+  const run = seed => slaughter({waves:1,team:4,shooters:2,skill:1,roles:['rush','bomber','medic'],seed,least:LEAST}).men
+  assert.equal(run(5),run(5))
+  assert.ok(new Set([1,2,3,4,5,6].map(run)).size > 1)
+})
+
+// The director alone: `state` says what the world does.
+function stage(beats) {
+  const calls = [], state = {fighting:false}, squad = [{x:0,z:0,down:false}]
+  const d = createDirector({beats},{pick:b => ({x:b.at0 ?? 0,y:0,z:0}),fight(f) { calls.push(f); state.fighting = true },won:() => !state.fighting,ease() { state.fighting = false },progress:() => ({beaten:0,share:0}),spot:() => ({position:[squad[0].x,0,0],yaw:0}),cleared:() => !!state.clear,late() { state.late = true },run:of => of ?? {seed:3,rolls:{}}})
+  return {d,calls,state,squad,run(s) { for (let t = 0; t < s-1e-6; t += .1) d.step(.1,squad) }}
+}
+
+test('done too soon the enemy comes to win it back, under the same clock; one who falls in that begins there', () => {
+  const beats = () => [{kind:'clear',save:true,limit:200,place:'a',goal:'a',facts:{done:1},wake:{goal:'b',lines:[['Vy','c']],force:{waves:1,shooters:1,skill:1}}},{kind:'talk',lines:[['Vy','x']]}]
+  const s = stage(beats()), {d,state} = s
+  s.run(30)
+  assert.equal(s.calls.length,0)
+  state.clear = true
+  s.run(1)
+  assert.ok(d.beat.kind === 'fight' && d.beat.goal === 'b' && d.now.at === 0 && !d.now.facts.done)
+  assert.ok(Math.abs(s.calls[0].least-(LEAST-30)) < 1)
+  assert.ok(d.now.limit < 221 && d.now.limit > 200,'the time goes on')
+  s.run(20)
+  d.back(1,true)
+  assert.ok(d.beat.goal === 'b' && s.calls.length === 2 && Math.abs(s.calls[1].least-s.calls[0].least) < 1 && s.calls[1].seed === s.calls[0].seed)
+  state.fighting = false
+  s.run(1)
+  assert.ok(d.now.at === 1 && d.now.facts.done === 1)
+  // Two minutes gone, no one comes.
+  const late = stage(beats())
+  late.run(LEAST)
+  late.state.clear = true
+  late.run(1)
+  assert.ok(late.d.now.at === 1 && !late.calls.length)
+})
+
+test('beats under one clock are one task: how long the first took counts for the next', () => {
+  const s = stage([{kind:'go',save:true,limit:200,place:'a',at0:50,goal:'a'},{kind:'fight',save:true,timed:true,goal:'b',force:{waves:1,shooters:1,skill:1}},{kind:'fight',goal:'c',force:{waves:1,shooters:1,skill:1}}])
+  s.run(60)
+  s.squad[0].x = 50
+  s.run(1)
+  assert.ok(Math.abs(s.calls[0].least-(LEAST-60)) < 1)
+  assert.equal(s.d.now.save.at,0,'no start of its own')
+  s.state.fighting = false
+  s.run(1)
+  assert.equal(s.calls[1].least,LEAST)
+})
+
+test('nobody sets out so late that the time could not be kept; and a beat may ask for less, or none', () => {
+  const s = stage([{kind:'fight',limit:100,goal:'a',force:{waves:1,shooters:1,skill:1}}])
+  s.run(1)
+  assert.equal(s.calls[0].least,125-ROOM)
+  const force = {waves:1,shooters:1,skill:1}
+  assert.deepEqual([{kind:'fight',force},{kind:'fight',force,least:0},{kind:'go',force},{kind:'go',force,least:60},{kind:'break',force},{kind:'solve',force}].map(b => leastOf(b)),[LEAST,0,0,60,LEAST,40])
+})
+
+test('the chapters: no task much under two minutes, no time limit under 150 s, and all of it can be done in time', () => {
+  for (const n of [1,3,4,7,8,9,10]) {
+    const rows = lengths(n)
+    for (const {k,b,task,tight} of rows) {
+      assert.ok(task >= LEAST*.9,`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
+      assert.ok(tight >= 25,`chapter ${n}, ${k} ${b.goal}: ${tight.toFixed(0)} s to spare`)
+    }
+    for (const b of chapters.find(c => c.number === n).beats) {
+      if (b.limit) assert.ok([b.limit].flat()[0] >= 150,`chapter ${n} ${b.goal}`)
+      for (const [,line] of b.wake?.lines ?? []) assert.ok(line.length < 110,line)
+      if (b.wake) assert.ok(b.wake.goal && b.wake.force.waves === 1)
+    }
+  }
+})

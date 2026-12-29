@@ -179,7 +179,8 @@ export function createDirector(chapter, world, random = Math.random) {
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     now.twin = b.twin ? pose(b,squad,4) : null
     if (b.kind === 'choose') now.votes = {}
-    if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
+    // Under the clock of the one before there is no start of its own.
+    if (b.save && !again && !(b.timed && !b.limit && now.limit > 0)) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
     if (b.force) send(b,squad)
   }
   // The men of a beat, and for how long there are more of them.
