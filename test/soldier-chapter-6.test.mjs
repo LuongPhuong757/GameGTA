@@ -13,7 +13,7 @@ import {another,createSnipers} from '../src/soldier/story/snipers.js'
 import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
 import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
 import {six} from '../src/soldier/story/six.js'
-import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,TRAPS,VILLAGE,WALLS,WORKS,YARD,castle} from '../src/soldier/story/castle.js'
+import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,YARD,castle} from '../src/soldier/story/castle.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
 const water = (x,z) => inside(LAKE,x,z) && !inside(ROCK,x,z)
@@ -41,13 +41,13 @@ for (const [where,bar] of [['main way',PASS],['western yard',YARD]]) test('those
   const battle = {state:'calm'}, p = createPatrols({foes,ground,motor,battle,say() {}})
   const now = {at:3}, beat = {bar}
   for (let n = 0; n < 30; n++) p.step(1/30,now,beat,null)
-  assert.equal(men.length,3)
+  assert.equal(men.length,bar.n)
   assert.equal(men.filter(m => m.plate).length,1)
   for (const m of men) assert.ok(ground.open(Math.floor(m.march.position.x),Math.floor(m.march.position.z)))
   // Still there in the next beat, and no more of them.
   now.at = 4
   for (let n = 0; n < 60; n++) p.step(1/30,now,beat,null)
-  assert.ok(men.length === 3 && men.every(m => m.on))
+  assert.ok(men.length === bar.n && men.every(m => m.on))
   men[0].stung = true
   p.step(1/30,now,beat,null)
   assert.ok(p.engaged)
@@ -215,7 +215,7 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   }
   for (const way of [0,1]) for (const pick of ['stay','go']) for (const facts of [{},{family:'saved',barge:'saved',boatmen:'saved',brother:'friend',engineer:'power',book:'read',proof:2},{book:'lost',brother:'dead',engineer:'radio',barge:'lost',boatmen:'lost',family:'lost'}]) for (const solved of [true,false]) {
     const out = run(facts,pick,{way,flee:way},solved)
-    assert.ok(out.played.length >= 13 && out.played.length <= 17,'beats: '+out.played.length)
+    assert.ok(out.played.length >= 15 && out.played.length <= 18,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
     assert.match(out.said,/thẻ mở phòng máy/)
@@ -225,14 +225,25 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
     // One riddle, one decision, and nothing is taken only to be held.
     assert.deepEqual(['solve','choose','post','hold'].map(k => out.played.filter(b => b.kind === k).length),[1,1,0,0])
     assert.ok(out.played.filter(b => b.kind === 'fight' && b.limit).length >= 1)
-    assert.equal(out.played.filter(b => b.kind === 'go' && b.place === 'court')[0].bar,way ? YARD : PASS)
+    assert.ok(out.played.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
+    assert.equal(out.played.filter(b => b.kind === 'clear' && b.place === 'court')[0].bar,way ? YARD : PASS)
   }
   assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
-  assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 2 : 3)))
+  assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 3 : 4)))
 })
 test('Khôi speaks while Lâm is cut loose, and Lâm is seen lying there or gone, as it went', () => {
   const {beats,friend} = six, at = f => beats.findIndex(f), last = f => beats.findLastIndex(f)
   assert.equal(beats[at(b => b.scene === 'khoi')].kind,'use')
   assert.equal(friend.hurt,at(b => b.scene === 'shot'))
   assert.ok(last(b => b.kind === 'chase') < friend.gone && last(b => b.kind === 'fight') < friend.gone && at(b => b.place === 'back') === friend.gone)
+})
+test('half-way over the bridge some stand in the way, and there is a way past them', () => {
+  const men = [], ground = lay(wall), [x,z,y] = SPAN.at, motor = {position:new Vector3(4330,-17.9,-421),velocity:new Vector3()}
+  ground.reset(); for (let n = 0; n < 700; n++) ground.step(new Vector3(x,0,z))
+  assert.ok(ground.open(Math.floor(x),Math.floor(z)) && Math.abs(ground.height(x,z)-y) < .3,'on the bridge: '+ground.height(x,z))
+  const foes = {men,hunters:0,enlist({x,z},skill,{home,plate}) { const m = {on:true,home,plate,calm:true,yaw:0,wait:0,seen:false,away:40,march:{position:new Vector3(x,-18,z)}}; men.push(m); return m },dismiss(m) { m.on = false },gate:() => null}
+  const p = createPatrols({foes,ground,motor,battle:{state:'calm'},say() {}})
+  for (let n = 0; n < 30; n++) p.step(1/30,{at:3},{bar:SPAN},null)
+  assert.equal(men.length,SPAN.n)
+  for (const m of men) assert.ok(ground.open(Math.floor(m.march.position.x),Math.floor(m.march.position.z)))
 })

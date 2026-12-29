@@ -419,7 +419,7 @@ test('all that is asked for lies clear of what is built, and off the guards till
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf)) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Em trai Vy','Người lái thuyền','Bà con'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Hà','Kỹ sư Nguyệt','Em trai Vy','Người lái thuyền','Bà con'].includes(who),who)
   }
   assert.ok(nine.beats.some(b => b.cut && !b.when && b.lines.some(l => /Eiffel/.test(l[1]))),'whatever happened, he learns where she is')
 })

@@ -11,6 +11,7 @@
 // those who come along wait there; `shells`, seconds between two of the
 // enemy's shells about the squad; `burns`, a fire at its place.
 import {BREAKS,CORNER,DRAIN,HORNS,HQ,MEET,OUTPOSTS,PATROL,TRACK,WEST,hq} from './headquarters.js'
+import {HA,LAM} from './saga.js'
 import {scene} from './nine-scene.js'
 
 const BROTHER = 'Em trai Vy', BOAT = 'Người lái thuyền', FOLK = 'Bà con', ALL = ['rush','bomber','medic','captain']
@@ -88,8 +89,10 @@ export const nine = {
       ['Cắt','Chúng đi tuần từng tốp. Đi một mình thì im lặng là bạn: đi khom, nấp cho chúng qua.']],{patrol:2,meet:false}),
 
     {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Cắt, tôi còn thở đây. Nhớ này: khóa cổng ở đó ăn điện. Trạm điện tắt là cổng nhả.']]},
+    {kind:'talk',when:{ha:'alive'},lines:[['Hà','Cắt, Hà đây. Khóa cổng ở đó ăn điện: trạm điện tắt là cổng nhả. ...Đi rồi nhớ về.']]},
     {kind:'talk',when:{engineer:'power'},lines:[['Kỹ sư Tín','Trạm điện tôi đã cắt giúp hai cầu dao từ xa. Còn một cái, kéo nốt là chúng tối om.']]},
-    {kind:'talk',when:{engineer:'radio'},lines:[['Kỹ sư Hà','Tôi đang phá sóng của chúng. Gọi mười, chắc chỉ có năm người nghe thấy.']]},
+    {kind:'talk',when:{engineer:'radio'},lines:[['Kỹ sư Hà','Tôi đang phá sóng của chúng. Gọi mười, chắc chỉ có năm người nghe thấy.',LAM],
+      ['Kỹ sư Nguyệt','Nguyệt đây, tôi đang phá sóng của chúng. Gọi mười, chắc chỉ có năm người nghe thấy.',HA]]},
     {kind:'choose',id:'wing',save:true,goal:'Chọn nơi đánh trước',options:[
       {id:'fuel',title:'Kho xăng',text:'Xe tăng nằm im. Chúng hết lựu đạn để ném.'},
       {id:'radar',title:'Đài liên lạc',text:'Không ai gọi được viện binh, tháp canh hết bắn tỉa.'},

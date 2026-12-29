@@ -33,6 +33,10 @@
 // most]; when they are gone the squad has failed, but
 // for a beat with `fail`; in a fight they run only while men are about. `when`: {fact: value or [values]}: passed over
 // unless all of it is so; a value of null stands for what never came about.
+// A line may have such a `when` of its own, [who, text, when]: what is said
+// otherwise in another story, in a beat that is the same for all.
+// `timed`: the clock of the beat before runs on in this one; as a number, the
+// seconds whoever falls here and comes back has at the least.
 // `facts`: {fact: value, or '+1' or '-1' to count} put on record once the beat is done with. The facts
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
@@ -65,6 +69,8 @@ const put = (facts, more) => { for (const [k,v] of Object.entries(more ?? {})) f
 // One who plays alone has so much more time, for a riddle and for the rest.
 export const ALONE = {solve:1.5,other:1.25}
 export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
+// Of some lines those that are said, as things stand.
+export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts)).map(([who,text]) => [who,text])
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
@@ -123,6 +129,7 @@ export function createDirector(chapter, world, random = Math.random) {
   const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.quiet && now.broken[b.quiet] || b.loud && !now.broken[b.loud] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
   const beat = () => beats[now.at] ?? null
   const place = () => now.places[beat()?.place] ?? null
+  const say = (...lines) => { now.queue.push(...spoken(lines,now.facts)) }
 
   function begin(at, squad, again = false) {
     // Past what is for those who chose otherwise.
@@ -139,9 +146,11 @@ export function createDirector(chapter, world, random = Math.random) {
       now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? b.alone ?? ALONE[b.kind] ?? ALONE.other : 1))
     }
     else if (!b.timed) now.limit = 0
+    // Whoever fell in one of those has so many again, if fewer were left.
+    else if (again) now.limit = Math.max(now.limit,Number(b.timed)*(squad < 2 ? b.alone ?? ALONE.other : 1))
     now.late = false
     // Lines once heard are not told again to someone who comes back.
-    if (!again) now.queue.push(...(b.lines ?? []))
+    if (!again) say(...b.lines ?? [])
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     now.twin = b.twin ? pose(b,squad,4) : null
     if (b.kind === 'choose') now.votes = {}
@@ -172,7 +181,7 @@ export function createDirector(chapter, world, random = Math.random) {
   // The time is up, or it was got wrong too often: on with the story.
   function failed(b, squad) {
     put(now.facts,b.fail.facts)
-    now.queue = [...b.fail.lines ?? []]
+    now.queue = spoken(b.fail.lines,now.facts)
     now.line = null
     world.failed?.(b)
     if (b.kind === 'solve') now.solved = {at:now.at,well:false}
@@ -191,13 +200,13 @@ export function createDirector(chapter, world, random = Math.random) {
     for (const o of b.open ?? []) {
       if (!now.broken[o.id] || now.fallen.includes(o.id)) continue
       now.fallen.push(o.id)
-      now.queue.push(...(o.after && now.broken[o.after[0]] ? o.after[1] : o.lines) ?? [],...b.count?.[now.fallen.length-1] ?? [])
+      say(...(o.after && now.broken[o.after[0]] ? o.after[1] : o.lines) ?? [],...b.count?.[now.fallen.length-1] ?? [])
     }
     if (now.kept < now.fallen.length && (world.quiet?.() ?? true)) { now.kept = now.fallen.length; now.save = {at:now.at,spot:world.spot(),facts:{...now.facts}} }
     const n = b.near
     if (!n || now.near === now.at || !squad.some(p => !p.down && Math.hypot(p.x-n.on[0],p.z-n.on[1]) < n.within)) return
     now.near = now.at
-    now.queue.push(...n.lines ?? [],...Object.entries(n.each ?? {}).flatMap(([id,[stands,gone]]) => (now.broken[id] ? gone : stands) ?? []))
+    say(...n.lines ?? [],...Object.entries(n.each ?? {}).flatMap(([id,[stands,gone]]) => (now.broken[id] ? gone : stands) ?? []))
   }
   // `squad`: [{x, z, down}].
   function step(dt, squad) {
@@ -237,7 +246,7 @@ export function createDirector(chapter, world, random = Math.random) {
       if (b.at) {
         const d = Math.min(...squad.filter(p => !p.down).map(p => Math.hypot(p.x-at.x,p.z-at.z)))
         if (d < Infinity) { now.way ||= Math.max(1,d); now.share = Math.max(now.share,1-d/now.way) }
-        for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+        for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { say(line); now.told++ }
       }
     }
     // Those who stand about a place are to be put down; a thing to be blown up.
@@ -245,7 +254,7 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'chase') {
       const q = world.quarry?.(b) ?? {share:1,caught:true}
       now.share = q.share
-      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { say(line); now.told++ }
       if (q.lost) { now.late = true; world.late?.(); return }
       over = !!q.caught
     }
@@ -264,13 +273,13 @@ export function createDirector(chapter, world, random = Math.random) {
       if (b.kind === 'hold') Object.assign(now,world.progress())
       else if (b.kind === 'boss') { now.share = world.boss?.() ?? 1; if (b.force) now.beaten = world.progress().beaten }
       else if (near(b.within ?? NEAR+.8)) now.share = Math.min(1,now.share+dt/b.time)
-      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { say(line); now.told++ }
       over = now.share >= 1 && quiet && (b.kind === 'use' || world.won() && (b.kind === 'boss' || near(b.within ?? NEAR+.8)))
     } else if (b.kind === 'post') {
       // Of several, each may be taken first: the share is of those taken.
       const all = [b.post].flat(), n = all.filter(id => world.held(id)).length, held = n === all.length
       now.share = held ? 1 : all.length > 1 ? n/all.length : world.taken?.(b.post) ?? 0
-      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { now.queue.push(line); now.told++ }
+      for (const [share,line] of (b.at ?? []).slice(now.told)) if (now.share >= share) { say(line); now.told++ }
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }

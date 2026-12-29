@@ -6,6 +6,7 @@
 // the ledger: the real one, a false one, or none; and whatever he is given
 // he keeps her: she is taken to the general headquarters of chapter 9. See
 // director.js for how a chapter is written, dark.js for the ground.
+import {HA,LAM} from './saga.js'
 import {BREAKS,CANDLES,DEAL,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,WORKS} from './dark.js'
 import {scene} from './eight-scene.js'
 
@@ -24,7 +25,9 @@ const LOG = ['Cắt','Nhật ký trạm ghi rõ: "Cắt điện toàn thành ph�
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
 const NO = 'Không có gì để ông ta cầm. Ông ta sẽ đưa Vy đi ngay, và anh phải tự đánh vào Đại bản doanh.'
 const offer = (book, first, options) => ({kind:'choose',id:'deal',save:true,when:{book},goal:'Trả lời Khôi',lines:[['Khôi',first]],options})
-const trap = (lam, size, lines) => ({kind:'fight',save:true,cut:true,when:{deal:'fake',lam},limit:[100,130],flares:15,goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'grenade',id:'eight-n'+size},
+// Who made the false book: Lâm, or Hà in his hand; or no one but himself.
+const NONE = {lam:['dead',null],ha:['dead',null]}
+const trap = (by, size, lines) => ({kind:'fight',save:true,cut:true,when:{deal:'fake',...by},limit:[100,130],flares:15,goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'grenade',id:'eight-n'+size+(by.ha === 'alive' ? 'h' : '')},
   force:{waves:2,size,shooters:3,skill:.98,shields:1,roles:['rush','bomber','medic']},lines})
 
 export const eight = {
@@ -83,16 +86,18 @@ export const eight = {
       ['Cắt','Tôi mang tới đây. Để tôi thấy cô ấy trước.']]},
     {kind:'use',save:true,when:{deal:'real'},scene:'khoi',goal:'Đặt cuốn sổ xuống',place:'trao',prop:'ledger',time:4,facts:{proof:'-1'},lines:[
       ['Vy','Cắt, đừng! Đó là tất cả những gì Lâm để lại!'],
-      ['Cắt','Cô quan trọng hơn.']],
+      ['Cắt','Cô quan trọng hơn.',LAM],['Cắt','Lâm chết vì tôi rồi. Cô thì không.',HA]],
       at:[[.6,['Khôi','Hàng thật. Cậu vẫn thật thà như ngày đầu tôi nhận cậu.']]]},
     {kind:'talk',when:{deal:'real'},scene:'khoi',lines:[
       ['Khôi','Tôi hứa cô ấy sống, và đêm nay không ai bắn cậu. Tôi giữ đúng hai điều đó.'],
       ['Khôi','Còn thả cô ấy về thì tôi chưa hứa. Lính ở Đại bản doanh tôi rút hết rồi. Vào mà tìm.']]},
 
     // A false one: it goes well for as long as it takes him to turn the pages.
-    ...[[['dead',null],[]],['alive',[
+    ...[[NONE,[]],[{lam:'alive'},[
       ['Lâm','Cắt, Lâm đây. Trong túi áo khoác tôi đưa anh có cuốn nháp, số sai hết. Nhìn y như thật.'],
-      ['Lâm','Chữ của tôi thì ông ta tin. Ông ta sẽ gọi lính muộn, và ít hơn.']]]].map(([lam,first]) => ({kind:'go',save:true,when:{deal:'fake',lam},scene:'khoi',goal:'Tới ngã tư gặp Khôi',place:'trao',on:DEAL,within:6,lines:[...first,
+      ['Lâm','Chữ của tôi thì ông ta tin. Ông ta sẽ gọi lính muộn, và ít hơn.']]],[{ha:'alive'},[
+      ['Hà','Cắt, Hà đây. Tôi đo cùng Lâm, nhái được chữ anh ấy. Có cuốn chép sai hết số, thuyền gửi cho anh rồi.'],
+      ['Hà','Ông ta sẽ tin một lúc. Gọi lính muộn, và ít hơn.']]]].map(([by,first]) => ({kind:'go',save:true,when:{deal:'fake',...by},scene:'khoi',goal:'Tới ngã tư gặp Khôi',place:'trao',on:DEAL,within:6,lines:[...first,
       ['Cắt','Bình thường thôi. Đặt xuống, đón cô ấy, đi.']]})),
     {kind:'use',save:true,when:{deal:'fake'},scene:'khoi',goal:'Đặt cuốn sổ giả xuống',place:'trao',prop:'ledger',time:4,lines:[
       ['Khôi','Lùi lại hai bước. Để tôi xem.']],
@@ -100,8 +105,8 @@ export const eight = {
     {kind:'talk',when:{deal:'fake'},scene:'khoi',sets:'cat-lai',lines:[
       ['Vy','Cắt... ông ta đang lật tới trang giữa.'],
       ['Khôi','Lâm không bao giờ viết số bảy như thế này. Tắt đèn. Bắt cậu ta.']]},
-    trap(['dead',null],5,[['Cắt','Chúng kéo cả Đại bản doanh ra đây! Pháo sáng lên là phải ở sau bao cát!']]),
-    trap('alive',4,[['Cắt','Ông ta gọi lính muộn. Cảm ơn anh, Lâm.'],['Cắt','Đại bản doanh giờ bỏ trống. Pháo sáng lên là phải ở sau bao cát!']]),
+    trap(NONE,5,[['Cắt','Chúng kéo cả Đại bản doanh ra đây! Pháo sáng lên là phải ở sau bao cát!']]),
+    ...[['Cảm ơn anh, Lâm.',{lam:'alive'}],['Cảm ơn cô, Hà.',{ha:'alive'}]].map(([thanks,by]) => trap(by,4,[['Cắt','Ông ta gọi lính muộn. '+thanks],['Cắt','Đại bản doanh giờ bỏ trống. Pháo sáng lên là phải ở sau bao cát!']])),
 
     // None: she is taken away at once, and the way to her is through his guards.
     {kind:'talk',when:{deal:'refused'},lines:[

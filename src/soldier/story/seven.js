@@ -10,12 +10,15 @@
 // What was settled before makes it another chapter: with the colonel hurt
 // (`khoi`) his men are fewer and leaderless, a courier has to be caught and
 // the tank is alone; else he leads the tank himself, by the radio, and his
-// eyes on the small square have to be put out. Lâm alive is on a hospital
-// boat that has to be let through first, and then says which street is open;
-// if not, those of the barge do. Vy's brother, a friend, opens the avenue.
+// eyes on the small square have to be put out. Lâm alive, or Hà where it was
+// she who was held, is on a hospital boat that has to be let through first,
+// and then says which street is open; if not, those of the barge do. Vy's brother, a friend, opens the avenue.
+import {HA,LAM} from './saga.js'
 import {BREAKS,COURIER,FIRST,SQUARE,TANKS,WORKS,street} from './avenue.js'
 
 const HURT = 'hurt', LED = ['free',null], DEAD = ['dead',null]
+// Who may be on the hospital boat; `NONE`: no one is.
+const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,ha:DEAD}
 // The first drive: who comes, by the dice; a hurt colonel has fewer to send.
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[85,105],hounds,sides,size:4,goal:'Lấy xe, chạy về phía phòng thu',place:'chan',on:street(3142,88),within:18,lines:[
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
@@ -60,15 +63,23 @@ export const seven = {
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
       ['Lâm','Cô ấy tắt máy một tiếng rồi, Cắt. Tôi ở trên thuyền cứu thương, giữa hồ, ngay trước mặt anh.'],
       ['Lâm','Tôi nghe được sóng của chúng. Cho thuyền vào bờ đi, tôi dò đường tới chỗ Vy cho anh.']]},
-    {kind:'talk',when:{lam:DEAD},lines:[
+    // She has not forgiven him, and helps for Vy's sake.
+    {kind:'talk',when:{ha:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
-      ['Cắt','Lâm, nếu là anh thì anh đã biết đường nào còn thông. Giờ tôi phải tự tìm thôi.'],
+      ['Hà','Hà đây. Vy tắt máy một tiếng rồi. Tôi ở trên thuyền cứu thương, giữa hồ, ngay trước mặt anh.'],
+      ['Hà','Chuyện Lâm tôi chưa quên. Nhưng tôi nghe được sóng của chúng. Cho thuyền vào bờ, tôi dò đường cho.']]},
+    {kind:'talk',when:NONE,lines:[
+      ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
+      ['Cắt','Lâm, nếu là anh thì anh đã biết đường nào còn thông. Giờ tôi phải tự tìm thôi.',LAM],
+      ['Cắt','Hà nghe được sóng của chúng, mà tôi bỏ cô ấy lại rồi. Giờ tôi phải tự tìm đường thôi.',HA],
       ['Cắt','Phòng thu của cô ấy ở bờ tây, bốn cây số. Phải có xe.']]},
-    {kind:'clear',save:true,when:{lam:'alive',boatmen:'saved'},captors:3,limit:[95,120],goal:'Mở bến cho thuyền cứu thương',place:'ho',on:street(4222,-45),lines:[
+    ...ABOARD.flatMap(([who,is]) => [{kind:'clear',save:true,when:{...is,boatmen:'saved'},captors:3,limit:[95,120],goal:'Mở bến cho thuyền cứu thương',place:'ho',on:street(4222,-45),lines:[
       ['Người lái thuyền','Anh Cắt, tôi đây! Tôi dụ bớt bọn chúng đi rồi, trên bờ còn vài tên thôi.'],
-      ['Lâm','Thuyền trúng đạn, nước vào rồi. Nhanh lên Cắt!']]},
-    {kind:'clear',save:true,when:{lam:'alive',boatmen:['lost',null]},captors:5,shields:1,limit:[105,130],goal:'Mở bến cho thuyền cứu thương',place:'ho',on:street(4222,-45),lines:[
-      ['Lâm','Chúng giữ bến, cứ thấy thuyền là bắn. Thuyền trúng đạn, nước vào rồi. Nhanh lên Cắt!']]},
+      [who,'Thuyền trúng đạn, nước vào rồi. Nhanh lên Cắt!',LAM],
+      [who,'Thuyền trúng đạn, nước vào rồi! Nhanh lên. Lần này nhìn cho kỹ rồi hãy bắn!',HA]]},
+    {kind:'clear',save:true,when:{...is,boatmen:['lost',null]},captors:5,shields:1,limit:[105,130],goal:'Mở bến cho thuyền cứu thương',place:'ho',on:street(4222,-45),lines:[
+      [who,'Chúng giữ bến, cứ thấy thuyền là bắn. Thuyền trúng đạn, nước vào rồi. Nhanh lên Cắt!',LAM],
+      [who,'Chúng giữ bến, cứ thấy thuyền là bắn. Nước vào rồi! Lần này nhìn cho kỹ rồi hãy bắn!',HA]]}]),
 
     // By car, and not alone.
     out(0,LED,{n:2,men:2,at:[.14,.5]},[],[TOLD]),
@@ -79,9 +90,9 @@ export const seven = {
       ['Em trai Vy','Anh Cắt, chốt đại lộ là người của em. Em dẹp khối bê tông rồi, cứ chạy thẳng!'],
       ['Em trai Vy','Tìm chị ấy giúp em. Em không vào được khu đó.']]),
     ...WAYS.flatMap(([a,b],k) => [
-      past(k,{brother:['bound','dead',null],lam:'alive'},[['Lâm',a],X]),
-      past(k,{brother:['bound','dead',null],lam:DEAD,barge:'saved'},[['Người lái đò','Anh Cắt, chúng tôi ở khắp phố đây. '+b],X]),
-      past(k,{brother:['bound','dead',null],lam:DEAD,barge:['lost',null]},[['Cắt','Đại lộ bị chặn. Còn phố phía nam và cổng công viên bên phải. Phải tự dò thôi.'],X])]),
+      ...ABOARD.map(([who,is]) => past(k,{brother:['bound','dead',null],...is},[[who,a],X])),
+      past(k,{brother:['bound','dead',null],...NONE,barge:'saved'},[['Người lái đò','Anh Cắt, chúng tôi ở khắp phố đây. '+b],X]),
+      past(k,{brother:['bound','dead',null],...NONE,barge:['lost',null]},[['Cắt','Đại lộ bị chặn. Còn phố phía nam và cổng công viên bên phải. Phải tự dò thôi.'],X])]),
 
     // The colonel's eyes, or, with him hurt, whoever carries his orders.
     {kind:'post',save:true,cut:true,when:{khoi:LED},goal:'Phá ba máy liên lạc ở Trạm Công Viên',post:'q',gift:{kind:'grenade',id:'seven-g',on:street(2116,92)},lines:[
