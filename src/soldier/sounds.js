@@ -58,7 +58,45 @@ function bang(bell, out, {pitch,level,body,deep,tail}) {
   tone(bell,out,{from:deep*(.95+Math.random()*.1),to:36,length:body*.85,level:.6*level})
   burst(bell,out,{type:'bandpass',from:900*k,to:200,q:.6,length:tail,level:.12*level,delay:.05,attack:.03})
 }
+// The one tune of Vy and her brother, by its notes: [semitones over its first,
+// when, how long]. She hums it right; he whistles it, always with the same
+// note wrong, the long one in the second half, which was right in the first.
+const TUNE = [[0,0,.19],[2,.19,.19],[4,.38,.19],[7,.57,.48],[4,1.07,.19],[2,1.26,.44], [2,1.86,.19],[4,2.05,.19],[9,2.24,.28],[7,2.54,.52],[4,3.08,.19],[0,3.27,.55]]
+const WRONG = 9
+const TUNES = {
+  vy:{base:247,type:'triangle',level:.085,cut:720,shake:[5.1,2.2],slide:.045,notes:TUNE},
+  ut:{base:932,type:'sine',level:.040,cut:3600,shake:[5.8,9],slide:.03,breath:.006,notes:TUNE.map(([n,...t],k) => [k === WRONG ? n-1 : n,...t])}}
+export const TUNE_LASTS = 3.9
 export const sounds = {
+  // Hummed ('vy') or whistled ('ut'): one voice that slides from note to note.
+  // Nothing for a name it does not know.
+  tune(bell, out, who, near = 1) {
+    const t = TUNES[who]
+    if (!t) return
+    const at = bell.currentTime+.05, voice = bell.createOscillator(), shake = bell.createOscillator(), much = bell.createGain(), filter = bell.createBiquadFilter(), gain = bell.createGain(), end = at+TUNE_LASTS
+    voice.type = t.type
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(t.cut,at)
+    shake.frequency.setValueAtTime(t.shake[0],at)
+    much.gain.setValueAtTime(t.shake[1],at)
+    let low = .0001
+    gain.gain.setValueAtTime(low,at)
+    for (const [k,[n,from,long]] of t.notes.entries()) {
+      const f = t.base*2**(n/12), on = at+from, off = on+long
+      if (!k) voice.frequency.setValueAtTime(f*.96,at)
+      else voice.frequency.setValueAtTime(t.base*2**(t.notes[k-1][0]/12),on)
+      voice.frequency.exponentialRampToValueAtTime(f,on+t.slide)
+      gain.gain.setValueAtTime(low,on)
+      gain.gain.exponentialRampToValueAtTime(t.level*near,on+.045)
+      gain.gain.setValueAtTime(t.level*near,off-.05)
+      low = t.level*near*((t.notes[k+1]?.[1] ?? Infinity)-from-long < .05 ? .35 : .002)
+      gain.gain.exponentialRampToValueAtTime(low,off)
+      if (t.breath) burst(bell,out,{type:'bandpass',from:f*1.6,q:1.2,length:long,level:t.breath*near,delay:.05+from,attack:.03})
+    }
+    shake.connect(much).connect(voice.frequency)
+    voice.connect(filter).connect(gain).connect(out)
+    for (const o of [voice,shake]) { o.start(at); o.stop(end) }
+  },
   // A charge counting down; a switch thrown; a radio shot to pieces.
   beep(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:1960,length:.07,level:.09*near}) },
   snap(bell, out, near = 1, side = 0) { const to = beside(bell,out,side); click(bell,to,0,1300,.5*near); click(bell,to,.07,620,.6*near); tone(bell,to,{from:120,to:38,length:.5,level:.22*near,delay:.05}) },
