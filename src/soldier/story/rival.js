@@ -184,10 +184,13 @@ export function createRival(env, spec) {
     man.adrift = 0
     man.low += ((man.lowly ?? 0)-man.low)*Math.min(1,3*dt)
     if (what === 'gone') {
-      const p = man.march.position, was = gone
+      const p = man.march.position, was = Math.floor(gone*2)
       gone += dt
-      // On again from where the known ground ended; no way at all, and he is gone.
-      if (gone > 3 && crew.off(p.x,p.z) > 30 || !man.way && Math.floor(gone*2) > Math.floor(was*2) && !leave() && gone > 5) foes.dismiss(man)
+      if (Math.floor(gone*2) === was) return
+      // On again from where the known ground ended.
+      const on = !!man.way || leave(), far = crew.off(p.x,p.z)
+      // Taken away behind a corner or far off, not under their eyes.
+      if (gone > 3 && (far > 70 || far > 14 && !crew.up().some(c => r.sees(c.position))) || !on && (far > 40 || gone > 40)) foes.dismiss(man)
       return
     }
     r.face(r.toward(at().position),2.4,dt)
@@ -196,8 +199,9 @@ export function createRival(env, spec) {
   function step(dt, now, story) {
     const beatNow = story.beat, what = beatNow?.kind === 'boss' ? 'fight' : beatNow?.rival ?? null
     r.now = now; r.story = story
-    // He is on his way out, or lies there: no one takes him off for that.
+    // He is on his way out, or lies there: no one takes him off while he is seen.
     if (!what && role === 'gone' && man.on && !man.dead) return act('gone',dt)
+    if (!what && (role === 'dead' || role === 'laid') && man.on && crew.off(man.march.position.x,man.march.position.z) < 45) return
     if (!what) { if (role === 'dead' || role === 'laid') { role = ''; man.rests = false } else if (role || boss.on) { role = ''; off() } beat = -1; return }
     if (!ground.ready || crew.idle) return
     looks.bare(beatNow.bare)
