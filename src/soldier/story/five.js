@@ -60,11 +60,11 @@ const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,enginee
   ...WHO.filter(o => o.id !== id).map(o => ['Vy',bombs === 'clear' ? 'Ca nô chở '+o.name+' vừa rời đảo. Còn sống, nhưng ta không đuổi kịp.' : 'Còn '+o.name+'... tôi nghe thấy tiếng súng ở nhà bên kia. Muộn rồi.',o.when]),
   ['Cắt','Đi thôi. Chuyện đó tôi mang theo.']]})
 // What the ledger tells of the hours before the prison, and how many teams walk
-// about there: without it one, and one more where they know that it was looked for.
+// about there: without it one; burnt, the two of WATCH (isle.js), who are always there.
 const HOURS = [
   ['read',0,['Cắt','Theo tờ ca gác kẹp trong sổ, giờ này không có tốp nào đi tuần. Chỉ còn toán gác cửa.'],['Vy','Vậy đi thẳng tới nhà giam ở giữa đảo, tường bê tông, không mái.']],
   [null,1,['Vy','Nhà giam ở giữa đảo, tường bê tông, không mái. Một toán gác cửa trước, một toán đi tuần.']],
-  ['lost',2,['Vy','Nhà giam ở giữa đảo. Cuốn sổ cháy nên chúng biết ta sẽ tới đây: có tới hai toán đi tuần.']]]
+  ['lost',0,['Vy','Nhà giam ở giữa đảo. Cuốn sổ cháy nên chúng biết ta sẽ tới đây: có tới hai toán đi tuần.']]]
 // Who comes where he was done sooner than anyone would think (`wake`, director.js).
 const HEARD = {goal:'Đánh lui toán chạy lên từ bờ',force:{waves:1,size:4,shooters:2,skill:.88,roles:['rush']},lines:[
   ['Vy','Chúng nghe tiếng súng rồi, một toán đang chạy lên từ bờ! Hạ chúng đã rồi hãy vào nhà giam!']]}
@@ -114,7 +114,7 @@ export const five = {
     {kind:'talk',when:{barge:'saved'},gift:{kind:'cover',id:'isle-barge'},lines:[
       ['Người lái đò','Đêm qua chúng tôi chèo ra bãi, giấu cho anh một thùng. Mười hai người góp, tôi đếm hai lần.']]},
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
-    ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+patrol},lines:[...lines,
+    ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines,
       ['Vy','Cửa nào cũng khoá. Tên mũ xanh dương trước cửa chính giữ chìa: hạ hắn, lấy chìa mà mở.'],
       ['Vy','Gấp thì dùng TNT phá cửa, nhưng cả bên trong lẫn bên ngoài đều nghe thấy.']]})),
     {kind:'break',save:true,unless:'prison-clear',what:PRISON_ROOMS,part:'Còn phòng',goal:'Dọn nhà giam, từng phòng một',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
@@ -173,7 +173,7 @@ export const five = {
   ]
 }
 const {beats} = five, index = f => beats.findIndex(f)
-const freed = index(b => b.place === 'captives'), solve = index(b => b.kind === 'solve'), out = index(b => b.roll?.[0] === 'off'), loosed = beats.findLastIndex(b => b.kind === 'use'), sea = index(b => b.place === 'sea')
+const freed = index(b => b.place === 'captives'), solve = index(b => b.kind === 'solve'), out = index(b => b.roll?.[0] === 'off'), loosed = beats.findLastIndex(b => b.kind === 'use'), sea = index(b => b.place === 'sea'), inland = index(b => b.place === 'gate')
 const bound = beats.flatMap((b,k) => k < out || b.force ? [k] : [])
 for (const f of [five.friend,...five.friends]) {
   if (f.place === 'captives') Object.assign(f,{hide:beats.map((b,k) => k).filter(k => k <= freed || beats[k].force),gone:solve+1})
@@ -185,6 +185,8 @@ for (const f of [five.friend,...five.friends]) {
 // Seconds from the word that a bomb goes up till it does, and a little more
 // for whoever is still beside it.
 const FUSE = 5, GRACE = 4
+// How far behind him one of the beach is let go.
+const PAST = 34
 /* The watch on the beach, one landing's alone; the rooms; who is where, for
    those who are to be seen there; and what follows on a bomb not done. */
 export function isleScene(env) {
@@ -220,10 +222,13 @@ export function isleScene(env) {
     for (const [x,z,y] of [CELL,STATION]) wrecks.burst(env.motor.position.clone().set(x,y+.8,z),1.5,0)
   }
   // Those of the other landings are not there; and one team fewer, where the
-  // hours of the watch were told.
+  // hours of the watch were told. Those of his own whom he got by unnoticed go
+  // once he is inland and out of sight: there are bodies for twenty (../foes.js),
+  // and the ones at the gate need theirs.
   function roster(now) {
     const land = now.run?.rolls?.land ?? 0
-    for (const g of watch.list) { const t = WATCH[g.team]; if (t.at !== land || t.spare && now.facts?.brother === 'friend') g.down = true }
+    for (const g of watch.list) { const t = WATCH[g.team]; if ((t.at ?? land) !== land || t.spare && now.facts?.brother === 'friend') g.down = true
+      else if (t.at === land && now.at >= inland && !g.down && !watch.engaged && crew.off(g.x,g.z) > PAST && (!g.man?.on || g.man.dead || g.man.home !== g.home || g.man.calm && !g.man.seen)) { g.down = true; if (g.man?.on && !g.man.dead && g.man.home === g.home) foes.dismiss(g.man) } }
   }
   return {rooms,watch_:watch,
     step(dt, now, story) {

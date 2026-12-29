@@ -130,7 +130,9 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
   for (const k of [0,1]) assert.notEqual(heldIn('radio',k),heldIn('power',k))
   // What was settled before: no more than one hardship to a task.
   const table = facts => beats(b => met(b.when,facts)), gate = book => table({book}).filter(b => b.place === 'gate')
-  assert.deepEqual(['read',undefined,'lost'].map(book => gate(book).map(b => b.patrol)),[[0],[1],[2]])
+  assert.deepEqual(['read',undefined,'lost'].map(book => gate(book).map(b => b.patrol)),[[0],[1],[0]])
+  // The two who are about there if it burnt come by no chance (patrol.js), but stand in the list.
+  assert.equal(WATCH.filter(t => t.when?.book === 'lost' && t.at === undefined && t.men.length === 2).length,2)
   assert.ok(table({barge:'saved'}).some(b => b.gift?.id === 'isle-barge') && !table({}).some(b => b.gift?.id === 'isle-barge') && !table({barge:'lost'}).some(b => b.gift?.id === 'isle-barge'))
   for (const at of [0,1,2]) assert.equal(WATCH.filter(t => t.at === at && t.when?.barge === 'lost').length,1)
   const {name,won,lost,later} = solve.stake
