@@ -223,8 +223,8 @@ def sky(name, turn=0., bright=1., tint=(1,1,1), seen=None, sun=None):
 def sun(azimuth, height, power, color=(1,.86,.7), size=1.2):
     """`azimuth`: from where it comes, degrees from +x towards +y."""
     l = bpy.data.lights.new('sun','SUN'); l.energy = power; l.color = color; l.angle = math.radians(size); o = link(bpy.data.objects.new('sun',l)); a, h = math.radians(azimuth), math.radians(height); d = Vector((math.cos(a)*math.cos(h),math.sin(a)*math.cos(h),math.sin(h))); o.rotation_euler = d.to_track_quat('Z','Y').to_euler(); o['from'] = d[:]; return o
-def lamp(where, power, size=.2, color=(1,.72,.45), to=None, kind='AREA', spread=None, seen=False, angle=60, soft=.5):
-    l = bpy.data.lights.new('lamp',kind); l.energy = power; l.color = color; o = link(bpy.data.objects.new('lamp',l)); o.location = where
+def lamp(where, power, size=.2, color=(1,.72,.45), to=None, kind='AREA', spread=None, seen=False, angle=60, soft=.5, air=1.):
+    l = bpy.data.lights.new('lamp',kind); l.volume_factor = air; l.energy = power; l.color = color; o = link(bpy.data.objects.new('lamp',l)); o.location = where
     if kind == 'AREA': l.shape = 'DISK'; l.size = size; l.spread = math.radians(spread or 180)
     elif kind == 'SPOT': l.spot_size = math.radians(angle); l.spot_blend = soft; l.shadow_soft_size = size
     else: l.shadow_soft_size = size
@@ -235,7 +235,32 @@ def eye(where, to, lens=50., focus=None, stop=2.8, roll=0.):
     c.dof.use_dof = True; c.dof.aperture_fstop = stop; c.dof.aperture_blades = 9; c.dof.focus_distance = (Vector(focus if focus is not None else to)-Vector(where)).length if not isinstance(focus,(int,float)) else focus; return o
 def look(o, where, to, roll=0.): o.location = where; q = (Vector(to)-Vector(where)).to_track_quat('-Z','Y'); o.rotation_euler = (q@Quaternion((0,0,1),math.radians(roll))).to_euler()
 
+def air(o):
+    """The air between, laid into every stuff so that it is right through hair, glass and blur: `fog` metres till two thirds
+    of a thing are lost in it, from `start` on; its colour, and brighter towards `to`, a point of the picture."""
+    if not o.get('fog'): return
+    s = bpy.context.scene
+    def tint(N, L):
+        c = o['air']
+        if o.get('to') is None: v = N('ShaderNodeRGB'); v.outputs[0].default_value = (*c,1); return v.outputs[0]
+        t, m, d, r = N('ShaderNodeTexCoord'), N('ShaderNodeMapping'), N('ShaderNodeVectorMath'), N('ShaderNodeMath'); k = 804/1920; m.inputs['Location'].default_value = (-o['to'][0]/k,-(1-o['to'][1]),0); m.inputs['Scale'].default_value = (1/k,1,0); L(t.outputs['Window'],m.inputs['Vector']); d.operation = 'DOT_PRODUCT'; L(m.outputs[0],d.inputs[0]); L(m.outputs[0],d.inputs[1])
+        r.operation = 'MULTIPLY'; L(d.outputs['Value'],r.inputs[0]); r.inputs[1].default_value = -1/o.get('wide',.45)**2; e = N('ShaderNodeMath'); e.operation = 'EXPONENT'; L(r.outputs[0],e.inputs[0]); x = N('ShaderNodeVectorMath'); x.operation = 'MULTIPLY_ADD'; L(e.outputs[0],x.inputs[0]); x.inputs[1].default_value = o['glow']; x.inputs[2].default_value = c; return x.outputs[0]
+    def lay(t, kind, much, shade):   # `much`: how much of it is air there
+        N = t.nodes.new; L = t.links.new; end = next((n for n in t.nodes if n.type == kind and n.inputs['Surface'].is_linked),None)
+        if not end: return
+        was = end.inputs['Surface'].links[0].from_socket; p = N('ShaderNodeLightPath'); k = N('ShaderNodeMath'); k.operation = 'MULTIPLY'; L(p.outputs['Is Camera Ray'],k.inputs[0]); f = much(N,L)
+        if hasattr(f,'node'): L(f,k.inputs[1])
+        else: k.inputs[1].default_value = f
+        f = k.outputs[0]; a = next((n.inputs['Alpha'] for n in t.nodes if n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked),None)
+        if a is not None: q = N('ShaderNodeMath'); q.operation = 'MULTIPLY'; L(f,q.inputs[0]); L(a.links[0].from_socket,q.inputs[1]); f = q.outputs[0]
+        e = N(shade); L(tint(N,L),e.inputs[0]); x = N('ShaderNodeMixShader'); L(f,x.inputs[0]); L(was,x.inputs[1]); L(e.outputs[0],x.inputs[2]); L(x.outputs[0],end.inputs['Surface'])
+    def far(N, L):
+        d, a, b, c = N('ShaderNodeCameraData'), N('ShaderNodeMath'), N('ShaderNodeMath'), N('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; L(d.outputs['View Distance'],a.inputs[0]); a.inputs[1].default_value = -1/o['fog']; a.inputs[2].default_value = o.get('start',0.)/o['fog']; b.operation = 'EXPONENT'; n = N('ShaderNodeMath'); n.operation = 'MINIMUM'; L(a.outputs[0],n.inputs[0]); n.inputs[1].default_value = 0.; L(n.outputs[0],b.inputs[0]); c.operation = 'MULTIPLY_ADD'; L(b.outputs[0],c.inputs[0]); c.inputs[1].default_value = -o.get('most',1.); c.inputs[2].default_value = o.get('most',1.); return c.outputs[0]
+    for m in bpy.data.materials:
+        if m.users and m.use_nodes and m.node_tree and not m.name.startswith('steam'): lay(m.node_tree,'OUTPUT_MATERIAL',far,'ShaderNodeEmission'); p = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'),None); own = p is not None and (p.inputs['Emission Strength'].is_linked or p.inputs['Emission Strength'].default_value > 0); m.cycles.emission_sampling = m.cycles.emission_sampling if own else 'NONE'   # the air lights nothing
+    lay(s.world.node_tree,'OUTPUT_WORLD',lambda N,L: o.get('skyfog',0.)*o.get('most',1.),'ShaderNodeBackground')
+
 def shoot(path, wide=1920, high=804, samples=64, share=1.):
-    """One picture, as light (OpenEXR): the picture, how far away each point is; graded by grade.py."""
-    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples; v = s.view_layers[0]; v.use_pass_z = v.use_pass_mist = True; bpy.context.view_layer.use_pass_z = True; s.world.mist_settings.start = 0; s.world.mist_settings.depth = 4000; s.world.mist_settings.falloff = 'LINEAR'
+    """One picture, as light (OpenEXR): graded by grade.py."""
+    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples
     f = r.image_settings; f.media_type = 'MULTI_LAYER_IMAGE' if hasattr(f,'media_type') else None; f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '16'; f.exr_codec = 'ZIP'; r.filepath = path; import time; t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT',path,'%.1f s'%(time.time()-t),flush=True)

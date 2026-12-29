@@ -56,8 +56,8 @@ def green(o, k, body, trunk, T):
         rows = []; F = np.radians(np.linspace(-58,238,44)); C = np.array([0,1.26,.02])
         for e in (-1,-.84,.84,1):
             r = []
-            for f in F: d = np.array([0,np.sin(f),np.cos(f)]); x = side*(.098-.020*max(0,np.sin(f)))+e*.019; h = L.ray_cast((np.array([x,C[1],C[2]])+d*.5).tolist(),(-d).tolist(),.5); r.append(.5-h[3] if h[0] else np.nan)
-            r = np.array(r); r = np.where(np.isnan(r),np.nanmedian(r),r); r = np.maximum(r,np.convolve(np.pad(r,2,mode='edge'),np.ones(5)/5,'valid')); r = np.convolve(np.pad(r,1,mode='edge'),np.ones(3)/3,'valid')+(.006 if abs(e) < 1 else 0); rows.append(np.stack([side*(.098-.020*np.maximum(0,np.sin(F)))+e*.019,C[1]+np.sin(F)*r,C[2]+np.cos(F)*r],-1))
+            for f in F: d = np.array([0,np.sin(f),np.cos(f)]); x = side*(.098+.030*max(0,np.sin(f)))+e*.019; h = L.ray_cast((np.array([x,C[1],C[2]])+d*.5).tolist(),(-d).tolist(),.5); r.append(.5-h[3] if h[0] else np.nan)
+            r = np.array(r); r = np.where(np.isnan(r),np.nanmedian(r),r); r = np.maximum(r,np.convolve(np.pad(r,2,mode='edge'),np.ones(5)/5,'valid')); r = np.convolve(np.pad(r,1,mode='edge'),np.ones(3)/3,'valid')+(.006 if abs(e) < 1 else 0); rows.append(np.stack([side*(.098+.030*np.maximum(0,np.sin(F)))+e*.019,C[1]+np.sin(F)*r,C[2]+np.cos(F)*r],-1))
         k.grid(np.array(rows),'leather',chest); m = k.parts[-1]; t = m['tri']; f = m['fit'][t]
         if (np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0])*(f.mean(1)-C)*[0,1,1]).sum() < 0: m['tri'] = t[:,[0,2,1]]; m['turned'] = -m['turned']
         c = flock.front(T['trunk'],side*.118,1.005)+np.array([0,0,.016]); k.slab(c,[0,-1,0],[1,0,-side*.35],(.046,.034,.019),'leather',chest)

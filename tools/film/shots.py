@@ -50,8 +50,12 @@ def vy(players=1):
     for z in (.62,1.10,1.58):
         x = 1.24
         while x < 2.24: w, h = r.uniform(.018,.05), r.uniform(.19,.26); box('tape',(w,.18,h),(x,1.70,z),stuff_of(r),turn=0,tilt=(0,r.choice([0,0,0,.12]))); x += w+.004
-    c = thing('wall_clock',(.90,2.02,1.02),0,tall=.24); box('sign',(.36,.07,.12),(.90,2.01,1.36),dark); text('ĐANG PHÁT',(.90,1.972,1.42),.056,glowing('red',(1.,.05,.02),9.)); lamp((.90,1.80,1.40),2.0,.3,(1.,.10,.05),to=(.1,1.,1.2))
-    for k,(x,z,t) in enumerate(((.80,.86,3),(.98,.80,-4),(-1.2,1.60,2))): p = sheet(420,300,False,seed=20+k); ink(p,['7:0'+str(k)+' - 9'],40,(60,120),random.Random(k)); paper(f'w{k}',flat(f'w{k}',p),(x,2.035,z),(.20,.145),t,.002,tilt=(math.pi/2,0))
+    before = set(bpy.data.objects); c = thing('wall_clock',(.90,2.02,.95),0,tall=.24)
+    for o in set(bpy.data.objects)-before:   # four minutes past six
+        deg = -33.4 if 'minutes' in getattr(o.data,'name','') else -123.5 if 'hours' in getattr(o.data,'name','') else 0
+        if deg: mid = o.matrix_local.translation.copy(); o.matrix_local = Matrix.Translation(mid)@Matrix.Rotation(math.radians(deg),4,'Y')@Matrix.Translation(-mid)@o.matrix_local
+    box('sign',(.36,.07,.12),(.90,2.01,1.27),dark); text('ĐANG PHÁT',(.90,1.972,1.33),.056,glowing('red',(1.,.05,.02),9.)); lamp((.90,1.80,1.31),2.0,.3,(1.,.10,.05),to=(.1,1.,1.2))
+    for k,(x,z,t) in enumerate(((1.10,.76,3),(.72,.72,-4),(-1.2,1.60,2))): p = sheet(420,300,False,seed=20+k); ink(p,['7:0'+str(k)+' - 9'],40,(60,120),random.Random(k)); paper(f'w{k}',flat(f'w{k}',p),(x,2.035,z),(.20,.145),t,.002,tilt=(math.pi/2,0))
     # The lamp's light on her, warm, from low on her left; a little of it back from the papers.
     lamp((.55,-.62,1.20),12,.13,(1.,.60,.30),to=(.0,-.02,1.16),spread=150); lamp((-.55,-1.1,1.55),3.2,1.0,(.62,.74,1.),to=(0,0,1.15)); lamp((.05,-.50,.80),1.3,.35,(1.,.70,.42),to=(0,0,1.15)); sky('qwantani_dawn_puresky',bright=.05)
     v = Actor('vy',(0,.02,0),14,.955); v.bare(lambda p: (p[:,0] > -.005)&(p[:,0] < .080)&(p[:,1] < -.045)&(p[:,2] < 1.632)&(p[:,2] > 1.53),'worn'); mote = motes((-1.2,-.7,.9),(.9,1.2,1.7),110,.0006)
@@ -153,6 +157,10 @@ def carried(kind='vintage_suitcase', which='suitcase_01', tall=None):
     e = link(bpy.data.objects.new('carried',None)); q = thing(kind,(0,0,0),only=lambda n: which in n,tall=tall); q.parent = e; q.location = (0,0,-q['size'][2]-.0); return e
 def walker(who, x, y, turn, gait, start, size=1., bag=None, side='R', look_at=None, pace=1.):
     a = Actor(who,(x,y,0),turn,size); a.gait, a.start, a.bag, a.side, a.pace, a.eye_ = gait, start, bag, side, pace, look_at
+    if who[0] == 'd':   # what the many wear is quiet
+        for o in a.skin:
+            for m in o.data.materials:
+                if m and 'quiet' not in m and ('body' in m.name or 'worn' in m.name): m['quiet'] = 1; t = m.node_tree; p = pick(t.nodes,'BSDF_PRINCIPLED').inputs['Base Color']; h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = .55; h.inputs['Value'].default_value = .85; f = p.links[0].from_socket; t.links.new(f,h.inputs['Color']); t.links.new(h.outputs[0],p)
     far = (Vector((x,y,1))-bpy.context.scene.camera.location).length
     if far > 9:   # too far to tell: lighter to draw
         for o in a.skin:
@@ -199,7 +207,7 @@ def don(players=1):
             if y < -20 and 49.9 < x < 52.2: continue
             w = who[(k+k//20)%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
         y += 1.9 if y < 15 else 3.2
-    litter(46,46,58,-31,20); fly = blown(22,(44,-29,.2),(56,-5,2.2),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
+    litter(46,46,58,-31,20); fly = blown(22,(44,-21,.2),(56,-2,2.4),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
     lamp((49.5,-35.5,3.2),70,3.0,(.62,.76,1.),to=(49.6,-26,1.2))   # a little sky on those near
     if FOG: haze(FOG)
     def pose(f):
@@ -223,13 +231,13 @@ def cua(players=1):
     stone = stuff('surround','large_sandstone_blocks_01',1.6,(.36,.31,.25,1),bump=.006,stain=.4); wood = stuff('door','dark_wood',1.1,(.070,.200,.160,1),bump=.003,keep=.12,coat=.25,stain=.45); brass = metal('brass',(.62,.42,.16,1),.32); dark = hard('dark',(.02,.02,.022,1),.4)
     for q in wood.node_tree.nodes:
         if q.type == 'MAPPING': q.inputs['Rotation'].default_value = (math.pi/2,0,0)   # its grain runs upright
-    lamp((58.3,Y+5.2,2.5),420,.5,(1.,.60,.32),to=(X-.6,Y-.2,1.2),spread=70)   # what of the sun comes down the street to him
+    lamp((58.0,Y+8.5,3.3),900,.5,(1.,.60,.32),to=(X-.6,Y-.2,1.2))   # what of the sun comes down the street to him
     box('front',(.9,7.0,4.6),(X+.62,Y+.6,z),stuff('render','plastered_wall_03',2.4,(.42,.36,.28,1),bump=.006,stain=.5),bevel=0)
     for y in (-.78,.78): box('post',(.30,.26,2.62),(X+.10,Y+y,z),stone,bevel=.02)
     box('head',(.42,2.0,.32),(X+.10,Y,z+2.62),stone,bevel=.025); box('step',(.75,1.75,.16),(X-.24,Y,z),stone,bevel=.02); box('leaf',(.07,1.30,2.44),(X+.13,Y,z+.17),wood,bevel=.006)
     for a,b,c,d in ((-.31,.40,.46,.72),(.31,.40,.46,.72),(-.31,1.22,.46,1.05),(.31,1.22,.46,1.05)): box('panel',(.035,c,d),(X+.095,Y+a,z+.17+b-.18),wood,bevel=.014)
     lathe('knob',[(0,0),(.02,0),(.014,.02),(.012,.035),(.030,.052),(.032,.068),(.018,.082),(0,.084)],(X+.092,Y+.50,z+1.16),brass,32,turn=(0,-math.pi/2,0)); box('slot',(.012,.26,.06),(X+.088,Y,z+1.05),brass); text('27',(X+.088,Y+.0,z+2.18),.13,brass,turn=(math.pi/2,0,-math.pi/2),deep=.004); lathe('light',[(0,0),(.09,.0),(.11,.10),(.10,.16),(0,.18)],(X-.02,Y,z+2.95-.30),glowing('porch',(1.,.62,.30),2.2),32); lamp((X-.12,Y,z+2.55),7,.12,(1.,.66,.36),to=(X-.3,Y,0))
-    img = ink(sheet(420,594,False,(.86,.82,.72),seed=2),['72 h'],150,(40,170),random.Random(2),(.45,.03,.02),9.); paper('notice',flat('notice',img),(X+.074,Y-.30,z+1.62),(.21,.297),0,.004,tilt=(math.pi/2,0)); o = bpy.context.scene.objects['notice']; o.rotation_euler = (math.pi/2,0,-math.pi/2)
+    img = ink(sheet(420,594,False,(.86,.82,.72),seed=2),['72 h'],112,(36,150),random.Random(2),(.45,.03,.02),9.); paper('notice',flat('notice',img),(X+.074,Y-.30,z+1.62),(.21,.297),0,.004,tilt=(math.pi/2,0)); o = bpy.context.scene.objects['notice']; o.rotation_euler = (math.pi/2,0,-math.pi/2)
     # What was left at the doors and on the pavement.
     thing('vintage_suitcase',(X-.10,Y+2.05,z),78,only=lambda n: 'suitcase_02' in n); thing('rubber_duck_toy',(X-.62,Y+1.62,z),250,.6); thing('potted_plant_02',(X-.05,Y-1.35,z),0,tall=.85); thing('potted_plant_02',(X-.05,Y+1.28,z),130,tall=.8); thing('cardboard_box_01',(X-.9,Y+4.6,z),30); thing('trashbag',(X-.1,Y+5.4,z),30); thing('plastic_monobloc_chair_01',(X-.3,Y+3.6,z),-60,tilt=(math.pi/2*.98,0)); litter(26,57.7,60.8,Y-1.5,Y+16,z=.153); litter(20,50,57,Y,Y+30)
     Car('hatch',(56.1,Y+9.5,0),183,(.10,.16,.20),'kit',0.,dirt=.6); Car('sedan',(56.2,Y+17,0),178,(.30,.27,.22),'newyork',0.,dirt=.6)
@@ -248,7 +256,7 @@ def toi(players=1):
     car = Car('sedan',(49.9,-35.4,0),201,(.012,.016,.024),'newyork',1.6,dirt=.15); men = []
     guns = []
     for i,(x,y,w,s) in enumerate(((42.9,-21.0,'v0',.0),(44.7,-23.6,'v2',.35),(46.0,-20.0,'v0',.7),(49.0,-22.6,'v0',.2),(50.6,-19.0,'v2',.9))): men.append(walker(w,x,y,(-1)**i*3,'m_walk_slow_01',s*1.5,[1.03,1.,1.02,.99,1.05][i])); guns.append(thing('bolt_action_rifle_7_62',(0,0,0),.0,.92,only=lambda n: 'bullet' not in n))
-    v = Actor('toi0-q',(47.35,-37.6,0),188,1.); g0 = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n); lamp((49.0,-37.9,.75),9,.25,(1.,.05,.03),to=(47.4,-37.6,1.0)); lamp((44.5,-41,3.6),22,1.2,(.38,.55,1.),to=(47.4,-37.6,1.1)); lamp((45.2,-29.5,1.7),150,.35,(.86,.94,1.),to=(47.4,-37.6,1.2),spread=50); lamp((50.6,-30.5,1.5),60,.3,(1.,.90,.74),to=(47.5,-37.6,1.2),spread=50); litter(18,43,51,-38,-14)
+    v = Actor('toi0-q',(47.35,-37.6,0),188,1.); g0 = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n); lamp((49.0,-37.9,.75),9,.25,(1.,.05,.03),to=(47.4,-37.6,1.0)); lamp((44.5,-41,3.6),22,1.2,(.38,.55,1.),to=(47.4,-37.6,1.1)); lamp((45.2,-31.5,1.9),26,.35,(.86,.94,1.),to=(47.4,-37.6,1.2),spread=40,air=0.); litter(18,43,51,-38,-14)
     def hold(a, g, f, low=True):
         m = np.array(a.bone('Spine2')); c = m+np.array([-.02,-.27,-.20]); d = np.array([.80,-.35,-.42]) if low else np.array([.25,-.9,.0]); d = d/np.linalg.norm(d); a.reach('R',c-d*.13,elbow=(-.8,.5,-.6),hand=d*.6+[0,-.4,-.2],palm=(.6,.4,.4),world=False); a.reach('L',c+d*.24,elbow=(.8,.1,-.8),hand=d*.4+[-.5,-.3,.3],palm=(0,.3,1),world=False); a.fist('R',.7); a.fist('L',.6); w = a.Q@d; q = Matrix(np.stack([-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)),np.cross(-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)))],1).tolist()).to_quaternion(); g.rotation_mode = 'QUATERNION'; key(g,f,location=(np.array(a.world(c))+[0,0,-.10]).tolist(),rotation_quaternion=q)
     def pose(f):
@@ -256,4 +264,4 @@ def toi(players=1):
         for a,g in zip(men,guns): walk(a,f); hold(a,g,f); a.write(f)
         v.rest().play('m_crouch_idle',1+t); v.ground(0); v.lean(forward=6); v.look((46.6,-10,1.5),.8,.2); hold(v,g0,f,False); v.write(f)
         k = ease(t/5); camera(f,np.array([47.6-.25*k,-41.5+.5*k,.92])+sway(t,.012,5.),(46.6,0,1.62),v.spot('Head'))
-    return dict(pose=pose,seconds=5,look=dict(ev=.1,bloom=.26,hot=1.6,vignette=.38,contrast=1.28,cool=(.82,1.0,1.20)))
+    return dict(pose=pose,seconds=5,look=dict(ev=.1,bloom=.26,hot=1.6,vignette=.38,contrast=1.28,cool=(.85,1.0,1.17)))
