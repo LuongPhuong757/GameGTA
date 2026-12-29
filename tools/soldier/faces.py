@@ -12,7 +12,7 @@ flip = lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1)  # y up to z up, the front 
 me = bpy.data.meshes.new(ID); me.from_pydata(flip(pos).tolist(),[],tri.tolist()); lay = me.uv_layers.new(); lay.data.foreach_set('uv',np.c_[uv[tri.ravel(),0],1-uv[tri.ravel(),1]].astype('f4').ravel())
 me.polygons.foreach_set('use_smooth',np.ones(len(tri),bool)); me.normals_split_custom_set_from_vertices(flip(nor).tolist()); ob = bpy.data.objects.new(ID,me); scene.collection.objects.link(ob)
 def sheet(name, data):
-    raw = np.fromfile(f'{DIR}/cast-{ID}{name}.raw','u1'); w = 4096 if raw.size == 4096*2048*4 else 3072; a = raw.reshape(2048,w,4)[::-1].astype('f4')/255
+    raw = np.fromfile(f'{DIR}/cast-{ID[:2] if ID == "ut-s" else ID}{name}.raw','u1'); w = 4096 if raw.size == 4096*2048*4 else 3072; a = raw.reshape(2048,w,4)[::-1].astype('f4')/255
     im = bpy.data.images.new('s'+name,w,2048,alpha=True,float_buffer=False); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; im.pixels.foreach_set(a.ravel()); im.update(); return im, w
 col, w = sheet('',0); det, _ = sheet('-n',1); m = bpy.data.materials.new('m'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links; P = next(x for x in N if x.type == 'BSDF_PRINCIPLED')
 c = N.new('ShaderNodeTexImage'); c.image = col; d = N.new('ShaderNodeTexImage'); d.image = det; s = N.new('ShaderNodeSeparateColor'); L.new(d.outputs[0],s.inputs[0]); L.new(s.outputs[2],P.inputs['Roughness']); L.new(c.outputs[0],P.inputs['Base Color'])

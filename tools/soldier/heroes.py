@@ -275,6 +275,13 @@ def dyed(o, body, head):
     if o['face']: hd, hn, hr = o['face'][1].paint(head,hd,hn,hr)
     if o['face']: col = beauty.limbs(o,body,col)
     skin = is_skin(col)
+    if o.get('as',o['id']) == 'ut':
+        # No name, flag, rank or badge on him: the cloth gives way to its own mean there, and its patches are laid over anew.
+        x, y = abs(at[...,0]), at[...,1]; on = (at[...,1] != 0).astype('f4'); cl = .5+(l-.5)*.55; mean = blur(cl[...,None]*on[...,None],24)[...,0]/np.maximum(blur(on[...,None],24)[...,0],.2); fine = cl-blur(cl[...,None],3)[...,0]; boots = y < .15; skin = skin*np.maximum(step(.05,.2,o['hand']),step(1.46,1.48,y))
+        sewn = np.maximum(np.maximum(step(1.12,1.14,y)*(1-step(1.43,1.46,y))*(x < .20),step(1.02,1.05,y)*(1-step(1.44,1.47,y))*(x >= .16)),.8)*(1-skin); lum = cl+(np.clip(mean+np.clip(fine,-.05,.05),0,1)-cl)*sewn; nor = nor+(blur(nor,24)-nor)*(sewn*step(1.0,1.05,y))[...,None]*.75
+        cloth = lum[...,None]*np.array([.80,.84,.78]); q = at[...,:3]*np.array([24,20,24])+3; q = np.round(q*5.5)/5.5
+        for k,c in enumerate(([.44,.50,.46],[1.02,1.02,.94],[.60,.66,.62])): n = noise(q*(1+.25*k)+k*7.3)+.45*noise(q*2.7+k*3.1)+.2*noise(q*6.1); m_ = step(.0,.03,n-(.86,.95,1.04)[k])[...,None]; cloth = cloth+(lum[...,None]*np.array(c)-cloth)*m_*.9
+        col = np.where(boots[...,None],col*.62,col+(np.clip(cloth,0,1)-col)*(1-np.clip(skin,0,1))[...,None])
     if o.get('as',o['id']) == 'vy':
         # The leather warmer and darker, worn at the seams; her own skin on the hands.
         lea = (at[...,1] > .93)*(skin < .5)*(l < .55); col = np.where(lea[...,None] > 0,np.clip((l[...,None]*1.25)**1.12*np.array([1.30,.70,.42]),0,1),col); rough = np.where(lea > 0,.46,rough); hood = lea*step(1.40,1.44,at[...,1])*(1-step(.13,.16,abs(at[...,0]))); col = col+(np.clip(l[...,None]*np.array([.98,.60,.42])*1.30,0,1)-col)*hood[...,None]*.8; rough = rough+(.70-rough)*hood; waist = blur(((at[...,1] > .89)*(at[...,1] < 1.0)*(at[...,2] < -.01)*(abs(at[...,0]) < .145)*(col[...,0] > 1.45*col[...,1])*(o['hand'] < .3)).astype('f4')[...,None],5)[...,0] > .25; col = np.where((waist > 0)[...,None],l[...,None]*.12,col)
@@ -343,7 +350,7 @@ def main():
         if o['id'] == 'khoi': strand = light(strand)[...,None]*np.array([1.02,1.,.97])*.92
         c[:1024,3072:,:3] = strand; c[:1024,3072:,3] = np.clip(a[...,3]*1.35,0,1); d[:1024,3072:,2] = .86 if o['face'] else .66
         c[1024:,2048:3072] = stuff[0]; d[1024:,2048:3072] = stuff[1]
-        for name,a in (('',c),('-n',d)): (np.clip(a,0,1)*255+.5).astype('u1').tofile(f"{OUT}/cast-{o['id']}{name}.raw")
+        for name,a in (('',c),('-n',d)) if o['id'] != 'ut-s' else (): (np.clip(a,0,1)*255+.5).astype('u1').tofile(f"{OUT}/cast-{o['id']}{name}.raw")
         for m,(x,y,s) in zip(parts,((0,0,2048),(2048,0,1024),(3072,0,1024))): m['uv'] = (np.array([x,y])+np.clip(m['uv'],0,1)*s)/np.array([W,H])
         acc = {k:[] for k in ('pos','nor','uv','joints','weights','kind','index')}; n = 0
         for m in [*parts,*wear.parts]:
