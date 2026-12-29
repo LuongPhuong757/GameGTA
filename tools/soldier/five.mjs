@@ -16,12 +16,16 @@
 // `--most 4`: no more than so many of them at a time, whatever growth.js says.
 // `--quiet`: no one talks. `--line`: the way between the server and all but
 // the room's maker, who is where the server is: 5 ms, 60 +- 20, or 150 +- 60
-// with a stall of 300 now and then; in order, as TCP has it.
+// with a stall of 300 now and then; in order, as TCP has it. `--line cloud`:
+// the real way over the internet and back, through a Cloudflare tunnel that is
+// open, to anyone who has its chance name, for as long as this runs.
 //
 // Milliseconds are the main thread's in one drawn frame: the game's own
 // work (its paint, and what comes in over the line). "task" is all the main
 // thread did, a frame's share, the browser's part with it. Bytes are counted
 // at the server, with the frames' heads.
+import {spawn} from 'node:child_process'
+import {Resolver,resolve4,resolveNs} from 'node:dns/promises'
 import {connect,createServer as gateway} from 'node:net'
 import {loadavg} from 'node:os'
 import {writeFileSync} from 'node:fs'
@@ -116,9 +120,28 @@ export async function wire(port, {ms, by = 0, stall = 0, often = 0}) {
   return {port:server.address().port,close:() => server.close()}
 }
 
+// A tunnel to it, by a name of chance, and how long there and back takes.
+export async function tunnel(port) {
+  const run = spawn('cloudflared',['tunnel','--no-autoupdate','--url',`http://127.0.0.1:${port}`],{stdio:['ignore','ignore','pipe']})
+  const close = () => run.kill()
+  process.once('exit',close)
+  let said = ''
+  const base = await new Promise((done, no) => { run.on('error',no); run.on('exit',() => no(new Error('cloudflared: '+said.slice(-400)))); run.stderr.on('data',d => { said += d; const at = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(said); if (at && /Registered tunnel connection/.test(said)) done(at[0]) }); setTimeout(() => no(new Error('no tunnel')),40000).unref() })
+  // Asked for too soon, a name is remembered as unknown for minutes: only who
+  // hands the names out is asked till it is there, some ten seconds.
+  const names = new Resolver()
+  names.setServers((await Promise.all((await resolveNs('trycloudflare.com')).slice(0,2).map(n => resolve4(n)))).flat())
+  for (let k = 0; k < 20 && !await names.resolve4(new URL(base).hostname).catch(() => null); k++) await sleep(2000)
+  await sleep(1500)
+  const there = []
+  for (let k = 0; k < 40 && there.length < 12; k++) { const t = performance.now(); try { const r = await fetch(base+'/favicon.ico?'+k,{method:'HEAD'}); if (r.status < 500) there.push(performance.now()-t); else await sleep(1000) } catch { await sleep(1500) } }
+  if (there.length < 12) { close(); throw new Error('the tunnel does not answer') }
+  return {base,there:there.slice(2),place:/location=(\w+)/.exec(said)?.[1],close}
+}
+
 // One who plays as far as the others can tell. `spot` {x, y, z}: about where.
-export function bot(port, mode, k, {talks = true} = {}) {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/squad?code=${CODE}&key=bot-number-${k}&mode=${mode}`,{headers:{origin:`http://127.0.0.1:${port}`}})
+export function bot(base, mode, k, {talks = true} = {}) {
+  const ws = new WebSocket(`${base.replace('http','ws')}/squad?code=${CODE}&key=bot-number-${k}&mode=${mode}`,{headers:{origin:base}})
   ws.binaryType = 'arraybuffer'
   const me = {id:0,host:1,men:[],spot:null,shots:0,close:() => { me.over = true; clearInterval(own); clearInterval(voice); ws.close() }}
   const send = (who, data) => ws.readyState === 1 && ws.send(pack(who,data)), t0 = performance.now(), cut = v => Math.round(v*100)/100
@@ -199,12 +222,13 @@ async function page(browser, url, {w, h, dpr}, errors, metered) {
 const median = (list, q = .5) => list.length ? [...list].sort((a,b) => a-b)[Math.min(list.length-1,Math.floor(list.length*q))] : 0
 
 export async function run({fight, players = 5, as = 'host', build = 'trial', secs = 15, down = 0, talks = true, w = 1440, h = 900, dpr = 2, profile = null, shot = null, url = '', seen = 'near', way = null, most = 0, probe = null}) {
-  const plan = FIGHTS[fight], errors = [], place = await house(build), slow = way ? await wire(place.port,LINES[way]) : null, flags = {headless:true,channel:'chrome',args:FLAGS}
-  const browsers = [await chromium.launch(flags)], bots = [], door = port => `http://127.0.0.1:${port}/?chapter=${plan.chapter}&thu`+(players > 1 ? '&phong='+CODE : ''), out = slow?.port ?? place.port
+  const plan = FIGHTS[fight], errors = [], place = await house(build), slow = way === 'cloud' ? await tunnel(place.port) : way ? await wire(place.port,LINES[way]) : null, flags = {headless:true,channel:'chrome',args:FLAGS}
+  const browsers = [await chromium.launch(flags)], bots = [], door = base => `${base}/?chapter=${plan.chapter}&thu`+(players > 1 ? '&phong='+CODE : ''), home = `http://127.0.0.1:${place.port}`, out = slow?.base ?? (slow ? `http://127.0.0.1:${slow.port}` : home)
+  if (slow?.there) console.log(`   ${slow.base} (${slow.place}): there and back ${median(slow.there).toFixed(0)} ms, at most ${Math.max(...slow.there).toFixed(0)}`)
   try {
     const mate = as === 'mate'
     if (mate) browsers.push(await chromium.launch(flags))
-    const host = await page(mate ? browsers[1] : browsers[0],door(place.port)+(mate ? '&quality=low' : url),mate ? {w:320,h:200,dpr:1} : {w,h,dpr},errors,!mate)
+    const host = await page(mate ? browsers[1] : browsers[0],door(home)+(mate ? '&quality=low' : url),mate ? {w:320,h:200,dpr:1} : {w,h,dpr},errors,!mate)
     const real = mate ? await page(browsers[0],door(out)+url,{w,h,dpr},errors,true) : host
     for (let k = mate ? 2 : 1; k < players; k++) { bots.push(bot(out,plan.chapter+'t',k,{talks})); await sleep(120) }
     await sleep(1500)
