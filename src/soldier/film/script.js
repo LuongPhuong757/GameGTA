@@ -40,8 +40,8 @@ export const OPENING = [
 export const BRIDGES = {
   2:[
     ['Cắt','Đêm qua có người gọi nhờ cột phát: số đo là giả. Anh ấy tên Lâm.'],
-    ['Cắt','Ba người tôi cởi trói đã đi đường bến sông. Bà mẹ để lại cho tôi nắm cơm.',{family:'saved'}],
-    ['Cắt','Tôi lấy được tờ phiếu của Hoàn Cầu. Trong căn nhà kia còn ba cái ghế trống.',{family:'lost'}],
+    ['Cắt','Nhà ba người đi được rồi. Bà mẹ để lại cho tôi nắm cơm.',{family:'saved'}],
+    ['Cắt','Trong căn nhà kia còn lại ba cái ghế trống.',{family:'lost'}],
     ['Cắt','Sáu giờ sáng nay Vy ngồi chờ. Máy không reo.']],
   3:[
     ['Cắt','Nước kênh chảy lại, thuyền chở Lâm và Vy xuôi về phía nam.',{...LAM,route:['river',null]}],
@@ -56,8 +56,8 @@ export const BRIDGES = {
     ['Cắt','Chúng cần Hà sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',HA]],
   5:[
     ['Cắt','Cuốn sổ nằm trong áo tôi, còn mùi hương trầm.',{book:'read'}],
-    ['Cắt','Nửa trang sổ cháy, tôi gói trong khăn tay. Nó nhẹ tới mức tôi cứ phải sờ lại.',{book:'lost'}],
-    ['Cắt','Em trai Vy ở lại trong đó, mặc áo của chúng, đợi ngày mở cửa cho người khác.',{brother:'friend'}],
+    ['Cắt','Nửa trang sổ cháy, gói trong khăn tay. Tôi cứ sờ lại mãi.',{book:'lost'}],
+    ['Cắt','Em trai Vy ở lại trong đó, đợi ngày mở cửa cho người khác.',{brother:'friend'}],
     ['Cắt','Tôi trói em trai Vy, chặt đúng như cậu ấy bảo. Tay tôi còn vết dây.',{brother:'bound'}],
     ['Cắt','Trong túi tôi có phong bì của em trai Vy. Cô ấy không hỏi tới.',{brother:'dead'}],
     ['Cắt','Đường bộ hết ở đây. Phía trước là cửa sông.']],
@@ -71,17 +71,17 @@ export const BRIDGES = {
   7:[
     ['Cắt','Lâm lên thuyền rồi. Trước khi đi anh ấy còn hỏi mấy giờ.',{lam:'alive'}],
     ['Cắt','Hà lên thuyền rồi. Cô ấy không quay lại nhìn tôi.',{ha:'alive'}],
-    ['Cắt','Lâm nằm lại trong sân lâu đài. Tôi đặt cái máy gọi vào tay anh ấy.',{...LAM,lam:'dead'}],
-    ['Cắt','Hà nằm lại trong sân lâu đài. Tôi gấp bảng số, để dưới tay cô ấy.',{ha:'dead'}],
-    ['Cắt','Thầy tôi còn sống. Cỗ quan tài hôm đó là quan tài rỗng.'],
-    ['Cắt','Suốt đường xuống núi, máy của tôi không kêu một tiếng nào.']],
+    ['Cắt','Lâm nằm lại trong sân lâu đài. Tôi đặt máy gọi vào tay anh ấy.',{...LAM,lam:'dead'}],
+    ['Cắt','Hà nằm lại trong sân lâu đài. Bảng số tôi để dưới tay cô ấy.',{ha:'dead'}],
+    ['Cắt','Thầy tôi còn sống. Cỗ quan tài hôm đó rỗng.'],
+    ['Cắt','Suốt đường xuống núi, máy tôi không kêu tiếng nào.']],
   8:[
     ['Cắt','Cô Thảo đếm người xuống xe, đủ rồi mới chịu ngồi.',{folk:'saved'}],
-    ['Cắt','Sáu người không xuống được khỏi xe. Cô Thảo là người vẫn đếm cho cả xe.',{bus:'stay',folk:'lost'}],
-    ['Cắt','Tôi đã chạy qua chiếc xe buýt đó. Khói còn theo trong gương rất lâu.',{bus:'on'}],
-    ['Cắt','Cuộn băng của Vy nằm trong túi áo, chỗ trước đây tôi để đạn.',{tape:'kept'}],
+    ['Cắt','Sáu người không kịp xuống xe. Trong đó có cô Thảo, người vẫn đếm.',{bus:'stay',folk:'lost'}],
+    ['Cắt','Tôi đã chạy qua chiếc xe buýt đó. Khói theo trong gương rất lâu.',{bus:'on'}],
+    ['Cắt','Cuộn băng của Vy nằm trong túi áo, chỗ tôi từng để đạn.',{tape:'kept'}],
     ['Cắt','Cuộn băng của Vy không còn tiếng nào. Tôi vẫn cầm theo.',{tape:'lost'}],
-    ['Cắt','Đèn phố tắt từng dãy, từ bờ sông vào.']],
+    ['Cắt','Thầy tôi hẹn đêm nay tắt đèn. Vy ở sau một ô cửa còn sáng nào đó.']],
   9:[
     ['Cắt','Cuốn sổ ở trong tay ông ta. Còn Vy thì không ở trong tay tôi.',{deal:'real'}],
     ['Cắt','Số bảy thiếu một gạch. Vì một gạch đó mà Vy vẫn ở chỗ ông ta.',{deal:'fake'}],
@@ -93,11 +93,11 @@ export const BRIDGES = {
     ['Cắt','Tôi không nối được lưới điện. Đèn vẫn không lên.',{grid:'dark',fallen:null}],
     ['Cắt','Tổng hành dinh ở cuối con đường này.']],
   10:[
-    ['Cắt','Tờ lệnh gài bom gấp trong túi ngực tôi, đủ từng sợi dây.',{order:'got'}],
+    ['Cắt','Tờ lệnh gài bom nằm trong túi ngực tôi, còn nguyên.',{order:'got'}],
     ['Cắt','Tờ lệnh gài bom chỉ còn một góc giấy cháy.',{order:'lost'}],
     ['Cắt','Em trai Vy đi sau tôi một quãng, vừa đi vừa huýt sáo.',{ally:'brother'}],
     ['Cắt','Hai người lái thuyền đợi dưới bến, máy vẫn nổ.',{ally:'boatmen'}],
-    ['Cắt','Bà con đi gõ từng cánh cửa, như tôi ba ngày trước. Lần này để gọi người về.',{ally:'folk'}],
-    ['Cắt','Tôi bảo mọi người ở lại. Đi một mình thì nhẹ chân hơn.',{ally:'alone'}],
-    ['Cắt','Ba ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa, họ bắt cô đọc lần cuối.']]
+    ['Cắt','Bà con đang gõ từng cánh cửa, lần này để gọi người về.',{ally:'folk'}],
+    ['Cắt','Tôi bảo mọi người ở lại. Đi một mình nhẹ chân hơn.',{ally:'alone'}],
+    ['Cắt','Ba ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa họ bắt cô đọc lần cuối.']]
 }

@@ -1,0 +1,72 @@
+// The films: that what is said holds whatever was settled before, that they
+// are as long as they are to be, and when one is seen of itself.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BRIDGES,OPENING} from '../src/soldier/film/script.js'
+import {BRIDGE,cutAt,ways} from '../src/soldier/film/bridges.js'
+import {due,partAt,plan} from '../src/soldier/film/plan.js'
+
+const NUMBERS = [2,3,4,5,6,7,8,9,10], bridge = (n, facts = {}, length) => plan([{id:'cau',...BRIDGE,lines:BRIDGES[n]}],facts,length)
+const told = (n, facts) => bridge(n,facts).lines.map(l => l.text)
+// All that may have been settled before a chapter, each fact by itself and
+// with whichever of the two was held.
+const FACTS = {family:['saved','lost'],route:['river','road'],canal:['open','shut'],barge:['saved','lost'],book:['read','lost'],brother:['friend','bound','dead'],bombs:['clear','lost'],engineer:['radio','power'],folk:['saved','lost'],bus:['stay','on'],tape:['kept','lost'],deal:['real','fake','refused'],grid:['lit','dark'],fallen:['tin','ha','nguyet'],order:['got','lost'],ally:['brother','boatmen','folk','alone']}
+const HELD = [{},{held:'lam'},{held:'lam',lam:'alive'},{held:'lam',lam:'dead'},{held:'ha',lam:'dead'},{held:'ha',lam:'dead',ha:'alive'},{held:'ha',lam:'dead',ha:'dead'}]
+const every = HELD.flatMap(h => [h,...Object.entries(FACTS).flatMap(([k,of]) => of.map(v => ({...h,[k]:v})))])
+
+test('lines are short, plain data', () => {
+  for (const [who,text,when,how] of [...OPENING.flatMap(p => p.lines),...Object.values(BRIDGES).flat()]) {
+    assert.equal(typeof who,'string')
+    assert.ok(text.length <= 97,text)
+    assert.ok(when === undefined || when === null || typeof when === 'object')
+    assert.ok(how === undefined || Object.keys(how).every(k => ['wait','as','there'].includes(k)))
+  }
+})
+test('the opening is about a minute and a half', () => {
+  const p = plan(OPENING)
+  assert.ok(p.long > 80 && p.long < 105,String(p.long))
+  assert.deepEqual(plan(OPENING),p)
+  for (const l of p.lines) { const part = p.parts[partAt(p,l.at)]; assert.ok(l.end <= part.end+1e-6,l.text) }
+  for (let k = 1; k < p.lines.length; k++) assert.ok(p.lines[k].at >= p.lines[k-1].end)
+})
+test('nobody is named in the opening but the squad and the company', () => {
+  const text = OPENING.flatMap(p => p.lines).map(l => l[1]).join(' ')
+  for (const name of ['Lâm','Vy','Khôi','Út','Hà','Mẫn','Thảo']) assert.ok(!new RegExp(`(^|[^\\p{L}])${name}([^\\p{L}]|$)`,'u').test(text),name)
+})
+test('every bridge has two or three lines at the most, and 10 to 16 seconds', () => {
+  for (const n of NUMBERS) for (const facts of every) {
+    const p = bridge(n,facts)
+    assert.ok(p.lines.length >= 1 && p.lines.length <= 4,`${n} ${JSON.stringify(facts)} ${p.lines.length}`)
+    assert.ok(p.long >= 10 && p.long <= 16.5,`${n} ${JSON.stringify(facts)} ${p.long}`)
+    const cut = cutAt(p)
+    assert.ok(cut >= 4 && p.long-cut >= 5,`${n} ${cut} ${p.long}`)
+    assert.ok(ways[n].from && ways[n].to)
+  }
+})
+test('of the dead nothing is said as of the living, and nothing for who begins in the middle', () => {
+  const [ALIVE,DEAD] = [{held:'lam',lam:'alive'},{held:'ha',lam:'dead'}]
+  assert.ok(told(3,ALIVE).some(t => /Lâm/.test(t)))
+  assert.ok(told(3,DEAD).some(t => /đắp áo/.test(t)))
+  assert.ok(!told(3,ALIVE).some(t => /đắp áo/.test(t)))
+  assert.ok(told(4,DEAD).every(t => !/cần Lâm sống/.test(t)))
+  assert.ok(told(4,ALIVE).every(t => !/cần Hà sống/.test(t)))
+  for (const [facts,yes,no] of [[{...DEAD,ha:'dead'},/Hà nằm lại/,/Lâm|Hà lên/],[{...DEAD,ha:'alive'},/Hà lên thuyền/,/Lâm|nằm lại/],[{held:'lam',lam:'dead'},/Lâm nằm lại/,/lên thuyền|Hà/],[ALIVE,/Lâm lên thuyền/,/nằm lại|Hà/]]) {
+    const all = told(7,facts).join(' ')
+    assert.match(all,yes)
+    assert.doesNotMatch(all,no)
+  }
+  assert.ok(told(7,{}).every(t => !/Lâm|Hà/.test(t)))
+  assert.ok(told(9,{grid:'dark',fallen:'ha'}).some(t => /Kỹ sư Hà/.test(t)))
+  assert.ok(told(9,{}).every(t => !/Kỹ sư/.test(t)))
+})
+test('who is with the enemy is not told before it is known', () => {
+  for (const n of [2,3,4]) for (const [,text] of BRIDGES[n]) assert.doesNotMatch(text,/em trai|Út/i)
+  for (const n of [2,3,4,5,6]) for (const [,text] of BRIDGES[n]) assert.doesNotMatch(text,/Khôi|thầy tôi/i)
+})
+test('seen of itself once, then offered', () => {
+  assert.equal(due({seen:false,begun:false}),'play')
+  assert.equal(due({seen:true,begun:false}),'offer')
+  assert.equal(due({seen:false,begun:true}),'offer')
+  assert.equal(due({seen:true,begun:true,asked:'1'}),'play')
+  assert.equal(due({seen:false,begun:false,asked:'0'}),null)
+})

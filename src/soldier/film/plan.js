@@ -28,3 +28,5 @@ export function plan(parts, facts = {}, length = lengthOf) {
   return out
 }
 export const partAt = (p, t) => { let k = 0; while (k+1 < p.parts.length && t >= p.parts[k+1].at) k++; return k }
+// What is to be done for one who comes to chapter `n`: 'play', 'offer', or null.
+export const due = ({seen, begun, asked = null}) => asked === '0' ? null : asked !== null ? 'play' : seen || begun ? 'offer' : 'play'

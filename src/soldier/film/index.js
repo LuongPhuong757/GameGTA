@@ -15,20 +15,18 @@
 // film.tick(dt) before all else in a tick; film.pose(pose) before he is drawn;
 // film.show(dt) once all has moved; film.read(input); film.reset(done).
 import {BRIDGES,OPENING} from './script.js'
-import {BRIDGE,along,ways} from './bridges.js'
+import {BRIDGE,along,cutAt,ways} from './bridges.js'
 import {createScreen} from './screen.js'
 import {createStage,still} from './stage.js'
 import {cues} from './sounds.js'
 import {opening} from './opening.js'
-import {partAt,plan} from './plan.js'
+import {due,partAt,plan} from './plan.js'
 
 export const HELD = .8, FORCE = 1.6, OFFER = 9
 const KEY = 'chim-cat-phim', smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }
 const book = (keep = globalThis.localStorage) => ({
   get() { try { return JSON.parse(keep.getItem(KEY)) ?? {} } catch { return {} } },
   add(n) { try { keep.setItem(KEY,JSON.stringify({...this.get(),[n]:1})) } catch { /* private window */ } }})
-// What is to be done for one who comes to chapter `n`: 'play', 'offer', or null.
-export const due = ({seen, begun, asked = null}) => asked === '0' ? null : asked !== null ? 'play' : seen || begun ? 'offer' : 'play'
 
 /* `env`: {ctx, kit, plain, figure, wrecks, drive, motor, lens, squad, crew,
    story, chapter, say, play: (cue) into the page's sound, speech: () => who
@@ -98,11 +96,14 @@ export function createFilm(env) {
     held = tuned = chord = 0
     mine = false
     asks = new Set()
+    film.asked = 0
     down.clear()
     home.x = motor.position.x; home.y = motor.position.y; home.z = motor.position.z
     // As the chapter has him stand, whoever looked about meanwhile.
     const {yaw = 0,pitch = .04} = ctx.summit ?? {}
-    lens.yaw = yaw
+    const turn = first ? 0 : ways[n].turn ?? 0
+    lens.yaw = yaw+turn
+    if (turn) motor.yaw = lens.yaw+Math.PI
     lens.pitch = pitch
     if (stage) stage.yaw = yaw
     screen.show(true)
@@ -188,7 +189,7 @@ export function createFilm(env) {
     if (lead && many && (held >= FORCE || crew.list.every(c => c.away || asks.has(c.id)))) return finish(true)
     if (!many && mine && lead) return finish(true)
     const words = !many ? touch ? 'Giữ ngón tay để bỏ qua' : 'Giữ phím cách hoặc chuột để bỏ qua'
-      : mine ? `Đã xin bỏ qua ${film.asked ?? asks.size}/${others()}${lead ? ' · giữ thêm để bỏ qua cho cả phòng' : ''}` : touch ? 'Giữ ngón tay để xin bỏ qua' : 'Giữ phím cách hoặc chuột để xin bỏ qua'
+      : mine ? `Đã xin bỏ qua ${Math.max(asks.size,film.asked ?? 0)}/${others()}${lead ? ' · giữ thêm để bỏ qua cho cả phòng' : ''}` : (touch ? 'Giữ ngón tay để xin bỏ qua' : 'Giữ phím cách hoặc chuột để xin bỏ qua')+(asks.size || film.asked ? ` · đã có ${Math.max(asks.size,film.asked ?? 0)}/${others()}` : '')
     screen.skip(hint > 0 || many && asks.size > 0,Math.min(1,many && lead && mine ? held/FORCE : held/HELD),words)
   }
   // What another machine says of it (../../squad/index.js); `lead`: it is the lead's.
@@ -201,7 +202,7 @@ export function createFilm(env) {
     if (state !== 'play' && state !== 'close') begin(m.t)
     film.asked = Math.max(m.a || 0,mine ? 1 : 0)
     if (film.asked) hint = Math.max(hint,1)
-    if (Math.abs(m.t-t) > .4) { t = m.t; if (score && t < score.parts[Math.max(0,part)].at) part = -1 }
+    if (Math.abs(m.t-t) > .4) { t = m.t; if (score && t < (score.parts[part]?.at ?? 0)) part = -1 }
   }
 
   // ---- the picture ---------------------------------------------------------------------
@@ -266,22 +267,22 @@ export function createFilm(env) {
     screen.title(!!it.title && at < long-.5)
   }
   function bridge(at, long) {
-    const {camera} = ctx, w = ways[n], k = Math.min(1,at/(long-.2)), c = Math.cos(lens.yaw), s = Math.sin(lens.yaw)
-    if (part !== 0) { part = 0; ctx.cut?.() }
-    along(w.eye,k,eye)
-    along(w.look,k,look)
+    const {camera} = ctx, w = ways[n], cut = cutAt(score), over = at >= cut, shot = over ? w.to : w.from, k = Math.min(1,over ? (at-cut)/(long-.2-cut) : at/cut), c = Math.cos(lens.yaw), s = Math.sin(lens.yaw)
+    if (part !== +over) { part = +over; ctx.cut?.() }
+    along(shot.eye,k,eye,over)
+    along(shot.look,k,look,over)
     const put = ([r,h,f]) => [home.x+r*c-f*s,home.y+h,home.z-r*s-f*c]
     camera.position.set(...put(eye))
     camera.up.set(0,1,0)
     camera.lookAt(...put(look))
-    const m = smooth(.62,1,k)
+    const m = over ? smooth(.55,1,k) : 0, fov = shot.fov ?? 44
     camera.position.lerp(keep.position,m)
     camera.quaternion.slerp(keep.turn,m)
-    camera.fov = (w.fov ?? 46)+(keep.fov-(w.fov ?? 46))*m
+    camera.fov = fov+(keep.fov-fov)*m
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    screen.dark(1-at/1.2)
-    screen.title(at > .9 && at < 5.2,true)
+    screen.dark(Math.max(1-at/1.2,1-Math.abs(at-cut)/.2))
+    screen.title(at > .9 && at < Math.min(5.2,cut-.4),true)
   }
 
   // ---- what the player asks ---------------------------------------------------------------

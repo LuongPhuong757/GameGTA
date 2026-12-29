@@ -71,7 +71,7 @@ export function createStage(env) {
       },
       hide() { one.root.visible = false; first = true }}
   })
-  const vy = createPerson(ctx,VY,Math.PI), mine = pin(figure)
+  const vy = createPerson({...ctx,scene:group},VY,Math.PI), mine = pin(figure)
 
   // ---- things ------------------------------------------------------------
   const set = {mast:thing('mast'),bier:thing('bier'),beret:thing('beret'),posts:thing('post',5),leaves:thing('leaf',2),fence:thing('fence'),
@@ -160,8 +160,6 @@ export function createStage(env) {
       stage.dress(null)
       scene.remove(group)
       figure.root.remove(mine.mesh)
-      vy.shade.parent?.remove(vy.shade)
-      vy.hero?.mesh.parent?.remove(vy.hero.mesh)
       for (const t of things) if (t !== pistol) t.geometry.dispose()
       badge.dispose()
       for (const m of men) { m.figure.undress(); m.figure.body.skeleton.dispose() }
