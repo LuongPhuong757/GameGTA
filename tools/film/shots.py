@@ -208,7 +208,7 @@ def don(players=1):
             w = who[(k+k//20)%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
         y += 1.9 if y < 15 else 3.2
     litter(46,46,58,-31,20); fly = blown(12,(44,-21,.2),(56,-2,2.4),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
-    lamp((49.5,-35.5,3.2),70,3.0,(.62,.76,1.),to=(49.6,-26,1.2))   # a little sky on those near
+    lamp((49.5,-35.5,3.2),70,3.0,(.62,.76,1.),to=(49.6,-26,1.2)).visible_glossy = False   # a little sky on those near, but not in their eyes
     if FOG: haze(FOG)
     def pose(f):
         t = f/24
