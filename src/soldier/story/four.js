@@ -10,6 +10,7 @@
 // then the ledger burns, and half a page of it is left.
 import {BREAKS,HIDES,SETS,STEPS,TOPS,WATCH,WAYS,WORKS,brother,kyoto} from './kyoto.js'
 import {HA,LAM} from './saga.js'
+import {createPart} from '../heroes.js'
 import {createStealth} from './stealth.js'
 import {createSummit} from './summit.js'
 
@@ -219,14 +220,16 @@ export const four = {
 }
 
 // Where the ledger lies the smoke goes up once they have set fire to it, till
-// it is put out.
+// it is put out. And he who spares the player, the only one here whom no round
+// may touch, has his own face.
 function burning(env, guards) {
+  const own = env.ctx?.scene && env.kit ? createPart(env.ctx,'ut-s','ut') : null, face = () => own?.step(env.foes.men.find(m => m.on && !m.dead && m.safe) ?? null)
   function burn(dt, now) {
     if (now?.facts?.book !== 'lost' || now.broken.fire) return
     const [x,z,y] = HIDES[now.run.rolls.hide].ledger
     env.blaze?.burn({x,y:y+.4,z:z-1.9},dt,.45,1.1,1,0)
   }
   return Object.assign(Object.create(guards),{
-    step(dt, now, story) { guards.step(dt,now,story); burn(dt,now) },
-    watch(dt, told, now) { guards.watch(dt,told); burn(dt,now) }})
+    step(dt, now, story) { guards.step(dt,now,story); burn(dt,now); face() },
+    watch(dt, told, now) { guards.watch(dt,told); burn(dt,now); face() }})
 }

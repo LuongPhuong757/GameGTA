@@ -11,9 +11,10 @@ import {soldierDepth,soldierPaint} from './paint.js'
 export const CAST = [null,'en','yen','ung','bang']
 
 const had = new Map()
-export function castKit(id) {
+// `sheets`: whose sheets he has, if not his own.
+export function castKit(id, sheets = id) {
   if (!had.has(id)) {
-    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+id+'.webp'),sheet('cast-'+id+'-n.webp')]))()
+    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+sheets+'.webp'),sheet('cast-'+sheets+'-n.webp')]))()
       .then(([buffer,colour,detail]) => ({body:readCast(buffer),colour,detail}))
     // Not to be had now: asked for again the next time.
     all.catch(() => had.delete(id))
