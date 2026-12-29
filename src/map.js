@@ -10,7 +10,7 @@ import { invited } from './crowd/rooms.js'
 
 const key = 'swing-map'
 export const cities = [
-  {name:'manhattan',label:'Manhattan',credit:'Models: comrade1280, 8sianDude, own.guest, Daniel Zhabotinsky, Outlier Spa, Denko, Raphael Escamilla, Caboose3d, Bohdan Lvov, RBG_illustrations, Víctor Hernández, Spookyghostboo, jeandiz (CC BY 4.0), Microsoft Rocketbox'},
+  {name:'manhattan',label:'Manhattan',credit:'Models: comrade1280, 8sianDude, own.guest, Daniel Zhabotinsky, Outlier Spa, Denko, Raphael Escamilla, Caboose3d, Bohdan Lvov, RBG_illustrations, Víctor Hernández, Spookyghostboo, jeandiz (CC BY 4.0), Microsoft Rocketbox. Music: Scott Buckley, www.scottbuckley.com.au (CC BY 4.0), cut, levelled and looped'},
   {name:'sunset',label:'Sunset City'},
   {name:'saigon',label:'Sài Gòn',credit:'Map data © OpenStreetMap contributors. Models: comrade1280, harish58, minghau, Johannesofie, manoloescobedo22 (CC BY 4.0), Microsoft Rocketbox'},
   {name:'bay',label:'Vịnh Mây',credit:'Models: comrade1280 (CC BY 4.0), Microsoft Rocketbox'}

@@ -73,7 +73,9 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
     switch(on = !speech.on) { speech.on = on; safe(() => on ? kept.removeItem('speech') : kept.setItem('speech','off')); if (!on) stop() },
     louder(value) { speech.volume = Math.max(0,Math.min(LOUDEST,Number(value) || 0)); safe(() => kept.setItem('speech-volume',speech.volume)); level() },
     // Someone is speaking just now, or is about to; what it took last time, for the tools.
-    get busy() { return !!now },get heard() { return !!now?.source },last:null}
+    get busy() { return !!now },get heard() { return !!now?.source },
+    // In how many seconds the voice begins; 0 while it is heard.
+    get due() { return now?.source ? Math.max(0,now.began+now.from-now.bell.currentTime) : Infinity },last:null}
 
   // ---- the packs ------------------------------------------------------------
   function pack(name) {

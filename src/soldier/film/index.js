@@ -27,7 +27,7 @@ export const HELD = .6, FORCE = 1.6, OFFER = 9
 const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }
 
 /* `env`: {ctx, kit, plain, figure, wrecks, drive, motor, lens, squad, crew,
-   story, chapter, say, play: (cue) into the page's sound, speech: () => who
+   story, chapter, say, play: (cue) into the page's sound, music: () => some is heard, speech: () => who
    speaks (../speech.js) or null, facts: () => what was settled before, begun:
    he is in the middle of it already, asked: ?phim= of the address}. */
 export function createFilm(env) {
@@ -250,7 +250,8 @@ export function createFilm(env) {
       ctx.cut?.()
       fresh = true
     }
-    if ((tuned -= dt) <= 0 && !['den','toi','ten'].includes(p.id)) { tuned = 6; cue('bed',chord++) }
+    // Where there is music (../score.js) there are no chords of its own.
+    if ((tuned -= dt) <= 0 && !env.music?.() && !['den','toi','ten'].includes(p.id)) { tuned = 6; cue('bed',chord++) }
     it.draw(s,at,long,dt)
     cat = it.cat?.(s,at,long) ?? null
     const {figure} = env, shown = !!cat

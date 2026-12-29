@@ -47,6 +47,8 @@ export function fileOf(path){
   if(/^\/street\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
   // What the characters say, a pack for each chapter.
   if(/^\/voices\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  // The music of the soldier's story, a file for each piece.
+  if(/^\/music\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
   if(islandFiles.has(path))return {source:path,type:'application/json',cache:'no-cache'}
   if(Object.hasOwn(fixed,path)){
     const [source,type,cache]=fixed[path]
@@ -65,7 +67,7 @@ export function direct(){
   for(const [kind,type] of Object.entries(assetTypes))rules.push(['/assets/*.'+kind,type,kept])
   for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin','application/octet-stream',kept])
   // The photographed surfaces and the detailed models of the streets.
-  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept],['/voices/*.bin','application/octet-stream',kept])
+  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
   for(const path of islandFiles)rules.push([path,'application/json','no-cache'])
   for(const [path,[source,type,cache]] of Object.entries(fixed))if(source===path)rules.push([path,type,cache])
   return rules

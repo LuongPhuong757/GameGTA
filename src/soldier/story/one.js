@@ -103,7 +103,7 @@ export const one = {
     {kind:'clear',save:true,timed:true,patrol:1,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
       ['Vy','Có điện rồi. Vài tên đang giữ chân cột, hạ chúng đi. Cạnh đó có thùng tên lửa của chúng.']]},
     {kind:'use',save:true,timed:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
-      ['Lâm','...số đo là giả... tôi giữ bản gốc... tôi ở khu Venice... họ đang gõ từng cửa...']]},
+      ['Lâm','...số đo là giả! Bản gốc tôi giữ, ở khu Venice... họ gõ cửa nhà bên rồi... họ tới...']]},
 
     // And away: by the way down to the trains, or through those who come.
     {kind:'go',save:true,cut:true,roll:['away',0],limit:[150,180],goal:'Xuống ga tàu điện trước khi bị vây',place:'switch',prop:'lock',far:[60,74],within:3,force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[

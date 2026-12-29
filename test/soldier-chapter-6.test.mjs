@@ -237,7 +237,7 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
     assert.ok(out.played.length >= 15 && out.played.length <= 29,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
-    assert.match(out.said,/thẻ mở phòng máy/)
+    assert.match(out.said,/thẻ mở phòng máy/i)
     assert.match(out.said,/cô gái đọc tin/)
     assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
     assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')

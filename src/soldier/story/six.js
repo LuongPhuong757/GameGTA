@@ -21,14 +21,14 @@ const brother = 'Em trai Vy'
 const HELD = [
   {when:LAM,place:'lam',name:'Lâm',him:'anh ấy',fact:'lam',untie:[
     ['Khôi','Tôi cần cô gái đọc tin, không cần anh kỹ sư. Cậu ở đây càng lâu càng tốt.'],
-    ['Lâm','Cắt à? ...Ăn sáng chưa?'],
-    ['Lâm','Cầm lấy... thẻ mở phòng máy trên tháp Eiffel. Tôi giấu trong đế giày.']],
+    ['Lâm','Cắt? Đừng đứng đó... ông ta cố tình để anh vào đấy. Cắt dây mau lên!'],
+    ['Lâm','Thẻ mở phòng máy tháp Eiffel, trong đế giày tôi. Lấy đi, nhanh... có người đang ngắm xuống đây!']],
   dying:['Vy à... sáu giờ rồi. Hôm nay nước trong, gió nhẹ.','Ăn sáng... chưa...'],
   bind:[['Lâm','Anh vừa để lọt người đáng bắt nhất.'],['Cắt','Tôi bỏ người ở lại một lần rồi. Nằm yên.']]},
   {when:HA,place:'ha',name:'Hà',him:'cô ấy',fact:'ha',untie:[
     ['Khôi','Lâm thì cậu bắn giúp tôi rồi. Giờ tôi chỉ cần cô gái đọc tin. Cậu ở đây càng lâu càng tốt.'],
     ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.'],
-    ['Hà','Đây, thẻ mở phòng máy trên tháp Eiffel, cột phát ở đó tôi lắp. Đưa cho Vy, không phải cho anh.']],
+    ['Hà','Thẻ mở phòng máy tháp Eiffel, cho Vy, không phải cho anh. Nhanh lên... có người đang ngắm xuống đây!']],
   dying:['Số lẻ thứ ba... không phải ba...','Là...'],
   bind:[['Hà','Anh để ông ta thoát... vì tôi à?'],['Cắt','Tôi đã để một người chết ở Venice. Không có người thứ hai. Nằm yên.']]}]
 // To the inner court, by what the dice and the safe have come to.

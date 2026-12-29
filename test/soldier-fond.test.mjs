@@ -96,7 +96,7 @@ test('told of before they are met: the seven, six o\'clock, the brother and his 
     assert.equal(said.findIndex(l => /Lâm/.test(l.text)),found.at(-1),'no name before she knows the voice')
   }
   const {said} = play(two), at = re => said.findIndex(l => re.test(l.text))
-  assert.ok(at(/cà phê anh ấy pha/) < said.findIndex(l => l.who === 'Lâm') && at(/sợ thang máy/) > 0 && at(/Anh ăn sáng chưa/) > 0)
+  assert.ok(at(/cà phê anh ấy pha/) < said.findIndex(l => l.who === 'Lâm') && at(/sợ thang máy/) > 0 && at(/không gọi được cho Vy.*Ăn sáng chưa/) > 0)
   assert.ok(play(three).played.some(b => b.tune === 'vy'))
 })
 test('of the brother nothing hints before chapter 4 at where he is', () => {
