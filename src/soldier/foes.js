@@ -225,7 +225,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,bound:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
-      turn:null,halt:false,aim:false,safe:false,faces:null,sally:0,tied:0,stays:false,spare:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+      turn:null,halt:false,aim:false,safe:false,mail:null,rests:false,worth:1,led:false,mind:null,faces:null,sally:0,tied:0,stays:false,spare:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
     // Behind a shield he comes closer.
     if (man.plate) man.range = any(7,12)
     if (role === 'rush') man.mag = SHOT.size
@@ -256,7 +256,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   }
   // One who does not mind the rounds: the marksman, a commander, a man behind
   // a shield, and those who are told what to do (story/).
-  const bold = man => man.role === 'rush' || special.busy(man) || man.high || man.chief || man.calm || man.pinned || man.halt || man.aim || man.turn !== null || man.plate > 0
+  const bold = man => man.led || man.role === 'rush' || special.busy(man) || man.high || man.chief || man.calm || man.pinned || man.halt || man.aim || man.turn !== null || man.plate > 0
 
   // Whether that is at the foot of the hill the player is on, or on it while he
   // is below: near him on the map alone. No bridge is so high.
@@ -387,7 +387,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // a post with `rounds` those whose turn it is, seen or not.
     const roams = !!man.home && !man.spare && !man.chief && !man.calm && !man.bound && (man.sally > 0 || man.seen && (man.home.chase || !man.home.rounds && man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING))
     if (roams) traces.mark(man.prey,0)
-    if (man.high || man.calm || man.pinned || man.aboard) return
+    if (man.high || man.calm || man.pinned || man.aboard || man.led) return
     // Whether what he is behind still does him any good.
     if (!man.way && man.spot?.behind) {
       playerChest(chest,man.prey)
@@ -476,7 +476,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
         if (!road && !ground.paved(Math.floor(p.x+x*1.1),Math.floor(p.z+z*1.1)) && traffic(p,x,z)) { x = z = 0; man.stuck = 0 }
         else man.stuck = march.runSpeed < .5 ? man.stuck+dt : Math.max(0,man.stuck-dt)
         if (man.stuck > .9) { man.way = null; man.wait = 0; man.stuck = 0 }
-        if (!man.spot && man.seen && flat < man.range && !busy && !man.strolls) man.way = null
+        if (!man.spot && man.seen && flat < man.range && !busy && !man.strolls && !man.led) man.way = null
       }
     } else if (aside) {
       // Behind the corner, or out from it to shoot.
@@ -507,7 +507,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (dazed) { man.daze -= dt; man.aware = man.mark = man.burst = man.stuck = 0; man.next = Math.max(man.next,.6) }
     if (man.halt || dazed || man.rising > 0 || busy && man.face !== null) x = z = 0
     const wet = march.action.mode === 'swim'
-    const ready = !dazed && !busy && !(rush && flat > SHOT.reach) && (man.aim || !wet && !man.calm && man.seen && flat < (man.lord ? man.high ? 105 : 48 : FIELD) && !(road && man.way && flat > 9 && !leave) && !(man.way && flat > man.range+12 && !leave))
+    const ready = !dazed && !busy && (!man.led || man.aim) && !(rush && flat > SHOT.reach) && (man.aim || !wet && !man.calm && man.seen && flat < (man.lord ? man.high ? 105 : 48 : FIELD) && !(road && man.way && flat > 9 && !leave) && !(man.way && flat > man.range+12 && !leave))
     arms.ready = ready
     // His gun has to come up before the first shot.
     if (rush && ready && !man.near) man.next = Math.max(man.next,.45)
@@ -526,8 +526,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const l = Math.hypot(x,z)
     if (l > 1) { x /= l; z /= l }
     // Out of sight and far he runs; hit, he falters.
-    const far = !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || (man.home.chase || man.sally > 0) && !man.calm) && ((man.home ? flat : gap) > 26 || road)
-    haste = (man.flinch > 0 ? .3 : man.calm ? 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : 1)
+    const far = man.led ? !!man.hurry && !ready : !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || (man.home.chase || man.sally > 0) && !man.calm) && ((man.home ? flat : gap) > 26 || road)
+    haste = man.led ? 1 : (man.flinch > 0 ? .3 : man.calm ? 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : 1)
     const s = Math.sin(man.yaw), c = Math.cos(man.yaw)
     // In a boat he is where his seat is (chase.js).
     if (man.aboard) man.aboard(man)
@@ -547,7 +547,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     pose.yaw = clamp(wrap(man.yaw+Math.PI-march.yaw),-1.9,1.9)
     pose.pitch = man.pitch
     reel(man)
-    pose.ready = ready && !hidden && man.flinch < .12
+    pose.ready = ready && !hidden && (man.led || man.flinch < .12)
     pose.crouch = man.low
     pose.reload = man.change > 0 ? 1-man.change/CHANGE : -1
     pose.kick = arms.kick
@@ -556,8 +556,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     special.act(man)
     // The barrel lies on the player only as well as he has found him.
     const line = Math.abs(wrap(want-man.yaw)) < .16
-    pose.point = pose.ready && line ? figure.root.worldToLocal(point.copy(chest)) : null
+    pose.point = pose.ready && line ? figure.root.worldToLocal(point.copy(man.mind ?? chest)) : null
     bend(man,dt)
+    // One who is led fires when he is told to (story/rival.js).
+    if (man.led) return
 
     if (man.high) return snipe(man,dt,flat,ready && line && figure.rig.out.state.ready > .85 && !spared(prey) && man.flinch <= 0)
     // Bursts, once he has had the player in sight for a moment.
@@ -678,17 +680,20 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     man.since = 0
     if (man.mag <= 0) man.change = CHANGE
   }
-  function fire(man, away) {
+  // `aim`: at a point of its own, whoever is there, not at the one he is after,
+  // {at, wide: how far it strays, harm} (story/rival.js).
+  function fire(man, away, aim = null) {
     const from = man.gun.set(0,.057,.46).applyMatrix4(man.figure.gun.matrixWorld)
     recoil(man)
     const {prey} = man, pace = prey.velocity.length()
-    d.copy(playerChest(chest,prey)).sub(from).normalize()
+    playerChest(chest,prey)
+    d.copy(aim ? aim.at : chest).sub(from).normalize()
     // Off by more at first, and while the player runs.
-    const off = spread(man,away,pace)
+    const off = aim ? aim.wide : spread(man,away,pace)
     const r = off*Math.sqrt(Math.random()), turn = Math.random()*6.283
     a.set(-d.z,0,d.x).normalize()
     b.crossVectors(a,d)
-    d.addScaledVector(a,r*Math.cos(turn)+man.aimed*.006).addScaledVector(b,r*Math.sin(turn)).normalize()
+    d.addScaledVector(a,r*Math.cos(turn)+(aim ? 0 : man.aimed*.006)).addScaledVector(b,r*Math.sin(turn)).normalize()
     let met = geo.cast(from,b.copy(from).addScaledVector(d,FIELD+60),.012,false), street = false
     if (d.y < -1e-4) {
       // The street, or, out over the river, the water.
@@ -707,7 +712,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const f = flash[lamp = (lamp+1)%flash.length]
     f.show(man.figure.gun.matrixWorld)
     say('distant',from,prey.me ? away : from.distanceTo(ctx.camera.position))
-    if (hit !== Infinity) prey.struck((man.high ? 24+4*man.skill : 3.8+1.2*man.skill)*(man.lord ? 1 : HARSH),man,'round')
+    if (hit !== Infinity) prey.struck(aim ? aim.harm : (man.high ? 24+4*man.skill : 3.8+1.2*man.skill)*(man.lord ? 1 : HARSH),man,'round')
     else {
       if (met < FIELD+59) marks.hit(b,street ? a.set(0,1,0) : a.copy(d).negate(),{small:true})
       // Past his ear.
@@ -745,12 +750,16 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // A round into him. Whether it killed him.
   function wound({man, damage, at, part}, way) {
     if (man.safe) return false
+    // One in armour of the story's says how much of it goes through (story/rival.js).
+    const through = part === 'plate' ? 1 : man.mail?.(part,way,at) ?? 1
     // Another machine has them: it is told, and says in time if he falls.
     if (foes.following) {
       if (part !== 'plate') { man.flinch = Math.max(man.flinch,.34); man.jolt = 7 }
       foes.told?.hit(man,damage,at,part,way)
       return false
     }
+    if (!(through > 0)) return false
+    damage *= through
     if (part === 'plate') {
       man.plate -= damage
       man.stung = true
@@ -811,7 +820,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       gun.matrixWorldNeedsUpdate = true
     }
     // After a while the street is cleared of him.
-    if (man.gone > 9) {
+    if (man.gone > 9 && !man.rests) {
       root.position.y -= dt*.28
       if (man.gone > 11) { man.on = false; root.visible = false }
     }
@@ -821,7 +830,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // While others fire he does not sit and wait: round to a side he goes, and
   // closer, till it is his turn.
   function bide(man, dt, turn) {
-    if (turn || man.way || !man.seen || man.high || man.spare || man.role === 'rush' || special.busy(man) || man.calm || man.halt || man.turn !== null || man.daze > 0 || man.change > 0) { man.bide = 0; return }
+    if (turn || man.led || man.way || !man.seen || man.high || man.spare || man.role === 'rush' || special.busy(man) || man.calm || man.halt || man.turn !== null || man.daze > 0 || man.change > 0) { man.bide = 0; return }
     if ((man.bide += dt) < man.patience) return
     const q = man.prey.position, p = man.march.position
     man.bide = man.duck = man.wait = 0
@@ -868,7 +877,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const spent = c => alive.filter(m => (!c || m.prey === c) && !m.high && m.burst <= 0 && m.since < REST).length
     const room = new Map(targets().map(c => [c,Math.min(shooters,ATONCE-above(c))-spent(c)])), turns = []
     shooters -= spent()
-    for (const m of alive.filter(m => m.seen && !m.high && !m.calm && !m.spare && !special.busy(m) && !(m.role === 'rush' && m.away > SHOT.reach+2)).sort((p,q) => p.rank-q.rank)) {
+    for (const m of alive.filter(m => m.seen && !m.high && !m.calm && !m.led && !m.spare && !special.busy(m) && !(m.role === 'rush' && m.away > SHOT.reach+2)).sort((p,q) => p.rank-q.rank)) {
       if (turns.length >= shooters) break
       if (!(room.get(m.prey) > 0)) continue
       room.set(m.prey,room.get(m.prey)-1)
@@ -1067,7 +1076,7 @@ void main(){
     for (const r of rays) r.visible = false
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
-  const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,watched:plain,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
+  const foes = {men,aides:[],special,hardy:HARDY,step,fire,gate,fits,watched:plain,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
     // So many fewer at a time than usual (ease.js); whether a marksman near by
     // waits to come up (story/snipers.js).
     fewer:0,perched:null,free,
@@ -1080,7 +1089,7 @@ void main(){
     now(t) { moment = t },fell(man, at, way) { if (man.on && !man.dead) fell(man,at,way) },
     dismiss(man) { man.on = false; man.figure.root.visible = false },
     // Those who come for the player, not the ones who watch a post.
-    get hunters() { return men.reduce((n,m) => n+(m.on && !m.dead && !m.home),0) },
+    get hunters() { return men.reduce((n,m) => n+(m.on && !m.dead && !m.home && !m.lord),0) },
     // Those of roles.js: what they throw with, and what is to be told of them.
     arm:special.arm,set news(f) { special.news = f },
     // How many gave up since last asked, and of what kind they were.

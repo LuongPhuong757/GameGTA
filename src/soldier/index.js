@@ -206,7 +206,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
-  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,figure:() => figure,gear:() => gear}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null
   const begun = !endless && !!running(chapter.number)
@@ -294,7 +294,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     const {now} = story
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
-    battle.duel = story.beat?.kind === 'boss'
+    battle.duel = story.beat?.kind === 'boss' || !!story.beat?.rival
     const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away}))
     if (!squad.following && !crew.idle && !film?.on) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null

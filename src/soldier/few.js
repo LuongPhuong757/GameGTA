@@ -12,14 +12,16 @@ import {aboutOf} from './growth.js'
 const GONE = 8, KEEPS = 4
 const up = m => m.on !== false && !m.dead && !m.calm && !m.safe && !m.spare
 const about = m => up(m) && (!m.home || !!m.high || !!m.seen || (m.lost ?? 0) < GONE)
-export const engaged = foes => (foes.men ?? []).reduce((n,m) => n+(about(m) ? 1 : 0),0)
+// One of the story's own may count for more than one (`worth`, story/rival.js).
+const worth = list => list.reduce((n,m) => n+(m.worth ?? 1),0)
+export const engaged = foes => worth((foes.men ?? []).filter(about))
 // How many are to be there at a time as things stand.
 export const most = (foes, players) => aboutOf(players,foes.fewer ?? 0)
 // How many more may come now. While a marksman waits for his turn near by
 // (`foes.perched`) one place is his.
 export function room(foes, players) {
-  const all = (foes.men ?? []).filter(about), high = all.filter(m => m.high).length
-  return most(foes,players)-(all.length-high)-Math.max(high,foes.perched?.() ? 1 : 0)
+  const all = (foes.men ?? []).filter(about), high = worth(all.filter(m => m.high))
+  return most(foes,players)-(worth(all)-high)-Math.max(high,foes.perched?.() ? 1 : 0)
 }
 // How many marksmen may be up: never none, or the last of them would be waited
 // for; and only half of the places while others are out for the squad too.
@@ -35,7 +37,7 @@ export function reserve(alive, places) {
   let left = places
   const rest = []
   for (const m of alive) {
-    if (m.calm || m.safe || fixed(m)) { m.spare = false; if (!m.calm && !m.safe) left-- } else rest.push(m)
+    if (m.calm || m.safe || fixed(m)) { m.spare = false; if (!m.calm && !m.safe) left -= m.worth ?? 1 } else rest.push(m)
   }
   if (!rest.length) return
   left = Math.max(1,left)

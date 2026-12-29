@@ -210,7 +210,11 @@ export function createDirector(chapter, world, random = Math.random) {
     now.log.push({at:now.stake,well})
     now.stake = null
   }
-  const say = (...lines) => { now.queue.push(...spoken(lines,now.facts)) }
+  const say = (...lines) => { now.queue.push(...told(lines)) }
+  // What is said may also hang on whether there is more than one of them: a
+  // line's `when` {many: 'yes'} or {many: null}. It is no fact, nor kept.
+  let many = null
+  const told = lines => spoken(lines,many ? {...now.facts,many} : now.facts)
 
   function begin(at, squad, again = false) {
     // Past what is for those who chose otherwise; what comes then is new to them.
@@ -282,7 +286,7 @@ export function createDirector(chapter, world, random = Math.random) {
     settle(false)
     put(now.facts,b.fail.facts)
     for (const id of [b.fail.sets ?? []].flat()) now.broken[id] = 1
-    now.queue = spoken(b.fail.lines,now.facts)
+    now.queue = told(b.fail.lines)
     now.line = null
     now.limit = 0
     world.failed?.(b)
@@ -320,6 +324,7 @@ export function createDirector(chapter, world, random = Math.random) {
   function step(dt, squad) {
     if (now.done) return
     now.time += dt
+    many = squad.length > 1 ? 'yes' : null
     if (now.at < 0) begin(0,squad.length)
     talk(dt)
     const b = beat()

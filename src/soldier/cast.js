@@ -9,9 +9,12 @@ import {soldierDepth,soldierPaint} from './paint.js'
 
 // By number, as sent to the others; the first is the soldier himself.
 export const CAST = [null,'en','yen','ung','bang']
+// Till the three of the old squad have bodies of their own.
+const STAND_IN = {ken:'bang',vac:'ung',nhan:'yen'}
 
 const had = new Map()
-export function castKit(id) {
+export function castKit(name) {
+  const id = STAND_IN[name] ?? name
   if (!had.has(id)) {
     const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+id+'.webp'),sheet('cast-'+id+'-n.webp')]))()
       .then(([buffer,colour,detail]) => ({body:readCast(buffer),colour,detail}))

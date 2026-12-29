@@ -400,7 +400,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const hounds = () => !!battle.prowl?.engaged || !!battle.guards?.engaged
   function posted(dt) {
     if (battle.state !== 'won' && battle.state !== 'lost') battle.time += dt
-    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors || hounds()
+    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.duel || !!battle.indoors || hounds()
     battle.inside = camps.step(dt,player.down)
     battle.camp = camps.nearest()
     // One has been taken, or another is nearer now.

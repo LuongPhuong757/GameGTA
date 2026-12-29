@@ -13,6 +13,7 @@
 // the boatmen are held (houses.js).
 import {HA,LAM} from './saga.js'
 import {overheard} from './one.js'
+import {scene} from './three-scene.js'
 import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
 // What is to be blown up in the yard, by the dice: the first of them unseen
@@ -38,6 +39,8 @@ const ENTRY = [
   {when:{canal:'shut'},patrol:1,goal:'Vào Bến du thuyền',bar:{name:'entry-bar',n:4,shields:1,at:quay(28,-1899)},lines:[
     ['Vy','Cổng kênh kẹt nên chúng biết anh phải tới bằng đường này. Một tốp có khiên chặn sẵn lối vào.']]}]
 const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối vào đi chỗ khác. Vào ngay đi.']
+// On their radio, on the way in: someone the squad once sat at table with.
+const LAUGHS = [[.2,['Vy','Tôi vừa bắt được sóng của chúng. Có đứa đang cười.']],[.25,['Giọng cười','Ai còn bánh mì không? Bẻ đôi, tôi lấy nửa nhỏ thôi!']],[.3,['Vy','...Cắt? Anh còn đó không?']],[.35,['Cắt','Còn. Đi tiếp.']]]
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
 const raid = (k, a, b) => [
@@ -53,7 +56,7 @@ const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
   title:'Bến du thuyền', number:3, temper:overheard, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE],
+  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE], scene,
   // The boathouse is shut (locks.js); to break in is to choose them.
   locks:[{id:'boatmen',place:'boatmen',look:'wood',key:'boatmen',when:{port:['boatmen',null]},
     early:{bell:'boatmen-early',before:now => (now.facts.port ?? null) === null,facts:() => ({port:'boatmen'}),lines:() => [['Vy','Hai người lái thuyền bị nhốt trong đó! Đã động tới thì phải cứu họ, tàu đạn đành để nó đi.']]}}],
@@ -73,7 +76,7 @@ export const three = {
       ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
       ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
-    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
+    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:LAUGHS,...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
 
     // Her brother's tune, hummed as it should be. To the one who shot Lâm she
@@ -98,7 +101,8 @@ export const three = {
       [null,'',null,{for:6}],
       ['Vy','Ông Tư đếm hai lần. Mười hai người.'],
       [null,'',null,{for:4}]]},
-    {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười một, mười hai. Tôi đếm hai lần rồi, đủ cả! Để chúng tôi tản ra báo tin, anh đi trước đi.']]},
+    {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười một, mười hai. Tôi đếm hai lần rồi, đủ cả! Để chúng tôi tản ra báo tin, anh đi trước đi.'],
+      ['Người lái đò','Có anh lính to con ném bánh mì xuống. Anh ta tưởng chúng tôi được về nhà.']]},
 
     {kind:'choose',id:'port',save:true,quiet:'boatmen-early',goal:'Chọn việc phải làm ngay',options:[
       {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
@@ -120,8 +124,43 @@ export const three = {
       ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù, có tên Lâm!',LAM],
       ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù của người vừa bị bắt!',HA]]},
 
-    {kind:'fight',save:true,limit:[150,180],goal:'Quét sạch cầu tàu trước khi hắn đi xa',gift:{kind:'rocket',id:'port-r'},force:{waves:1,size:5,shooters:2,skill:.86,roles:['captain','rush','bomber','medic']},lines:[
-      ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
+    // Kền, who was one of them (rival.js, ken.js). He was told that the boat only
+    // took people home.
+    {kind:'go',save:true,rival:'wait',goal:'Chạy ra cầu tàu',place:'quayside',on:quay(78,-1958),within:9,lines:[
+      ['Vy','Bến vắng hẳn. Trước cầu tàu chỉ còn một người, to như cái cửa.'],
+      ['Giọng cười','Cắt! Biết ngay là cậu mà. Đói không? Tôi còn nửa ổ.'],
+      ['Cắt','...Kền.']]},
+    {kind:'talk',rival:'wait',lines:[
+      ['Kền','Đông đủ thế này, y như bữa cơm hồi trước.',{many:'yes'}],
+      ['Cắt','Tránh ra, Kền. Người tôi cần đang ở sau lưng anh.'],
+      ['Kền','Không được đâu. Chúng trả nợ hộ tôi, tôi ăn cơm chúng rồi.']]},
+    {kind:'boss',phase:1,save:true,timed:true,cut:true,goal:'Vượt qua Kền',place:'quayside',on:quay(78,-1964),gift:{kind:'rocket',id:'port-r'},lines:[
+      ['Vy','Tấm chắn đó dày lắm! Vòng ra sau lưng hắn, hoặc đợi nòng súng bốc khói!']],
+      at:[[.34,['Kền','Hồi trước cậu nhắm khá hơn thế!']]]},
+    {kind:'boss',phase:2,save:true,timed:true,cut:true,goal:'Hạ Kền',place:'quayside',on:quay(78,-1964),lines:[
+      ['Kền','Nặng quá, bỏ bớt cho mát!'],
+      ['Vy','Súng hắn ăn đạn từ cái thùng! Bắn cái thùng, đừng bắn hắn!']],
+      at:[[.67,['Kền','Khoan... để tôi thở đã.']]]},
+    {kind:'talk',rival:'down',cut:true,lines:[
+      [null,'',null,{for:2.4}],
+      ['Cắt','Dưới sà lan có bom, Kền. Mười hai người.'],
+      ['Kền','...Chúng bảo chở họ về nhà. Tôi còn ném bánh mì xuống.'],
+      [null,'',null,{for:2.4}]]},
+    {kind:'talk',when:{barge:'saved'},rival:'down',lines:[
+      ['Cắt','Họ về thật rồi. Có người đếm hai lần.'],
+      ['Kền','Thế thì... thằng sĩ quan chạy lối kia. Tôi không thấy gì hết.']]},
+    {kind:'talk',when:{barge:'saved'},rival:'gone',facts:{ken:'spared'},lines:[[null,'',null,{for:1.6}]]},
+    {kind:'talk',when:{barge:'lost'},rival:'down',lines:[
+      ['Cắt','Không ai về cả.'],
+      [null,'',null,{for:3}],
+      ['Kền','Cậu tránh ra. Để tôi vào hỏi chúng một câu.']]},
+    {kind:'talk',when:{barge:'lost'},rival:'gone',lines:[[null,'',null,{for:3.2}]]},
+    {kind:'talk',when:{barge:'lost'},rival:'dead',cut:true,facts:{ken:'dead'},lines:[
+      [null,'',null,{for:6}],
+      ['Cắt','Trong áo anh ấy còn nửa ổ bánh mì, gói giấy cẩn thận.'],
+      [null,'',null,{for:2}],
+      ['Cắt','Nửa to.'],
+      [null,'',null,{for:3}]]},
     {kind:'break',save:true,limit:[150,180],goal:'Phá cổng cầu tàu, đuổi theo tên sĩ quan',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},force:{waves:1,size:3,shooters:2,skill:.86,roles:['rush']},lines:[
       ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, hạ mấy tên chặn hậu, rồi nhảy lên chiếc ca nô nào cũng được!']]},
     ...RUNS.map((way,k) => ({kind:'chase',save:true,back:MOLE,roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way,load:'Vớt cặp giấy của tên sĩ quan'},facts:{proof:'+1'},lines:[
@@ -147,4 +186,4 @@ export const three = {
 // They sit bound till someone cuts them loose, and have left by the time he is
 // after the officer.
 const freed = three.beats.findIndex(b => b.kind === 'use' && b.place === 'boatmen')
-for (const f of [three.friend,...three.friends]) Object.assign(f,{hide:three.beats.flatMap((b,k) => k <= freed || b.kind === 'fight' ? [k] : []),gone:three.beats.findIndex(b => b.kind === 'chase'),bound:freed})
+for (const f of [three.friend,...three.friends]) Object.assign(f,{hide:three.beats.flatMap((b,k) => k <= freed || b.rival || b.kind === 'boss' ? [k] : []),gone:three.beats.findIndex(b => b.kind === 'chase'),bound:freed})

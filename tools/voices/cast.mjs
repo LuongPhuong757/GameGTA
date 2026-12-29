@@ -7,15 +7,18 @@ export const CAST = {
   'Vy':'Trúc Ly', 'Cắt':'Quốc Tuấn', 'Khôi':'Thiện Minh', 'Lâm':'Xuân Vĩnh', 'Em trai Vy':'Hải Đăng',
   'Hà':'Ngọc Linh', 'Kỹ sư Tín':'Minh Triết', 'Kỹ sư Nguyệt':'Ngọc Trân',
   'Cô Thảo':'Kim Thanh', 'Người mẹ':'Mỹ Duyên', 'Người lái đò':'Đức Trí', 'Người lái thuyền':'Thái Sơn',
-  'Bác Mẫn':'Thiền Tâm Đức', 'Đài Hoàn Cầu':'Thùy Dung', 'Lính Khôi':'Minh Đức', 'Anh lính':'Thanh Bình',
+  'Bác Mẫn':'Thiền Tâm Đức', 'Đài Hoàn Cầu':'Thùy Dung', 'Lính Khôi':'Minh Đức', 'Anh lính':'Phạm Tuyên',
+  // The three of the old squad.
+  'Kền':'Adam bựa', 'Vạc':'Thanh Bình', 'Nhạn':'Ngọc Huyền',
+ 
   'Người đánh cá':'Adam', 'Người chèo thuyền':'Quang Sơn', 'Người dân':'Phạm Tuyên', 'Người trên xe':'Đoan Trang', 'Bà con':'Thục Đoan'
 }
 // One person under another name. The soldier's voice of chapter 4 is Vy's
 // brother before she knows him; the voice on the enemy's radio is the colonel's.
-export const SAME = {'Vy (băng ghi)':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy'}
+export const SAME = {'Vy (băng ghi)':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy','Giọng cười':'Kền','Giọng trầm':'Vạc','Giọng con gái':'Nhạn'}
 export const personOf = who => SAME[who] ?? who
 // Another of the same name: the colonel has more than one soldier.
-const OTHER = [['Lính Khôi','Đại tá không trả lời','Thanh Bình'],['Lính Khôi','Đúng ám hiệu','Thanh Bình'],['Lính Khôi','Xe đưa thư','Thanh Bình']]
+const OTHER = [['Lính Khôi','Đại tá không trả lời','Phạm Tuyên'],['Lính Khôi','Đúng ám hiệu','Phạm Tuyên'],['Lính Khôi','Xe đưa thư','Phạm Tuyên']]
 export const voiceOf = (who, text = '') => starts(OTHER,who,text)?.[2] ?? CAST[personOf(who)] ?? null
 
 // How a mood is said: `tempo` 1 as it comes; `pitch` in semitones; `gain` in dB
@@ -122,7 +125,7 @@ export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3]]
 const held = b => b.kind === 'use' || b.kind === 'talk'
 export const THERE = [
   [0,'Cắt'],[0,'Cô Thảo',(b,t) => !/^(Anh lính!|\.\.\.tám)/.test(t)],[0,'Người trên xe'],[1,'Người mẹ'],
-  [2,'Lâm',b => b.when?.route !== 'river'],[3,'Người lái đò'],[3,'Người lái thuyền'],
+  [2,'Lâm',b => b.when?.route !== 'river'],[3,'Người lái đò'],[3,'Người lái thuyền'],[3,'Kền'],
   [4,'Giọng lính'],[4,'Em trai Vy',(b,t) => !/^Cửa tôi mở rồi, nhưng/.test(t)],[4,'Người mẹ'],
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác Mẫn'],[5,'Kỹ sư Hà'],[5,'Kỹ sư Nguyệt'],[5,'Kỹ sư Tín'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],

@@ -27,6 +27,8 @@ export const WORKS = [
   // On the empty side of the quay, before the boathouse.
   work('west',0,-1950,{w:40,d:34,bags:[[-6,7,4.2],[7,-7,4.2],[17,2,4.2,1]],crates:[[-7,-6]]}),
   // Before the ship, with ammunition: where he waits for the fuse.
+  // About the open ground before the jetty, to duck behind.
+  work('jetty',78,-1964,{w:40,d:34,bags:[[-9,1,4.2],[8,3,4.2],[0,9,4.2],[-3,-8,4.2],[12,-7,4.2,1],[-15,-6,4.2,1]]}),
   work('edge',46,-1974,{w:30,d:16,stack:true,bags:[[0,-3,4.2],[-9,1,4.2,1],[10,2,4.2,1]]})
 ]
 // What gives to TNT alone (../breaks.js).
@@ -37,6 +39,10 @@ export const BREAKS = [
   {id:'ship',kind:'ship',x:38,z:-1997,yaw:0,w:26,d:7,h:7,y:-22,done:'Tàu tiếp tế đang chìm'},
   {id:'pier',kind:'gate',x:78,z:-1990.6,yaw:0,w:4.4,d:.3,h:2.7,y:FLOOR,done:'Cổng cầu tàu đã mở'}
 ]
+
+// Where he waits for the squad there, and his boxes of rounds (ken.js); and the
+// way he leaves by, along the water.
+export const KEN = {first:quay(78,-1974),yaw:Math.PI,exit:[128,-1968],boxes:[[70,-1973.5],[87,-1972],[80,-1959],[66,-1962]]}
 
 // The ways an enemy speedboat takes out of the harbour (../quarry.js), its
 // moorings' mouth first: down along the west shore and its piers and back by

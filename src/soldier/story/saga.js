@@ -64,6 +64,12 @@
 //   deal    'real' | 'fake' | 'refused'  what Khôi was given for Vy in chapter 8
 //   ally    'brother' | 'boatmen' | 'folk' | 'alone'   who came along in chapter 9
 //   wing    'fuel' | 'radar' | 'barracks'              which quarter was broken first
+//   ken     'spared' | 'dead'    Kền, of the old squad, met on the quay of 3: by the
+//                                boat with the bomb (`barge`); what became of him is
+//                                felt in 4, 5, 7 and 10
+//   vac     'asked' | 'obeyed'   Vạc, met in the village of 6: by what the safe gave
+//                                away; he is dead either way: 9, 10
+//   nhan    'home' | 'lost'      Nhạn, met in the dark of 8: by the city's power: 9, 10
 //   colonel 'spare' | 'arrest' | 'kill'   what became of Khôi
 //   air     'all' | 'hide'       whether the squad's own page was read out
 //   reach   'far' | 'near'       how many heard it
