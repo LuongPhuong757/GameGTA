@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import sharp from 'sharp'
 import {FACES,TALL,TILES,WIDE,faceOf} from '../src/soldier/faces.js'
-import {HEROES} from '../src/soldier/heroes.js'
+import {HEROES,STATURE} from '../src/soldier/heroes.js'
 import {readCast} from '../src/soldier/asset.js'
 import {chapterOf} from '../src/soldier/story/chapters.js'
 import {WEARS} from '../src/squad/looks.js'
@@ -44,4 +44,18 @@ test('the story\'s own have bodies on the sixteen joints of the city\'s people, 
     const {min,max} = g.boundingBox
     assert.ok(min.y > -.03 && max.y > 1.7 && max.y < 1.95,id+' '+min.y+' '+max.y)
   }
+})
+test('the old squad hang on the soldier\'s bones, none heavier than Khôi, and Nhạn\'s mask is the last of her', () => {
+  const body = id => { const b = readFileSync(file('cast-'+id+'.bin')); return readCast(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)) }, most = body('khoi').index.count
+  for (const [id,k] of Object.entries(STATURE)) {
+    for (const end of ['.webp','-n.webp']) assert.ok(existsSync(file('cast-'+id+end)),id+end)
+    const g = body(id), {position,skinIndex,skinWeight} = g.attributes, high = Math.max(...Array.from({length:position.count},(_,i) => position.getY(i)))*k
+    assert.ok(g.index.count <= most,id+' '+g.index.count/3)
+    assert.ok(Math.max(...skinIndex.array) > 16 && Math.max(...skinIndex.array) < 66)
+    for (let i = 0; i < skinWeight.count; i += 97) assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i)-1) < .01)
+    assert.ok(Math.abs(high-{vac:1.86,ken:1.95,nhan:1.60}[id]) < .03,id+' '+high)
+    assert.equal(!!g.userData.mask,id === 'nhan')
+  }
+  const {index,userData:{mask}} = body('nhan')
+  assert.ok(mask%3 === 0 && index.count-mask < 1200 && index.count > mask)
 })

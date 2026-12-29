@@ -3,7 +3,7 @@
 // with the colour of whoever it is. One not known here is a shape in the dark.
 import {streetFile} from '../render/kit.js'
 
-export const TILES = ['vy','lam','khoi','ha','tin','nguyet','ut','lai','do','ca','me','xe','dan','linh','soldier','en','yen','ung','bang','la','dai']
+export const TILES = ['vy','lam','khoi','ha','tin','nguyet','ut','lai','do','ca','me','xe','dan','linh','soldier','en','yen','ung','bang','la','dai','vac','ken','nhan']
 export const WIDE = 5, TALL = Math.ceil(TILES.length/WIDE)
 const WHITE = '#d9d6cc'
 // By the name the line goes by: [tile, colour, how it is shown].
@@ -11,6 +11,7 @@ export const FACES = {
   'Vy':['vy','#ffc83d'],'Vy (băng ghi)':['vy','#ffc83d','tape'],'Lâm':['lam','#6fb8ff'],'Khôi':['khoi','#ff5a4d'],
   'Hà':['ha','#e7a6c8'],'Kỹ sư Hà':['ha','#e7a6c8'],'Kỹ sư Tín':['tin','#c9b48a'],'Kỹ sư Nguyệt':['nguyet','#e7a6c8'],
   'Em trai Vy':['ut','#9fd08a'],'Người lái thuyền':['lai',WHITE],'Người lái đò':['do',WHITE],'Người đánh cá':['ca',WHITE],'Người mẹ':['me',WHITE],
+  'Vạc':['vac','#d6b98c'],'Kền':['ken','#e08058'],'Nhạn':['nhan','#cfd6e4'],
   'Bác Mẫn':['lai','#a9c7c4'],'Người chèo thuyền':['dan',WHITE],
   'Người trên xe':['xe',WHITE],'Người dân':['dan',WHITE],'Bà con':['me',WHITE],'Cô Thảo':['me','#e9c7a0'],'Giọng lính':['linh','#ff8a7d'],'Lính Khôi':['linh','#ff8a7d'],'Giọng lạ':['la','#ff8a7d'],'Đài Hoàn Cầu':['dai','#8fd6ff']}
 // The player's own, by the character he has chosen (../squad/looks.js, WHO).

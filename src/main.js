@@ -264,7 +264,7 @@ function realtime(ctx,game,wardrobe){
   if(import.meta.env?.MODE==='trial'){
     globalThis.__m={game,soldier,ctx}
     // For the tools: the story's own, to be stood anywhere and looked at.
-    __m.cast=()=>Promise.all([import('./soldier/story/friend.js'),import('./soldier/story/khoi.js'),import('./soldier/asset.js')])
+    __m.cast=()=>Promise.all([import('./soldier/story/friend.js'),import('./soldier/story/khoi.js'),import('./soldier/asset.js'),import('./soldier/figure.js'),import('./soldier/heroes.js')])
   }
   // Jelly Games' card (jelly/), in a build that has it, once loaded, and the
   // seconds of play on this visit, which it asks for.

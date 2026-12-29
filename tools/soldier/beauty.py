@@ -245,9 +245,12 @@ class Natural:
     """An avatar's own skin and hair, let be but for this: rested, a little even, a little flushed; the eyes' colour; what of the hair is dyed."""
     def __init__(self, how): self.how = dict(how)
     def paint(self, head, hd, hn, hr):
-        h = self.how; own = hd.copy(); cheek = (M > .08)&(M < .11)&(V > .36)&(V < .42); t = np.median(own[cheek],0); want = t+(np.array(h.get('tone',t))-t)*h.get('toned',.6); h['tone'] = want
+        h = self.how; own = hd.copy()
+        if 'tie' in h:   # the dark ring painted round the root of a tail: hair runs on under its band
+            a = (M > .40)&(V > .07)&(V < .21); own = np.where((blur((a&(light(own) < .30))[...,None].astype('f4'),3) > .08)*a[...,None],fill(own,~a|(light(own) > .34),(24,9,3))*.80,own).astype('f4')
+        cheek = (M > .08)&(M < .11)&(V > .36)&(V < .42); t = np.median(own[cheek],0); want = t+(np.array(h.get('tone',t))-t)*h.get('toned',.6); h['tone'] = want
         far = np.abs(own/np.maximum(light(own),.02)[...,None]-t/light(t)).sum(-1); fair = np.median(light(own)[(V < .12)&(M > .10)&(M < .35)&(light(own) > .02)])/light(t) > .40      # hair as light as skin is told by its colour
-        like = step(.30,.62,light(own)/light(t)); line = np.interp(V,[.12,.14,.16,.20,.25,.30,.34],[0,.055,.105,.142,.165,.185,.205])+h.get('line',0.)+(0 if fair else .022); by = np.where(V < .43,1-smooth((M-line)/.018)*(1-oval(.250,.355,.036,.066,.15)),1.); like = by*(step(.22,.42,light(own)/light(t)) if fair else like); like = blur(like[...,None],2)[...,0]*(V < .62)
+        like = step(.30,.62,light(own)/light(t)); line = np.interp(V,[.12,.14,.16,.20,.25,.30,.34],[0,.055,.105,.142,.165,.185,.205])+h.get('line',0.)+(0 if fair else .022); by = np.maximum(smooth((V-.42)/.07),1-smooth((M-line+h.get('soft',.018)/2-.009)/h.get('soft',.018))*(1-oval(.250,.355,.036,.066,.15))); like = by*(step(.22,.42,light(own)/light(t)) if fair else like); like = blur(like[...,None],2)[...,0]*(1-smooth((V-.60)/.08))
         eye, lips, nose, brow = oval(.069,.284,.036,.021), oval(0,.4075,.056,.020), oval(0,.352,.043,.017), oval(.071,.2485,.046,.016); face = oval(0,.34,.17,.16,.12); plain = like*face*(1-np.maximum.reduce([eye,lips,nose,brow]))
         # Blotches and lines taken down by a part; pores and shades stay.
         w = plain[...,None]; near = blur(own*w,4)/np.maximum(blur(w,4),.05); wide = blur(own*w,26)/np.maximum(blur(w,26),.05); out = own+(wide-near)*w*h.get('even',.35)
@@ -260,12 +263,12 @@ class Natural:
         region = np.clip(1-oval(0,.33,.185,.15,.10),0,1); hair = np.clip(1-like*1.3,0,1)*np.maximum(region,(V < .235)*1.)*(V < .62)*(1-eye)*(1-oval(.232,.36,.035,.06)); low = (V >= .60)&(U > .36)&(light(own) > .01)&(blur(like[...,None]*0+(1-step(.35,.6,far))[...,None],2)[...,0] < .5)
         if not fair: low = low|((V >= .60)&(U > .36)&(blur(light(own)[...,None],3)[...,0] < .42*light(t)))
         if 'front' in h: low = low|((U > h['front'][0])&(V > h['front'][1])&(light(own) > .01))      # a lock before the face, on a piece of its own
-        self.strand = np.maximum(hair,low); dye = np.array(h.get('dye',(1,1,1))); g = h.get('grey',0.); l = light(own)[...,None]; dyed_ = np.clip((own+(l-own)*g)*dye,0,1); on = (self.strand > .9)&(light(own) > .02); h['mean'] = np.median(dyed_[on],0) if on.any() else None; dyed_ = self.level(dyed_,on); out = out+(dyed_-out)*np.clip(self.strand,0,1)[...,None]
+        self.strand = np.maximum(hair,low); dye = np.array(h.get('dye',(1,1,1))); g = h.get('grey',0.); l = light(own)[...,None]; dyed_ = np.clip((own+(l-own)*g)*dye,0,1); on = (self.strand > .9)&(light(own) > .02); h['mean'] = np.median(dyed_[on],0) if on.any() else None; print('#  skin',t.round(3),want.round(3),'hair',np.round(h['mean'],3)); dyed_ = self.level(dyed_,on); out = out+(dyed_-out)*np.clip(self.strand,0,1)[...,None]
         # The eyes keep their own picture, shadow of the lashes and all; only the colour goes warm.
         x, y = U-Skin.at[0], V-Skin.at[1]; r = np.hypot(x,y); l = light(own)[...,None]; ring = fall(r,.0150,.0175)[...,None]
         if 'iris' in h: c = np.array(h['iris']); out = out+(np.clip((l/max(1e-3,light(c)))*c*h.get('bright',.55),0,1)*(1-step(.45,.75,l))+l*step(.45,.75,l)-out)*ring
         white = (fall(r,.034,.046)[...,None])*(1-ring); out = out+(np.clip(l*np.array([.97,.945,.925]),0,1)-out)*white*.55
-        rough = np.where(self.strand > .5,.86,h.get('matt',.54)); rough = rough+(.36-rough)*red*.8; rough = np.maximum(rough,.68*oval(.250,.355,.036,.066,.15)); rough = np.where(r < .046,.24,rough)
+        m_ = h.get('matt',.54); rough = m_+(.86-m_)*step(.15,.85,self.strand); rough = rough+(.36-rough)*red*.8; rough = np.maximum(rough,.68*oval(.250,.355,.036,.066,.15)); rough = np.where(r < .046,.24,rough)
         return np.clip(out,0,1).astype('f4'), hn, rough.astype('f4')
     def level(self, img, on):
         """Hair whose pieces were each of another shade, brought to one; the threads of it stay."""
@@ -273,22 +276,13 @@ class Natural:
         if not k or self.how['mean'] is None: return img
         w = on[...,None].astype('f4'); wide = blur(img*w,22)/np.maximum(blur(w,22),.03); return np.clip(img*(1+(self.how['mean']/np.maximum(wide,.03)-1)*k*np.clip(blur(w,22)/.1,0,1)),0,1)
     def strands(self, strand):
-        h = self.how; l = light(strand)[...,None]; out = np.clip((strand+(l-strand)*h.get('grey',0.))*np.array(h.get('dye',(1,1,1))),0,1); return self.level(out,light(strand) > .02)
+        h = self.how; l = light(strand)[...,None]; out = np.clip((strand+(l-strand)*h.get('grey',0.))*np.array(h.get('dye',(1,1,1))),0,1); out = self.level(out,light(strand) > .02)
+        if 'lift' in h and self.how['mean'] is not None: out = np.clip(out*np.clip(light(self.how['mean'])/np.maximum(light(out),.02),1,3)[...,None]**h['lift'],0,1)   # no black between the locks
+        return out
 
 # ---- who has which -------------------------------------------------------------
 ROSE = dict(colour=(.80,.40,.40),k=.75)
 DARK = dict(deep=(.085,.045,.030),warm=(.42,.23,.125),size=.0182)
-# Vy, 24: large dark eyes in a soft oval, brows nearly straight, the corners of her mouth a little up.
-VY = dict(
-  blend=[('Sports_Female_02',.55)],
-  mould=[('scale',(31.5,-1,-4),17,40,(1.11,1.19,1.05)),('push',(31,-10,6),3,11,(0,.8,0)),('push',(47,2,-6),6,26,(0,1.0,0)),('scale',(0,-34,26),11,30,(.88,.97,.96)),('push',(0,-30,36),6,26,(0,1.2,-.8)),
-    ('short',5.),('jaw',.10,.05),('push',(31,-30,14),10,36,(0,0,1.6)),('scale',(0,-62,24),11,30,(.98,1.13,1.02)),('push',(24,-62,14),3,18,(.9,3.2,-.6)),('flat',1.)],
-  skin='Sports_Female_02',tone=(.865,.668,.550),flush=.62,lips=ROSE,lash=.35,hair=(1.75,1.42,1.28),
-  brows=dict(line=[(.034,.2520),(.050,.2480),(.075,.2445),(.096,.2465),(.110,.2525)],tall=(.0046,.0052,.0042,.0018),hairs=210,colour=(.20,.135,.105),dark=.50,soft=.38),
-  eyes=DARK)
-# The same, with a full fringe and her hair tied back.
-VYB = dict(VY,chain=True,mould=[('jaw',.05,.02),*VY['mould']],blend=[('Sports_Female_02',.50),('Female_Adult_03',.25)],hair=(.95,.77,.69),less=lambda uv: (uv[:,0] > .28)&(uv[:,0] < .44)&(uv[:,1] > .77)&(uv[:,1] < .92),
-  bare=lambda U,V,M: ~(((M < .16)&(V > .305))|((M > .205)&(M < .33)&(V > .33)&(V < .46))|((M < .31)&(V > .50))))
 # Lâm, 28: clear eyes, a straight nose, a jaw that is there but not hard; hair falls from under the cap.
 LAM = dict(
   blend=[('Business_Male_02',.35),('Sports_Female_02',.12)],
@@ -297,18 +291,6 @@ LAM = dict(
   brows=dict(line=[(.030,.2530),(.050,.2475),(.078,.2445),(.102,.2490),(.118,.2570)],tall=(.0062,.0072,.0060,.0024),hairs=420,colour=(.12,.085,.065),dark=.66,soft=.40,long=1.1),
   eyes=dict(DARK,size=.0172),under=.15,locks='Male_Adult_10',bare=lambda U,V,M: 1-smooth((V-.285-.35*abs(M-.215))/.022)*(M > .16)*fall(M,.222,.232)*(V < .38),
   fringe=[((-38,53),(-47,20),11,1,2.5),((-26,55),(-36,19),12,2,3.5),((-13,56),(-24,21),12,1,4.),((0,57),(-9,26),11,3,3.),((14,56),(8,33),10,-2,2.5),((32,54),(40,27),11,-1,2.5)])
-# The same, more of a man: the first avatar's own jaw and brows, a firmer chin, bare brow.
-LAMB = dict(LAM,blend=[('Business_Male_02',.12)],
-  mould=[('scale',(33.5,-1,-2),17,42,(1.04,1.12,1.03)),('scale',(0,-42,30),12,34,(.91,.97,.97)),('short',1.),('jaw',-.025,-.01),('push',(0,-108,28),8,30,(0,-.5,2.)),('scale',(0,-77,28),11,30,(1.02,1.05,1.)),('push',(24,-76,20),3,17,(.5,1.8,-.3)),('flat',.8)],
-  tone=(.785,.580,.445),flush=.15,brows=dict(LAM['brows'],line=[(.029,.2540),(.050,.2470),(.076,.2420),(.102,.2465),(.121,.2570)],tall=(.0070,.0084,.0070,.0028),hairs=520,dark=.78))
-LAMB.pop('fringe'); LAMB.pop('locks')
-# Út, 19: his sister's eyes and nose in a boy's face, the hair short.
-UT = dict(
-  blend=[('Sports_Female_02',.42),('Male_Adult_10',.15)],
-  mould=[('scale',(33,-1,-3),17,41,(1.08,1.13,1.04)),('push',(47,2,-6),6,26,(0,1.0,0)),('scale',(0,-40,28),12,32,(.89,.95,.95)),('push',(0,-32,36),6,26,(0,1.2,-1.)),('short',9.),('jaw',.13,.06),('push',(32,-34,14),10,38,(.8,0,1.8)),('scale',(0,-72,26),11,30,(.95,1.10,1.)),('flat',2.5)],
-  skin='Business_Male_02',tone=(.850,.655,.535),flush=.32,lips=dict(colour=(.76,.43,.39),k=.65,**{'from':.26}),hair=(1.45,1.22,1.12),lines=.28,grain=.9,relief=.45,matt=.55,lash=.25,crease=.25,
-  brows=dict(VY['brows'],line=[(.030,.2530),(.050,.2485),(.075,.2450),(.098,.2475),(.112,.2540)],tall=(.0054,.0064,.0052,.0020),hairs=330,colour=(.15,.105,.08),dark=.58,soft=.38),
-  eyes=DARK,locks='Business_Male_02',fringe=[((-46,82),(-51,46),13,1,2.),((-36,87),(-43,41),13,2,3.),((-25,90),(-34,45),12,1,3.5),((-14,92),(-24,38),13,3,4.),((-3,92),(-12,43),12,2,4.),((8,92),(1,40),13,1,3.5),((19,90),(15,46),12,-3,3.),((30,87),(30,42),13,-1,3.),((41,83),(45,46),13,-2,2.)])
 # Heads as they came, hardly touched: `mould` a breath of a smile.
 SMILE = [('push',(23,-64,15),3,17,(.5,1.4,-.2))]
 # The same a few years younger: a shade less of the length below the nose, a softer jaw and a smaller nose.
@@ -316,12 +298,24 @@ FRESH = [('scale',(0,-38,28),11,30,(.95,.97,.97)),('short',3.),('jaw',.04,.02),(
 # A boy of nineteen: the same man with less jaw, less brow and a slighter neck.
 YOUNG = [('scale',(33,-1,-2),17,41,(1.03,1.05,1.02)),('scale',(0,-42,30),12,34,(.93,.96,.95)),('short',5.),('jaw',.06,.035),('flat',2.),('neck',.08),('push',(24,-76,20),3,17,(.5,1.6,-.3))]
 def natural(mould=FRESH, **k): return dict(dict(natural=True,mould=mould,iris=(.30,.165,.09)),**k)
-CHOICE = dict(
-  v1=('Female_Adult_08',natural(even=.5)),v2=('Female_Adult_01',natural(even=.5)),v3=('Female_Adult_05',natural(brows=.7,even=.5)),v4=('Female_Adult_13',natural(flush=.1,even=.5,match=(1.,1.),level=.85,front=(.70,.70))),v5=('Female_Adult_04',natural(line=.012,bare_ears=True,even=.5)),v6=('Medical_Female_02',natural(even=.5)),
-  u1=('Male_Adult_01',natural(YOUNG,flush=.2,even=.55)),u2=('Male_Adult_06',natural(YOUNG,flush=.2,even=.55)),u3=('Male_Adult_16',natural(YOUNG,flush=.2,even=.55,brows=.8)),u4=('Police_Male_06',natural(YOUNG,flush=.15,even=.6)),u5=('Business_Male_01',natural(YOUNG,flush=.2,even=.55)))
-LOOKS = dict(vy=VY,vyb=VYB,lam=LAM,ut=UT,**{k:h for k,(n,h) in CHOICE.items()})
+LOOKS = dict(lam=LAM,
+  # Vy, 24, and Út, 19: fair, both, and of one skin.
+  vy=natural(even=.5,tone=(.835,.625,.505),toned=1.,dye=(1.04,1.05,1.07),soft=.05,level=.6,tie=True,lift=.5,tail=(-.004,-.142)),
+  ut=natural(YOUNG,tone=(.835,.625,.505),toned=1.,dye=(.96,.935,.90),flush=.2,even=.55,brows=.8,soft=.04))
 def dyed(strand, hair):
     l = light(strand)[...,None]; return np.clip(np.minimum(l,.16+(l-.16)*.35)*np.array(hair),0,1)
+def core(hair, alpha, head, sides=8, tall=5, full=.42):
+    """The inside of a tail, so that one does not look through between its locks: a closed thing of the same hair."""
+    p = hair['fit']; back = p[:,2] < -.09; hi, lo = np.percentile(p[back][:,1],96), np.percentile(p[back][:,1],24); P, T = [], []
+    # Where on the sheet a lock is broad and whole: down the middle of the broadest.
+    rows = np.linspace(.12,.40,tall); mid = []
+    for v in rows:
+        on = np.r_[0,(alpha[int(v*1024)] > .74).astype(int),0]; a, b = np.where(np.diff(on) == 1)[0], np.where(np.diff(on) == -1)[0]; ok = b-a > 14; a, b = a[ok], b[ok]; k = np.argmax(b-a) if not mid else np.argmin(abs((a+b)/2-mid[-1][0])); mid.append(((a[k]+b[k])/2,min(16,(b[k]-a[k])*.36)))
+    for y,v,(at,wide) in zip(np.linspace(hi,lo,tall),rows,mid):
+        q = p[back&(abs(p[:,1]-y) < .028)][:,[0,2]]; a, b = q.min(0), q.max(0); c, r = (a+b)/2, (b-a)/2*full*(.45 if y == hi else .35 if y == lo else 1)
+        for k in range(sides+1): f = 2*np.pi*k/sides; P.append([c[0]+np.sin(f)*r[0],y,c[1]-.003+np.cos(f)*r[1]*.8]); T.append([(at+wide*(2*abs(k/2%2-1)-1))/1024,v])
+    g = np.arange(len(P)).reshape(tall,sides+1); a, b, c, d = g[:-1,:-1], g[:-1,1:], g[1:,:-1], g[1:,1:]; tri = np.concatenate([np.stack([a,c,b],-1).reshape(-1,3),np.stack([b,c,d],-1).reshape(-1,3)]); n = len(p); w = np.zeros((len(P),hair['w'].shape[1])); w[:,head] = 1
+    print('#  core at',np.round(mid),len(tri)); P = np.array(P); hair.update(fit=np.r_[p,P],turned=np.r_[hair['turned'],unit(P-P.mean(0))],uv=np.r_[hair['uv'],np.array(T)],w=np.r_[hair['w'],w],tri=np.r_[hair['tri'],tri+n])
 def limbs(o, body, col):
     """The arms and hands, and the shins, in the colour of the face."""
     skin = cast.is_skin(col)*(blur((col[...,0]-col[...,1])[...,None]/np.maximum(.05,col[...,:1]),3)[...,0] > .19); w, S_ = body['w'], col.shape[0]
@@ -330,4 +324,4 @@ def limbs(o, body, col):
         if (on > .8).sum() > 400: by = np.array(o['face'][1].how['tone'])*.97/np.median(col[on > .8],0); col = np.clip(col*(1+(by-1)*blur(on[...,None].astype('f4'),1)),0,1)
     return col
 def look(o):
-    how = LOOKS.get(o.get('look',o['id'])); return (Face(how),Natural(how) if how.get('natural') else Skin(how)) if how else None
+    how = LOOKS.get(o.get('as',o['id'])); return (Face(how),Natural(how) if how.get('natural') else Skin(how)) if how else None
