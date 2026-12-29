@@ -20,7 +20,7 @@ HEROES = [
   dict(id='khoi',body='Male_Adult_03',head='Male_Adult_03',street=False),
   # The engineers as they are in their pictures; and those who are but a voice, for their pictures alone.
   *[dict(id=i,body=b,head=h,street=True,plain=True) for i,b,h in (('ha','Business_Female_03','Business_Female_03'),('tin','Male_Adult_02','Male_Adult_02'),('nguyet','Female_Adult_05','Female_Adult_05'),
-    ('ut','Military_Male_05','Business_Male_02'),('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_17'),('me','Female_Adult_11','Female_Adult_11'),
+    ('ut','Military_Male_05','Business_Male_02'),('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_10'),('me','Female_Adult_11','Female_Adult_11'),
     ('xe','Female_Adult_02','Female_Adult_02'),('dan','Male_Adult_07','Male_Adult_07'),('linh','Police_Male_02','Police_Male_02'))]
 ]
 # ---- the city's people: straight arms, sixteen joints -----------------------
@@ -277,6 +277,7 @@ def dyed(o, body, head):
         # Navy stripes on off-white, and a darker collar; trousers of grey-green canvas.
         shirt = (at[...,1] > .80)*(skin < .45); sat = col.max(-1)-col.min(-1); dark = step(.70,.42,l); base = np.array([.88,.86,.80]); col = np.where((shirt > 0)[...,None],(base*(1-dark[...,None])+np.array([.055,.105,.23])*dark[...,None])*(.55+.5*np.clip(l+dark*.6,0,1))[...,None],col)
         leg = (at[...,1] < .95)*(at[...,1] > .44)*(o['hand'] < .4)*(skin < .5)*(shirt == 0); col = np.where((leg > 0)[...,None],l[...,None]*np.array([.60,.62,.52]),col)
+    if o['id'] == 'linh': m_ = blur((col.max(-1)-col.min(-1) > .16).astype('f4')[...,None],4)[...,0] > .02; col = np.where(m_[...,None],.035,col)
     if o['id'] == 'khoi':
         # The coat charcoal, nearly black; the shirt dark red; black gloves; a band of the old unit's red round the left arm.
         glove = (at[...,1] > 1.0)*0
@@ -292,6 +293,8 @@ def dyed(o, body, head):
         gy, gx = np.gradient(blur(inner[...,None].astype('f4'),2)[...,0]); hn[...,0] = np.clip(hn[...,0]-gx*2.2,0,1); hn[...,1] = np.clip(hn[...,1]+gy*2.2,0,1)
         # Harder in the face, the hair a colder grey.
         hl = light(hd)[...,None]; hd = hd+((hl-.5)*1.10+.47-hd)*.22
+    # Hair shines less than skin does, on the head as in the strands.
+    hr = hr+(.70-hr)*step(.24,.12,light(hd))
     return col, nor, rough, hd, hn, hr
 
 def main():
@@ -300,7 +303,7 @@ def main():
         if ONLY and o['id'] not in ONLY: continue
         print('##',o['id']); parts = []; eyes = None
         bones = BONES if not o['street'] else {'hip':0,'chest':1,'head':2}
-        locks = glob.glob(f"{SRC}/{o['head']}/*opacity_color*")
+        locks = glob.glob(f"{SRC}/{o['head']}/*opacity_color*") if o['id'] != 'linh' else []  # his would be a visor
         for who,part,kind in ((o['body'],'body',0),(o['head'],'head',4),*[(o['head'],'opacity',4)]*bool(locks)):
             m = load(who,part); m['hand'] = m['w'][:,[k for n,k in BONES.items() if n.split('_')[0] in ('hand','thumb','index','middle','ring','pinky')]].sum(1)
             if o['street']: m['fit'],m['turned'] = hang(m,eyes); eyes = m['eyes'] if eyes is None else eyes
@@ -319,7 +322,7 @@ def main():
         if not o.get('plain'): globals()[o['id']](o,wear,eyes,tree(body),tree(body,head),tree(trunk_))
         col, nor, rough, hd, hn, hr = dyed(o,body,head); a = np.zeros((1024,1024,4),'f4')
         if locks:
-          op = bpy.data.images.load(os.path.abspath(locks[0])); op.colorspace_settings.name = 'Non-Color'; a = np.zeros(len(op.pixels),'f4'); op.pixels.foreach_get(a); a = a.reshape(op.size[1],op.size[0],-1)[::-1]; kx, ky = op.size[0]//1024, op.size[1]//1024; a = a.reshape(1024,ky,1024,kx,-1).mean((1,3))
+          op = bpy.data.images.load(os.path.abspath(locks[0])); op.colorspace_settings.name = 'Non-Color'; a = np.zeros(len(op.pixels),'f4'); op.pixels.foreach_get(a); a = a.reshape(op.size[1],op.size[0],-1)[::-1]; a = a.repeat(max(1,1024//op.size[1]),0).repeat(max(1,1024//op.size[0]),1); kx, ky = max(1,op.size[0]//1024), max(1,op.size[1]//1024); a = a.reshape(1024,ky,1024,kx,-1).mean((1,3))
         half = lambda a: a.reshape(a.shape[0]//2,2,a.shape[1]//2,2,-1).mean((1,3))
         c = np.zeros((H,W,4),'f4'); d = np.zeros((H,W,4),'f4'); c[...,3] = 1; d[...,:2] = .5; d[...,2] = .8
         c[:,:2048,:3] = col; d[:,:2048,:2] = nor[...,:2]; d[:,:2048,2] = rough; c[:1024,2048:3072,:3] = half(hd); d[:1024,2048:3072,:2] = half(hn)[...,:2]; d[:1024,2048:3072,2] = half(hr[...,None])[...,0]
@@ -328,7 +331,7 @@ def main():
         for k in (48,20,8,3): q = blur(good,k); fill = np.where(q > .02,blur(a[...,:3]*good,k)/np.maximum(q,1e-4),fill)
         strand = np.where(good > 0,a[...,:3],fill)
         if o['id'] == 'khoi': strand = light(strand)[...,None]*np.array([1.02,1.,.97])*.92
-        c[:1024,3072:,:3] = strand; c[:1024,3072:,3] = np.clip(a[...,3]*1.35,0,1); d[:1024,3072:,2] = .52
+        c[:1024,3072:,:3] = strand; c[:1024,3072:,3] = np.clip(a[...,3]*1.35,0,1); d[:1024,3072:,2] = .66
         c[1024:,2048:3072] = stuff[0]; d[1024:,2048:3072] = stuff[1]
         for name,a in (('',c),('-n',d)): (np.clip(a,0,1)*255+.5).astype('u1').tofile(f"{OUT}/cast-{o['id']}{name}.raw")
         for m,(x,y,s) in zip(parts,((0,0,2048),(2048,0,1024),(3072,0,1024))): m['uv'] = (np.array([x,y])+np.clip(m['uv'],0,1)*s)/np.array([W,H])
