@@ -115,6 +115,22 @@ test('the leader has the key: he drops it, whoever walks over it has it, and a d
   assert.equal(w.locks.toward(w.now,beat),undefined)
 })
 
+test('with the key and one door open the nearest is still the way in, and is said to be shut if it is', () => {
+  const w = world(five,{me:[HOUSES[0].x,HOUSES[0].z]})
+  w.at(five.beats.findIndex(b => b.kind === 'use' && b.place === 'captives')); w.step()
+  const l = w.lock('prison'), beat = w.story.beat, [near,other] = l.doors
+  w.now.broken[other.id] = 1; w.now.broken['prison-open'] = 1
+  w.go(...ahead(near,6),near.y); w.step()
+  let to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === other.x && to.z === other.z && !to.shut)
+  w.now.broken['prison-key'] = 1; w.step()
+  to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === near.x && to.z === near.z && to.shut)
+  w.go(...ahead(near,1),near.y); w.step()
+  assert.equal(near.state,2)
+  assert.ok(!w.locks.toward(w.now,beat).shut)
+})
+
 test('a key that cannot be got, or that nobody has any more, is his at once', () => {
   // No way to where it lies.
   let w = world(three,{houses:[...rooms,...three.houses],me:[-20,-1890],reaches:false})
@@ -307,4 +323,13 @@ test('men who hold a place are there before any beat asks, whole but for those h
   p.reset(false,true); p.ahead = [{place:'gate',captors:3,shields:1,led:true,at:{x:0,y:-19.2,z:0}}]
   for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
   assert.equal(there().length,4)
+  // Room for three only as he comes back, and those three are down already:
+  // nobody is waited for who can never come.
+  const [,,,last] = there(), cells = there().slice(0,3).map(m => [Math.floor(m.march.position.x),Math.floor(m.march.position.z)].join())
+  for (const m of there()) if (m !== last) { m.dead = true; m.home.killed(m) }
+  me.position.x = 300; p.step(.1,{at:3},{kind:'talk'},null)
+  ground.open = (x,z) => cells.includes([x,z].join())
+  me.position.x = 40; assert.ok(!p.cleared.has('gate'))
+  for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
+  assert.ok(p.cleared.has('gate') && !there().length)
 })

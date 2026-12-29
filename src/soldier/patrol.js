@@ -63,7 +63,12 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
       t.men.push(man)
     }
-    if (!t.men.length) return null
+    if (!t.men.length) {
+      // There was room for fewer than the last time, and each of those is down
+      // already: then so is the place.
+      if (gone && t.place && places.every((_,k) => gone.has(k))) over(t)
+      return null
+    }
     teams.push(t)
     return t
   }
@@ -75,6 +80,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     if (t.place && man?.slot !== undefined) { if (!lost.has(t.place)) lost.set(t.place,new Set()); lost.get(t.place).add(man.slot) }
     if (t.n > 0) return
     teams.splice(teams.indexOf(t),1)
+    over(t)
+  }
+  function over(t) {
     if (t.of) {
       cleared.add(t.place)
       const left = t.all.filter(name => !cleared.has(name)).length
