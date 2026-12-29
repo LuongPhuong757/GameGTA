@@ -115,6 +115,22 @@ test('the leader has the key: he drops it, whoever walks over it has it, and a d
   assert.equal(w.locks.toward(w.now,beat),undefined)
 })
 
+test('with the key and one door open the nearest is still the way in, and is said to be shut if it is', () => {
+  const w = world(five,{me:[HOUSES[0].x,HOUSES[0].z]})
+  w.at(five.beats.findIndex(b => b.kind === 'use' && b.place === 'captives')); w.step()
+  const l = w.lock('prison'), beat = w.story.beat, [near,other] = l.doors
+  w.now.broken[other.id] = 1; w.now.broken['prison-open'] = 1
+  w.go(...ahead(near,6),near.y); w.step()
+  let to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === other.x && to.z === other.z && !to.shut)
+  w.now.broken['prison-key'] = 1; w.step()
+  to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === near.x && to.z === near.z && to.shut)
+  w.go(...ahead(near,1),near.y); w.step()
+  assert.equal(near.state,2)
+  assert.ok(!w.locks.toward(w.now,beat).shut)
+})
+
 test('a key that cannot be got, or that nobody has any more, is his at once', () => {
   // No way to where it lies.
   let w = world(three,{houses:[...rooms,...three.houses],me:[-20,-1890],reaches:false})
@@ -306,5 +322,38 @@ test('men who hold a place are there before any beat asks, whole but for those h
   // After a fall they are whole again.
   p.reset(false,true); p.ahead = [{place:'gate',captors:3,shields:1,led:true,at:{x:0,y:-19.2,z:0}}]
   for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
+  assert.equal(there().length,4)
+  // Room for three only as he comes back, and those three are down already:
+  // nobody is waited for who can never come.
+  const [,,,last] = there(), cells = there().slice(0,3).map(m => [Math.floor(m.march.position.x),Math.floor(m.march.position.z)].join())
+  for (const m of there()) if (m !== last) { m.dead = true; m.home.killed(m) }
+  me.position.x = 300; p.step(.1,{at:3},{kind:'talk'},null)
+  ground.open = (x,z) => cells.includes([x,z].join())
+  me.position.x = 40; assert.ok(!p.cleared.has('gate'))
+  for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
+  assert.ok(p.cleared.has('gate') && !there().length)
+})
+
+test('looked at without a break they still come: on a round from where nobody looks, or after a while', () => {
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  let eyes = () => false
+  const foes = {men,watched:(x,y,z) => eyes(x,z),enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,seen:false,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,known:() => true,open:() => true,height:() => -19.2,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const r = rooms.find(r => r.plan === 'bank'), cell = r.cells.findIndex(c => c.hold), there = () => men.filter(m => m.on && !m.dead)
+  const begin = () => { for (const m of men) m.on = false; const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {},rooms}); p.ahead = [{place:'family',captors:3,at:{...r.at(r.cells[cell].hold),y:-19.1,house:r.plan,cell}}]; return (n) => { for (let k = 0; k < n; k++) p.step(.1,{at:2},{kind:'talk'},null) } }
+  me.position.set(r.box[2]+14,-19.1,r.middle.z)
+  begin()(10)
+  const chief = there().find(m => m.role === 'captain'), start = chief.march.position.clone()
+  // Only that one spot is looked at: he comes at once, from elsewhere.
+  eyes = (x,z) => Math.hypot(x-start.x,z-start.z) < 2
+  begin()(10)
+  const other = there().find(m => m.role === 'captain')
+  assert.ok(other && other.march.position.distanceTo(start) > 2)
+  // Everything is: not at once, but not never.
+  eyes = () => true
+  const go = begin(), off = crew.off(...Object.values(r.at(r.cells[cell].hold)))
+  if (off > 30) { go(20); assert.equal(there().length,0) }
+  go(130)
   assert.equal(there().length,4)
 })

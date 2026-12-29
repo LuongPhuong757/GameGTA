@@ -1,10 +1,12 @@
 // What chapter 8 has besides its fights: Khôi at the crossing, come to deal
 // himself, with Vy beside him, whom he leads away again; and his headquarters given up by its guards once they have been
-// drawn off, or called away (eight.js, `deal`).
+// drawn off, or called away (eight.js, `deal`). `marks`: with the orders out of
+// his safe (chapter 6) those who stand guard are on the maps before they are seen.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createPerson} from './friend.js'
 import {KHOI} from './dark.js'
+import {posted} from './posted.js'
 
 // How far from him she stands, and how she walks.
 const BESIDE = 2.3, PACE = 1.45, STRIDE = 1.36
@@ -13,7 +15,7 @@ export function scene({ctx, kit, arms, motor, camps, foes}) {
   const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
   // As in chapter 10 (ten.js): the same woman.
   const vy = createPerson(ctx,22,0), {actor} = vy
-  let beat = -1, clock = 0
+  let beat = -1, clock = 0, open = false
   function stand(dt) {
     clock += dt
     if (khoi.state === 'away') { if (actor.y > -900) { actor.y = -999; if (vy.ready) vy.hide() } return }
@@ -27,6 +29,7 @@ export function scene({ctx, kit, arms, motor, camps, foes}) {
   }
   function look(dt, now, story) {
     const b = story.beat
+    open = now.facts.safe === 'open'
     if (now.at !== beat) {
       beat = now.at
       if (b?.scene === 'khoi') khoi.show()
@@ -42,7 +45,7 @@ export function scene({ctx, kit, arms, motor, camps, foes}) {
     stand(dt)
   }
   actor.y = -999
-  return {khoi,vy,
+  return {khoi,vy,marks:() => open ? posted(foes.men) : [],
     step(dt, now, story) {
       look(dt,now,story)
       const c = post()

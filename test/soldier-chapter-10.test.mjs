@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,WEST,WORKS,tower} from '../src/soldier/story/eiffel.js'
-import {ENDINGS,ENOUGH,ending,ten} from '../src/soldier/story/ten.js'
+import {ENDINGS,ENOUGH,MOST,ending,ten} from '../src/soldier/story/ten.js'
 import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
 import {createDirector} from '../src/soldier/story/director.js'
@@ -170,7 +170,7 @@ function play(facts, {rolls = 0, votes = {}, solve = true} = {}) {
 }
 test('the four endings follow from the proof, the transmitter, Khôi and what is sent out', () => {
   const rows = [], {truth,heroes,witness,silence} = Object.fromEntries(Object.keys(ENDINGS).map(k => [k,k]))
-  for (const proof of [undefined,0,3,ENOUGH,7]) for (const solve of [true,false]) for (const engineer of ['radio','power',undefined]) for (const colonel of ['spare','arrest','kill']) for (const air of ['all','hide']) {
+  for (const proof of [undefined,0,3,ENOUGH,8]) for (const solve of [true,false]) for (const engineer of ['radio','power',undefined]) for (const colonel of ['spare','arrest','kill']) for (const air of ['all','hide']) {
     const {facts} = play({proof,engineer},{solve,votes:{colonel,air}}), far = (proof ?? 0) >= ENOUGH && (solve || engineer === 'radio')
     const want = far ? air === 'all' ? truth : heroes : colonel === 'kill' ? silence : witness
     assert.equal(facts.end,want,JSON.stringify({proof,solve,engineer,colonel,air}))
@@ -183,7 +183,7 @@ test('the four endings follow from the proof, the transmitter, Khôi and what is
   assert.deepEqual(Object.values(ENDINGS).map(e => e.n),[1,2,3,4])
 })
 test('whatever was settled before, each way through is whole and of the length it should be', () => {
-  const pick = {lam:['alive','dead',undefined],brother:['friend','bound','dead',undefined],khoi:['hurt','free',undefined],deal:['real','fake','refused',undefined],ally:['brother','boatmen','folk','alone',undefined],arms:['sunk','loose',undefined],proof:[undefined,0,1,2,3,4,5,6,7]}
+  const pick = {lam:['alive','dead',undefined],brother:['friend','bound','dead',undefined],khoi:['hurt','free',undefined],deal:['real','fake','refused',undefined],ally:['brother','boatmen','folk','alone',undefined],arms:['sunk','loose',undefined],proof:[undefined,0,1,2,3,4,5,6,7,8],order:['got','lost',undefined],engineer:['power','radio','dead',undefined],fallen:['tin','ha',undefined],folk:['saved','lost',undefined]}
   for (let n = 0; n < 180; n++) {
     const facts = Object.fromEntries(Object.entries(pick).map(([k,l],i) => [k,l[(n*(i+3)+(n >> i))%l.length]])), {beats} = play(facts,{rolls:n%2,votes:{colonel:['spare','arrest','kill'][n%3],air:['all','hide'][n%2]},solve:n%5 > 0})
     const count = f => beats.filter(f).length, doing = count(b => b.kind !== 'talk')
@@ -196,7 +196,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 7' : 'tay không').test(beats[0].lines[1][1]))
+    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 8' : 'tay không').test(beats[0].lines[1][1]))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {
@@ -207,15 +207,54 @@ test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs'
   assert.deepEqual(partsOf(null),[1,2,3])
   assert.ok(HURT < 1 && PARTS.length === 3)
 })
-test('the last card names the ending, who comes home and who does not', () => {
-  const card = ending({end:'heroes',proof:5,lam:'alive',brother:'dead',family:'saved',colonel:'kill'})
+const rowOf = (f, name) => ending(f).rows.find(r => r.name === name)?.text ?? ''
+test('the last card names the ending, who comes home, who does not, and what it hung on', () => {
+  const f = {end:'heroes',proof:5,signal:'strong',lam:'alive',brother:'dead',family:'saved',colonel:'kill',book:'lost'}, card = ending(f)
   assert.match(card.title,/^Kết cục 2\/4: /)
-  assert.match(card.text,/Về nhà: Lâm, gia đình/)
-  assert.match(card.text,/Không về nữa: em trai Vy, Khôi/)
-  assert.match(card.text,/5\/7/)
-  assert.match(ending({end:'silence'}).text,/Không về nữa: Lâm\./)
+  assert.match(rowOf(f,'Về nhà'),/^Lâm, gia đình/)
+  assert.match(rowOf(f,'Không về nữa'),/^Em trai Vy, Khôi\.$/)
+  assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 4: hụt ở chương 1, 4. Cột phát còn chạy.')
+  assert.equal(card.rows.at(-1).well,true)
+  assert.deepEqual(ending({...f,proof:3}).rows.at(-1).well,false)
+  assert.equal(rowOf({end:'silence'},'Không về nữa'),'Lâm.')
   assert.equal(ending({}),null)
   assert.ok(ten.ending === ending)
+  // Each riddle lost is in it, by its chapter; and those it cost.
+  const gone = f => rowOf({end:'witness',...f},'Không về nữa'), why = f => rowOf({end:'witness',...f},'Vì sao')
+  for (const [facts,n] of [[{book:'lost'},4],[{bombs:'lost'},5],[{safe:'shut'},6],[{tape:'lost'},7],[{grid:'dark'},8],[{order:'lost'},9]]) assert.match(why(facts),new RegExp('hụt ở chương '+n+'\\.'))
+  assert.match(gone({barge:'lost'}),/ông Tư/)
+  assert.match(gone({bombs:'lost',engineer:'power'}),/bác Mẫn, kỹ sư Hà/)
+  assert.match(gone({fallen:'tin',engineer:'dead'}),/kỹ sư Tín/)
+  assert.match(gone({fallen:'nguyet',engineer:'dead',held:'ha'}),/kỹ sư Nguyệt/)
+  assert.match(gone({folk:'lost',bus:'stay'}),/cô Thảo và năm người/)
+  assert.match(gone({folk:'lost',bus:'on'}),/hai mươi ba người/)
+  // Never both at home and not.
+  const all = {end:'truth',brother:'friend',family:'saved',barge:'saved',boatmen:'saved',bombs:'clear',engineer:'radio',folk:'saved',lam:'alive',proof:8,signal:'strong'}
+  assert.equal(rowOf(all,'Không về nữa'),'')
+  assert.ok(ending(all).rows.every(r => r.text.length < 260))
+})
+// What there is to be had, and what is left to one who gets riddles wrong.
+test('whoever loses two or three riddles can still have proof enough', () => {
+  const riddles = ['book','bombs','safe','grid','order'], had = (lost, more) => riddles.length-lost+more
+  // The officer's case is always there; the lorry's papers and Vy's tape by choice.
+  assert.equal(had(0,3),MOST)
+  assert.ok(had(3,3) >= ENOUGH && had(2,1) >= ENOUGH,'three lost, and two by one who saves everyone')
+})
+const WISH = {colonel:'arrest',air:'all'}
+test('the orders of chapter 9: fewer wires, or a wave more and time for it; a mast that breaks is one no one mends', () => {
+  const bomb = (order, rolls) => play({order},{rolls,votes:WISH}).beats.find(b => b.kind === 'solve')
+  for (const rolls of [0,1]) {
+    const [plain,got,lost] = [undefined,'got','lost'].map(o => bomb(o,rolls))
+    assert.deepEqual([got.level-plain.level,lost.level-plain.level],[-1,0])
+    assert.deepEqual([plain,got,lost].map(b => b.force.waves),[1,1,2])
+    assert.ok(lost.limit[0] > plain.limit[0] && [plain,got,lost].every(b => b.stake && b.force.size === 3))
+  }
+  const said = (facts, solve) => play(facts,{solve,votes:WISH}).beats.flatMap(b => b.lines ?? []).map(l => l.join(': ')).join('\n')
+  for (const [fallen,held,name] of [['ha','lam','Hà'],['nguyet','ha','Nguyệt']]) {
+    assert.ok(said({fallen,held,engineer:'dead'},false).includes('Cắt: '+name+' ở trạm bắc'))
+    assert.equal(play({fallen,held,engineer:'dead',proof:8},{solve:false,votes:WISH}).facts.signal,'weak')
+    assert.ok(!said({fallen,held,engineer:'dead'},true).includes('trạm bắc'))
+  }
 })
 test('told to the end it can all be begun anew, and the endings seen are remembered', () => {
   const kept = new Map(), was = globalThis.localStorage
