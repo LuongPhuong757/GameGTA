@@ -104,7 +104,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const arms = newArms()
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   // `bell`: the audio context, while there is sound to be heard.
-  const voice = {play:null,bell:null}, speech = createSpeech({ctx:() => voice.bell?.() ?? null})
+  const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null})
   speech.load = () => { if (!endless && speech.on) speech.fetch(['c'+chapter.number,'all']) }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
   // Before the march: the drums are solids of the street's.
