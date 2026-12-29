@@ -140,8 +140,8 @@ def vac(o, k, body, trunk, T):
     for t in np.linspace(0,1,8):
         row = []
         for u in np.linspace(-1,1,9):
-            q = np.pi+u*(.95-.10*t); y = 1.47-.66*t-.03*abs(u)**2*(1-t); hit = T['trunk'].ray_cast(Vector((np.sin(q)*.6,min(y,1.43),.02+np.cos(q)*.6)),Vector((-np.sin(q),0,-np.cos(q))),.6); r = .6-hit[3] if hit[0] else .16
-            r = max(r,.10)*(1-.35*max(0,1-t*6))+.016+.045*t+.008*np.sin(u*9+2*t); row.append([np.sin(q)*r,y,.02+np.cos(q)*r])
+            q = np.pi+u*(.95-.10*t); y = 1.47-.66*t-.03*abs(u)**2*(1-t); hit = T['all' if y > 1.43 else 'trunk'].ray_cast(Vector((np.sin(q)*.6,y,.02+np.cos(q)*.6)),Vector((-np.sin(q),0,-np.cos(q))),.6); r = .6-hit[3] if hit[0] else .16
+            r = max(r,.06)+.016+.045*t+.008*np.sin(u*9+2*t)*min(1,t*3); row.append([np.sin(q)*r,y,.02+np.cos(q)*r])
         P.append(row)
     P = np.array(P); P[1:-1] = (P[:-2]+2*P[1:-1]+P[2:])/4; k.grid(P,'cape',chest); k.facing(np.array([0,1.2,.02])); k.grid(P[:,::-1]+unit(np.array([0,1.2,.02])-P)[:,::-1]*.004,'cape',chest); k.parts[-1]['uv'][:,0] = k.parts[-2]['uv'].reshape(8,9,2)[:,::-1,0].ravel()
 
@@ -265,6 +265,8 @@ def cloth(o, who, body, col, nor):
         # One pale mark: the left shoulder and the sleeve down to the middle of the upper arm.
         a, e = P_('upperarm_l'), P_('lowerarm_l'); t = ((at-a)@(e-a))/((e-a)@(e-a)); sleeve = (abs(U-.5) > .145)&(V > .24)&(V < .53); mark = sleeve*(at[...,0] > 0)*step(.47,.45,t+.03*mid_)*(~glove); pale = c3([.70,.69,.65])*(.60+.45*np.clip(l/np.maximum(.03,mean(l,30)),0,1.4)*.8)[...,None]*(.86+.16*mid_[...,None]); out = out+(pale-out)*mark[...,None]; return np.clip(out,0,1), nor, rough, alpha
     # The green the squad once wore: plain, a little faded; no name, flag or rank.
+    if o['body'] == 'Security_Female_01':   # what stands written across her back and on the pocket
+        tag = step(1.310,1.325,y)*step(1.435,1.42,y)*(at[...,2] < 0)*step(.165,.15,abs(at[...,0]))+step(1.315,1.325,y)*step(1.385,1.375,y)*(at[...,2] > 0)*step(-.02,-.03,at[...,0])*(at[...,0] > -.16); tag = np.clip(tag,0,1); l = l+(mean(l,40)-l)*tag; nor = nor+(blur(nor,40)-nor)*tag[...,None]
     boots = y < .15; own = l; sewn = np.maximum(np.maximum(step(1.12,1.14,y)*(1-step(1.43,1.46,y)),step(1.02,1.05,y)*(abs(at[...,0]) > .16)),.75) if o['body'] == 'Military_Male_05' else step(1.05,1.10,y)*.92
     k = own/np.maximum(.02,mean(own,30)); lum = np.clip(.5+(k-1)*.55*(1-sewn)+np.clip(own-mean(own,4),-.05,.05)*1.6,.1,1); nor = nor+(blur(nor,24)-nor)*(sewn*step(1.0,1.05,y))[...,None]*.6; out = c3([.225,.270,.135])*(.42+1.05*lum[...,None])*(.86+.25*big[...,None])*(.94+.12*tiny[...,None])
     out = np.where(boots[...,None],c3([.075,.062,.052])*(.5+.9*lum[...,None]),out); skin = is_skin(col)*np.maximum(step(.05,.2,hand),step(1.46,1.48,y)); tone = o['tone']; skin_ = np.clip(col*(1+(tone/np.median(col[skin > .9],0)*.97-1)),0,1) if tone is not None and (skin > .9).sum() > 400 else col; out = out+(skin_-out)*skin[...,None]; return np.clip(out,0,1), nor, np.where(skin > .5,.55,rough), alpha
@@ -352,7 +354,7 @@ def main():
             name, part, what = m['from']; x, n = picture(name,part,'color'), picture(name,part,'normal'); lo, hi = np.maximum(0,m['uv'].min(0)-.004), np.minimum(1,m['uv'].max(0)+.004); tall = dict(hood=560,boots=464,cap=700)[what]; at = np.nan_to_num(spread(m['uv'],m['tri'],m['fit'],x.shape[0])); l = light(x)[...,None]; ok = (at[...,1] != 0)[...,None].astype('f4'); m_ = blur(l*ok,24)/np.maximum(blur(ok,24),.2); big_ = noise(at*[9,7,9]+3)[...,None]
             if what == 'hood': x = np.array([.455,.372,.265])*np.clip(.62+(l/np.maximum(.2,m_)-1)*1.3+.34*big_,0,1.2)*(.92+.14*noise(at*60)[...,None]); r_ = .92
             elif what == 'boots': x = np.array([.150,.098,.062])*np.clip(.60+np.clip(l/np.maximum(.2,m_)-1,-.25,.25)*1.6+.50*big_,.2,1.2)*(1-.35*step(.10,.02,at[...,1])[...,None]); r_ = .62
-            else: x = np.array([.215,.262,.130])*(.86+.22*big_)*(.94+.12*noise(at*60)[...,None])*np.clip(1+(blur(l,2)/np.maximum(.2,m_)-1)*.18,.7,1.2); n = n+(blur(n,16)-n)*.5; r_ = .88
+            else: x = np.array([.215,.262,.130])*(.86+.22*big_)*(.94+.12*noise(at*60)[...,None])*np.clip(1+((blur(l,2)+(blur(l,30)-blur(l,2))*step(.02,-.01,at[...,2]-EYES[2]+.10)[...,None])/np.maximum(.2,m_)-1)*.18,.7,1.2); rear = step(.02,-.01,at[...,2]-EYES[2]+.10)[...,None]; n = n+(blur(n,16)-n)*np.maximum(.5,rear); r_ = .88
             a, b = (lo*x.shape[0]).astype(int), (hi*x.shape[0]).astype(int); img = np.concatenate([x[a[1]:b[1],a[0]:b[0]],n[a[1]:b[1],a[0]:b[0],:2]],2); iy, ix = np.linspace(0,img.shape[0]-1,tall), np.linspace(0,img.shape[1]-1,1024); y0, x0 = np.minimum(iy.astype(int),img.shape[0]-2), np.minimum(ix.astype(int),img.shape[1]-2); f, h = (iy-y0)[:,None,None], (ix-x0)[None,:,None]
             sm = blur(img,max(0,img.shape[0]//tall-1)) if img.shape[0] > tall*1.5 else img; img = sm[y0][:,x0]*(1-f)*(1-h)+sm[y0+1][:,x0]*f*(1-h)+sm[y0][:,x0+1]*(1-f)*h+sm[y0+1][:,x0+1]*f*h
             c[1024+top:1024+top+tall,3072:,:3] = img[...,:3]; d[1024+top:1024+top+tall,3072:,:2] = img[...,3:]; d[1024+top:1024+top+tall,3072:,2] = r_; m['uv'] = (np.array([3072,1024+top])+(m['uv']-a/x.shape[0])/((b-a)/x.shape[0])*np.array([1024,tall]))/np.array([W,H]); top += tall
