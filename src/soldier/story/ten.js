@@ -42,7 +42,7 @@ const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',
 const freed = (deal, line, more) => ({kind:'use',save:true,when:{deal},goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
 const wires = (k, level, limit, where, order, waves, lines = []) => ({kind:'solve',save:true,roll:['bomb',k],when:{order},riddle:'bomb',level,limit,goal:'Gỡ bom dưới cột phát',place:'bomb',prop:'bomb',on:BOMBS[k].at,panel:'sheet',panelProp:'panel',panelOn:BOMBS[k].sheet,up:LEVEL.two,...order === 'got' && {least:50},
   force:{waves,size:3,shooters:2,skill:1},gift:{kind:'medkit',id:'six-b'+k+(order ?? '')},facts:{signal:'strong'},
-  stake:{name:'Bom dưới cột phát',won:'Cột phát còn nguyên, lời Vy nói ra cả nước nghe được.',lost:'Cột phát gãy, chỉ vài khu phố nghe được.'},lines:[
+  stake:{name:'Bom dưới cột phát',won:'Cột phát còn nguyên, lời Vy nói ra cả nước nghe được.',lost:'Cột phát gãy. Không ai sửa được thì chỉ vài khu phố nghe thấy.'},lines:[
     ['Vy',`Khôi gài bom dưới cột phát, ${where}! Bảng hướng dẫn chúng dựng ở phía đối diện.`],
     ['Khôi','Đồng hồ chạy rồi, Cắt. Cậu lúc nào cũng tới muộn.'],...lines],
   fail:{facts:{signal:'weak'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Cột phát gãy rồi... Tín hiệu giờ chỉ tới được vài khu phố.']]}})
