@@ -291,12 +291,11 @@ def dyed(o, body, head):
         leg = (at[...,1] < .95)*(at[...,1] > .44)*(o['hand'] < .4)*(skin < .5)*(shirt == 0); col = np.where((leg > 0)[...,None],l[...,None]*np.array([.60,.62,.52]),col)
     if o['id'] == 'linh': m_ = blur((col.max(-1)-col.min(-1) > .16).astype('f4')[...,None],4)[...,0] > .02; col = np.where(m_[...,None],.035,col)
     if o['id'] == 'khoi':
-        # The coat charcoal, nearly black; the shirt dark red; black gloves; a band of the old unit's red round the left arm.
+        # The coat charcoal, nearly black; the shirt dark red; black gloves; nothing on the sleeves.
         glove = (at[...,1] > 1.0)*0
         hand = o['hand'] > .5; shirt = (col[...,0] > 1.9*col[...,1])*(col[...,0] > .12)*(at[...,1] > 1.05)*(~hand); coat = (shirt < 1)*(at[...,1] > .13)*(~hand)
         col = np.where((coat > 0)[...,None],np.clip(.018+(l[...,None]*.42)**1.15*np.array([.40,.42,.47]),0,1),col); col = np.where((shirt > 0)[...,None],np.clip(l[...,None]*np.array([1.5,.16,.17]),0,1),col)
         col = np.where(hand[...,None],.016+l[...,None]*.075,col); rough = np.where(hand,.40,rough)
-        a, e = P['upperarm_l'], P['lowerarm_l']; t = ((at[...,:3]-a)@(e-a))/((e-a)@(e-a)); arm = (at[...,0] > .19)*step(.40,.42,t)*(1-step(.64,.66,t))*coat; col = col+(np.clip(l*1.7+.25,0,1)[...,None]*np.array([.42,.035,.042])-col)*arm[...,None]
         # The scar: from over the left brow through the eye to the cheek; that eye gone pale.
         p = ha[...,:2]-E[:2]; line = np.array([[.024,.040],[.029,.018],[.033,-.004],[.037,-.030],[.046,-.052]]); dist = np.full(p.shape[:2],9.)
         for u,v in zip(line[:-1],line[1:]): k = np.clip(((p-u)@(v-u))/((v-u)@(v-u)),0,1); dist = np.minimum(dist,np.linalg.norm(p-u-k[...,None]*(v-u),axis=-1))

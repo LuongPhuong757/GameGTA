@@ -5,9 +5,9 @@ import bpy, sys, json, struct, math, numpy as np
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--')+1:]; DIR, OUT, ID = A[:3]; HOW = A[3] if len(A) > 3 else 'face'; TURN = float(A[4]) if len(A) > 4 else 18; SIZE = int(A[5]) if len(A) > 5 else 448
 bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
-b = open(f'{DIR}/cast-{ID}.bin','rb').read(); n = struct.unpack('<I',b[:4])[0]; meta = json.loads(b[4:4+n])['body']; blob = b[4+n:]
+b = open(f'{DIR}/cast-{ID}.bin','rb').read(); n = struct.unpack('<I',b[:4])[0]; full = json.loads(b[4:4+n]); meta = full['body']; blob = b[4+n:]
 get = lambda k, t: np.frombuffer(blob,t,meta[k][1],meta[k][0])
-pos = get('pos','<f4').reshape(-1,3); nor = get('nor','i1').reshape(-1,4)[:,:3]/127; uv = get('uv','<u2').reshape(-1,2)/65535; tri = get('index','<u2').reshape(-1,3)
+pos = get('pos','<f4').reshape(-1,3); nor = get('nor','i1').reshape(-1,4)[:,:3]/127; uv = get('uv','<u2').reshape(-1,2)/65535; tri = get('index','<u2').reshape(-1,3); tri = tri[:full['mask']//3] if HOW == 'face' and 'mask' in full else tri  # her face, without the mask
 flip = lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1)  # y up to z up, the front to -y
 me = bpy.data.meshes.new(ID); me.from_pydata(flip(pos).tolist(),[],tri.tolist()); lay = me.uv_layers.new(); lay.data.foreach_set('uv',np.c_[uv[tri.ravel(),0],1-uv[tri.ravel(),1]].astype('f4').ravel())
 me.polygons.foreach_set('use_smooth',np.ones(len(tri),bool)); me.normals_split_custom_set_from_vertices(flip(nor).tolist()); ob = bpy.data.objects.new(ID,me); scene.collection.objects.link(ob)
