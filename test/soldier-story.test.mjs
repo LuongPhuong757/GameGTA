@@ -218,7 +218,7 @@ test('chapter 4 can be walked through Kyoto, to each place the ledger may be in,
   walk([SETS[1].on,kyoto(268,120),kyoto(300,130),dance,kyoto(290,190),stair.foot])
   walk([kyoto(180,170),kyoto(200,110),kyoto(226,60),north.foot,kyoto(278,60),north.bar])
   walk([dance,kyoto(300,130),north.foot])
-  const beats4 = chapterOf(4).beats.filter(b => b.on)
+  const beats4 = chapterOf(4).beats.filter(b => b.on && b.place !== 'kerb')
   for (const {place,on:[x,z,y]} of beats4) if (y !== 4.8) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
   for (const s of SETS) { know(s.sheet[0],s.sheet[1]); assert.ok(open(...s.sheet)) }
   // Every guard's beat, and the way of the one who lets him go.

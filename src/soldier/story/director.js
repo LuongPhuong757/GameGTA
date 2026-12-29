@@ -151,7 +151,7 @@ export function createDirector(chapter, world, random = Math.random) {
   const beat = () => {
     const b = beats[now.at] ?? null
     if (!now.woke || !b?.wake) return b
-    if (!woken.has(b)) woken.set(b,{...b,kind:'fight',place:null,post:null,what:null,patrol:0,captors:0,open:null,near:null,at:null,gift:null,...b.wake})
+    if (!woken.has(b)) woken.set(b,{...b,kind:'fight',place:null,post:null,what:null,patrol:0,captors:0,sides:null,bar:null,hounds:null,quarry:null,open:null,near:null,at:null,gift:null,...b.wake})
     return woken.get(b)
   }
   const place = () => now.places[beat()?.place] ?? null

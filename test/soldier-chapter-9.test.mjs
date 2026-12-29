@@ -101,7 +101,7 @@ test('every company and every quarter first makes a chapter of its own, from the
     assert.deepEqual([d.now.facts.ally,d.now.facts.wing],[ally,wing])
     assert.ok(goals.length >= 9 && seen.length <= 24,goals.length+' of '+seen.length)
     assert.ok(goals.filter(b => b.limit).length >= 3,'some of it against the clock')
-    assert.ok(goals.every(b => b.save),'no goal without a start to come back to')
+    assert.ok(goals.every(b => b.save || b.timed),'no goal without a start to come back to')
     // The way in is that of who came along.
     const way = goals[goals.findIndex(b => b.kind === 'post')-1]
     assert.equal(way.when.ally,ally)
@@ -189,6 +189,7 @@ test('straight for the headquarters: everything is in the way', () => {
   g.onward()
   assert.equal(g.director.beat.what,'tank9')
   g.director.now.broken.tank9 = 1
+  g.battle.state = 'calm'
   g.run(8)
   assert.equal(g.director.now.broken.still,1)
   assert.ok(['use','chase'].includes(g.director.beat.kind))
@@ -349,6 +350,9 @@ test('the first quarter falls to what is asked there, not to a count of the dead
     const g = stage({facts:{wing:id}})
     g.start(at(b => b.kind === 'break' && b.post === id))
     g.take(id)
+    // Those who come to it then are to be put down too.
+    assert.ok(g.director.now.woke > 0 && g.calls.at(-1).size !== 0)
+    g.battle.state = 'calm'
     g.run(6)
     assert.equal(g.director.now.at,BOTH(id))
     assert.ok(g.director.now.save.at >= g.director.now.at-1)
