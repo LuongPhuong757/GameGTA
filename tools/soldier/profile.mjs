@@ -28,3 +28,17 @@ samples.forEach((id, k) => {
 const busy = total-idle, show = (title, map) => { console.log(`\n${title}`); for (const [name,ms] of [...map].sort((a,b) => b[1]-a[1]).slice(0,+most)) console.log((100*ms/busy).toFixed(1).padStart(6)+'%  '+(ms/total*1000/60).toFixed(2).padStart(6)+' ms a frame  '+name) }
 console.log(`${total.toFixed(0)} ms, busy ${(100*busy/total).toFixed(0)}%`)
 show('itself',self); show('with all it calls',all)
+// The longest stretches without a rest, and what they went to.
+const spells = []
+let spell = null, at = 0
+samples.forEach((id, k) => {
+  const ms = timeDeltas[k]/1000, rest = ['(idle)','(program)'].includes(byId.get(id).callFrame.functionName)
+  at += ms
+  if (rest) { spell = null; return }
+  if (!spell) spells.push(spell = {at,ms:0,of:new Map()})
+  spell.ms += ms
+  const seen = new Set()
+  for (let n = id; n; n = up.get(n)) { const name = names.get(n); if (!seen.has(name)) { seen.add(name); spell.of.set(name,(spell.of.get(name) ?? 0)+ms) } }
+})
+console.log('\nlongest')
+for (const s of spells.sort((a,b) => b.ms-a.ms).slice(0,4)) { console.log(`${s.ms.toFixed(1)} ms at ${s.at.toFixed(0)}`); for (const [name,ms] of [...s.of].sort((a,b) => b[1]-a[1]).slice(0,22)) console.log('   '+ms.toFixed(1).padStart(6)+'  '+name) }

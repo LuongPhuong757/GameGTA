@@ -182,7 +182,7 @@ async function page(browser, url, {w, h, dpr}, errors, metered) {
 }
 const median = (list, q = .5) => list.length ? [...list].sort((a,b) => a-b)[Math.min(list.length-1,Math.floor(list.length*q))] : 0
 
-export async function run({fight, players = 5, as = 'host', build = 'trial', secs = 15, down = 0, talks = true, w = 1440, h = 900, dpr = 2, profile = null, shot = null, url = '', seen = 'near', way = null, most = 0}) {
+export async function run({fight, players = 5, as = 'host', build = 'trial', secs = 15, down = 0, talks = true, w = 1440, h = 900, dpr = 2, profile = null, shot = null, url = '', seen = 'near', way = null, most = 0, probe = null}) {
   const plan = FIGHTS[fight], errors = [], place = await house(build), slow = way ? await wire(place.port,LINES[way]) : null, flags = {headless:true,channel:'chrome',args:FLAGS}
   const browsers = [await chromium.launch(flags)], bots = [], door = port => `http://127.0.0.1:${port}/?chapter=${plan.chapter}&thu`+(players > 1 ? '&phong='+CODE : ''), out = slow?.port ?? place.port
   try {
@@ -218,6 +218,9 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
       setInterval(() => { pull(true); setTimeout(() => pull(false),900) },2200)
     },seen)
     await sleep(plan.wait*1000)
+    // `probe`: something more to be done or noted there, for other tools; what
+    // it leaves in __five.note is handed back.
+    if (probe) await host.evaluate(probe)
     if (down) await host.evaluate(every => { const s = __m.soldier; __m.five.free = true; setInterval(() => { const m = s.foes.men.find(m => m.on && !m.dead && !m.safe); if (m) { const prey = {man:m,damage:9999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; s.battle.hit(prey,s.foes.wound(prey,s.motor.position.clone().set(0,0,-1))) } },every*1000) },down)
     const cdp = await real.context().newCDPSession(real)
     await cdp.send('Performance.enable')
@@ -227,11 +230,12 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
     await real.evaluate(() => { const m = __five; Object.assign(m,{ms:[],gaps:[],heap:0,tall:[],leaps:0,stands:0,seen:0,queue:0,on:true}); m.men = []; m.count = setInterval(() => m.men.push(__m.soldier.foes.men.filter(x => x.on && !x.dead).length),250) })
     await sleep(secs*1000)
     const got = await real.evaluate(() => { const m = __five; m.on = false; clearInterval(m.count); return {ms:m.ms,gaps:m.gaps,heap:m.heap,tall:m.tall,men:m.men,leaps:m.leaps,stands:m.stands,seen:m.seen,queue:m.queue,mates:__m.soldier.squad.mates.length,at:__m.soldier.story.now.at} })
+    const note = probe ? await host.evaluate(() => __m.five.note) : null
     const b = await metrics(), span = (performance.now()-began)/1000
     if (profile) writeFileSync(profile,JSON.stringify((await cdp.send('Profiler.stop')).profile))
     if (shot) await real.screenshot({path:shot})
     const net = [...place.seats].map(([id,c]) => { const o = before.get(id), per = k => (c[k]-o[k])/span/1000; return {id,up:per('up'),down:per('down'),voiceUp:per('voiceUp'),voiceDown:per('voiceDown'),n:(c.n-o.n)/span,waits:c.waits,dropped:c.conn.dropped,kinds:Object.fromEntries(Object.entries(c.kinds).map(([k,v]) => [k,+((v-(o.kinds[k] ?? 0))/span/1000).toFixed(2)]))} })
-    return {build,fight,players,as,way,frames:got.ms.length,fps:got.ms.length/span,median:median(got.ms),p95:median(got.ms,.95),p99:median(got.ms,.99),worst:Math.max(...got.ms),late:got.gaps.filter(g => g > 33.5).length,over:got.ms.filter(m => m > 33).length,task:(b.TaskDuration-a.TaskDuration)*1000/got.ms.length,heap:got.heap/span/1e6,men:got.men.reduce((n,m) => n+m,0)/(got.men.length || 1),most:Math.max(...got.men),mates:got.mates,at:got.at,leaps:got.leaps,stands:got.stands,seen:got.seen,queue:got.queue,tall:got.tall,net,errors}
+    return {build,fight,players,as,way,frames:got.ms.length,fps:got.ms.length/span,median:median(got.ms),p95:median(got.ms,.95),p99:median(got.ms,.99),worst:Math.max(...got.ms),late:got.gaps.filter(g => g > 33.5).length,over:got.ms.filter(m => m > 33).length,task:(b.TaskDuration-a.TaskDuration)*1000/got.ms.length,heap:got.heap/span/1e6,men:got.men.reduce((n,m) => n+m,0)/(got.men.length || 1),most:Math.max(...got.men),mates:got.mates,at:got.at,leaps:got.leaps,stands:got.stands,seen:got.seen,queue:got.queue,tall:got.tall,net,errors,note}
   } finally { for (const b of bots) b.close(); for (const b of browsers) await b.close(); slow?.close(); place.close() }
 }
 

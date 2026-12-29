@@ -190,7 +190,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (!spot || tries < 24 && same(spot)) return
     const man = land(spot.x,spot.z)
     if (!man) return
-    if (spoken > AGAIN && !same(spot)) { spoken = 0; share({news:{...words('Địch vòng sang hướng khác','',2),from:{x:spot.x,z:spot.z}}}) }
+    if (spoken > AGAIN && !same(spot)) { spoken = 0; share({news:{...words('Thêm lính','',2),from:{x:spot.x,z:spot.z}}}) }
     side = {x:spot.x,z:spot.z}
     tries = stall = 0
     pause = .8+.8*Math.random()
