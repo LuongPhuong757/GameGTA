@@ -1,6 +1,8 @@
 // The marina on the river as the story uses it (../../coast/shore/marina.js):
 // a post of the enemy's own in its yard, what they have put up on the quay,
 // and what is to be blown up there. All of it is on the level of the street.
+import {furnish} from '../rooms/plans.js'
+
 const FLOOR = -19.2
 export const quay = (x, z, y = FLOOR) => [x,z,y]
 
@@ -15,9 +17,14 @@ export const PORT = {id:'m',letter:'K',name:'Kho cảng',after:2,x:118,z:-1922,y
   teams:[[[-6.2,7],[5.8,6.8],[-1.8,2.6]],[[3,1.4],[-4.4,-.4],[2,-1.7]]],
   tasks:[{kind:'card',guard:5},{kind:'console',at:[[-1,-4.4]],time:3}]}
 
+// The boathouse, on the open flags west of the way in, between the road and
+// the palms: a house to be walked into like the city's (../rooms/plans.js).
+// The two boatmen are held in it.
+export const BOATHOUSE = furnish({plan:'boathouse',box:[-39,-1933,-13,-1914]})
+
 const work = (id, x, z, more) => ({id,name:'Port '+id,x,z,yaw:0,watch:[],bags:[],barriers:[],tents:[],crates:[],lamps:[],stack:false,...more})
 export const WORKS = [
-  // Round the boatmen, on the empty side of the quay.
+  // On the empty side of the quay, before the boathouse.
   work('west',0,-1950,{w:40,d:34,bags:[[-6,7,4.2],[7,-7,4.2],[17,2,4.2,1]],crates:[[-7,-6]]}),
   // Before the ship, with ammunition: where he waits for the fuse.
   work('edge',46,-1974,{w:30,d:16,stack:true,bags:[[0,-3,4.2],[-9,1,4.2,1],[10,2,4.2,1]]})

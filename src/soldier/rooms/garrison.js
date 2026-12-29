@@ -14,7 +14,7 @@ export function createGarrisons({foes, motor, ground, gear, battle, camps = null
   const list = rooms.map(r => {
     const all = r.watch.flatMap((team,k) => team.map(at => ({...r.at(at),team:k})))
     const patches = r.watch.map((_,k) => { const mine = all.filter(w => w.team === k), n = mine.length; return {x:mine.reduce((s,w) => s+w.x,0)/n,z:mine.reduce((s,w) => s+w.z,0)/n,r:Math.min(9,r.d/2-1)} })
-    const home = {id:'house-'+r.plan,room:r,all,patches,yaw:0,down:new Set(),team:-1,done:false,box:null,emptied:false}
+    const home = {id:'house-'+r.plan,room:r,all,patches,yaw:0,down:new Set(),team:-1,done:false,box:null,emptied:false,lent:false}
     home.killed = man => {
       home.down.add(man.post)
       const {team} = all[man.post]
@@ -61,6 +61,8 @@ export function createGarrisons({foes, motor, ground, gear, battle, camps = null
       supply(h,from(h,p))
       const here = foes.men.filter(m => m.on && !m.dead && m.home === h)
       const mine = within(h)
+      // Others have the house: its own men are not there, nor come back.
+      if (h.lent) { for (const m of here) foes.dismiss(m); h.team = -1; continue }
       // Others need the places: those no one has met yet give theirs up.
       if (far > GONE || fight && h.team < 0 && far > DOOR && here.length) { for (const m of here) foes.dismiss(m); h.team = -1; continue }
       if (!sent && !h.done && !mine && ground.ready && far < (fight ? DOOR : NEAR)) {
@@ -82,12 +84,15 @@ export function createGarrisons({foes, motor, ground, gear, battle, camps = null
     for (const h of list) {
       h.team = -1
       h.box = null
-      if (fresh) { h.down.clear(); h.done = h.emptied = false; continue }
+      if (fresh) { h.down.clear(); h.done = h.emptied = h.lent = false; continue }
       const left = k => h.all.some((w,n) => w.team === k && !h.down.has(n))
       for (const n of [...h.down]) if (left(h.all[n].team)) h.down.delete(n)
     }
   }
   const guests = {following:false,busy:false,list,step,reset,
+    // For someone the story has in there: `id` a plan's name; `done`: they are
+    // down, and the house is as good as cleared. Its box stays.
+    lent(id, done = false) { const h = list.find(h => h.room.plan === id); if (h) { h.lent = true; h.done ||= done } },
     pack:() => [battle.indoors ? 1 : 0,...list.map(h => h.done ? 1 : 0)],
     follow([busy,...done]) { guests.busy = !!busy; done.forEach((d,k) => { if (list[k]) list[k].done = !!d }) },
     get engaged() { return list.some(h => h.team >= 0) },

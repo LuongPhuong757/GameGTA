@@ -1,6 +1,7 @@
 // Whether the player can get to everything a chapter asks of him, in the city
 // as it is built: no post, place, crate or thing to blow up lies inside a
 // house or under a roof, or where no way leads. play.mjs does not see this.
+// Who is held indoors can be walked to from the street and out again.
 //
 //   node tools/soldier/reach.mjs 3 [4 …]     (after: npx vite build --mode trial)
 import {open} from './play.mjs'
@@ -45,6 +46,35 @@ for (const n of chapters) {
     const roofed = said.open < 6
     if (roofed) bad++
     console.log(`  ${roofed ? 'BAD ' : 'ok  '} ${o.what} (${o.x.toFixed(0)}, ${o.z.toFixed(0)}) open ${said.open}/${said.near} of 48`)
+  }
+  // People held in a house: from where they sit one can walk out by every door
+  // of it to the street, and so in; casts at the knee and at the chest.
+  const held = await ev(() => { const s = __m.soldier, {chapter} = s.story; return !chapter.beats.some(b => b.indoors) ? [] : s.open.list.filter(o => !chapter.houses || chapter.houses.some(h => h.plan === o.r.plan)).flatMap(({r}) => (r.cells ?? []).flatMap((c,k) => c.hold ? [{plan:r.plan,k,...r.at(c.hold),mx:r.middle.x,mz:r.middle.z}] : [])) })
+  let house = null
+  for (const o of held) {
+    if (house !== o.plan) { house = o.plan; await ev(o => { const {motor} = __m.soldier; motor.reset(motor.position.clone().set(o.mx,-18.9,o.mz),0) },o); await wait(3500) }
+    const got = await ev(o => {
+      const s = __m.soldier, {geo,feet} = s.motor, V = s.motor.position.constructor, a = new V(), b = new V(), D = .5, r = s.open.list.find(l => l.r.plan === o.plan).r, [x0,z0,x1,z1] = r.box
+      const seen = new Map([['0,0',-19.07]]), q = [[0,0]], out = new Set()
+      while (q.length && seen.size < 9000) {
+        const [i,j] = q.shift(), y = seen.get(i+','+j), x = o.x+i*D, z = o.z+j*D
+        // Out of doors: which side, and no further than some metres.
+        const off = Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1))
+        if (off > 3) { out.add(x < x0 ? 'W' : x > x1 ? 'E' : z < z0 ? 'N' : 'S'); continue }
+        for (const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const k = (i+u)+','+(j+v); if (seen.has(k)) continue
+          const f = feet.below(x+u*D,y+1,z+v*D,2.2); if (!f || Math.abs(f.y-y) > .55) continue
+          let ok = true
+          for (const h of [.6,1.2]) for (const side of [-.28,0,.28]) { a.set(x+v*side,y+h,z+u*side); b.set(x+u*(D+.28)+v*side,f.y+h,z+v*(D+.28)+u*side); if (geo.cast(a,b,.03,false) < a.distanceTo(b)-.03) ok = false }
+          if (ok) { seen.set(k,f.y); q.push([i+u,j+v]) }
+        }
+      }
+      const rooms = r.cells.map(c => { const p = r.at(c.hold ?? c.walk[0]); return [...seen.keys()].some(k => { const [i,j] = k.split(',').map(Number); return Math.hypot(o.x+i*D-p.x,o.z+j*D-p.z) < 1 }) })
+      return {cells:seen.size,out:[...out],rooms:rooms.filter(Boolean).length,of:rooms.length}
+    },o)
+    const lost = !got.out.length || got.rooms < got.of
+    if (lost) bad++
+    console.log(`  ${lost ? 'BAD ' : 'ok  '} held in ${o.plan} ${o.k}: out by ${got.out.join(' ') || 'none'}, rooms ${got.rooms}/${got.of}`)
   }
   if (errors.length) console.log('  page errors',errors.length,errors[0])
   await close()
