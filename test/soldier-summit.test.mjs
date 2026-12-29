@@ -16,6 +16,7 @@ import {createDirector} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {createDeed} from '../src/soldier/story/deed.js'
 import {four} from '../src/soldier/story/four.js'
+import {aboutOf} from '../src/soldier/growth.js'
 
 // The ground alone, with men who are where they are put and do nothing.
 function field({k = 0, squad = 1, facts = {}, guards = 0} = {}) {
@@ -33,16 +34,19 @@ function field({k = 0, squad = 1, facts = {}, guards = 0} = {}) {
   const now = {at:9,clock:0,facts,queue:[],save:{at:9,facts:{...facts}},broken:{}}, story = {beat:{kind:'clear',place:'summit',top:k,words}}
   const run = (secs, each = () => {}) => { for (let n = 0; n < secs*10; n++) { t += .1; now.clock += .1; each(t); s.step(.1,now,story) } }
   const up = f => men.filter(m => m.on && !m.dead && f(m)), kill = list => list.forEach(m => m.dead = true)
-  return {s,top,men,battle,now,story,run,up,kill,crew,list,heard,watch,wake:() => { list[0].shots++ },
+  // All about are put down as they come, till it is over: how many of `list`
+  // fell, and how many there ever were at a time.
+  const clean = (done, secs = 400, every = 1) => { let most = 0; for (let n = 0; n < secs && !done(); n++) { run(every); const on = up(() => true); most = Math.max(most,on.length); kill(on.slice(0,2)) } return most }
+  return {s,clean,top,men,battle,now,story,run,up,kill,crew,list,heard,watch,wake:() => { list[0].shots++ },
     holds:() => up(m => m.home?.team),rises:() => up(m => m.trail),low:() => up(m => m.calm && !m.home?.team),said:() => now.queue.map(l => l[1])}
 }
 
-test('a team stands there, eight of them for a squad: a captain, a shield, one up high and one with grenades; and it does not end but by them', () => {
+test('a team stands there, as many as are to be there at a time: a captain, a shield, one up high and one with grenades; and it does not end but by them', () => {
   for (const k of [0,1]) for (const squad of [1,2,4]) {
     const f = field({k,squad})
     f.run(3)
     const men = f.holds()
-    assert.equal(men.length,TEAM[squad > 1 ? 1 : 0])
+    assert.equal(men.length,Math.min(TEAM[squad > 1 ? 1 : 0],aboutOf(squad)))
     assert.deepEqual([men.filter(m => m.role === 'captain').length,men.filter(m => m.role === 'bomber').length,men.filter(m => m.plate).length,men.filter(m => m.high).length],[1,1,1,1])
     assert.ok(men.every(m => m.calm && m.skill >= 1 && m.skill <= 1.05))
     f.run(60)
@@ -58,21 +62,22 @@ test('no one left below: she says so, no one comes from behind, and the others w
   f.wake(); f.run(1)
   assert.ok(f.s.engaged && f.now.queue[0][1] === 'none' && f.holds().every(m => !m.calm))
   f.run(40)
-  assert.equal(f.men.length,TEAM[0])
+  assert.equal(f.men.length,aboutOf(1),'no one more while all of them stand')
   assert.equal(f.battle.raid ?? null,null)
-  // Four of six down: the next, from the temple's side of the court.
-  f.kill(f.holds().slice(0,4)); f.run(1)
+  // One falls: the next is there within a few seconds, from the far side.
+  f.kill(f.holds().slice(0,1)); f.run(1.5)
+  assert.equal(f.up(() => true).length,aboutOf(1)-1)
+  f.run(4)
+  assert.equal(f.up(() => true).length,aboutOf(1))
+  f.kill(f.up(() => true).slice(0,1)); f.run(5)
+  assert.equal(f.men.length,TEAM[0])
+  // Four of six down: the others after them, from the temple's side of the court.
+  f.kill(f.up(() => true).slice(0,2)); f.run(1)
   assert.ok(f.battle.raid && f.battle.raid.n === FRONT[0].n[0] && f.now.queue[0][1] === 'front')
-  f.run(12)
-  const more = f.up(m => !m.home)
-  assert.equal(more.length,FRONT[0].n[0])
-  assert.ok(more.every(m => !m.trail && f.top.front.some(p => p.x === m.march.position.x && p.z === m.march.position.z)))
-  f.kill(f.up(() => true)); f.run(12)
-  assert.equal(f.up(() => true).length,FRONT[1].n[0],'and as many at the last, while it is young')
-  assert.ok(!f.s.down('summit'))
-  f.kill(f.up(() => true)); f.run(1)
+  assert.ok(f.clean(() => f.s.down('summit'),60,2) <= aboutOf(1))
+  assert.ok(f.men.filter(m => !m.home).every(m => !m.trail && f.top.front.some(p => p.x === m.march.position.x && p.z === m.march.position.z)))
   assert.ok(f.s.down('summit') && !f.s.engaged && f.battle.guns === null && !('below' in f.now.facts))
-  assert.equal(f.men.length,TEAM[0]+FRONT[0].n[0]+FRONT[1].n[0])
+  assert.equal(f.men.length,TEAM[0]+FRONT[0].n[0]+FRONT[1].n[0],'and as many at the last, while it is young')
 })
 
 test('the whole team put down without one of them the wiser: the others are told all the same, and it can be won', () => {
@@ -90,14 +95,14 @@ test('a place that is shut keeps none of them away: he stands beside it, and all
   const f = field({k:1}), shut = f.top.men[1]
   f.list[0].ground.open = (x,z) => x !== Math.floor(shut.x) || z !== Math.floor(shut.z)
   f.run(3)
-  assert.equal(f.holds().length,TEAM[0])
+  assert.equal(f.holds().length,aboutOf(1))
   assert.ok(f.holds().every(m => f.top.men.some(s => Math.hypot(s.x-m.march.position.x,s.z-m.march.position.z) < 5)))
 })
 
 test('who is slow about it gets no more of them at the end', () => {
   const f = field({facts:{below:0}})
   f.run(2); f.wake(); f.run(FRONT[1].before+2)
-  f.kill(f.holds()); f.run(12); f.kill(f.up(() => true)); f.run(2)
+  f.clean(() => f.s.down('summit'))
   assert.ok(f.s.down('summit'))
   assert.equal(f.men.length,TEAM[0]+FRONT[0].n[0])
 })
@@ -115,23 +120,22 @@ test('those left below come up behind him, told of beforehand, fifteen to twenty
     // How far each has to go, at the pace they go it.
     const times = [], from = f.s.summit
     f.run(26,() => { for (const m of f.rises()) if (!m.timed) { m.timed = true; let far = 0, p = [m.march.position.x,m.march.position.z]; for (let n = 0; n < m.trail.length; n += 2) { far += Math.hypot(m.trail[n]-p[0],m.trail[n+1]-p[1]); p = [m.trail[n],m.trail[n+1]]; if (p[0] === f.top.mouth.x && p[1] === f.top.mouth.z) break }; times.push(from.since+far/5.2+m.born-f.men[0].born-3) } })
-    assert.equal(times.length,Math.min(come,14-f.holds().length),'way '+k+', of '+below+': the rest wait till there is room')
+    assert.equal(times.length,Math.min(come,aboutOf(squad)-f.holds().length),'way '+k+', of '+below+': the rest wait till there is room')
+    assert.ok(times.length > 0 && times.length < 4)
     assert.ok(times.every(s => s > 13 && s < 27),times.map(Math.round).join())
-    assert.ok(f.up(() => true).length <= 14)
-    f.kill(f.holds()); f.run(30); f.kill(f.up(m => !m.trail)); f.run(30); f.kill(f.up(m => !m.trail)); f.run(3)
-    assert.ok(!f.s.down('summit') || !f.rises().length,'they count as well')
-    f.kill(f.up(() => true)); f.run(12); f.kill(f.up(() => true)); f.run(3)
+    const had = f.men.filter(m => m.trail).length
+    assert.ok(f.clean(() => f.s.down('summit')) <= aboutOf(squad),'never more at a time')
     assert.ok(f.s.down('summit'))
+    assert.ok(f.men.filter(m => m.trail).length === come && had < come+1,'all of them came, and count as well')
   }
 })
 
 test('till then they are about at its foot, where he may put them down first', () => {
   const f = field({facts:{below:4}})
   f.run(3)
-  assert.equal(f.low().length,4)
+  assert.ok(f.low().length >= 1 && f.up(() => true).length <= aboutOf(1))
   assert.match(f.now.note,/còn 4 tên/)
-  f.kill(f.low().slice(0,3)); f.run(1)
-  assert.match(f.now.note,/còn 1 tên/)
+  for (let n = 3; n; n--) { f.kill(f.low().slice(0,1)); f.run(2); assert.match(f.now.note,new RegExp('còn '+n+' tên')); assert.ok(f.low().length >= 1,'the next is there') }
   assert.ok(!f.s.summit.roused,'the hill has not heard of it')
   f.kill(f.low()); f.run(1)
   assert.match(f.now.note,/đã sạch/)
@@ -155,7 +159,7 @@ test('how many there are: guards still up, a patrol he ran past, and not those h
 test('after a fall it is the same again: the same team, and as many behind him as when it began', () => {
   const f = field({facts:{below:5}})
   f.run(3)
-  f.kill(f.low().slice(0,2)); f.run(1)
+  for (let n = 0; n < 2; n++) { f.kill(f.low().slice(0,1)); f.run(2) }
   f.wake(); f.run(1)
   assert.equal(f.now.save.facts.below,3)
   f.run(10); f.kill(f.holds()); f.run(5)
@@ -165,8 +169,8 @@ test('after a fall it is the same again: the same team, and as many behind him a
   f.s.reset(f.now)
   assert.equal(f.battle.guns,null)
   f.run(3)
-  assert.equal(f.holds().length,TEAM[0])
-  assert.equal(f.low().length,3)
+  assert.equal(f.up(() => true).length,aboutOf(1))
+  assert.match(f.now.note,/còn 3 tên/)
   assert.deepEqual(f.said(),[],'she does not tell him twice')
   assert.ok(!f.s.down('summit'))
 })

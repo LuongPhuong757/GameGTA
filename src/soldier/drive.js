@@ -1,7 +1,7 @@
 // Cars for the taking: any that stands in the city (island/traffic/
 // deserted.js). One he takes or runs into leaves its place and is a body of
 // its own (`car.loose`, body.js) till no one is looking, when it goes back
-// to where it belongs. Four seats: who has the first drives, the others
+// to where it belongs. Five seats: who has the first drives, the others
 // ride, and shoot out of the window. With `wheel` the driver does too, one
 // hand on the wheel, and less well. A car may have someone else at the wheel:
 // `loose.pilot`, (dt) → the keys, or null to brake (hounds.js).
@@ -24,11 +24,13 @@ export function beside(car, [w,,d], x, z) {
 }
 // Where those in a car are when they shoot: [to the left, forward, up from
 // the road], the driver first. In a car they lean out of the windows; on a
-// truck or a bus they stand on the steps.
+// truck or a bus they stand on the steps; the fifth in a car is up through
+// the roof.
 export function seats(type, [w,,d]) {
   const high = type === 'truck' || type === 'bus', u = high ? w/2+.2 : w/2-.1, y = high ? .45 : .15
   const front = type === 'truck' ? d/2-1.6 : type === 'bus' ? d/2-1.3 : .3, back = type === 'bus' ? -1.5 : -.65
-  return type === 'truck' ? [[u,front,y],[-u,front,y],[.6,-d/2-.25,.5],[-.6,-d/2-.25,.5]] : [[u,front,y],[-u,front,y],[-u,back,y],[u,back,y]]
+  return type === 'truck' ? [[u,front,y],[-u,front,y],[.6,-d/2-.25,.5],[-.6,-d/2-.25,.5],[u,front-1.7,y]]
+    : [[u,front,y],[-u,front,y],[-u,back,y],[u,back,y],type === 'bus' ? [-u,back-1.6,y] : [.02,back,.62]]
 }
 // What a car does to a man it strikes, by its speed: nothing at a crawl.
 export const ram = v => v < HIT ? 0 : v < KILL ? 40+50*(v-HIT)/(KILL-HIT) : 1e3
@@ -72,7 +74,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
       home(old)
     }
     car.loose = {vx:0,vz:0,spin:0,steer:0,f:0,travel:0,brake:0,slip:0,pull:0,dip:0,lean:0,tip:0,y:floor(car.x,car.z,asphalt+.3) ?? asphalt,
-      size:sizeOf(car.type),home:[car.x,car.z,car.dx,car.dz],solids:[],since:clock,kept:false,seats:[null,null,null,null],mine:false,driven:false,pilot:null,knock:0,far:null,told:-9,stirred:clock}
+      size:sizeOf(car.type),home:[car.x,car.z,car.dx,car.dz],solids:[],since:clock,kept:false,seats:Array(5).fill(null),mine:false,driven:false,pilot:null,knock:0,far:null,told:-9,stirred:clock}
     shut(car)
     loose.push(car)
     return car.loose
@@ -318,7 +320,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   }
   // `list`: [[id, key, seat], ...] of the teammates in cars.
   function seated(list) {
-    for (const car of loose) for (let k = 0; k < 4; k++) if (car.loose.seats[k] !== null && car.loose.seats[k] !== me) car.loose.seats[k] = null
+    for (const car of loose) for (let k = 0; k < 5; k++) if (car.loose.seats[k] !== null && car.loose.seats[k] !== me) car.loose.seats[k] = null
     for (const [id,key,k] of list) {
       const car = wrecks.find(key), l = car && !car.gone && free(car,true)
       if (!l) continue
@@ -327,7 +329,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
       if (l.seats[k] === me) {
         // Two for one seat: the first of the squad has it.
         if (me < id) continue
-        const other = [0,1,2,3].find(n => l.seats[n] === null && !list.some(o => o[2] === n && wrecks.find(o[1]) === car))
+        const other = [0,1,2,3,4].find(n => l.seats[n] === null && !list.some(o => o[2] === n && wrecks.find(o[1]) === car))
         if (other === undefined) { leave(); if (l.seats[k] === me) continue } else sit(other)
       }
       l.seats[k] = id

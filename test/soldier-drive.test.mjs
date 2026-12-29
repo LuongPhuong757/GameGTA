@@ -49,8 +49,8 @@ test('the way out of a car is through its nearest side', () => {
   assert.ok(rounds(c,size).every(([x,z,r]) => Math.abs(z)+r <= 2.3+1e-9))
   assert.ok(Math.abs(beside(c,size,1.94,0)-1) < 1e-9)
 })
-test('every car seats four, the driver on the left', () => {
-  for (const type of ['sedan','van','truck','bus','taxi']) { const s = seats(type,size); assert.equal(s.length,4); assert.ok(s[0][0] > 0 && s[1][0] < 0) }
+test('every car seats five, the driver on the left', () => {
+  for (const type of ['sedan','van','truck','bus','taxi']) { const s = seats(type,size); assert.equal(s.length,5); assert.ok(s[0][0] > 0 && s[1][0] < 0) }
 })
 test('a man is pushed at a crawl, hurt at a town pace, brought down by a fast one', () => {
   assert.equal(ram(4),0)

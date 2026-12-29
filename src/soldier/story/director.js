@@ -149,15 +149,22 @@ export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size 
 // he is for who has got the most of the others back on their feet, and then
 // the first by the players' own order. `votes`: {player: option}, `revives`:
 // {player: how many}, both plain data. Null while no one has voted.
-export function verdict(votes, revives = {}) {
+export const verdict = (votes, revives) => reckon(votes,revives)?.choice ?? null
+/* The same with how it came about: {choice, by: 'most', 'revives' or 'order',
+   who: the player it went by, where they were level, counts: most first}. */
+export function reckon(votes, revives = {}) {
   const ids = Object.keys(votes).sort(), count = {}
   if (!ids.length) return null
   for (const id of ids) count[votes[id]] = (count[votes[id]] ?? 0)+1
   const most = Math.max(...Object.values(count)), level = ids.filter(id => count[votes[id]] === most)
-  return votes[level.reduce((a,b) => (revives[b] ?? 0) > (revives[a] ?? 0) ? b : a)]
+  const who = level.reduce((a,b) => (revives[b] ?? 0) > (revives[a] ?? 0) ? b : a), choice = votes[who]
+  const by = level.every(id => votes[id] === choice) ? 'most' : level.some(id => votes[id] !== choice && (revives[id] ?? 0) === (revives[who] ?? 0)) ? 'order' : 'revives'
+  return {choice,by,who,counts:Object.values(count).sort((a,b) => b-a)}
 }
 // How long the others wait for one who does not vote.
 export const PATIENCE = 30
+// All have voted: so long one of them may still think better of it.
+export const SECOND = 3
 // So long the clock of a fight stands while no one comes.
 export const IDLE = 40
 
@@ -172,7 +179,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -231,7 +238,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!again) say(...b.lines ?? [])
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     now.twin = b.twin ? pose(b,squad,4) : null
-    if (b.kind === 'choose') now.votes = {}
+    if (b.kind === 'choose') Object.assign(now,{votes:{},sure:0,tally:null})
     // Under the clock of the one before there is no start of its own.
     if (b.save && !again && !(b.timed === true && !b.limit && now.limit > 0)) keep(at,b.back)
     if (b.force) send(b,squad)
@@ -368,8 +375,11 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       const all = squad.every((p,k) => now.votes[p.id ?? k])
-      const said = all || now.clock > PATIENCE ? verdict(now.votes,now.revives) : null
-      now.choice = said
+      // `sure`: how long they have all been agreed that it is said; who is alone is at once.
+      now.sure = all ? now.sure+dt : 0
+      const said = all && (squad.length < 2 || now.sure >= SECOND) || now.clock > PATIENCE ? reckon(now.votes,now.revives) : null
+      now.choice = said?.choice ?? null
+      if (said && squad.length > 1) now.tally = {at:now.at,...said}
       over = !!now.choice
       if (over) { if (b.id) now.facts[b.id] = now.choice; put(now.facts,b.options.find(o => o.id === now.choice)?.facts) }
     } else if (b.kind === 'use' || b.kind === 'hold' || b.kind === 'boss') {
@@ -420,7 +430,7 @@ export function createDirector(chapter, world, random = Math.random) {
     hint(player) { const r = his(player); return r ? RIDDLES[r.kind].solve(RIDDLES[r.kind].make(r.seed,r.level),r.state) : null },
     // One of the squad is for one of the beat's options; he may change his mind
     // till all have voted.
-    vote(player, option) { if (beat()?.kind === 'choose' && beat().options.some(o => o.id === option)) now.votes[player] = option },
+    vote(player, option) { if (beat()?.kind === 'choose' && beat().options.some(o => o.id === option)) { if (now.votes[player] !== option) now.sure = 0; now.votes[player] = option } },
     snapshot:() => structuredClone(now),
     follow(state) { Object.assign(now,structuredClone(state)) }}
   function restart() {

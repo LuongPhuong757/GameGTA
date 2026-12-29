@@ -15,6 +15,7 @@ import {createTrack} from '../squad/track.js'
 import {MODES} from '../squad/mates.js'
 import {PLATE,createPlates,shielded} from './riot.js'
 import {SHOT,bite,createRoles} from './roles.js'
+import {most,reserve} from './few.js'
 import {OUTING,createFooting,createRounds,leashOf,sally} from './rounds.js'
 
 export const MOST = 8
@@ -41,6 +42,8 @@ export const FIELD = 140
 // So much nearer one of the squad's friends has to be to be shot at before it;
 // but every third man would rather have him.
 const AIDE = 9
+// How far off a man's limbs may move at half the rate.
+const AFAR = 55
 const SPACE = 4.4, STAND = 2.6, PACED = 2.4
 // And a guard whose post has lost its lights (home.dark).
 const DIM = 36
@@ -203,6 +206,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
      walks while he is calm (rounds.js); `chief`: what the commander of one can take; `role`: a kind
      of his own (roles.js). One who is `calm` stands his watch and
      leaves the player be (camps.js). */
+  // Whether there is a body for one more.
+  const free = () => men.some(m => (!m.on || m.dead) && !m.kept)
   function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
     // One is `kept` for someone the story has yet to bring (story/boss.js).
     const man = men.find(m => !m.on && !m.kept) ?? men.filter(m => m.dead && !m.kept).sort((p,q) => q.gone-p.gone)[0]
@@ -211,6 +216,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   }
   function raise(man, {x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
     const prey = crew.nearest(x,z), q = prey.position, {ground} = prey
+    // Who fell in this body last, and where, for who had an eye on him (story/locks.js).
+    man.last = man.dead ? {gen:man.gen,...man.march.position} : null
     man.gen++
     man.track.clear()
     Object.assign(man,special.fresh(role,skill))
@@ -218,7 +225,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,bound:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
-      turn:null,halt:false,aim:false,safe:false,faces:null,sally:0,tied:0,stays:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+      turn:null,halt:false,aim:false,safe:false,faces:null,sally:0,tied:0,stays:false,spare:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
     // Behind a shield he comes closer.
     if (man.plate) man.range = any(7,12)
     if (role === 'rush') man.mag = SHOT.size
@@ -325,11 +332,12 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // roused, and the last of them all as he always did.
   const range = (man, gloom) => man.high ? man.lord || gloom ? 105 : FIELD : man.home?.dark ? DIM : man.calm || man.lord || gloom ? 75 : FIELD
 
-  // One who watches a post keeps to it: somewhere in it from which he sees
+  // One who watches a post keeps to it, and one there is no place for yet
+  // (few.js) to where he is: somewhere in it from which he sees
   // the player, if there is such a place, and not where he is already. The one
   // who stays by what they guard keeps closer still.
   function keep(man) {
-    const {ground} = man.prey, home = man.patch, p = man.march.position, q = man.prey.position, wide = man.stays ? Math.max(3,home.r*.7) : home.r*1.3
+    const {ground} = man.prey, p = man.march.position, q = man.prey.position, near = man.spare && man.home.chase, home = near ? p : man.patch, wide = near ? 9 : man.stays ? Math.max(3,home.r*.7) : home.r*1.3
     let best = null
     for (let k = 0; k < 14; k++) {
       const x = Math.floor(home.x+any(-wide,wide))+.5, z = Math.floor(home.z+any(-wide,wide))+.5
@@ -377,7 +385,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (hunts) man.stung = false
     // One of a post, or of a team on its round, who goes about him as well: at
     // a post with `rounds` those whose turn it is, seen or not.
-    const roams = !!man.home && !man.chief && !man.calm && !man.bound && (man.sally > 0 || man.seen && (man.home.chase || !man.home.rounds && man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING))
+    const roams = !!man.home && !man.spare && !man.chief && !man.calm && !man.bound && (man.sally > 0 || man.seen && (man.home.chase || !man.home.rounds && man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING))
     if (roams) traces.mark(man.prey,0)
     if (man.high || man.calm || man.pinned || man.aboard) return
     // Whether what he is behind still does him any good.
@@ -549,9 +557,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     // The barrel lies on the player only as well as he has found him.
     const line = Math.abs(wrap(want-man.yaw)) < .16
     pose.point = pose.ready && line ? figure.root.worldToLocal(point.copy(chest)) : null
-    figure.step(pose,dt,man.first)
-    man.first = false
-    figure.root.updateMatrixWorld(true)
+    bend(man,dt)
 
     if (man.high) return snipe(man,dt,flat,ready && line && figure.rig.out.state.ready > .85 && !spared(prey) && man.flinch <= 0)
     // Bursts, once he has had the player in sight for a moment.
@@ -576,6 +582,17 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     }
   }
 
+  // His limbs, as his pose has them; where time is short (ease.js) those of men
+  // far off every other tick.
+  let beat = 0
+  function bend(man, dt) {
+    const owed = (man.owed ?? 0)+dt
+    if (foes.lean && !man.first && man.away > AFAR && !man.high && (beat+man.name)%2) { man.owed = owed; return }
+    man.owed = 0
+    man.figure.step(man.pose,owed,man.first)
+    man.first = false
+    man.figure.root.updateMatrixWorld(true)
+  }
   // Head down and swaying, while his sight comes back.
   function reel(man) {
     const {pose} = man, k = clamp(man.daze/.5,0,1)
@@ -804,7 +821,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // While others fire he does not sit and wait: round to a side he goes, and
   // closer, till it is his turn.
   function bide(man, dt, turn) {
-    if (turn || man.way || !man.seen || man.high || man.role === 'rush' || special.busy(man) || man.calm || man.halt || man.turn !== null || man.daze > 0 || man.change > 0) { man.bide = 0; return }
+    if (turn || man.way || !man.seen || man.high || man.spare || man.role === 'rush' || special.busy(man) || man.calm || man.halt || man.turn !== null || man.daze > 0 || man.change > 0) { man.bide = 0; return }
     if ((man.bide += dt) < man.patience) return
     const q = man.prey.position, p = man.march.position
     man.bide = man.duck = man.wait = 0
@@ -815,7 +832,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   // Which side each takes who is after the same one: spread evenly about the
   // way they came from, in the order they stand, so that none cross.
   const fronts = new Map()
-  let shuffle = 0
+  let shuffle = 0, count = 0
   function surround(alive, dt) {
     if ((shuffle -= dt) > 0) return
     shuffle = .5
@@ -830,11 +847,12 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     }
   }
   function step(t, dt, shooters) {
-    clock += dt
+    clock += dt; beat++
     if (foes.following) return shadow(dt)
     const alive = men.filter(m => m.on && !m.dead)
     surround(alive,dt)
-    sally(alive,dt)
+    if ((count -= dt) <= 0) { count = .25; reserve(alive,most(foes,crew.list.length)) }
+    sally(alive.filter(m => !m.spare),dt)
     rounds.step(dt,alive)
     traces.step(dt,targets(),alive.filter(m => !m.home).map(m => m.march.position))
     for (let k = 0; k < Math.min(1,alive.length); k++) think(alive[(thinker+k)%alive.length])
@@ -850,7 +868,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const spent = c => alive.filter(m => (!c || m.prey === c) && !m.high && m.burst <= 0 && m.since < REST).length
     const room = new Map(targets().map(c => [c,Math.min(shooters,ATONCE-above(c))-spent(c)])), turns = []
     shooters -= spent()
-    for (const m of alive.filter(m => m.seen && !m.high && !m.calm && !special.busy(m) && !(m.role === 'rush' && m.away > SHOT.reach+2)).sort((p,q) => p.rank-q.rank)) {
+    for (const m of alive.filter(m => m.seen && !m.high && !m.calm && !m.spare && !special.busy(m) && !(m.role === 'rush' && m.away > SHOT.reach+2)).sort((p,q) => p.rank-q.rank)) {
       if (turns.length >= shooters) break
       if (!(room.get(m.prey) > 0)) continue
       room.set(m.prey,room.get(m.prey)-1)
@@ -952,9 +970,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     a.set(p.x,p.y+1.42-.45*man.low,p.z)
     const line = Math.abs(wrap(Math.atan2(-(chest.x-a.x),-(chest.z-a.z))-v[4])) < .2
     pose.point = ready && line ? figure.root.worldToLocal(point.copy(chest)) : null
-    figure.step(pose,dt,man.first)
-    man.first = false
-    figure.root.updateMatrixWorld(true)
+    bend(man,dt)
   }
   // A round of his: `struck`: 0 someone or nothing, 1 a wall, 2 the street.
   function shoot(man, end, struck) {
@@ -1052,6 +1068,11 @@ void main(){
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
   const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,watched:plain,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
+    // So many fewer at a time than usual (ease.js); whether a marksman near by
+    // waits to come up (story/snipers.js).
+    fewer:0,perched:null,free,
+    // Whether men far off are drawn anew only every other tick.
+    lean:false,
     following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,
     // How dark it is about a place, 0 to 1 (blackout.js).
     gloom:() => 0,hot:() => false,

@@ -141,14 +141,18 @@
 .war .boss em,.war .boss u {position:absolute;inset:0;transform-origin:0 50%;background:#e8a49c}
 .war .boss u {background:var(--red)}
 .war .vote {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:16px;width:min(760px,92vw)}
-/* What he carries stands in its way at the right. */
-body:has(.war .vote:not([hidden])) :is(.gear,.ink-radio) {visibility:hidden}
+/* What he carries stands in its way at the right, and the names over the others’ heads. */
+body:has(.war .vote:not([hidden])) :is(.gear,.ink-radio,.mates .tag) {visibility:hidden}
 .war .vote::before {content:attr(data-left);position:absolute;left:0;right:0;top:-30px;text-align:center;font:600 16px/1 Barlow,sans-serif;color:var(--pale);text-shadow:0 1px 3px #000}
 .war .vote button {flex:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:0;border-top:3px solid var(--red);padding:20px 22px 22px;text-align:left;color:var(--pale);background:rgba(16,18,22,.88)}
 .war .vote button:hover {background:rgba(44,48,56,.94)}
 .war .vote kbd {font:500 13px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:3px 7px;margin-right:9px;vertical-align:4px}
 .war .vote b {font-size:27px;line-height:1.15}
 .war .vote span {display:block;margin-top:7px;font:500 16px/1.35 Barlow,sans-serif;color:#d9d6cc}
+/* Who is for it, each by name and colour. */
+.war .vote p {display:flex;flex-wrap:wrap;gap:6px 14px;min-height:20px;margin:12px 0 0}
+.war .vote p i {font:600 15px/20px Barlow,sans-serif;color:var(--pale)}
+.war .vote p i::before {content:'';display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;background:var(--hue)}
 .war .card.end {width:min(660px,92vw)}
 .war .card.end p {font-size:18px;line-height:1.45}
 /* It says the most of all the cards: it must fit a low window too. */

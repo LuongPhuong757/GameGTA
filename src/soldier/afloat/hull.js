@@ -34,7 +34,7 @@ export function names(moorings) {
 export function launch({kind = 'boat',x,z,yaw = 0}, id = names([{kind,x,z}])[0]) {
   let seed = 0
   for (const c of id) seed = (seed*31+c.charCodeAt(0))%997
-  return {id,kind,x,z,yaw,vx:0,vz:0,spin:0,seats:kind === 'ski' ? [null,null] : [null,null,null,null],
+  return {id,kind,x,z,yaw,vx:0,vz:0,spin:0,seats:kind === 'ski' ? [null,null] : Array(5).fill(null),
     home:[x,z,yaw],seed:seed*.0063,steer:0,f:0,slip:0,pull:0,plane:0,trim:0,roll:0,rise:0,aground:0,bed:0,tilt:0,gas:0,
     hp:KINDS[kind].hp,fire:-1,sunk:-1,taken:false,since:-99}
 }

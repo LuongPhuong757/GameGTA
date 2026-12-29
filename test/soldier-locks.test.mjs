@@ -116,6 +116,21 @@ test('the leader has the key: he drops it, whoever walks over it has it, and a d
   assert.equal(w.locks.toward(w.now,beat),undefined)
 })
 
+test('the key lies where its bearer fell though his body is another man’s in the same moment', () => {
+  const w = world(three,{houses:[...rooms,...three.houses],me:[-20,-1890]})
+  w.at(0); w.step()
+  const l = w.lock('boatmen'), [x,z] = ahead(l.doors[0],4), [m] = w.guard('boatmen',[x,z])
+  w.step()
+  assert.equal(l.man,m)
+  const {gen} = m, fell = {...m.march.position}
+  // As foes.js does it: down, and up again far off as somebody else.
+  Object.assign(m,{gen:gen+1,last:{gen,x:fell.x,y:fell.y,z:fell.z},dead:false})
+  Object.assign(m.march.position,{x:x+60,z:z+60})
+  w.step()
+  const key = w.now.places['boatmen-key']
+  assert.ok(key && Math.hypot(key.x-fell.x,key.z-fell.z) < 3,JSON.stringify(key))
+})
+
 test('with the key and one door open the nearest is still the way in, and is said to be shut if it is', () => {
   const w = world(five,{me:[HOUSES[0].x,HOUSES[0].z]})
   w.at(five.beats.findIndex(b => b.kind === 'use' && b.place === 'captives')); w.step()

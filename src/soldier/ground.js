@@ -6,7 +6,8 @@
 const SIDE = 160, MASK = 255, HALF = SIDE/2
 // A roadway is open too, but cars come down it: crossed, not stood on.
 const STREET = -19.2, WATER = -22.2, BRIDGE = 9.4, FREE = 1, SHUT = 2, ROAD = 3
-const STEPS = [[1,0,10],[-1,0,10],[0,1,10],[0,-1,10],[1,1,14],[1,-1,14],[-1,1,14],[-1,-1,14]]
+// From one square to the next, the slanting ones last, and what each costs.
+const ALONG = [1,-1,0,0,1,1,-1,-1], ACROSS = [0,0,1,-1,1,-1,1,-1], COSTS = [10,10,10,10,14,14,14,14]
 
 // The way over a bridge: a sloping solid, and how high it is at a point.
 // A quay's stones may stand out over the water, at the street's height.
@@ -190,13 +191,18 @@ export function createGround(geo, feet, hills = []) {
       const node = pop(), i = (node&1023)-512+si, j = (node >> 10)-512+sj, k = slot(i,j)
       if (i === e[0] && j === e[1]) { found = true; break }
       if (Math.abs(i-si) > 110 || Math.abs(j-sj) > 110) continue
-      for (const [a,b,c] of STEPS) {
-        const u = i+a, v = j+b
-        if (!open(u,v) || a && b && (!open(u,j) || !open(i,v)) || steep(i,j,u,v)) continue
+      // Over and over, thousands of times for one way: nothing is made here.
+      const base = cost[k], y = high[k]
+      for (let s = 0; s < 8; s++) {
+        const u = i+ALONG[s], v = j+ACROSS[s], m = slot(u,v)
+        if (label[m] !== tag(u,v) || !(state[m]&1)) continue
+        const step = base+COSTS[s], met = seen[m] === search
+        if (met && cost[m] <= step) continue
+        if (s > 3 && (!open(u,j) || !open(i,v))) continue
+        if (Math.abs(y-high[m]) > .85) continue
         // A little wide of the walls.
-        const tight = open(u+1,v) && open(u-1,v) && open(u,v+1) && open(u,v-1) ? 0 : 7
-        const m = slot(u,v), total = cost[k]+c+tight+(paved(u,v) ? 0 : 9)
-        if (seen[m] === search && cost[m] <= total) continue
+        const tight = open(u+1,v) && open(u-1,v) && open(u,v+1) && open(u,v-1) ? 0 : 7, total = step+tight+(state[m] === FREE ? 0 : 9)
+        if (met && cost[m] <= total) continue
         seen[m] = search; cost[m] = total; from[m] = node
         push(pack(u,v),total+guess(u,v))
       }

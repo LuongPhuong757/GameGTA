@@ -89,12 +89,18 @@ test('without kinds a wave is of riflemen, with them they come and are put down 
   s.run(.2)
   assert.equal(s.battle.state,'calm')
   s.battle.call({waves:1,team:8,shooters:2,skill:1,roles:KINDS,shields:2})
-  s.run(WARN+30,() => s.alive().length === 8)
-  const men = s.alive(), odd = men.filter(m => m.role)
+  // One player has four of them at a time; as one falls the next comes.
+  const men = []
+  for (let n = 0; n < 12 && men.length < 8; n++) {
+    s.run(WARN+30,() => s.alive().length === Math.min(4,8-men.length))
+    const m = s.alive()[0]
+    men.push({role:m.role,plate:m.plate})
+    assert.ok(s.shoot(m,'head',110),'one in the head is enough for '+m.role)
+  }
+  const odd = men.filter(m => m.role)
   assert.equal(men.length,8)
   assert.ok(odd.length >= 2 && odd.length <= 4)
   assert.ok(odd.every(m => !(m.plate > 0)) && men.filter(m => m.plate > 0).length === 2)
-  for (const m of men) assert.ok(s.shoot(m,'head',110),'one in the head is enough for '+m.role)
   s.run(.2)
   assert.deepEqual([s.battle.state,s.battle.left],['calm',0])
 })
@@ -232,7 +238,8 @@ test('neither one shot in the head nor one blown up gets up; nor a third', () =>
 
 test('whoever falls and whoever gets up, the count is of those who stand, and every fight ends', () => {
   let up = 0
-  for (let n = 0; n < 8; n++) {
+  // With few about at a time it is one fight in three that a medic gets to someone in.
+  for (let n = 0; n < 8 || !up && n < 40; n++) {
     const s = stage()
     s.battle.call({waves:2,team:6,shooters:2,skill:1,roles:KINDS})
     let next = 4

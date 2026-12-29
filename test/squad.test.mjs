@@ -19,14 +19,14 @@ function full(n, mode = '1') {
   return {rooms,pages,seats}
 }
 
-test('a room holds four, told of each other, and turns the fifth away', () => {
-  const {rooms,pages} = full(4)
+test('a room holds five, told of each other, and turns the sixth away', () => {
+  const {rooms,pages} = full(5)
   assert.deepEqual(pages[0].got[0].data,{welcome:1,host:1,mode:'1',here:[1],order:[1]})
-  assert.deepEqual(pages[3].got[0].data,{welcome:4,host:1,mode:'1',here:[1,2,3,4],order:[1,2,3,4]})
-  assert.deepEqual(pages[0].got.slice(1).map(m => m.data.joined),[2,3,4])
-  const fifth = page()
-  assert.equal(rooms.join(fifth,{code:'ABCD',key:key(9),mode:'1'},0),null)
-  assert.equal(fifth.shut,'full')
+  assert.deepEqual(pages[4].got[0].data,{welcome:5,host:1,mode:'1',here:[1,2,3,4,5],order:[1,2,3,4,5]})
+  assert.deepEqual(pages[0].got.slice(1).map(m => m.data.joined),[2,3,4,5])
+  const sixth = page()
+  assert.equal(rooms.join(sixth,{code:'ABCD',key:key(9),mode:'1'},0),null)
+  assert.equal(sixth.shut,'full')
   const odd = page()
   assert.equal(rooms.join(odd,{code:'AB',key:key(9),mode:'1'},0),null)
   assert.equal(odd.shut,'bad')

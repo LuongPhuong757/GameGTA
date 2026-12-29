@@ -134,13 +134,14 @@ test('a boat is put where another machine says, its own seat left alone', () => 
   place(b,state,'me')
   assert.deepEqual([b.x,b.z,b.yaw],[there.x,there.z,there.yaw])
   assert.ok(Math.abs(b.vx*Math.sin(b.yaw)+b.vz*Math.cos(b.yaw)-state.speed) < 1e-9)
-  assert.deepEqual(b.seats,['far',null,'me',null])
+  assert.deepEqual(b.seats,['far',null,'me',null,null])
   assert.ok(elsewhere(b,'me') && !elsewhere(b,'far'))
   // It lies as fast a boat would, and carries on between two states.
   for (let i = 0; i < 240; i++) { lie(b,step); advance(b,step) }
   assert.ok(b.plane > .5)
 })
-test('a boat seats four and a ski two, the helm first', () => {
+test('a boat seats five and a ski two, the helm first', () => {
+  assert.equal(SEATS.boat.length,5)
   assert.equal(SEATS.boat.length,launch({kind:'boat',x:0,z:0}).seats.length)
   assert.equal(SEATS.ski.length,launch({kind:'ski',x:0,z:0}).seats.length)
   for (const seats of Object.values(SEATS)) { assert.ok(seats[0].hands); for (const s of seats.slice(1)) assert.equal(s.hands,null) }
