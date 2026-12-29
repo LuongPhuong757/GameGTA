@@ -20,9 +20,7 @@
 // 'dead' he falls and lies there; 'laid' he lies there already, at his `grave`.
 // In any other beat he is not there. `bare`: the mask is off, if there is one.
 import * as T from 'three'
-import {soldierPaint} from '../paint.js'
-import {createCast} from '../cast.js'
-import {STATURE} from '../heroes.js'
+import {createPart,STATURE} from '../heroes.js'
 import {createDanger} from '../danger.js'
 import {createCrew} from '../../squad/crew.js'
 import {wrap} from '../march.js'
@@ -48,26 +46,22 @@ export function worn(left, lost, whole, steps) {
 // How far from the way he looks a round comes from, 0 before him, pi behind.
 export const behind = (yaw, way) => { const l = Math.hypot(way.x,way.z); return l > 1e-6 ? Math.acos(Math.max(-1,Math.min(1,(way.x*Math.sin(yaw)+way.z*Math.cos(yaw))/l))) : Math.PI/2 }
 
-/* `spec`: {id: of his body (cast.js) and face, name, gun, hold, worth, first: where
+/* `spec`: {id: of his body (../heroes.js) and face, name, gun, hold, worth, first: where
    he stands [x, z, y], yaw, exit: which way he leaves, grave: where he is found, parts: [{whole, steps,
    hint: [head, line], begin(r), step(r, dt), turned(r, n): a step done}],
    mail(r, part, way): how much of a round goes through, struck(r, from, to),
    blast(r, at, near): what the squad fires, show(r, dt): on every machine, off(r), pack(r),
    watch(r, told)}. `r`: what is given to all of these. */
 export function createRival(env, spec) {
-  const {ctx, kit, motor, player, ground, foes, battle, blaze, far, marks, loot = null, crew = createCrew({motor,player,ground})} = env
-  const man = foes.men.at(-1), {body} = man.figure, danger = createDanger(ctx)
-  const cloth = body.material = soldierPaint(ctx,kit,true)
-  // The player's own flash and wet are not his.
-  Object.assign(cloth.uniforms,{flash:{value:0},drench:{value:0}})
-  cloth.uniforms.worn?.value.set(0,0)
-  const looks = createCast(ctx,kit,body,true)
-  looks.play(spec.id)?.catch?.(() => {})
+  const {ctx, motor, player, ground, foes, battle, blaze, far, marks, loot = null, crew = createCrew({motor,player,ground})} = env
+  const man = foes.men.at(-1), danger = createDanger(ctx)
+  // His own body in place of the man's.
+  const looks = createPart(ctx,spec.id)
   man.kept = true
   man.figure.root.scale?.setScalar(STATURE[spec.id] ?? 1)
   const boss = {name:spec.name,on:false,phase:1,share:0,left:0,parts:spec.parts.length,step:0,mode:''}
   const a = new T.Vector3(), b = new T.Vector3(), aim = new T.Vector3()
-  let beat = -1, part = null, whole = 1, over = false, shut = 0, slow = 0, flinch = 0, gone = 0, role = '', spark = 0
+  let beat = -1, part = null, whole = 1, over = false, shut = 0, slow = 0, flinch = 0, bared = false, gone = 0, role = '', spark = 0
 
   const at = () => (man.prey && !man.prey.down && !man.prey.away ? man.prey : crew.nearest(man.march.position.x,man.march.position.z))
   const tell = (head, line = '', cue = null) => { const news = {head,line,time:2.8}; battle.news = news; battle.told?.({news,...cue && {cue}}) }
@@ -204,7 +198,7 @@ export function createRival(env, spec) {
     if (!what && (role === 'dead' || role === 'laid') && man.on && crew.off(man.march.position.x,man.march.position.z) < 45) return
     if (!what) { if (role === 'dead' || role === 'laid') { role = ''; man.rests = false } else if (role || boss.on) { role = ''; off() } beat = -1; return }
     if (!ground.ready || crew.idle) return
-    looks.bare(beatNow.bare)
+    looks.bare(bared = !!beatNow.bare)
     if (what !== 'fight') { beat = -1; return act(what,dt) }
     if (beat !== now.at) { beat = now.at; role = 'fight'; begin(beatNow.phase) }
     man.adrift = 0
@@ -254,14 +248,16 @@ export function createRival(env, spec) {
   if (env.fired && (spec.struck || spec.blast)) listen({crew,foes,marks,wrecks:env.wrecks,fired:env.fired,geo:motor.geo},{counts:() => boss.on && !over && !foes.following,
     round:(from, to) => { if (from) spec.struck?.(r,from,to) },blast:(p, near) => spec.blast?.(r,p,near)})
   return Object.assign(r,{step,reset() { off(); beat = -1; role = ''; over = false },
-    show(dt) { if (boss.on || role) dress(); shot(); spec.show?.(r,dt) },
+    show(dt) { looks.step(man.on ? man : null); if (boss.on || role) dress(); shot(); spec.show?.(r,dt) },
     // For the other machines: how he stands, what is red on the ground, and
-    // what else he has of his own.
-    pack:() => [boss.on ? 1 : 0,boss.phase,Math.round(boss.share*1000)/1000,boss.step,boss.mode,shut > 0 ? 1 : 0,danger.pack(),spec.pack?.(r) ?? 0],
+    // what else he has of his own. The first: whether it is a fight, 1, and whether the mask is off, 2.
+    pack:() => [(boss.on ? 1 : 0)+(bared ? 2 : 0),boss.phase,Math.round(boss.share*1000)/1000,boss.step,boss.mode,shut > 0 ? 1 : 0,danger.pack(),spec.pack?.(r) ?? 0],
     watch(dt, told) {
+      looks.step(man.on ? man : null)
       if (!Array.isArray(told)) return
-      const [on,phase,share,n,mode,closed,red,more] = told
+      const on = told[0]&1, [,phase,share,n,mode,closed,red,more] = told
       if (on && n > boss.step) boon()
+      looks.bare(!!(told[0]&2))
       Object.assign(boss,{on:!!on,phase,share,step:n,mode})
       r.mode = mode
       shut = closed ? .2 : 0
