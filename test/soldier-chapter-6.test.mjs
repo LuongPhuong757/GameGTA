@@ -8,7 +8,7 @@ import {body} from '../src/game/motion/body.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
 import {createPatrols} from '../src/soldier/patrol.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,met,spoken} from '../src/soldier/story/director.js'
 import {createSnipers,posts} from '../src/soldier/story/snipers.js'
 import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
 import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
@@ -234,13 +234,13 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   }
   for (const way of [0,1]) for (const pick of ['stay','go']) for (const facts of [{},{family:'saved',barge:'saved',boatmen:'saved',brother:'friend',engineer:'power',book:'read',proof:2},{book:'lost',brother:'dead',engineer:'radio',barge:'lost',boatmen:'lost',family:'lost'}]) for (const solved of [true,false]) {
     const out = run(facts,pick,{way,flee:way},solved)
-    assert.ok(out.played.length >= 15 && out.played.length <= 18,'beats: '+out.played.length)
+    assert.ok(out.played.length >= 15 && out.played.length <= 21,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
     assert.match(out.said,/thẻ mở phòng máy/)
     assert.match(out.said,/cô gái đọc tin/)
     assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
-    assert.equal(/nước đứng yên thật/.test(out.said),pick === 'go')
+    assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')
     // One riddle, one decision, and nothing is taken only to be held.
     assert.deepEqual(['solve','choose','post','hold'].map(k => out.played.filter(b => b.kind === k).length),[1,1,0,0])
     assert.ok(out.played.filter(b => b.kind === 'fight' && b.limit).length >= 1)
@@ -249,6 +249,17 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   }
   assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
   assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 5 : 6)))
+})
+test('what was settled before is felt in the castle: a warned one has a wave more, and those who were helped bring what they have', () => {
+  const at = (facts, f) => six.beats.filter(b => met(b.when,facts) && f(b)), waves = bombs => at({bombs},b => b.duel?.at === 'north').map(b => [b.force.waves,b.force.size])
+  assert.deepEqual([waves(null),waves('clear'),waves('lost')],[[[2,5]],[[2,5]],[[3,5]]])
+  // Never more of them at once, longer to do it in, and he is told why.
+  const [few,many] = ['clear','lost'].map(bombs => at({bombs},b => b.duel?.at === 'north')[0])
+  assert.ok(many.limit[0] >= few.limit[0]+30 && spoken(many.lines,{bombs:'lost'}).some(l => /ngoài đảo/.test(l[1])))
+  const boxes = facts => at(facts,b => b.kind === 'talk' && b.gift).map(b => b.gift.kind)
+  assert.deepEqual([boxes({}),boxes({bombs:'lost',barge:'lost'}),boxes({bombs:'clear',barge:'saved'})],[[],[],['rocket','medkit']])
+  // One thing alone may be lost here, and it says what hangs on it.
+  assert.deepEqual(six.beats.filter(b => b.fail || b.stake).map(b => [b.kind,b.fail.facts.safe,b.facts.safe]),[['solve','shut','open']])
 })
 test('Khôi speaks while Lâm is cut loose, and Lâm is seen lying there or gone, as it went', () => {
   const {beats,friend} = six, at = f => beats.findIndex(f), last = f => beats.findLastIndex(f)
