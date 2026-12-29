@@ -57,7 +57,7 @@ test('both are on the pause card, in his language, and named apart from those on
   const html = speeds({speed:1.5,aim:.5},'card')
   assert.match(html,/for="card-speed">Độ nhạy chuột</)
   assert.match(html,/id="card-aim"[^>]*value="0.5"/)
-  assert.match(readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),/ui\.menu\.sliders\(speedRows\(sense\)\)/)
+  assert.match(readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),/ui\.menu\.sliders\(withSpeech\(speedRows\(sense\),soldier\.speech\)\)/)
   // The other game's page keeps its own.
   assert.match(markup('keyboard',false,{speed:1,invert:false}),/Look speed/)
 })
