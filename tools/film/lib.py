@@ -224,12 +224,12 @@ def sun(azimuth, height, power, color=(1,.86,.7), size=1.2):
     """`azimuth`: from where it comes, degrees from +x towards +y."""
     l = bpy.data.lights.new('sun','SUN'); l.energy = power; l.color = color; l.angle = math.radians(size); o = link(bpy.data.objects.new('sun',l)); a, h = math.radians(azimuth), math.radians(height); d = Vector((math.cos(a)*math.cos(h),math.sin(a)*math.cos(h),math.sin(h))); o.rotation_euler = d.to_track_quat('Z','Y').to_euler(); o['from'] = d[:]; return o
 def lamp(where, power, size=.2, color=(1,.72,.45), to=None, kind='AREA', spread=None, seen=False, angle=60, soft=.5, air=1.):
-    l = bpy.data.lights.new('lamp',kind); l.volume_factor = air; l.energy = power; l.color = color; o = link(bpy.data.objects.new('lamp',l)); o.location = where
+    l = bpy.data.lights.new('lamp',kind); l.volume_factor = air; dim = air == 0; l.energy = power; l.color = color; o = link(bpy.data.objects.new('lamp',l)); o.location = where
     if kind == 'AREA': l.shape = 'DISK'; l.size = size; l.spread = math.radians(spread or 180)
     elif kind == 'SPOT': l.spot_size = math.radians(angle); l.spot_blend = soft; l.shadow_soft_size = size
     else: l.shadow_soft_size = size
     if to is not None: o.rotation_euler = (Vector(to)-Vector(where)).to_track_quat('-Z','Y').to_euler()
-    o.visible_camera = seen; return o
+    o.visible_camera = seen; o.visible_volume_scatter = not dim; return o
 def eye(where, to, lens=50., focus=None, stop=2.8, roll=0.):
     c = bpy.data.cameras.new('eye'); o = link(bpy.data.objects.new('eye',c)); bpy.context.scene.camera = o; c.sensor_width = 36.; c.lens = lens; c.clip_start = .03; c.clip_end = 9000; look(o,where,to,roll)
     c.dof.use_dof = True; c.dof.aperture_fstop = stop; c.dof.aperture_blades = 9; c.dof.focus_distance = (Vector(focus if focus is not None else to)-Vector(where)).length if not isinstance(focus,(int,float)) else focus; return o
