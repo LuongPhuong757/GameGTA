@@ -3,8 +3,9 @@
 // story's own record (`now.broken`, by the names of the quarters), so it is
 // kept when the squad falls, sent to the others, and handed to whoever takes
 // the story on; the posts are made to agree with it here.
-//   fuel      no tank; no one throws grenades (nine.js, `temper`)
-//   radar     no marksmen on the towers; no one comes to help
+//   fuel      no tank in the streets; no one throws grenades (nine.js, `temper`)
+//   radar     no marksmen on the towers; no one comes to help, but where the
+//             city is dark (chapter 8): there they need not be called
 //   barracks  one in three is gone from every other post, and no shields
 //   power     no lights, and the gates unlocked
 // and what the way in does: `lure`, the first team of the headquarters is
@@ -15,6 +16,7 @@ import {begin,over} from '../tasks.js'
 import {out,stations} from '../posts.js'
 import {createAllies,SIDES} from './allies.js'
 import {createPerson} from './friend.js'
+import {posted} from './posted.js'
 import {shape} from './props.js'
 import {forceFor} from './director.js'
 import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS} from './headquarters.js'
@@ -46,7 +48,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   const base = id => camps.list.find(c => c.id === id), depot = BREAKS.find(b => b.id === 'depot')
   const dish = antenna(ctx), glow = ctx.beacon?.value.w ?? 0, allies = kit && motor ? createAllies({ctx,kit,motor,crew,foes,battle,marks,far}) : null
   const holes = hatches(ctx), carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
-  let blown = null, light = 1, lit = -1, yards = -1, first = true, clock = 0, shells = [], next = 0, passed = false, opened = -1, seen = null, honk = 0
+  let blown = null, light = 1, lit = -1, yards = -1, first = true, clock = 0, shells = [], next = 0, passed = false, opened = -1, seen = null, honk = 0, open = false
   // Whether what a quarter is there for is done with, though its guards may live.
   const done = (c, broken) => c.owner === 'mine' || (c.id === 'fuel' ? !!broken.depot : over(sites.get(c.id),c))
   const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
@@ -78,12 +80,13 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
       if (!broken[id] && done(c,broken)) broken[id] = 1
       if (broken[id] && c.owner === 'foe' && crew.off(c.x,c.z) > LEFT) give(c)
     }
-    // Two of the three levers have been thrown from elsewhere (chapter 5).
+    // Two of the three levers have been thrown from elsewhere (chapter 5), or
+    // one, with the city's grid joined again (chapter 8).
     const house = base('power')
-    if (facts.engineer === 'power' && house.owner === 'foe' && house.step === 0) for (const k of [0,1]) if (house.work[k] < 1) house.work[k] = 1
+    const thrown = facts.engineer === 'power' ? [0,1] : facts.grid === 'lit' ? [0] : []
+    if (house.owner === 'foe' && house.step === 0) for (const k of thrown) if (house.work[k] < 1) house.work[k] = 1
     if (broken.power) broken.side = broken.inner = 1
-    if (!tanks || now.run?.rolls?.tank === 1 || broken.fuel || broken.tank8 || broken.tank9) broken.still = 1
-    if (!tanks) broken.tank9 = 1
+    if (!tanks || broken.fuel || broken.tank8) broken.still = 1
     // Who runs with the order has gone out by the side.
     if (beat?.kind === 'chase') broken.side = 1
     // No one is left to call for more.
@@ -102,7 +105,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     // That they have been called is in the record too, for who takes over.
     if (broken.called && battle.state === 'calm') { delete broken.called; broken.relief = 1 }
     const begun = main.all-main.teams > (broken.lure ? 1 : 0) || main.step > 0 && !broken.power
-    if (!broken.called && !broken.radar && !broken.relief && beat?.post === 'h' && battle.state === 'calm' && begun && crew.off(main.x,main.z) < ABOUT) {
+    if (!broken.called && (!broken.radar || facts.grid === 'dark') && !broken.relief && beat?.post === 'h' && battle.state === 'calm' && begun && crew.off(main.x,main.z) < ABOUT) {
       broken.called = 1
       main.rushed = true
       battle.call(forceFor(story.chapter?.temper?.(RELIEF,now,beat) ?? RELIEF,crew.list.length),broken.barracks ? null : 'barracks')
@@ -154,6 +157,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   // ---- what is seen and heard -----------------------------------------------------
   function show(dt, now, story) {
     const {broken,facts} = now, beat = story?.beat
+    open = facts.safe === 'open'
     clock += dt
     // The lamps falter, then are out.
     light = broken.power ? first ? 0 : Math.max(0,light-dt/1.6) : 1
@@ -202,7 +206,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     // Another machine runs it: here it is only seen.
     watch(dt, told, now, story) { blown = now.broken.depot ? 99 : null; shells = []; pass(dt,now); allies?.watch(dt,told?.a ?? null); show(dt,now,story) },
     pack:() => { const a = allies?.pack(); return a ? {a} : undefined },
-    marks:() => allies?.marks() ?? [],
+    marks:() => [...allies?.marks() ?? [],...open ? posted(foes.men) : []],
     // Those on their way when the squad fell are to be called anew.
     reset(now) { delete now?.broken.called; blown = null; first = true; lit = yards = -1; shells = []; next = 0; passed = false; opened = -1; seen = null; allies?.gather(); carrier?.reset() }}
 }

@@ -11,7 +11,8 @@ export const FACES = {
   'Vy':['vy','#ffc83d'],'Vy (băng ghi)':['vy','#ffc83d','tape'],'Lâm':['lam','#6fb8ff'],'Khôi':['khoi','#ff5a4d'],
   'Hà':['ha','#e7a6c8'],'Kỹ sư Hà':['ha','#e7a6c8'],'Kỹ sư Tín':['tin','#c9b48a'],'Kỹ sư Nguyệt':['nguyet','#e7a6c8'],
   'Em trai Vy':['ut','#9fd08a'],'Người lái thuyền':['lai',WHITE],'Người lái đò':['do',WHITE],'Người đánh cá':['ca',WHITE],'Người mẹ':['me',WHITE],
-  'Người trên xe':['xe',WHITE],'Người dân':['dan',WHITE],'Bà con':['me',WHITE],'Giọng lính':['linh','#ff8a7d'],'Lính Khôi':['linh','#ff8a7d'],'Giọng lạ':['la','#ff8a7d'],'Đài Hoàn Cầu':['dai','#8fd6ff']}
+  'Bác Mẫn':['ca','#a9c7c4'],
+  'Người trên xe':['xe',WHITE],'Người dân':['dan',WHITE],'Bà con':['me',WHITE],'Cô Thảo':['me','#e9c7a0'],'Giọng lính':['linh','#ff8a7d'],'Lính Khôi':['linh','#ff8a7d'],'Giọng lạ':['la','#ff8a7d'],'Đài Hoàn Cầu':['dai','#8fd6ff']}
 // The player's own, by the character he has chosen (../squad/looks.js, WHO).
 const OWN = ['soldier','en','yen','ung','bang']
 

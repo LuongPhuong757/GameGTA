@@ -123,7 +123,7 @@ test('all four endings are come to either way, and their cards tell of Lâm and 
   assert.deepEqual(ends('ha'),Object.keys(ENDINGS).sort())
   assert.deepEqual(ends('lam'),Object.keys(ENDINGS).sort())
   for (const end of Object.keys(ENDINGS)) {
-    const card = f => ending({end,proof:4,colonel:'arrest',...f}).text
+    const card = f => { const e = ending({end,proof:4,colonel:'arrest',...f}); return [e.text,...e.rows.map(r => r.name+': '+r.text)].join(' ').replaceAll(': Kỹ sư',': kỹ sư') }
     assert.match(card({held:'ha',lam:'dead',ha:'alive'}),/Về nhà: kỹ sư Hà.*Không về nữa: Lâm\./)
     assert.match(card({held:'ha',lam:'dead',ha:'dead'}),/Không về nữa: Lâm, kỹ sư Hà\./)
     assert.ok(name('Lâm').test(card({held:'ha',lam:'dead',ha:'alive'}).split('Về nhà')[0]),'whose fault it was')

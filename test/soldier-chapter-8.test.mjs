@@ -155,7 +155,7 @@ test('the ground: the places can be got at, with cover near, away from the guard
 // All there is of what came before, and what is chosen.
 const world = facts => ({pick:b => ({x:b.on?.[0] ?? 0,y:-19.2,z:b.on?.[1] ?? 0}),fight() {},won:() => true,progress:() => ({beaten:1,share:1}),spot:() => null,cleared:() => true,held:() => true,saga:() => facts})
 function play(facts, wish, dull, dice) {
-  const d = createDirector(eight,world(facts),() => dice), been = []
+  const d = createDirector(eight,world(facts),() => dice), been = [], heard = []
   for (let k = 0; k < 60*60*20 && !d.now.done; k++) {
     const b = d.beat, r = d.now.riddle, at = d.place ?? {x:0,z:0}
     if (b && been.at(-1) !== b) been.push(b)
@@ -163,16 +163,17 @@ function play(facts, wish, dull, dice) {
     if (b?.kind === 'break') for (const id of [b.what].flat()) d.now.broken[id] = 1
     if (r && !r.done) { if (dull) r.misses = MISSES; else d.act(1,d.hint()) }
     d.step(.1,[{id:1,x:at.x,z:at.z,down:false}])
+    if (d.now.line?.text && heard.at(-1)?.id !== d.now.line.id) heard.push({...d.now.line})
   }
   assert.ok(d.now.done,'stops at '+d.now.at)
-  return {been,now:d.now}
+  return {been,now:d.now,told:heard.map(l => l.who+': '+l.text).join('\n')}
 }
 test('whatever came before and whatever is chosen: one riddle, one choice, each its own scene, and Vy still to be freed', () => {
   const kept = {folk:'saved',tape:'kept',brother:'friend',lam:'alive',khoi:'hurt',engineer:'power',family:'saved',book:'read',proof:3}, lost = {folk:'lost',tape:'lost',brother:'dead',lam:'dead',khoi:'free',engineer:'radio',family:'lost',book:'lost',proof:0}
   const seen = {}
   for (const facts of [{},kept,lost]) for (const wish of ['real','fake','refused']) for (const dull of [false,true]) for (const dice of [.1,.9]) {
-    const {been,now} = play(facts,wish,dull,dice), n = f => been.filter(f).length, told = been.flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]).map(l => l.join(': ')).join('\n')
-    assert.ok(been.length >= 11 && been.length <= 22,been.length+' beats')
+    const {been,now,told} = play(facts,wish,dull,dice), n = f => been.filter(f).length
+    assert.ok(been.length >= 11 && been.length <= 24,been.length+' beats')
     assert.deepEqual([n(b => b.kind === 'solve'),n(b => b.kind === 'choose'),n(b => b.kind === 'hold'),n(b => b.kind === 'post')],[1,1,0,+(wish === 'refused')])
     assert.deepEqual([now.facts.deal,now.facts.grid],[wish,dull ? 'dark' : 'lit'])
     assert.equal(now.facts.proof ?? 0,Math.max(0,(facts.proof ?? 0)+(dull ? 0 : 1)-(wish === 'real' ? 1 : 0)))
