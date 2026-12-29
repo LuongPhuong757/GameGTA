@@ -159,7 +159,9 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
 
   /* A place to come from: a way off, out of sight, with a way to the
      player. Null when this try finds none. `from`, `to`: how far off. */
-  function gate(view, hidden = true, from = 34, to = 62) {
+  // `lost`: there is no way to him from anywhere, a door blocked perhaps: then
+  // from the street all the same, some way off, and not from a yard shut off.
+  function gate(view, hidden = true, from = 34, to = 62, lost = false) {
     const up = crew.up(), prey = up[Math.floor(Math.random()*up.length)] ?? self, {ground} = prey
     const q = prey.position, turn = any(0,Math.PI*2), r = any(from,to)
     const spot = ground.settle(q.x+Math.cos(turn)*r,q.z+Math.sin(turn)*r)
@@ -169,7 +171,9 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
     a.set(x,ground.height(x,z)+1.3,z)
     // Out of all sight: the player may turn round.
     if (hidden && watched(a,view)) return null
-    return ground.route(x,z,q.x,q.z,to > 62 ? 14000 : 7000) ? {x,z,ground} : null
+    if (ground.route(x,z,q.x,q.z,to > 62 ? 14000 : 7000)) return {x,z,ground}
+    const on = lost && ground.settle(x+Math.cos(turn+1.6)*45,z+Math.sin(turn+1.6)*45)
+    return on && ground.route(x,z,on[0]+.5,on[1]+.5,14000) ? {x,z,ground} : null
   }
   const watched = (at, view) => clear(at,view.position) || crew.up().some(c => clear(at,headAt(chest,c.position,c.low)))
   // The same of a man who would be put at (x, z), his feet at y.
@@ -210,6 +214,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
   }
   function raise(man, {x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
     const prey = crew.nearest(x,z), q = prey.position, {ground} = prey
+    // Who fell in this body last, and where, for who had an eye on him (story/locks.js).
+    man.last = man.dead ? {gen:man.gen,...man.march.position} : null
     man.gen++
     man.track.clear()
     Object.assign(man,special.fresh(role,skill))
@@ -368,7 +374,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const away = Math.hypot(p.x-q.x,p.z-q.z)
     eye.copy(p).setY(p.y+EYE)
     // Out of sight beside his place he still knows what he would see from it.
-    if (man.hid) eye.set(man.spot.x,p.y+EYE,man.spot.z)
+    if (man.hid && man.spot) eye.set(man.spot.x,p.y+EYE,man.spot.z)
     const gloom = foes.gloom(q.x,q.z), had = man.seen, hunts = !man.home && !man.high && !man.sure
     // One sent after him has only his own eyes; a guard at his post is told.
     man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:gloom},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:gloom}) < range(man,gloom)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))

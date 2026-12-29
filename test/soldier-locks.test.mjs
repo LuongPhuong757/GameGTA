@@ -11,6 +11,7 @@ import {pickHouse} from '../src/soldier/story/houses.js'
 import {HILLS,HOUSES,PORCH,WORKS} from '../src/soldier/story/isle.js'
 import {doors,lagoon,openings,rooms} from '../src/soldier/rooms/plans.js'
 import {gap} from '../src/soldier/slots.js'
+import {createDrums} from '../src/soldier/drums.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids,out} from '../src/soldier/posts.js'
 import {into} from '../src/soldier/story/quarters.js'
@@ -113,6 +114,37 @@ test('the leader has the key: he drops it, whoever walks over it has it, and a d
   assert.deepEqual(w.alarms,[])
   w.go(...ahead(d,-2)); w.step()
   assert.equal(w.locks.toward(w.now,beat),undefined)
+})
+
+test('the key lies where its bearer fell though his body is another man’s in the same moment', () => {
+  const w = world(three,{houses:[...rooms,...three.houses],me:[-20,-1890]})
+  w.at(0); w.step()
+  const l = w.lock('boatmen'), [x,z] = ahead(l.doors[0],4), [m] = w.guard('boatmen',[x,z])
+  w.step()
+  assert.equal(l.man,m)
+  const {gen} = m, fell = {...m.march.position}
+  // As foes.js does it: down, and up again far off as somebody else.
+  Object.assign(m,{gen:gen+1,last:{gen,x:fell.x,y:fell.y,z:fell.z},dead:false})
+  Object.assign(m.march.position,{x:x+60,z:z+60})
+  w.step()
+  const key = w.now.places['boatmen-key']
+  assert.ok(key && Math.hypot(key.x-fell.x,key.z-fell.z) < 3,JSON.stringify(key))
+})
+
+test('with the key and one door open the nearest is still the way in, and is said to be shut if it is', () => {
+  const w = world(five,{me:[HOUSES[0].x,HOUSES[0].z]})
+  w.at(five.beats.findIndex(b => b.kind === 'use' && b.place === 'captives')); w.step()
+  const l = w.lock('prison'), beat = w.story.beat, [near,other] = l.doors
+  w.now.broken[other.id] = 1; w.now.broken['prison-open'] = 1
+  w.go(...ahead(near,6),near.y); w.step()
+  let to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === other.x && to.z === other.z && !to.shut)
+  w.now.broken['prison-key'] = 1; w.step()
+  to = w.locks.toward(w.now,beat)
+  assert.ok(to.x === near.x && to.z === near.z && to.shut)
+  w.go(...ahead(near,1),near.y); w.step()
+  assert.equal(near.state,2)
+  assert.ok(!w.locks.toward(w.now,beat).shut)
 })
 
 test('a key that cannot be got, or that nobody has any more, is his at once', () => {
@@ -307,4 +339,73 @@ test('men who hold a place are there before any beat asks, whole but for those h
   p.reset(false,true); p.ahead = [{place:'gate',captors:3,shields:1,led:true,at:{x:0,y:-19.2,z:0}}]
   for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
   assert.equal(there().length,4)
+  // Room for three only as he comes back, and those three are down already:
+  // nobody is waited for who can never come.
+  const [,,,last] = there(), cells = there().slice(0,3).map(m => [Math.floor(m.march.position.x),Math.floor(m.march.position.z)].join())
+  for (const m of there()) if (m !== last) { m.dead = true; m.home.killed(m) }
+  me.position.x = 300; p.step(.1,{at:3},{kind:'talk'},null)
+  ground.open = (x,z) => cells.includes([x,z].join())
+  me.position.x = 40; assert.ok(!p.cleared.has('gate'))
+  for (let k = 0; k < 10; k++) p.step(.1,{at:3},{kind:'talk'},null)
+  assert.ok(p.cleared.has('gate') && !there().length)
+})
+
+test('looked at without a break they still come: on a round from where nobody looks, or after a while', () => {
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  let eyes = () => false
+  const foes = {men,watched:(x,y,z) => eyes(x,z),enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,seen:false,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,known:() => true,open:() => true,height:() => -19.2,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const r = rooms.find(r => r.plan === 'bank'), cell = r.cells.findIndex(c => c.hold), there = () => men.filter(m => m.on && !m.dead)
+  const begin = () => { for (const m of men) m.on = false; const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {},rooms}); p.ahead = [{place:'family',captors:3,at:{...r.at(r.cells[cell].hold),y:-19.1,house:r.plan,cell}}]; return (n) => { for (let k = 0; k < n; k++) p.step(.1,{at:2},{kind:'talk'},null) } }
+  me.position.set(r.box[2]+14,-19.1,r.middle.z)
+  begin()(10)
+  const chief = there().find(m => m.role === 'captain'), start = chief.march.position.clone()
+  // Only that one spot is looked at: he comes at once, from elsewhere.
+  eyes = (x,z) => Math.hypot(x-start.x,z-start.z) < 2
+  begin()(10)
+  const other = there().find(m => m.role === 'captain')
+  assert.ok(other && other.march.position.distanceTo(start) > 2)
+  // Everything is: not at once, but not never.
+  eyes = () => true
+  const go = begin(), off = crew.off(...Object.values(r.at(r.cells[cell].hold)))
+  if (off > 30) { go(20); assert.equal(there().length,0) }
+  go(130)
+  assert.equal(there().length,4)
+})
+
+test('no drums are stood before a door that is shut, though it looks like a wall', () => {
+  const w = world(one,{facts:{first:'family'}})
+  w.step()
+  // At every house there may be a lock on, whichever it is this time.
+  for (const r of rooms) for (const d of doorsOf(r)) { assert.ok(w.locks.before(...ahead(d,1.4)),r.plan); assert.ok(!w.locks.before(...ahead(d,9)),r.plan) }
+  const ctx = {scene:new Scene(),u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}}, wall = i => i < 0
+  const ground = {ready:true,known:() => true,open:i => !wall(i),paved:i => !wall(i)}
+  const put = keep => { const drums = createDrums(ctx); drums.use(ground,{below:() => ({y:-19.1})}); if (keep) drums.keep(keep); for (let k = 0; k < 400; k++) drums.step(.02,{x:20,y:-19.1,z:0},() => false); return drums.list.map(t => t.p.z) }
+  const all = put()
+  assert.ok(all.length > 3)
+  const door = z => Math.abs(z-all[0]) < 5
+  assert.ok(put((x,z) => !door(z)).every(z => Math.abs(z-all[0]) > 3))
+})
+
+test('nobody is put at a house in the moment its doors go shut: the ways there are still the old ones', () => {
+  const w = world(one,{facts:{first:'family'}}), k = choice(one)
+  w.at(k)
+  let first = null
+  for (let n = 0; n < 40 && !first; n++) { w.step(.05); first = w.patrols.ahead.find(o => o.place === 'family') }
+  assert.equal(first?.wait,true)
+  w.step(.4)
+  assert.equal(w.patrols.ahead.find(o => o.place === 'family').wait,false)
+  // Told so, none of them comes, not for the beat that asks for them either.
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  const foes = {men,watched:() => false,enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,open:() => true,height:() => -19.2,settle:(x,z) => [x,z],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {}}), at = {x:0,y:-19.2,z:0}, beat = {kind:'clear',place:'x',captors:3}
+  p.ahead = [{place:'x',captors:3,at,wait:true}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.equal(men.length,0)
+  p.ahead = [{place:'x',captors:3,at,wait:false}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.ok(men.length > 2)
 })

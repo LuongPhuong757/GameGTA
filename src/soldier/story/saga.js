@@ -2,40 +2,73 @@
 // {fact: value}, plain data, kept by the chapter it was so at the end of.
 // Each chapter starts from what the one before it left; a chapter played over
 // again leaves its own anew.
+//
+// A riddle (one in every chapter) is the one thing that can be lost with the
+// story going on; what it left is felt further on. Where a fact is not there
+// at all, a chapter being played by itself, each plays as if nothing hung on it.
+//   radio   'heard' | 'lost'     1: their radio, to be listened to: 2, 3 where a
+//                                team comes from is told sooner and a patrol is
+//                                less, or there is an ambush and a patrol more
+//   canal   'open' | 'shut'      2: the gates: Lâm goes by water, a boat brings
+//                                things in 4; or only the road is left, and in 3
+//                                they wait at the way in
+//   barge   'saved' | 'lost'     3: the boat with the bomb: the twelve aboard, old
+//                                Tư the ferryman among them, help in 5, 6, 7; or
+//                                are dead, and there are more on the shores
+//   book    'read' | 'lost'      4: the ledger, whole or half a page: in 5 the
+//                                hours of the watch or a team more; in 8, 9 Khôi
+//                                has to bargain and leaves a box, or a team more
+//   bombs   'clear' | 'lost'     5: the two on the coral island: its people help
+//                                in 6, 8; or Mẫn, who kept the measurements, dies,
+//                                and 6 has been warned
+//   safe    'open' | 'shut'      6: Khôi's orders in the castle: in 7 where the
+//                                bus is, in 8, 9 his guards on the maps; or not
+//   folk    'saved' | 'lost'     7, by the bus: those shut in it, Thảo who counts
+//                                them: they help in 8, 9; or she and five more are
+//                                dead (all, for one who drove on: `bus`)
+//   tape    'kept' | 'lost'      7, in the studio: Vy's own recording (a proof more);
+//                                lost too to one who stayed with the bus
+//   grid    'lit' | 'dark'       8: the city's power: light in 9 and one lever less
+//                                at the power house; or dark, a wave more in 9, and
+//                                the engineer who held a switch for him is dead
+//   order   'got' | 'lost'       9: how the bomb of 10 is made: fewer wires there;
+//                                or all of them, and a wave more
+//   signal  'strong' | 'weak'    10: the transmitter on the tower, by its bomb
+//
+// Settled in other ways:
+//   proof   how many pieces of evidence, 0 up. Of eight: 1 the lorry's papers
+//           (for who left the family), 3, 4, 5, 6, 7 the tape (for who left the
+//           bus), 8, 9; a real ledger given away in 8 takes one again. Four are
+//           enough (ten.js).
 //   family  'saved' | 'lost'     those who were held in chapter 1
-//   proof   how many pieces of evidence, 0 up
 //   route   'river' | 'road'     which way Lâm was sent in chapter 2
 //   held    'lam' | 'ha'         whom Khôi has in the castle: Lâm, or, he being
 //                                dead by the squad's own fire in chapter 2,
 //                                engineer Hà in his stead; never settled: Lâm
-//   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
-//   boatmen 'saved' | 'lost'     and those who could steer it
+//   boatmen 'saved' | 'lost'     those who could steer a boat, in chapter 3
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
-//   book    'read' | 'lost'      the ledger of chapter 4, whole or half a page
-//   brother 'friend' | 'bound' | 'dead'  Vy's brother, a hired soldier
+//   brother 'friend' | 'bound' | 'dead'  Út, Vy's brother, a hired soldier
 //   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
 //   below   how many he has left alive behind him on the way out of there: only
 //           while that lasts (summit.js), and no chapter's to remember
-//   safe    'open' | 'shut'      Khôi's orders, in the castle of chapter 6
-//   lam     'alive' | 'dead'     whether they stayed with him there (dead since
-//                                chapter 2 where `held` is 'ha')
+//   engineer 'power' | 'radio' | 'dead'  who was got off the island: Tín, who knows
+//                                the city's grid, or Hà, who knows transmitters
+//                                (where she is `held`: Nguyệt, as good at it);
+//                                'dead' once lost with the grid of chapter 8, and
+//   fallen  'tin' | 'ha' | 'nguyet'  who it was
+//   lam     'alive' | 'dead'     whether they stayed with him in the castle (dead
+//                                since chapter 2 where `held` is 'ha')
 //   ha      'alive' | 'dead'     the same of Hà, where she was the one held
 //   khoi    'hurt' | 'free'      or went after the colonel
-//   bombs   'clear' | 'lost'     the two on the coral island in chapter 5
-//   engineer 'power' | 'radio'   who was got off it: Tín, who knows the city's
-//                                grid, or Hà, who knows transmitters (where
-//                                she is `held`: Nguyệt, as good at it)
-//   grid    'lit' | 'dark'       the city's power in chapter 8
-//   deal    'real' | 'fake' | 'refused'  what Khôi was given there for Vy
+//   bus     'stay' | 'on'        whether he stopped for those in it in chapter 7
+//   deal    'real' | 'fake' | 'refused'  what Khôi was given for Vy in chapter 8
 //   ally    'brother' | 'boatmen' | 'folk' | 'alone'   who came along in chapter 9
 //   wing    'fuel' | 'radar' | 'barracks'              which quarter was broken first
-//   folk    'saved' | 'lost'     those shut in the bus in chapter 7
-//   tape    'kept' | 'lost'      Vy's own recording there (kept: a proof more)
-//   signal  'strong' | 'weak'    the transmitter on the tower, by its bomb
 //   colonel 'spare' | 'arrest' | 'kill'   what became of Khôi
 //   air     'all' | 'hide'       whether the squad's own page was read out
 //   reach   'far' | 'near'       how many heard it
 //   end     which of the four endings it came to (ten.js)
+
 // A beat's or a line's `when` (director.js): the story in which Lâm lived to be
 // taken, and the one in which the player shot him.
 export const LAM = {held:['lam',null]}, HA = {held:'ha'}

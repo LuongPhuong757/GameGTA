@@ -21,6 +21,8 @@ const BODIES = 8
 // While one after another comes, the word of a new direction at most so often,
 // in seconds; and how long a team with none left on its feet waits for a place.
 const AGAIN = 12, STALL = 12
+// After so many tries they set out though no way leads to him.
+const LOST = 110
 const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
@@ -51,6 +53,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
+    // No place at all has been found yet for those who are due, and none of them is there.
+    get stranded() { return battle.state === 'fight' && coming > 0 && battle.left <= coming && !battle.raid && !late && tries >= 55 },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
   let age = 0, side = null, moved = 0, late = null, coming = 0, since = 0, wave = waveOf(1), tries = 0, wait = 0, fails = 0, awake = false, source = null, first = null
   // Once the first of a team are there the rest come one by one (flow).
@@ -89,6 +93,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // `from`: the post they set out from, if any (its id). `force.least`: till it
   // has gone on for so many seconds another team comes as soon as the last is
   // all but down, a few men, from another side, with no pause between.
+  // `force.early`: so many seconds more from the word that a team comes to the
+  // team itself, their calls being overheard.
   function call(force, from = null, done = 0) {
     wave = {team:TEAM,...force}
     source = from && camps?.list.find(c => c.id === from && c.owner === 'foe') || null
@@ -158,12 +164,14 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       wait = .12
       // A far place out of sight; then a nearer one; then, out on a quay where
       // all lies open, one in sight but far off; at long last any.
-      const far = ++tries < 30, bare = tries >= 55, spot = foes.gate(ctx.camera,!bare,far ? FROM[0] : bare && tries < 85 ? 46 : CLOSE,far ? FROM[1] : 62)
+      const far = ++tries < 30, bare = tries >= 55, lost = tries >= LOST
+      // And with no way to him at all, on a street some way off: he will meet them there.
+      const spot = foes.gate(ctx.camera,!bare || lost && tries < LOST+30,far ? FROM[0] : bare && tries < 85 || lost ? 46 : CLOSE,far || lost ? FROM[1] : 62,lost)
       if (!spot || battle.extra && tries < 24 && same(spot)) return null
       side = {x:spot.x,z:spot.z}
       const all = Math.max(1,battle.state === 'gap' ? wave.team : coming)
-      battle.raid = {...spot,bare,n:firsts(all),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
-      share({cue:'wave',news:{...words('Địch sắp tới',strong(all)+' · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
+      battle.raid = {...spot,bare,n:firsts(all),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)+(moved ? 0 : wave.early ?? 0)}
+      share({cue:'wave',news:{...words(wave.early ? 'Nghe được sóng: địch sắp tới' : 'Địch sắp tới',strong(all)+' · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
       return null
     }
     if ((raid.left = Math.max(0,raid.left-dt)) > 0 || battle.state !== 'fight') return null
@@ -183,16 +191,18 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     spoken += dt
     // Where those who have him are none of this fight's, they may not fall.
     if (places() < 1 && (battle.left > coming || (stall += dt) < STALL)) { full = true; return }
-    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random(); tries = 0 }
+    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random(); tries = wait = 0 }
     if ((pause -= dt) > 0 || !ground.ready || (wait -= dt) > 0) return
     wait = .12
-    const far = ++tries > 60, spot = foes.gate(ctx.camera,tries < 130,far ? FROM[0] : CLOSE,far ? FROM[1] : 62)
+    const far = ++tries > 60, lost = tries > 130+LOST, spot = foes.gate(ctx.camera,tries < 130,far ? FROM[0] : CLOSE,far ? FROM[1] : 62,lost)
     if (!spot || tries < 24 && same(spot)) return
     const man = land(spot.x,spot.z)
     if (!man) return
     if (spoken > AGAIN && !same(spot)) { spoken = 0; share({news:{...words('Thêm lính','',2),from:{x:spot.x,z:spot.z}}}) }
     side = {x:spot.x,z:spot.z}
     tries = stall = 0
+    // Was his the last place, the next waits for one to fall, be it this very moment.
+    full = places() < 1
     pause = .8+.8*Math.random()
   }
   // The first of them at one place, one side; who finds no room there yet

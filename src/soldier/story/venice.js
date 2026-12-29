@@ -27,4 +27,7 @@ export const WORKS = [
 // who guard the square between the houses Lâm may be held in (two.js), by the
 // market's stalls.
 export const GATE = venice(451,40.3)
+// Where a team lies at the kerb of the street that leads there, half a kilometre
+// before the bridge and out of its hearing (patrol.js, `sides`).
+export const AMBUSH = [[-650,71.5]]
 export const MARKET = [[334,147.5],[341,155],[356,150],[368,144.5],[384,146],[387,158],[376,164],[358,163],[340,162],[330,160]].map(p => venice(...p).slice(0,2))

@@ -7,7 +7,8 @@
 // round again. One team at a time: while others fight him they hold off.
 //
 // A beat of the story asks for them: `patrol`: how many teams are about on
-// the way to its place, of `size` men each; `captors`: how many stand round it;
+// the way to its place, of `size` men each, all at once or, `inTurn`, the next
+// only when the last is down; `captors`: how many stand round it;
 // `sides`: where a team waits at the kerb, [x, z], for who drives by: they
 // have been told of him, and fire as soon as he is near. `bar`: {name, n,
 // shields, at: [x, z, y]}, those who stand in one of the ways there, and need
@@ -19,7 +20,7 @@
 //
 // Those who hold a place that is locked up (story/locks.js) are there before
 // any beat asks for them, `ahead`: [{place, at: {x, y, z, ...}, captors or
-// groups, shields}], as soon as the squad comes that way, and not before its
+// groups, shields, wait: not just yet}], as soon as the squad comes that way, and not before its
 // eyes. Whom it has shot stays down, also if it goes off and comes back. One
 // of those outside is their leader (roles.js, captain).
 import {TEAM,teamOf} from './growth.js'
@@ -33,9 +34,9 @@ import {keepers,posts,strollers} from './story/houses.js'
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
 const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
 // How near they are at last put in place though it is in sight, and how long
-// that is waited for while the squad is farther off than FAIR; how far off one
+// that is waited for while the squad is farther off than FAIR, or nearer; how far off one
 // of those before a house may give way to another, and how near they are put.
-const PLAIN = 30, FAIR = 52, PATIENT = 4, FIELD = 112, ASIDE = 44, HERE = 70
+const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -63,7 +64,12 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
       t.men.push(man)
     }
-    if (!t.men.length) return null
+    if (!t.men.length) {
+      // There was room for fewer than the last time, and each of those is down
+      // already: then so is the place.
+      if (gone && t.place && places.every((_,k) => gone.has(k))) over(t)
+      return null
+    }
     teams.push(t)
     return t
   }
@@ -75,6 +81,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     if (t.place && man?.slot !== undefined) { if (!lost.has(t.place)) lost.set(t.place,new Set()); lost.get(t.place).add(man.slot) }
     if (t.n > 0) return
     teams.splice(teams.indexOf(t),1)
+    over(t)
+  }
+  function over(t) {
     if (t.of) {
       cleared.add(t.place)
       const left = t.all.filter(name => !cleared.has(name)).length
@@ -179,9 +188,18 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // but not for ever.
   function plain(name, places) {
     if (!foes.watched || !camera) return false
-    const p = places[0], d = crew.off(p.x,p.z), s = tries.get(name) ?? {since:clock,next:0}
+    const p = places[0], d = crew.off(p.x,p.z), s = tries.get(name) ?? {since:clock,next:0}, seen = ({x, z}) => foes.watched(x,ground.height(x,z),z,camera)
     tries.set(name,s)
-    if (d < PLAIN || d > FAIR && clock-s.since > PATIENT || !places.some(p => foes.watched(p.x,ground.height(p.x,p.z),p.z,camera))) { tries.delete(name); return false }
+    // One on his round may as well begin it where nobody looks.
+    for (const p of places) if (p.round?.length > 1 && seen(p)) {
+      const k = p.round.findIndex(([x,z]) => !seen({x,z}) && places.every(o => o === p || Math.hypot(o.x-x,o.z-z) > 2)), [x,z] = p.round[k] ?? []
+      if (k < 1) continue
+      if (p.patch && p.patch.x === p.x && p.patch.z === p.z) p.patch = {...p.patch,x,z}
+      p.round = [...p.round.slice(k),...p.round.slice(0,k)]
+      const [u,v] = p.round[1]
+      Object.assign(p,{x,z,yaw:Math.atan2(x-u,z-v)})
+    }
+    if (d < PLAIN || clock-s.since > (d > FAIR ? PATIENT : LONGER) || !places.some(seen)) { tries.delete(name); return false }
     s.next = clock+.4
     return true
   }
@@ -194,6 +212,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     for (const [k,g] of groups.entries()) {
       const name = all[k], last = k === groups.length-1
       if (cleared.has(name) || teams.some(t => t.place === name) || later(name)) continue
+      // Those within are behind walls: they need not be there from so far off.
+      if (spare && last && groups.length > 1 && crew.off(place.x,place.z) > WITHIN) continue
       const at = g.round ? strollers(g.round,outer,ground) : !house ? null : last ? posts(house,place.cell,n,ground,true) : keepers(house,outer,ground)
       if (!at?.length || plain(name,at)) continue
       yieldTo(at.length)
@@ -297,10 +317,13 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
   // Those of a place that is held, if it is time for them.
   function garrison(place, o, spare = 0) {
-    if (!place || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
+    if (!place || o.wait || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
     if (o.groups) return hold(place,o,spare)
-    if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && o.led && crew.off(place.x,place.z) > HERE) return
-    guard(captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led),place)
+    if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && crew.off(place.x,place.z) > HERE) return
+    const t = captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led)
+    // Not possible just now: soon again, but not at every step.
+    if (!t && spare) tries.set(o.place,{since:tries.get(o.place)?.since ?? clock,next:clock+.4})
+    guard(t,place)
   }
   const patrols = {teams,cleared,shown,
     get ahead() { return ahead_ },set ahead(list) { ahead_ = list },
@@ -349,7 +372,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         const mine = teams.filter(t => t.beat === at && !t.place && !t.side && !t.owed).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
-        if (n < beat.patrol && mine < beat.patrol) {
+        if (n < beat.patrol && mine < (beat.inTurn ? 1 : beat.patrol)) {
           // Most places tried are in sight, or no good: soon again.
           wait = .2
           const t = walkers(place,beat.shields,size(beat.size))

@@ -98,6 +98,19 @@ test('Lâm not shot: no Hà but the one on the island, no Nguyệt, no guilt; an
     assert.deepEqual(play(n,{...facts,held:'lam'},how).said,run.said,why)
   }
 })
+// Whoever is dead: which name says nothing more, and which words are only for
+// one who lives.
+const OUT = [['Lâm',f => f.lam === 'dead',4],['Hà',f => f.held === 'ha' && f.ha === 'dead',7],['Em trai Vy',f => f.brother === 'dead',5]]
+test('no one who is dead says a word in the chapters after', () => {
+  const heard = {}
+  for (const held of ['ha',null]) for (const n of CHAPTERS) for (const [facts,how] of pasts(n,held,40)) {
+    // Chapter 9 asks no one for help who is dead.
+    if (facts.ally === 'brother' && facts.brother !== 'friend') facts.ally = 'alone'
+    const who = new Set(play(n,facts,how).said.map(s => s[0]))
+    for (const [name,dead,from] of OUT) if (n >= from && n !== (name === 'Lâm' ? 6 : 0)) dead(facts) ? assert.ok(!who.has(name),name+' '+n+' '+JSON.stringify(facts)) : who.has(name) && (heard[name] = 1)
+  }
+  assert.equal(Object.keys(heard).length,OUT.length,'and they do speak where they live')
+})
 test('every beat about the one held has its other half, and no line is for nobody', () => {
   for (const n of CHAPTERS) for (const b of chapterOf(n).beats.flatMap(b => b.wake ? [b,{when:b.when,lines:b.wake.lines}] : [b])) {
     const lines = [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]
@@ -123,7 +136,7 @@ test('all four endings are come to either way, and their cards tell of Lâm and 
   assert.deepEqual(ends('ha'),Object.keys(ENDINGS).sort())
   assert.deepEqual(ends('lam'),Object.keys(ENDINGS).sort())
   for (const end of Object.keys(ENDINGS)) {
-    const card = f => ending({end,proof:4,colonel:'arrest',...f}).text
+    const card = f => { const e = ending({end,proof:4,colonel:'arrest',...f}); return [e.text,...e.rows.map(r => r.name+': '+r.text)].join(' ').replaceAll(': Kỹ sư',': kỹ sư') }
     assert.match(card({held:'ha',lam:'dead',ha:'alive'}),/Về nhà: kỹ sư Hà.*Không về nữa: Lâm\./)
     assert.match(card({held:'ha',lam:'dead',ha:'dead'}),/Không về nữa: Lâm, kỹ sư Hà\./)
     assert.ok(name('Lâm').test(card({held:'ha',lam:'dead',ha:'alive'}).split('Về nhà')[0]),'whose fault it was')

@@ -63,7 +63,7 @@ export function posts(r, cell, n, ground, within = false) {
   best ??= stand(at.x,at.z)
   if (!best) return null
   put([best],{x:best[0],z:best[1],r:2.4},{stays:true,yaw:Math.atan2(at.x-best[0],at.z-best[1])})
-  const around = outside(r,ground,stand), go = (k, more) => { if (around.length > 1) put([...around.slice(k),...around.slice(0,k)].map(p => [...p,1.5]),{x:around[k][0],z:around[k][1],r:7},more) }
+  const around = outside(r,ground,stand), go = (k, more) => { if (around.length) put([...around.slice(k),...around.slice(0,k)].map(p => [...p,1.5]),{x:around[k][0],z:around[k][1],r:7},more) }
   // The first of those outside leads them, and has the key (locks.js).
   if (n > 2 && !within) go(0,{role:'captain'})
   if (n > 5 && !within) go(Math.floor(around.length/2))
@@ -110,7 +110,8 @@ export function strollers(way, n, ground) {
     .filter((m,k,all) => all.findIndex(o => Math.hypot(o.x-m.x,o.z-m.z) < 2) === k)
 }
 // Round the house by its open sides, as far as one can walk: before every
-// door and at the corners, in the order they come.
+// door and at the corners, in the order they come. Not in a yard behind that
+// is shut off from the street: with the doors locked nobody gets to him there.
 function outside(r, ground, stand) {
   const [a,b,c,d] = r.box, F = 2.6, points = []
   const side = {N:u => [a+u,b-F],E:u => [c+F,b+u],S:u => [a+u,d+F],W:u => [a-F,b+u]}
@@ -119,13 +120,13 @@ function outside(r, ground, stand) {
     const list = [1,...doors(r).filter(o => o.side === name).map(o => name === 'N' || name === 'S' ? o.x : o.z),long-1].sort((p,q) => back ? q-p : p-q)
     points.push(...list.map(side[name]))
   }
-  const way = []
+  const front = doors(r).filter(o => o.side !== r.back).map(o => stand(...side[o.side](o.side === 'N' || o.side === 'S' ? o.x : o.z))).find(s => s && !inside(r,...s,.6)), way = []
   for (const [x,z] of points) {
     const s = stand(x,z), last = way.at(-1)
-    if (!s || inside(r,...s,.6) || last && Math.hypot(last[0]-s[0],last[1]-s[1]) < 4 || last && !ground.route(...last,...s,2600)) continue
+    if (!s || inside(r,...s,.6) || front && (s[0] !== front[0] || s[1] !== front[1]) && !ground.route(...front,...s,6000) || last && Math.hypot(last[0]-s[0],last[1]-s[1]) < 4 || last && !ground.route(...last,...s,2600)) continue
     way.push(s)
   }
-  return way
+  return way.length || !front ? way : [front]
 }
 
 // ---- a stray round ------------------------------------------------------------

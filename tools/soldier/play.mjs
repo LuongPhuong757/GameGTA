@@ -42,7 +42,7 @@ if (import.meta.main) {
   await wait(1500)
   // `--pick 1`: the other choice each time; `--dice 2`: that way of every group; `--dull`: riddles are got wrong; `--loud`: every bell rings; `--facts '{"family":"saved"}'`: what was settled before; `--shoot 9`: the player's own rounds hit whom he is to bring out (ward.js) from beat 9 on, `--head`: in the head.
   await ev(([pick,dice,dull,facts,loud,shoot,head,blow]) => { const {story} = __m.soldier; Object.assign(__m,{pick,dull,loud,shoot,head,blow}); if (dice !== undefined) for (const k in story.now.run.rolls) story.now.run.rolls[k] = Math.min(+dice,Math.max(...story.chapter.beats.filter(b => b.roll?.[0] === k).map(b => b.roll[1]))); if (facts) Object.assign(story.now.facts,JSON.parse(facts)) },[+pick,dice,dull,facts,loud,shoot === undefined ? null : +shoot,head,blow])
-  const look = () => ev(() => { const s = __m.soldier, n = s.story.now, b = s.story.beat; return {at:n.at+(n.woke ? .5 : 0),t:n.time,limit:Math.round(n.limit),done:n.done,kind:b?.kind,goal:b?.goal ?? '',place:n.places[b?.place] ?? null,share:+n.share.toFixed(2),state:s.battle.state,men:s.foes.men.filter(m => m.on && !m.dead).length,health:Math.round(s.battle.health)} })
+  const look = () => ev(() => { const s = __m.soldier, n = s.story.now, b = s.story.beat; return {at:n.at+(n.woke ? .5 : 0),t:n.time,limit:Math.round(n.limit),done:n.done,kind:b?.kind,goal:b?.goal ?? '',place:n.places[b?.place] ?? null,share:+n.share.toFixed(2),state:s.battle.state,men:s.foes.men.filter(m => m.on && !m.dead).length,health:Math.round(s.battle.health),me:s.motor.position.toArray().map(v => Math.round(v)),broken:Object.keys(n.broken).join(' '),keys:Object.keys(n.places).filter(k => /-key$/.test(k)).join(' ')} })
   // One turn of the helper: to the place, the enemy down, the lines through.
   const help = () => ev(() => {
     const s = __m.soldier, {story,battle,foes,motor} = s, {now,beat:b} = story
@@ -54,13 +54,15 @@ if (import.meta.main) {
     const fell = m => { if (!m) return; const prey = {man:m,damage:999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; battle.hit(prey,foes.wound(prey,motor.position.clone().set(0,0,-1))) }
     const l = __m.blow ? locks?.all.find(l => !l.off && !now.broken[l.id+'-clear']) : null, room = l?.rooms && s.scene.rooms.rooms.find(r => l.rooms.includes(r.id) && !now.broken[r.id])
     if (l) {
-      const d = l.doors[0], in_ = l.place && now.places[l.place]
+      const d = l.doors.find(d => !d.back) ?? l.doors[0], in_ = l.place && now.places[l.place]
       l.turns = (l.turns ?? 0)+1
       if (!l.doors.some(d => d.state)) { before(d,9); if (l.turns > 3) s.wrecks.burst(motor.position.clone().set(d.x,d.y+.4,d.z-.2),1.8,0) }
       else if (room) go(room.at.x,d.y,room.at.z)
       else if (in_) go(in_.x,in_.y,in_.z)
       return fell(foes.men.find(m => m.on && !m.dead && !m.safe && (!m.home?.lends || l.rooms?.some(id => m.home.id === 'room-'+id))))
     }
+    // He is put down in there, by whichever door is nearest, maybe one on a closed yard: all are opened, or no one could come after him.
+    if (now.woke) for (const l of locks?.all ?? []) if (l.place === story.chapter.beats[now.at].place && l.doors.some(d => !d.state)) locks.turn(2)
     const to = locks?.toward(now,b), rooms = b?.kind === 'break' && locks?.all.some(l => l.rooms?.includes([b.what].flat()[0]))
     if (to) {
       const d = locks.all.flatMap(l => l.doors).reduce((a,d) => !a || Math.hypot(d.x-to.x,d.z-to.z) < Math.hypot(a.x-to.x,a.z-to.z) ? d : a,null)
@@ -72,7 +74,7 @@ if (import.meta.main) {
     if (rooms) { const q = s.scene.rooms.toward(now,b); if (q) go(q.x,q.y,q.z) }
     if (__m.loud && b?.quiet) { if (now.clock > 3) now.broken[b.quiet] = 1 }
     // Right where a guard is to stand he would keep him from coming.
-    else if (b?.kind === 'clear' && !b.indoors && now.clock > 6 && now.clock%8 > 4) motor.reset(motor.position.clone().set(p.x+4,p.y+.15,p.z+4),s.lens.yaw)
+    else if (p && b?.kind === 'clear' && !b.indoors && now.clock > 6 && now.clock%8 > 4) motor.reset(motor.position.clone().set(p.x+4,p.y+.15,p.z+4),s.lens.yaw)
     else if (p && !(b.kind === 'break')) { if (Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 2.2 || Math.abs(motor.position.y-p.y) > 5) { s.drive.on && s.drive.leave?.(); motor.reset(motor.position.clone().set(p.x,p.y+.15,p.z),s.lens.yaw) } }
     else if (p && Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 26) motor.reset(motor.position.clone().set(p.x+9,p.y+.15,p.z+9),s.lens.yaw)
     if (b?.kind === 'post') { const all = s.camps.list.filter(c => [b.post].flat().includes(c.id)), c = all.find(c => c.owner === 'foe') ?? all[0]; if (Math.hypot(motor.position.x-c.x,motor.position.z-c.z) > 30) motor.reset(motor.position.clone().set(c.x,motor.position.y+.2,c.z),s.lens.yaw); if (now.clock > 4) Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true}) }

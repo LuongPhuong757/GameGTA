@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {HP,LAY,LOCK,SHELL,createTanks,drive,during,follows,harmTo,off,tankSolids} from '../src/soldier/tank.js'
+import {HP,LAY,LOCK,SHELL,createTanks,drive,during,follows,harmTo,off,roundTo,tankSolids} from '../src/soldier/tank.js'
 
 const Y = -19.2
 // A street with, at will, a wall across it at `z`, from `x0` to `x1`, `h` high.
@@ -114,7 +114,7 @@ test('the small gun is mild', () => {
   assert.ok(w.me.hurts.every(([,how]) => how === 'round') && all < 70,`${all}`)
 })
 
-test('three rockets, or TNT and one, and a rifle does nothing', () => {
+test('three rockets, or TNT and one', () => {
   assert.ok(3*harmTo(.3,1) >= HP && 2*harmTo(.3,1) < HP)
   assert.ok(harmTo(1,1.8)+harmTo(.3,1) >= HP && harmTo(1,1.8) < HP)
   assert.equal(harmTo(3,1),0)
@@ -123,7 +123,7 @@ test('three rockets, or TNT and one, and a rifle does nothing', () => {
   const w = world()
   w.run(.2)
   assert.ok(w.tanks.struck(new T.Vector3(1.75,Y+1,0)) && w.heard.includes('ricochet'))
-  assert.equal(w.t.hp,HP)
+  assert.ok(w.t.hp < HP && w.t.hp > HP-1 && !w.heard.includes('clang'))
   assert.ok(!w.tanks.struck(new T.Vector3(9,Y+1,0)))
   const side = new T.Vector3(1.97,Y+1,.5)
   w.tanks.blast(side,1); w.tanks.blast(side,1)
@@ -134,6 +134,26 @@ test('three rockets, or TNT and one, and a rifle does nothing', () => {
   w.run(1)
   assert.equal(w.burst.length,1,'it goes up once')
   assert.ok(w.t.body.root.visible && w.slots.slots[0].y > -30,'the wreck stays, and is solid')
+})
+
+test('rounds wear it down, twice as fast from behind, also those of a follower', () => {
+  assert.ok(roundTo(1.25,false) > 0 && roundTo(1.25,true) === 2*roundTo(1.25,false) && roundTo(NaN) === 0)
+  const count = z => { const w = world(); w.run(.1); w.t.speed = 0; let n = 0; while (w.t.on && n++ < 1000) w.tanks.struck(new T.Vector3(w.t.x+Math.sin(w.t.yaw)*z,Y+1,w.t.z+Math.cos(w.t.yaw)*z),1.25); assert.equal(w.now.broken.xe,1); return n }
+  const front = count(3.15), back = count(-3.15)
+  assert.ok(front >= 180 && front <= 220,`${front}`)
+  assert.ok(Math.abs(back*2-front) < 4,`${back}`)
+  // At a follower's nothing is taken off there: the lead is told, not of every round by itself.
+  const f = world({following:true}), sent = []
+  f.t.on = true
+  f.tanks.told = (k, d) => sent.push([k,d])
+  f.run(2,s => { if (Math.round(s*60)%8 === 0) f.tanks.struck(new T.Vector3(1.75,Y+1,0),1.25) })
+  assert.ok(f.t.hp === HP && sent.length > 3 && sent.length <= 10,`${sent.length}`)
+  const lead = world()
+  lead.run(.1)
+  for (const [k,d] of sent) lead.tanks.harm(k,d)
+  assert.ok(lead.t.hp < HP-5 && lead.t.hp > HP-10)
+  for (const bad of [[3,5],[0,1e9],[0,-4],[0,NaN]]) lead.tanks.harm(...bad)
+  assert.ok(lead.t.hp > HP-10)
 })
 
 test('it keeps to its way, forward and back, and stops for who stands before it', () => {

@@ -89,28 +89,32 @@ for (const n of chapters) {
       const at = (u, v) => [mx+u*Math.cos(yaw)+v*Math.sin(yaw),mz-u*Math.sin(yaw)+v*Math.cos(yaw)], into = (x, z) => [(x-mx)*Math.cos(yaw)-(z-mz)*Math.sin(yaw),(x-mx)*Math.sin(yaw)+(z-mz)*Math.cos(yaw)]
       motor.reset(motor.position.clone().set(...(([x,z]) => [x,y+.1,z])(at(0,Z+5))),0)
       await new Promise(f => setTimeout(f,3000))
+      const {broken} = s.story.now
+      for (const k of ['-key','-open']) delete broken[l.id+k]
       turn(0)
       await new Promise(f => setTimeout(f,500))
+      const open = l.doors.filter(d => d.state).length
       let tries = 0; const through = []
       const spots = [...l.doors.map(d => into(d.x,d.z)),...Array.from({length:14},(_,k) => (k-6.5)/7).flatMap(t => [[t*X,Z],[t*X,-Z],[X,t*Z],[-X,t*Z]])]
       for (const [u,v] of spots) for (const slant of [0,.7,-.7]) {
         const side = Math.abs(Math.abs(u)-X) < Math.abs(Math.abs(v)-Z), n = side ? [Math.sign(u),0] : [0,Math.sign(v)], from = at(u+n[0]*2.6,v+n[1]*2.6), to = at(u-n[0],v-n[1])
         const look = Math.atan2(-(to[0]-from[0]),-(to[1]-from[1]))+slant
         motor.reset(motor.position.clone().set(from[0],y+.1,from[1]),look)
-        if (Math.abs(motor.position.y-y) > 1.6) continue
+        // Not from within the house next door.
+        if (Math.abs(motor.position.y-y) > 1.6 || motor.geo.query(from[0]-.3,from[1]-.3,from[0]+.3,from[1]+.3,[],y+.5,y+1.6).some(o => o.player !== false && motor.geo.overlap(o,from[0],from[1],.3))) continue
         tries++
         for (let k = 0; k < 110; k++) { const jump = k%36 > 18 && k%36 < 24; motor.step(k/60,1/60,{x:0,y:1,run:1,jump:jump ? 1 : 0,jumpDown:k%36 === 19 ? 1 : 0},look,0) }
         const [a,b] = into(motor.position.x,motor.position.z)
-        if (Math.abs(a) < X-.5 && Math.abs(b) < Z-.5) through.push([+u.toFixed(1),+v.toFixed(1),slant])
+        if (Math.abs(a) < X-.5 && Math.abs(b) < Z-.5) through.push([+u.toFixed(1),+v.toFixed(1),slant,'to',+a.toFixed(1),+(motor.position.y-y).toFixed(1),+b.toFixed(1)])
       }
-      out.push([l.id,tries,through])
+      out.push([l.id+' in '+(h.plan ?? h.name),tries,through,open])
     }
     return out
   })
-  for (const [id,tries,through] of shut) {
+  for (const [id,tries,through,open] of shut) {
     if (tries === null) { console.log('  no house for '+id+' at the start'); continue }
     if (through.length) bad++
-    console.log(`  ${through.length ? 'BAD ' : 'ok  '} ${id} shut: ${tries} tries, in ${through.length}`,through.length ? JSON.stringify(through.slice(0,8)) : '')
+    console.log(`  ${through.length ? 'BAD ' : 'ok  '} ${id} shut${open ? ', but for '+open : ''}: ${tries} tries, in ${through.length}`,through.length ? JSON.stringify(through.slice(0,8)) : '')
   }
   if (errors.length) console.log('  page errors',errors.length,errors[0])
   await close()

@@ -17,7 +17,7 @@ function lay({front = 1, x, z, ...site}) {
 }
 
 /* The headquarters, over the whole of a square with a fountain: a yard open
-   to the streets in the north, where the tank is, and one behind concrete in
+   to the streets in the north and one behind concrete in
    the south, where the general's tent is. Into the second: the gate in the
    middle, opened at the console by it; a side gate in the west, which stands
    open once the power is gone; and TNT, at either of them or in the south.
@@ -29,7 +29,7 @@ export const HQ = lay({id:'h',letter:'H',name:'Tổng hành dinh',x:X,z:Z,front:
   slabs:[[-15.3,-44,25.4],[15.3,-44,25.4],[-28,-27.2,33.2,1],[-28,11.2,33.2,1],[28,-8,71.6,1],[-15.3,28,25.4],[15.3,28,25.4]],
   walls:[[-20,-136,12],[21,-136,12],[-27.6,-112,14,1],[27.6,-116,14,1],[-27.6,-66,10,1],[27.6,-74,10,1]],
   bags:[
-    // The outer yard: a lane down the middle that the tank has to itself, and
+    // The outer yard: a lane down the middle, and
     // cover on either side of it.
     [-7.6,-122,4],[7.6,-116,4],[-7.8,-104.6,3.6],[7.6,-100,4],[-7.6,-90,4],[7.6,-84,4],[-7.6,-74,4],[7.6,-69,4],
     [-21,-124,4],[-21.4,-100,4],[-21,-85,4],[-22,-73,3],[-21.4,-56,4],[21,-126,4],[22,-108,4],[21,-90,4],[21,-76,4],[22,-58,4],
@@ -47,9 +47,10 @@ export const HQ = lay({id:'h',letter:'H',name:'Tổng hành dinh',x:X,z:Z,front:
     [[-7,-13.6],[7,-.8],[0,-22.2],[-21,-2.8],[2.4,8.2],[-8.2,-21.6,1]]],
   // The first is passed over once there is another way in (nine-scene.js).
   tasks:[{kind:'console',at:[[9.6,-45]],time:3,ask:'Mở cổng trong ở bảng điều khiển'},{kind:'card',guard:16}]})
-// Where the tank goes up and down, and what it guards (./nine.js); and, while
-// the bases round about are fought for, the street between them.
-export const TRACK = [-124,-66].map(v => [X,Z+v]), PATROL = [[-672,708],[-748,708]]
+// The street the tank goes up and down while the bases round about are fought for.
+export const PATROL = [[-672,708],[-748,708]]
+// The table in the general's tent with his orders on it, and their key (nine.js).
+export const DESK = hq(-2.6,8.2), KEYS = hq(15.5,-2)
 // The drain that comes up inside the inner yard, behind the general's tent;
 // where those who come along wait, by who they are; where all gather before
 // the north gate; the street west of it, by the side gate; and the avenue where

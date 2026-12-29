@@ -1,5 +1,5 @@
-// A tank, the one enemy that a rifle does nothing to: three rockets, or TNT
-// and a rocket. It goes slowly to and fro along its way, looks for the squad
+// A tank: three rockets, or TNT and a rocket; rounds wear it down as well, some
+// two hundred of the first rifle's, half as many from behind. It goes slowly to and fro along its way, looks for the squad
 // as the men do (hunt.js: it sees or hears someone, or knows nothing), and
 // always gives warning: a red line, a ring where the shell will come down
 // and a rising beep, LAY seconds before it fires. The ring is let go of LOCK
@@ -54,6 +54,10 @@ export function harmTo(d, size) {
   if (size >= .95) return d < .75 ? 34 : d < 2.2 ? 10 : 0
   return d < .9 ? 5 : 0
 }
+// What one round takes off it; `power` is the gun's (ordnance/guns.js). Behind,
+// where the engine is, it does twice as much.
+const ROUND = .4, SMALL = 4, SENT = .2
+export const roundTo = (power, rear) => ROUND*clamp(Number(power) || 0,0,6)*(rear ? 2 : 1)
 // Whether it is there in this beat, `at` its number.
 export const during = (beats, at, beat) => !beats || beats.some(b => typeof b === 'number' ? b === at : !!beat && [beat.id,beat.name,beat.place,beat.goal,beat.scene,...[beat.what].flat()].includes(b))
 // How far a point is from it, 0 on or in it.
@@ -123,7 +127,7 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   // ---- how it stands -------------------------------------------------------
   function fresh(t, whole = true) {
     Object.assign(t,{on:false,gone:false,x:t.home.x,z:t.home.z,yaw:t.home.yaw,aim:t.home.yaw,pitch:0,speed:0,turning:0,back:false,leg:0,step:1,stood:0,wait:0,load:4,lay:-1,mark:new T.Vector3(),hit:new T.Vector3(),
-      trace:null,seen:null,look:0,heed:{},burst:0,mild:3,next:0,scan:0,kick:0,due:0,burnt:0,run:t.run ?? [0,0],shook:0,rumble:0,beep:0,shown:false})
+      trace:null,seen:null,look:0,heed:{},owed:0,burst:0,mild:3,next:0,scan:0,kick:0,due:0,burnt:0,run:t.run ?? [0,0],shook:0,rumble:0,beep:0,shown:false})
     if (whole) t.hp = HP
   }
   for (const t of all) fresh(t)
@@ -352,10 +356,12 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   function wound(t, damage, from = null) {
     if (!t.on || t.gone || damage <= 0) return false
     t.hp = Math.max(0,t.hp-damage)
-    t.shook = 1
+    // A few rounds do not shake it, nor ring through it.
+    const much = damage >= SMALL
+    if (much) t.shook = 1
     // It knows more or less where that came from.
     if (from && !t.seen) t.trace = {x:from.x+(random()-.5)*8,y:from.y,z:from.z+(random()-.5)*8,t:0,sure:false}
-    loud('clang',at.set(t.x,t.y+1.6,t.z),160)
+    if (much) loud('clang',at.set(t.x,t.y+1.6,t.z),160)
     // The blast that did it is still at work: its own comes a moment later.
     if (t.hp <= 0) { ruin(t); t.due = .16; on(t) }
     return true
@@ -369,9 +375,10 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
     if (tanks.following) return
     for (const t of all) if (t.on) wound(t,harmTo(off(t,p.x,p.y,p.z),size),size >= .7 && crew.up().length ? crew.nearest(t.x,t.z).position : null)
   }
-  // A round of the player's: sparks, and off it goes.
-  let said = 0
-  function struck(p) {
+  // A round of the player's: sparks, and a little less of it. Where another
+  // machine runs it, that one is told, of several rounds at a time.
+  let said = -1e9, sent = 0
+  function struck(p, power = 1) {
     const t = all.find(t => (t.on || t.gone) && off(t,p.x,p.y,p.z) < .2)
     if (!t) return false
     if (t.gone) return true
@@ -381,7 +388,9 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
     d.add(a.set((random()-.5)*1.1,.35+random()*.8,(random()-.5)*1.1)).normalize()
     marks?.trace(p,b.copy(p).addScaledVector(d,7+random()*9))
     loud('ricochet',p,80)
-    if (tanks.clock-said > 9) { said = tanks.clock; tell('Đạn súng không xuyên được','Dùng tên lửa hoặc đặt TNT sát xe',2.6) }
+    const rear = v < 0 && Math.abs(v)/HULL.d >= Math.abs(u)/HULL.w, harm = roundTo(power,rear)
+    if (!rear && tanks.clock-said > 20) { said = tanks.clock; tell('Đạn thường chỉ ăn từng chút','Bắn vào đuôi xe mạnh gấp đôi. Tên lửa và TNT vẫn nhanh nhất',2.8) }
+    if (tanks.following) t.owed += harm; else wound(t,harm)
     return true
   }
 
@@ -390,7 +399,7 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   // wreck, and the word when it first comes.
   function show(t, dt) {
     t.scan += dt
-    if (t.on && !t.shown && crew.off(t.x,t.z) < KNOWN) { t.shown = true; tell('Xe tăng!','Chỉ tên lửa hoặc TNT mới phá được',3.4) }
+    if (t.on && !t.shown && crew.off(t.x,t.z) < KNOWN) { t.shown = true; tell('Xe tăng!','Tên lửa và TNT mạnh nhất. Đạn thường thì bắn vào đuôi xe',3.4) }
     if (t.on && t.lay >= 0 && (t.beep -= dt) <= 0) {
       const share = t.lay/LAY
       t.beep = t.lay > LAY-LOCK ? .07 : .34-.24*share
@@ -411,6 +420,7 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
     for (const t of all) {
       if (now.broken[t.id] && !t.gone) ruin(t,!t.on)
       const due = !t.gone && now.at >= 0 && !now.done && !(t.unless && now.broken[t.unless]) && during(t.beats,now.at,beat)
+      if (tanks.following && t.owed > 0 && tanks.clock-sent > SENT) { sent = tanks.clock; tanks.told?.(t.k,r2(t.owed)); t.owed = 0 }
       if (tanks.following) { trail(t,dt); show(t,dt); continue }
       if (due && !t.on) { t.on = true; t.heed = {} }
       // Its beats over, it stays till no one is about to see it go.
@@ -444,7 +454,7 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
       if (first || t.gone) { t.x = v[2]; t.z = v[3]; t.yaw = v[4]; t.aim = v[5]; t.pitch = v[6] }
       if (v[1] && !t.gone) t.on = true
       else if (!v[1] && !t.gone) ruin(t,first)
-      if (v[9] < t.hp && t.on) { t.shook = 1; loud('clang',at.set(t.x,t.y+1.6,t.z),160) }
+      if (v[9] <= t.hp-SMALL && t.on) { t.shook = 1; loud('clang',at.set(t.x,t.y+1.6,t.z),160) }
       if (t.on) t.hp = v[9]
       t.lay = t.on ? v[7] : -1
       if (t.lay >= 0 && Array.isArray(v[8])) { t.hit.fromArray(v[8]); t.mark.set(v[8][0],v[8][3],v[8][2]) }
@@ -470,6 +480,8 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
   }
 
   const tanks = {all,following:false,clock:0,step,blast,struck,pack,watch,
+    // What the rounds of someone at another machine did to it.
+    harm(k, damage) { const t = all[k]; if (t && damage > 0 && damage < 40) wound(t,damage) },
     // The one that lives and is here, or null; its bar (status.js).
     get now() { return all.find(t => t.on) ?? null },
     get boss() { const t = all.find(t => t.on && t.shown && crew.off(t.x,t.z) < KNOWN+30) ?? null; return t && {name:NAME,on:true,share:1-t.hp/HP,parts:1,phase:1} },
@@ -482,7 +494,8 @@ void main(){ float r=length(at_)/${RINGS.toFixed(1)},w=max(.014,fwidth(r)*1.5);
       const whole = !now || now.at < 0 || now.done
       heed = {}
       events = []
-      said = 0
+      said = -1e9
+      sent = 0
       for (const t of all) {
         const gone = !whole && !!now.broken[t.id], where = t.gone && gone ? [t.x,t.z,t.yaw,t.aim] : null
         fresh(t,whole || t.hp <= 0)
