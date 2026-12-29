@@ -77,12 +77,12 @@ export const three = {
 
     {kind:'fight',save:true,limit:[150,180],goal:'Quét sạch cầu tàu trước khi hắn đi xa',gift:{kind:'rocket',id:'port-r'},force:{waves:1,size:5,shooters:2,skill:.86,roles:['captain','rush','bomber','medic']},lines:[
       ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
-    {kind:'break',save:true,limit:[150,180],goal:'Phá cổng cầu tàu, đuổi theo tên sĩ quan',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},lines:[
-      ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, rồi nhảy lên chiếc ca nô nào cũng được!']]},
+    {kind:'break',save:true,limit:[150,180],least:60,goal:'Phá cổng cầu tàu, đuổi theo tên sĩ quan',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},force:{waves:1,size:3,shooters:2,skill:.86,roles:['rush']},lines:[
+      ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, hạ mấy tên chặn hậu, rồi nhảy lên chiếc ca nô nào cũng được!']]},
     ...RUNS.map((way,k) => ({kind:'chase',timed:true,roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way},facts:{proof:'+1'},lines:[
       ['Vy','Hắn chạy rồi! Bám sát rồi bắn vào máy, hoặc húc thẳng vào hắn!']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
-    {kind:'clear',save:true,patrol:1,captors:5,shields:1,goal:'Cập bờ phía tây, dọn sạch bãi cát',place:'beach',on:quay(-195,-1950),lines:[
+    {kind:'clear',save:true,patrol:1,captors:6,shields:1,goal:'Cập bờ phía tây, dọn sạch bãi cát',place:'beach',on:quay(-195,-1950),lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".'],
       ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, nhưng chúng đang giữ bãi. Dọn sạch rồi hãy lên.']]},
     {kind:'talk',cut:true,lines:[

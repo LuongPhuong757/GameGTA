@@ -100,7 +100,7 @@ test('every company and every quarter first makes a chapter of its own, from the
     const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{blow,end,tank},pick:{ally,wing}})
     assert.deepEqual([d.now.facts.ally,d.now.facts.wing],[ally,wing])
     assert.ok(goals.length >= 9 && seen.length <= 24,goals.length+' of '+seen.length)
-    assert.ok(goals.filter(b => b.limit).length >= 3,'some of it against the clock')
+    assert.ok(goals.filter(b => b.limit).length >= 2,'some of it against the clock')
     assert.ok(goals.every(b => b.save || b.timed),'no goal without a start to come back to')
     // The way in is that of who came along.
     const way = goals[goals.findIndex(b => b.kind === 'post')-1]

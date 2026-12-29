@@ -83,7 +83,7 @@ export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => 
 
 // The least a task takes, in seconds; how long before the time is up the last
 // men set out at the latest; and how near the least it is let be.
-export const LEAST = 120, ROOM = 45, NEARLY = 20
+export const LEAST = 120, ROOM = 45, NEARLY = 5
 // How long the men of a beat keep coming. A riddle goes on beside them, or,
 // for one who is alone, after them.
 export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)

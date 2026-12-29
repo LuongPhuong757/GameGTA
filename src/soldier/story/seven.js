@@ -127,7 +127,7 @@ export const seven = {
       tank(k,{khoi:LED,arms:['sunk',null]},GUARD,[HAIL]),
       tank(k,{khoi:LED,arms:'loose'},{...GUARD,size:5,roles:['captain','bomber','bomber','rush']},[HAIL]),
       tank(k,{khoi:HURT},null,[ALONE])]),
-    {kind:'go',save:true,limit:[150,180],patrol:2,size:4,goal:'Tới phòng thu của Vy',place:'phong',on:street(-131,-19,-19.07),within:5,lines:[
+    {kind:'go',save:true,limit:[150,180],patrol:2,sides:[[-196,-95]],size:4,goal:'Tới phòng thu của Vy',place:'phong',on:street(-131,-19,-19.07),within:5,lines:[
       ['Cắt','Xưởng may bỏ hoang phía nam quảng trường. Cô ấy giấu phòng thu ở cuối xưởng.'],
       ['Cắt','Khóa cửa đi, Vy. Tôi tới rồi.']]},
     {kind:'use',save:true,cut:true,when:{bus:'on'},facts:{tape:'kept',proof:'+1'},goal:'Lấy đoạn băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),within:3,time:7,lines:[

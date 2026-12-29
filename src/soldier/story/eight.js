@@ -24,7 +24,7 @@ const grid = (engineer, level, limit, reader, first) => ({kind:'solve',reader,sa
     ['Cắt','Danh sách các khu dán ở bảng cách tủ một đoạn. Người ở tủ tả, người ở bảng đọc.']],
   fail:{facts:{grid:'dark'},lines:[['Cắt','Cháy cả tủ rồi. Trạm hỏng, cả khu Đại bản doanh cũng tắt theo.'],['Khôi','Tối cả đôi bên. Công bằng đấy, Cắt.']]}})
 // The way to him goes by where it is hidden; his men have not been told of it.
-const fetch = (deal, line) => ({kind:'go',save:true,when:{deal},patrol:2,size:5,goal:deal === 'real' ? 'Mang cuốn sổ tới gặp Khôi' : 'Mang cuốn sổ giả tới gặp Khôi',place:'giau',prop:'case',on:HIDDEN,within:3,lines:[['Cắt',line],
+const fetch = (deal, line) => ({kind:'clear',save:true,when:{deal},patrol:2,captors:2,size:5,goal:deal === 'real' ? 'Mang cuốn sổ tới gặp Khôi' : 'Mang cuốn sổ giả tới gặp Khôi',place:'giau',prop:'case',on:HIDDEN,lines:[['Cắt',line],
   ['Khôi','Hai tốp quanh công viên chưa nhận lệnh của tôi. Cậu tự lo lấy, coi như tôi thử tay cậu.']]})
 const LOG = ['Cắt','Nhật ký trạm ghi rõ: "Cắt điện toàn thành phố theo lệnh đại tá Khôi". Tôi giữ trang này.']
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
@@ -124,12 +124,12 @@ export const eight = {
       ['Cắt','Ghế còn ấm. Dây trói vứt dưới sàn. Và một tờ lệnh chuyển người.']],
       at:[[.4,['Cắt','"Phát thanh viên: chuyển gấp về Tổng hành dinh". Ký tên: Khôi.']],[.8,['Vy (băng ghi)','Cắt, họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. Tôi biết anh sẽ tới.']]]},
     // Out again: with all of them after him, or through one last team.
-    {kind:'go',save:true,roll:['out',0],limit:[190,220],flares:16,goal:'Thoát về phía tây nam',place:'thoat',on:[-420,84],within:9,gift:{kind:'grenade',id:'eight-o'},force:{waves:2,size:5,shooters:2,skill:.94},lines:[
+    {kind:'go',save:true,timed:true,roll:['out',0],limit:[190,220],flares:16,goal:'Thoát về phía tây nam',place:'thoat',on:[-420,84],within:9,gift:{kind:'grenade',id:'eight-o'},force:{waves:2,size:5,shooters:2,skill:.94},lines:[
       ['Cắt','Chúng quay lại đông lắm. Không đánh nữa, chạy!']]},
     {kind:'go',timed:true,roll:['out',0],flares:16,sides:[[-588,300]],size:4,goal:'Thoát về phía tây nam',place:'thoat-2',on:[-588,420],within:12,force:{waves:1,size:5,shooters:2,skill:.94,roles:['rush']},lines:[
       ['Cắt','Ra tới phố lớn rồi. Còn chừng bốn trăm mét, có xe thì lấy xe, không thì chạy bộ!']]},
     // With a bullet in his shoulder he has fewer about him.
-    ...[[['free',null],6],['hurt',4]].map(([khoi,size]) => ({kind:'fight',save:true,roll:['out',1],when:{khoi},limit:[150,180],goal:'Hạ toán chặn đường trước khi chúng gọi thêm',gift:{kind:'grenade',id:'eight-p'+size},force:{waves:1,size,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[
+    ...[[['free',null],6],['hurt',4]].map(([khoi,size]) => ({kind:'fight',save:true,timed:true,roll:['out',1],when:{khoi},limit:[150,180],goal:'Hạ toán chặn đường trước khi chúng gọi thêm',gift:{kind:'grenade',id:'eight-p'+size},force:{waves:1,size,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[
       ['Cắt','Một toán chặn lối ra, đang gọi thêm người. Phá nhanh rồi đi.']]})),
     {kind:'talk',cut:true,when:{khoi:['free',null]},lines:[
       ['Khôi','Tổng hành dinh, Cắt. Lần này tôi không tắt đèn nữa. Tôi muốn thấy cậu tới.'],

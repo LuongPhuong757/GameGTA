@@ -24,7 +24,7 @@ export const one = {
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
       ['Vy','Không. Nhưng họ vẫn đang đi quanh đây.']]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.']]},
-    {kind:'clear',save:true,timed:true,patrol:1,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
+    {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy thì có thể hỏng. Số đo cả tháng nằm trong tủ lưu ở phố bên, chúng đang tới dọn nó đi. Tới đó trước!']]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'store',time:3,lines:[['Cắt','Ba mươi ngày, ngày nào cũng số không.']]},
 
@@ -42,7 +42,7 @@ export const one = {
       ['Vy','Chúng đánh rơi súng thì nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],
       ['Vy','Có thùng lựu đạn gần anh. Bấm G để cầm, giữ chuột trái để nhắm, thả ra để ném.'],
       ['Vy','Chúng còn để lại một bộ đàm. Quanh đó có hai tốp đi tuần, nấp cho qua hoặc hạ cả tốp.']]},
-    {kind:'solve',save:true,riddle:'radio',level:1,limit:[150,180],least:60,goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',force:{waves:1,size:3,shooters:1,skill:.7},facts:{radio:'heard'},lines:[
+    {kind:'solve',save:true,timed:true,riddle:'radio',level:1,limit:[150,180],goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',force:{waves:1,size:3,shooters:1,skill:.7},facts:{radio:'heard'},lines:[
       ['Vy','Chúng quay lại tìm bộ đàm kìa! Hạ chúng trước, rồi hãy dò sóng.'],
       ['Vy','Chúng đổi sóng liên tục. Chỉnh núm cho khớp sóng mẫu rồi ghi lại các con số.']],
       fail:{facts:{radio:'lost'},lines:[['Vy','Chúng đổi mã mất rồi! Tôi chỉ nghe được nửa câu. Chúng sẽ đề phòng hơn đấy.']]}},
@@ -75,7 +75,7 @@ export const one = {
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
-    {kind:'go',save:true,patrol:1,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
+    {kind:'go',save:true,patrol:2,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
       ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu. Người đó xưng là kỹ sư Lâm.'],
       ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']]},
     {kind:'use',timed:true,goal:'Bật cột phát sóng',place:'fuse',time:4},
