@@ -192,13 +192,13 @@ export const six = {
     // Vạc, at the foot of the bridge.
     {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'asked'},lines:[
       [null,'',null,{for:2.5}],
-      ['Cắt','Vạc ngồi tựa chân cầu, hết đạn. Anh ấy giữ đường cho mình.'],
+      ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.'],
       ['Cắt','Sổ của anh ấy, phát nào cũng ghi: cự ly, gió, giờ.'],
       ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"'],
       [null,'',null,{for:4}]]},
     {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'obeyed'},lines:[
       [null,'',null,{for:2.5}],
-      ['Cắt','Vạc ngồi tựa chân cầu. Một phát từ sau lưng, súng còn chưa hạ.'],
+      ['Cắt','Vạc nằm dưới chân cầu. Một phát từ sau lưng, súng còn chưa hạ.'],
       ['Cắt','Sổ của anh ấy, dòng cuối: "Sáu mươi mét. Gió lặng. Theo lệnh."'],
       [null,'',null,{for:4}]]},
     {kind:'talk',rival:'laid',lines:[
