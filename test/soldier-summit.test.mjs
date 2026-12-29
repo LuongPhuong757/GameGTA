@@ -11,6 +11,7 @@ import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
 import {HILLS,STEPS,TOPS,WAYS,WORKS,kyoto} from '../src/soldier/story/kyoto.js'
 import {BEHIND,FEWEST,FRONT,REAR,TEAM,createSummit} from '../src/soldier/story/summit.js'
+import {lengthOf} from '../src/soldier/speech.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {createDeed} from '../src/soldier/story/deed.js'
@@ -196,14 +197,16 @@ test('the ground of the hill: every place on it can be stood on, and is reached 
   assert.ok(WAYS.every((w,k) => TOPS[k].id === w.id))
 })
 
-test('the last word: she is cut short after three seconds, he falls on that moment, then it is still; and it is never told again', () => {
+test('the last word: she is cut short, he falls on the moment her voice breaks off, then it is still; and it is never told again', () => {
   const beat = four.beats.find(b => b.kind === 'talk' && b.spares && b.when?.brother === 'dead')
   assert.match(beat.lines[0][1],/mười ch—$/)
   const d = createDirector({beats:[{...beat,when:undefined},{kind:'go',place:'x',goal:'x'}]},{pick:() => ({x:99,y:0,z:0}),spot:() => null}), squad = [{x:0,z:0,down:false}]
   const secs = until => { let t = 0; while (!until() && t < 60) { d.step(1/60,squad); t += 1/60 } return t }
   secs(() => d.now.line)
   const read = secs(() => d.now.broken['brother-shot'])
-  assert.ok(read > 2.9 && read < 3.6)
+  // Her voice, as long as it is; without one, the time to read it.
+  const long = lengthOf(...beat.lines[0]) || 3.2
+  assert.ok(long > 1.5 && Math.abs(read-long) < .1,`${read} s for ${long}`)
   assert.ok(!d.now.line?.text,'nothing more is on the screen')
   const still = secs(() => d.now.line?.text)
   assert.ok(still > 2.9 && still < 3.2 && d.now.line.who === 'Cắt' && d.now.line.text === 'Vy.')

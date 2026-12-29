@@ -94,6 +94,7 @@
 // alone: what is to be known by it stands in no text.
 
 import {TEAM,besides,teamOf} from '../growth.js'
+import {lengthOf} from '../speech.js'
 import {RIDDLES} from '../riddle/index.js'
 
 // Numbers from 0 up to 1 that are the same for the same seed.
@@ -122,6 +123,13 @@ export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
 export const span = text => Math.min(7,1.5+text.length*.056)
+// How long a line stands: till it is read, and said to its end (speech.js), on
+// every machine alike. One that breaks off in a word (—) ends with its sound:
+// whatever cuts it short comes then.
+export function lasts(who, text, more) {
+  const said = who ? lengthOf(who,text) : 0
+  return said && /—$/.test(text) ? said : Math.max(more?.for ?? span(text),said)
+}
 // A chapter's force is written for one: so many `waves` of a team, one after
 // another. More of them come at a time for a squad, and work together better,
 // but each takes no more to bring down. They are no milder to a squad that
@@ -292,7 +300,7 @@ export function createDirector(chapter, world, random = Math.random) {
     const b = beat()
     if (b?.hush && b.kind === 'talk' && now.clock < IDLE && !(world.quiet?.() ?? true)) return
     const next = now.queue.shift(), more = next?.[2]
-    if (next) now.line = {who:next[0],text:next[1],left:more?.for ?? span(next[1]),id:++now.said,...more?.sets && {sets:more.sets}}
+    if (next) now.line = {who:next[0],text:next[1],left:lasts(...next),id:++now.said,...more?.sets && {sets:more.sets}}
   }
   // Of the places that are open besides: which has just fallen, whether the
   // squad has come to where something is told, and the start moved up.

@@ -517,10 +517,14 @@ body:has(.ink-controls dialog[open])::after {
 .ink-controls .speeds label {flex:0 0 128px;font-weight:600}
 .ink-controls .speeds input {flex:1;min-width:0;height:32px;margin:0;accent-color:var(--ink);pointer-events:auto}
 .ink-controls .speeds input:focus-visible {outline:2px solid var(--pop);outline-offset:2px}
+.ink-controls .speeds .flip {min-width:52px;height:32px;border:2px solid var(--ink);color:var(--ink);background:#fff8e6;font:700 14px/1 Barlow,sans-serif;pointer-events:auto}
+.ink-controls .speeds .flip[aria-pressed="true"] {background:var(--ink);color:var(--sheet)}
+.ink-controls .speeds .flip:focus-visible {outline:2px solid var(--pop);outline-offset:2px}
 .ink-controls .speeds output {position:static;transform:none;clip-path:none;background:none;color:inherit;padding:0;min-width:46px;text-align:right;font:700 15px/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums}
 @media (max-height:575px) {
-  .ink-controls .speeds {display:flex;gap:16px;margin-top:6px;padding-top:2px}
+  .ink-controls .speeds {display:flex;flex-wrap:wrap;gap:0 16px;margin-top:6px;padding-top:2px}
   .ink-controls .speeds .row {flex:1;min-width:0;gap:6px}
+  .ink-controls .speeds .row.speech {flex:1 0 100%;min-height:32px}
   .ink-controls .speeds label {flex:0 1 auto;font-size:13px}
   .ink-controls .speeds output {min-width:36px;font-size:13px}
 }
