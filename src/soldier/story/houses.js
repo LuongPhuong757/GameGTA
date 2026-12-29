@@ -37,10 +37,10 @@ export const indoors = (r, p) => inside(r,p.x,p.z,-.3) && p.y < r.top
    other rooms, who goes on into the next; with six and more a second goes
    round outside. Each {x, z, yaw, round, patch, stays}, `round` as patrol.js
    and foes.js have it: [[x, z, seconds?], ...]. Null while the ground there is
-   not known yet. */
-export function posts(r, cell, n, ground) {
-  const [a,b,c,d] = r.box, city = p => r.at(p)
-  for (let i = Math.floor(a)-3; i <= c+3; i += 3) for (let j = Math.floor(b)-3; j <= d+3; j += 3) if (!ground.known(i,j)) return null
+   not known yet. With `within` all of them are indoors: others keep the doors. */
+export function posts(r, cell, n, ground, within = false) {
+  const [a,b] = r.box, city = p => r.at(p)
+  if (!looked(r,ground)) return null
   const stand = (x, z) => { const s = ground.settle(x,z); return s && [s[0]+.5,s[1]+.5] }
   const out = [], put = (round, patch, more) => {
     const [x,z] = round[0], [u,v] = round[1] ?? round[0]
@@ -64,8 +64,8 @@ export function posts(r, cell, n, ground) {
   if (!best) return null
   put([best],{x:best[0],z:best[1],r:2.4},{stays:true,yaw:Math.atan2(at.x-best[0],at.z-best[1])})
   const around = outside(r,ground,stand), go = k => { if (around.length > 1) put([...around.slice(k),...around.slice(0,k)].map(p => [...p,1.5]),{x:around[k][0],z:around[k][1],r:7}) }
-  if (n > 2) go(0)
-  if (n > 5) go(Math.floor(around.length/2))
+  if (n > 2 && !within) go(0)
+  if (n > 5 && !within) go(Math.floor(around.length/2))
   // The rooms by how far they are from that one, the next ones first; theirs
   // comes last.
   const mid = ({box:[a,b,c,d]}) => [(a+c)/2,(b+d)/2], [mx,mz] = mid(r.cells[cell])
@@ -77,6 +77,34 @@ export function posts(r, cell, n, ground) {
     if (way.length) put([...way.map(p => [...p,2]),...to ? [[...to,1]] : []],{x:a+(p0+p2)/2,z:b+(p1+p3)/2,r:Math.max(3,Math.min(p2-p0,p3-p1)/2-.6)})
   }
   return out
+}
+const looked = ({box:[a,b,c,d]}, ground) => {
+  for (let i = Math.floor(a)-3; i <= c+3; i += 3) for (let j = Math.floor(b)-3; j <= d+3; j += 3) if (!ground.known(i,j)) return false
+  return true
+}
+// `n` of them who keep its doors, those of the street first: by turns one who
+// stands beside a door, a few steps this way and that, and one who goes round.
+export function keepers(r, n, ground) {
+  if (!looked(r,ground)) return null
+  const [a,b,c,d] = r.box, stand = (x, z) => { const s = ground.settle(x,z); return s && [s[0]+.5,s[1]+.5] }, around = outside(r,ground,stand), out = []
+  const own = doors(r).sort((p,q) => (p.side === r.back)-(q.side === r.back)), beside = (o, s, far) => {
+    const u = s*(o.wide/2+far), F = far > 1.5 ? 3 : 2
+    return o.side === 'N' ? stand(a+o.x+u,b-F) : o.side === 'S' ? stand(a+o.x+u,d+F) : o.side === 'W' ? stand(a-F,b+o.z+u) : stand(c+F,b+o.z+u)
+  }
+  const put = round => { if (!round[0] || round.length > 1 && !round[1]) return; const [x,z] = round[0], [u,v] = round[1] ?? round[0]; if (!out.some(m => Math.hypot(m.x-x,m.z-z) < 2)) out.push({x,z,yaw:Math.atan2(x-u,z-v),round,patch:{x,z,r:6}}) }
+  for (let k = 0; out.length < n && k < n*4; k++) {
+    const m = k >> 1, o = own[m%own.length], s = (m+Math.floor(m/own.length))%2 ? 1 : -1
+    if (k%2 && around.length > 1) { const from = Math.floor(m*around.length*2/n)%around.length; put([...around.slice(from),...around.slice(0,from)].map(p => [...p,1.5])) }
+    else { const near = beside(o,s,.9), off = beside(o,s,3.4); put([near && [...near,5],off && [...off,3]].filter(Boolean)) }
+  }
+  return out
+}
+// `n` who go about a square, spread along one way round it, [[x, z], ...].
+export function strollers(way, n, ground) {
+  if (way.some(([x,z]) => !ground.known(Math.floor(x),Math.floor(z)))) return null
+  const own = way.map(([x,z]) => ground.settle(x,z)).filter(Boolean).map(([i,j]) => [i+.5,j+.5,1.2])
+  return Array.from({length:n},(_,k) => { const from = Math.floor(k*own.length/n), round = [...own.slice(from),...own.slice(0,from)], [x,z] = round[0], [u,v] = round[1]; return {x,z,yaw:Math.atan2(x-u,z-v),round,patch:{x,z,r:9}} })
+    .filter((m,k,all) => all.findIndex(o => Math.hypot(o.x-m.x,o.z-m.z) < 2) === k)
 }
 // Round the house by its open sides, as far as one can walk: before every
 // door and at the corners, in the order they come.
@@ -102,10 +130,25 @@ function outside(r, ground, stand) {
 export const PRICE = 10, AGAIN = 1.5
 const LEAST = 5, BLAST = 3.4, TALK = 7
 export const WARN = ['Cẩn thận! Anh vừa bắn trúng người bị trói!','Đừng bắn về phía họ! Lại gần rồi hãy bắn!','Họ ngồi ngay sau tên lính. Đổi góc đi, Cắt!','Bình tĩnh! Ngắm cho chắc rồi mới bắn!']
+/* Told of what the squad fires, and nobody else: `round(from, to)` for each of
+   its rounds, `blast(at, near)` for what goes off, `near(p)` telling whether it
+   is close to someone at `p` with no wall between. Whoever fires, one machine counts it,
+   the one that runs the story: the rounds of the others are drawn there too. */
+export function listen({crew, foes, marks, wrecks, fired, geo}, {counts, round, blast}) {
+  fired.push((at,muzzle) => { if (counts()) round(muzzle,at) })
+  const {trace} = marks, {felt} = wrecks
+  marks.trace = (from, to, ...more) => {
+    trace(from,to,...more)
+    if (counts() && !foes.men.some(m => m.gun === from) && crew.list.some(c => !c.me && !c.down && Math.hypot(c.position.x-from.x,c.position.z-from.z) < 1.8)) round(from,to)
+  }
+  const open = (at, p) => { if (!geo) return true; const a = at.clone().setY(Math.max(at.y,p.y+.5)), b = at.clone().set(p.x,p.y+.8,p.z); return geo.cast(a,b,.03,false) > a.distanceTo(b)-.4 }
+  wrecks.felt = (at, size, foe, ...more) => {
+    felt?.(at,size,foe,...more)
+    if (!foe && counts()) blast(at,p => Math.hypot(p.x-at.x,p.z-at.z) < BLAST && Math.abs(p.y-at.y) < 3 && open(at,p))
+  }
+}
 /* `held(now)`: where those are who sit bound, [{x, y, z}]; `speaks`: whether Vy
-   is there to say so. Whoever fires, one machine counts it, the one that runs
-   the story: the rounds of the others are drawn there too. What the enemy
-   fires is not counted. */
+   is there to say so. */
 export function createHeld({crew, foes, battle, say, marks, wrecks, fired, geo}, {held, speaks = true}) {
   let now = null, clock = 0, struck = -9, spoke = -99, n = 0
   function blame() {
@@ -120,18 +163,6 @@ export function createHeld({crew, foes, battle, say, marks, wrecks, fired, geo},
     if (speaks && clock-spoke > TALK) { spoke = clock; now.queue.unshift(['Vy',WARN[n++%WARN.length]]) }
   }
   const counts = () => now && !foes.following && !now.done && !now.late
-  const hurt = (from, to) => { if (counts() && held(now).some(p => grazes(from,to,p))) blame() }
-  fired.push((at,muzzle) => hurt(muzzle,at))
-  const {trace} = marks, {felt} = wrecks
-  marks.trace = (from, to, ...more) => {
-    trace(from,to,...more)
-    if (counts() && !foes.men.some(m => m.gun === from) && crew.list.some(c => !c.me && !c.down && Math.hypot(c.position.x-from.x,c.position.z-from.z) < 1.8)) hurt(from,to)
-  }
-  wrecks.felt = (at, size, foe, ...more) => {
-    felt?.(at,size,foe,...more)
-    if (!foe && counts() && held(now).some(p => Math.hypot(p.x-at.x,p.z-at.z) < BLAST && Math.abs(p.y-at.y) < 3 && open(at,p))) blame()
-  }
-  // No wall between a blast and them.
-  const open = (at, p) => { if (!geo) return true; const a = at.clone().setY(Math.max(at.y,p.y+.5)), b = at.clone().set(p.x,p.y+.8,p.z); return geo.cast(a,b,.03,false) > a.distanceTo(b)-.4 }
+  listen({crew,foes,marks,wrecks,fired,geo},{counts,round:(from,to) => { if (held(now).some(p => grazes(from,to,p))) blame() },blast:(at,near) => { if (held(now).some(near)) blame() }})
   return {step(dt, state) { clock += dt; now = state },reset() { now = null; struck = -9; spoke = -99 }}
 }

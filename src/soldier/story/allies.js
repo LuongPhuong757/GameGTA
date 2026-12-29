@@ -366,7 +366,7 @@ export function createAllies({ctx, kit, motor, crew, foes, battle, marks, far = 
 // A green arrow over each, by which they are known from the enemy, seen
 // through whatever is between; red while he is down.
 let arrow = null
-function sign(ctx) {
+export function sign(ctx) {
   arrow ??= new T.PlaneGeometry(.42,.3)
   const mesh = new T.Mesh(arrow,Object.assign(new T.ShaderMaterial({name:'Ally sign',uniforms:{down:{value:0}},side:T.DoubleSide,
     vertexShader:'varying vec2 at_; void main(){ at_=uv*2.-1.; vec4 c=viewMatrix*vec4(modelMatrix[3].xyz,1.); float s=clamp(-c.z*.06,.2,2.4); gl_Position=projectionMatrix*(c+vec4(position.xy*s,0.,0.)); }',

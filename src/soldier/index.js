@@ -22,7 +22,7 @@ import {createTaskProps} from './taskprops.js'
 import {SITES,createPosts,out,solids} from './posts.js'
 import {radar} from '../game/routes/minimap.js'
 import {createWrecks,harm} from './wrecks.js'
-import {createGarrisons,createRooms,inside as indoors,rooms as open_,solids as walls} from './rooms/index.js'
+import {createGarrisons,createRooms,inside as indoors,lagoon,rooms as open_,solids as walls} from './rooms/index.js'
 import {createDrive,looseSolids} from './drive.js'
 import {createDash} from './dash.js'
 import {createBoats,hullSolids,withBoats} from './afloat/index.js'
@@ -106,7 +106,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const works = endless ? [] : chapter.works ?? [], hurdles = endless ? [] : chapter.breaks ?? []
   const stood = coverSolids(ctx), barred = breakSolids(ctx,hurdles), armoured = endless ? [] : chapter.tanks ?? [], hulks = tankSolids(ctx,armoured)
   // The city's houses that stand open, and any of the chapter's own.
-  const houses = [...open_,...!endless && chapter.houses || []]
+  const houses = [...open_,...lagoon,...!endless && chapter.houses || []]
   ctx.shapes.push(...walls(houses))
   if (sites.length+works.length) ctx.shapes.push(...solids([...sites,...works]))
   // What a chapter builds of its own, solids as the city has them.
