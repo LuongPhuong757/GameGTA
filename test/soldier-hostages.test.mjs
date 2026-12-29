@@ -84,7 +84,7 @@ test('the captors of a house are put there with their rounds; out of doors it is
   const place = pickHouse([r],me.position,[0,.5])
   p.step(.1,{at:3},{kind:'clear',captors:4,place:'boatmen'},place)
   assert.equal(men.length,5)
-  assert.ok(men.every(m => m.round?.length) && men[0].stays && !men[1].stays)
+  assert.ok(men.every(m => m.round?.length) && men[0].bound && !men[1].bound)
   assert.ok(new Set(men.map(m => m.patch)).size === 5)
 })
 

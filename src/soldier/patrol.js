@@ -1,6 +1,7 @@
 // Teams of the enemy who walk the streets, and those who stand over people
-// they have taken. Neither knows of the player till one of them sees or
-// hears enough (story/stealth.js, notice); then the whole team is after him.
+// they have taken, on short rounds about them (rounds.js). Neither knows of
+// the player till one of them sees or hears enough (story/stealth.js, notice);
+// then the whole team is after him.
 // Walkers follow him where he goes; out of their sight for a while, they
 // search about where they saw him last, rifles up, and then take up their
 // round again. One team at a time: while others fight him they hold off.
@@ -40,13 +41,16 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     for (const [k,p] of places.entries()) {
       const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0),...p.patch && {patch:p.patch}})
       if (!man) { t.n--; continue }
-      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw,round:p.round ?? null,stays:!!p.stays})
+      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
       t.men.push(man)
     }
     if (!t.men.length) return null
     teams.push(t)
     return t
   }
+  // Those round a place go about it, one of them always close by; in a fight
+  // too it is the place they hold, and not where one of them stands.
+  function guard(t, {x, z}) { if (t) Object.assign(t.home,{x,z,r:8,rounds:{r:8,stay:3.6,at:{x,z}},band:t.men.some(m => m.bound) ? {x,z,r:8} : null}); return t }
   function fell(t) {
     t.n--
     if (t.n > 0) return
@@ -146,8 +150,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     t.mode = 'chase'
     t.t = 0
     t.home.chase = !t.place
-    Object.assign(t.home,{x:where.x,z:where.z})
-    if (t.place) Object.assign(t.home,{x:t.men[0].march.position.x,z:t.men[0].march.position.z})
+    if (!t.place) Object.assign(t.home,{x:where.x,z:where.z})
     for (const m of alive(t)) Object.assign(m,{calm:false,halt:false,turn:null,aim:false,way:null,wait:0,aware:Math.max(m.aware ?? 0,.2)})
     if (!again) tell('Bị phát hiện',t.place ? 'Hạ bọn canh giữ' : 'Hạ cả tốp, hoặc chạy khỏi tầm mắt chúng','wave')
     return true
@@ -249,9 +252,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (d > GONE || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side) spent.delete(t.key); drop(t) }
       }
       wait -= dt
-      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields)
+      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) guard(captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields),place)
       const bar = beat?.bar
-      if (bar && !cleared.has(bar.name) && !teams.some(t => t.place === bar.name) && ground.ready && crew.off(bar.at[0],bar.at[1]) < NEAR) captors({x:bar.at[0],z:bar.at[1],y:bar.at[2]},bar.name,bar.n+size()-TEAM,bar.shields)
+      if (bar && !cleared.has(bar.name) && !teams.some(t => t.place === bar.name) && ground.ready && crew.off(bar.at[0],bar.at[1]) < NEAR) guard(captors({x:bar.at[0],z:bar.at[1],y:bar.at[2]},bar.name,bar.n+size()-TEAM,bar.shields),{x:bar.at[0],z:bar.at[1]})
       if (owed.length && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         wait = .2
         const o = owed[0], t = walkers(place,o.shields,o.n)

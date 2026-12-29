@@ -118,13 +118,13 @@ test('those who go to see, or search, can get from their beats to wherever the p
 
 // Guards on open ground, the player where he is put, no walls: `teams` as
 // stealth.js has them, each man walking nowhere.
-function yard(teams, {rolls = {}, facts = {}, spares = null, squad = 1, calls} = {}) {
+function yard(teams, {rolls = {}, facts = {}, spares = null, squad = 1, calls, open} = {}) {
   const men = [], motor = {position:new Vector3(0,0,500),velocity:new Vector3(),geo:{cast:(a,b) => a.distanceTo(b)}}, arms = {shots:0}, heard = [], battle = {heard() {},told:m => heard.push(m.news.head)}, wounds = []
   const foes = {men,hunters:0,enlist({x,z},skill,more) { const m = {name:men.length,gen:0,gone:0,on:true,calm:true,yaw:more.home.yaw,wait:0,way:null,march:{position:new Vector3(x,0,z)},...more}; men.push(m); return m },dismiss(m) { m.on = false },
     wound(prey) { wounds.push(prey); prey.man.dead = true }}
   const crew = {list:Array.from({length:squad},() => ({position:motor.position,velocity:motor.velocity,shots:0,low:{stance:1}}))}
   Object.assign(crew,{up:() => crew.list,nearest:() => crew.list[0],off:(x,z) => Math.hypot(motor.position.x-x,motor.position.z-z)})
-  const s = createStealth({motor,arms,player:{down:false},foes,battle,ground:{ready:true,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:(a,b,x,z) => [x,z]},say() {},crew},{teams,spares,...calls && {calls}})
+  const s = createStealth({motor,arms,player:{down:false},foes,battle,ground:{ready:true,open,settle:(x,z) => [Math.floor(x),Math.floor(z)],route:(a,b,x,z) => [x,z]},say() {},crew},{teams,spares,...calls && {calls}})
   const now = {at:4,said:0,queue:[],broken:{},facts,run:{rolls}}, story = {beat:{watch:true,quiet:'bell',kind:'go'}}
   const run = (secs, each = () => {}) => { for (let n = 0; n < secs*20; n++) { each(); for (const m of men) { m.away = crew.off(m.march.position.x,m.march.position.z); if (m.dead) m.gone += .05 } s.step(.05,now,story) } }
   const kill = m => { m.dead = true; m.home.quiet(m) }
@@ -137,6 +137,16 @@ test('from behind, crouched, there is time for the dagger; at a run there is not
   assert.ok(1/notice(g,behind(2.4),true) > 1.8,'two seconds, nearly')
   assert.ok(1/notice(g,behind(5.2),true) < .5)
   assert.ok(1/notice(g,{x:0,z:-1.6,speed:0,stance:1},true) < .5,'not before his face')
+})
+
+test('one with a single place to watch from steps to the side and back, his eyes where they were', () => {
+  for (const [open,side] of [[() => true,1],[x => x <= 0,-1],[() => false,0]]) {
+    const y = yard([{men:[stand(0,0)]}],{open}), xs = new Set(), turns = new Set()
+    y.motor.position.set(0,0,60)
+    y.run(12,() => { for (const m of y.men) if (m.wait = 0, m.way) { xs.add(m.way[0]); turns.add(m.turn); m.march.position.set(m.way[0],0,m.way[1]); if (m.turn !== null) m.way = null } })
+    assert.ok([...xs].every(x => x === 0 || Math.abs(x-side*1.7) < 1e-9) && xs.size === (side ? 2 : 0),side+': '+[...xs])
+    if (side) assert.ok(turns.has(Math.PI))
+  }
 })
 
 test('found out, one of them calls: shot he is followed by another who begins anew, and only a whole call rings the bell', () => {
