@@ -29,7 +29,8 @@ const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,h
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy về phía phòng thu',place:'chan',on:street(3142,88),within:18,lines:[
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines],
-  at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
+  at:[[.22,['Cắt','Đêm lụt năm đó, đèn ngoài bến tắt. Tắt đèn là về đủ, nên tôi cho thuyền đi.']],[.24,['Cắt','Chín ngày sau Nhạn mới về tới nhà. Nó bảo không sao. Tôi không hỏi thêm.']],
+    [.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
     [.62,['Hà','Chốt chặn còn bốn trăm mét. Bốn trăm mười hai, nói cho đúng.',{ha:'alive'}]],[.62,['Cắt','Chắc còn bốn trăm mét nữa. ...Không ai cãi cả.',{...HA,ha:'dead'}]]]})
 // While the boat is coming in.
 const SHORE = {goal:'Giữ bến cho thuyền cập vào',force:{waves:1,size:4,shooters:3,skill:.92,roles:['rush','bomber']},lines:[['Lâm','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',LAM],['Hà','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',HA]]}
@@ -69,6 +70,7 @@ const ALONE = ['Lính Khôi','Đại tá không trả lời... Cứ thấy gì �
 // the sheet by the set in the studio, whose room is as she left it.
 const SEARCH = [1180,243], SET = [1061,38], SHEET = [1040,44], NOTES = [-136,-21,-19.07]
 const ROOM = [['Cắt','Cửa sau bị phá, ghế đổ. Trên bàn có hai cốc cà phê, chưa ai uống.'],
+  ['Cắt','Dấu giày nhỏ xíu trên bậu cửa sổ. Người này không đi cửa chính.'],
   ['Cắt','Cạnh máy là tờ giấy ghi giờ gọi cho Út. Cô ấy vẫn ghi tới tận hôm nay.',{brother:'dead'}]]
 
 // How the last of it goes: against those who come in, or out through them.

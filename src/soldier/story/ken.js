@@ -122,7 +122,7 @@ void main(){ vec3 n=normalize(n_);
     else if (gone[d.box] > 0) next(r)
     else if (sweep(r,dt,FAN.wide*1.3,LONG)) { r.danger.off(); man.aim = false; r.turn('rest') }
   }
-  return {id:'ken',name:'Kền',gun:'minigun',hold:'hip',worth:2,first,yaw,exit,skill:2,
+  return {id:'ken',tall:1.07,name:'Kền',gun:'minigun',hold:'hip',worth:2,first,yaw,exit,skill:2,
     parts:[
       {whole:1080,steps:3,hint:['Tấm chắn của Kền chặn hết đạn','Vòng ra sau lưng, hoặc đợi nòng súng quá nóng'],
         begin(r) { r.data = {}; r.man.plate = PLATE; r.turn('come') },step:first_,

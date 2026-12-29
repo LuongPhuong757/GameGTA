@@ -35,7 +35,7 @@ const RIDDLE = {radio:[0,60,75],cipher:[0,60,85,100],locks:[0,60,80],bomb:[0,45,
 // there, and what each of its rooms takes besides the men.
 const GUARD = 12, INDOORS = 60, CORNER = 5
 // Khôi's parts, and those of the three of the old squad, by their chapter.
-const CELL = 16, TNT = 12, BOSS = [0,45,60,75], RIVAL = {3:[0,55,65]}, TANK = 70
+const CELL = 16, TNT = 12, BOSS = [0,45,60,75], RIVAL = {3:[0,55,65],6:[0,60,60],8:[0,55,60]}, TANK = 70
 
 const man = n => FIND+100*hardyOf(n)/HIT
 const team = (n, size, shields = 0) => size*man(n)+shields*PLATE

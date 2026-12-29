@@ -17,7 +17,8 @@
 // A beat of kind 'boss' with a `phase` is a part of the duel. What he does
 // before and after it hangs on the beat's `rival`: 'wait' he stands there and
 // can be spoken to; 'down' he is on his knees; 'gone' he gets up and leaves;
-// 'dead' he falls and lies there. In any other beat he is not there.
+// 'dead' he falls and lies there; 'laid' he lies there already, at his `grave`.
+// In any other beat he is not there.
 import * as T from 'three'
 import {soldierPaint} from '../paint.js'
 import {createCast} from '../cast.js'
@@ -46,8 +47,8 @@ export function worn(left, lost, whole, steps) {
 // How far from the way he looks a round comes from, 0 before him, pi behind.
 export const behind = (yaw, way) => { const l = Math.hypot(way.x,way.z); return l > 1e-6 ? Math.acos(Math.max(-1,Math.min(1,(way.x*Math.sin(yaw)+way.z*Math.cos(yaw))/l))) : Math.PI/2 }
 
-/* `spec`: {id: of his body (cast.js) and face, name, gun, hold, worth, first: where
-   he stands [x, z, y], yaw, exit: which way he leaves, parts: [{whole, steps,
+/* `spec`: {id: of his body (cast.js) and face, `tall`: how much larger than others, name, gun, hold, worth, first: where
+   he stands [x, z, y], yaw, exit: which way he leaves, grave: where he is found, parts: [{whole, steps,
    hint: [head, line], begin(r), step(r, dt), turned(r, n): a step done}],
    mail(r, part, way): how much of a round goes through, struck(r, from, to),
    blast(r, at, near): what the squad fires, show(r, dt): on every machine, off(r), pack(r),
@@ -61,6 +62,7 @@ export function createRival(env, spec) {
   cloth.uniforms.worn?.value.set(0,0)
   createCast(ctx,kit,body,true).play(spec.id)?.catch?.(() => {})
   man.kept = true
+  man.figure.root.scale?.setScalar(spec.tall ?? 1)
   const boss = {name:spec.name,on:false,phase:1,share:0,left:0,parts:spec.parts.length,step:0,mode:''}
   const a = new T.Vector3(), b = new T.Vector3(), aim = new T.Vector3()
   let beat = -1, part = null, whole = 1, over = false, shut = 0, slow = 0, flinch = 0, gone = 0, role = '', spark = 0
@@ -160,10 +162,12 @@ export function createRival(env, spec) {
     boss.on = false
     danger.off()
     if (role !== what) {
-      if (what !== 'dead' || man.on) here(what === 'wait' ? spec.first : spec.last ?? spec.first)
+      if (what === 'laid' && man.on) { foes.dismiss(man); man.dead = false }
+      if (what !== 'dead' || man.on) here(what === 'wait' ? spec.first : what === 'laid' ? spec.grave : spec.last ?? spec.first)
       role = what
       gone = 0
       spec.off?.(r)
+      if (what === 'laid') { fall(); heard = true; return }
       if (what === 'dead') return fall()
       still(what === 'down' ? 1 : 0)
       if (what === 'gone') { man.halt = false; man.turn = null; man.safe = true; r.go(...(spec.exit ?? spec.first)) }
@@ -180,7 +184,7 @@ export function createRival(env, spec) {
     r.now = now; r.story = story
     // He is on his way out, or lies there: no one takes him off for that.
     if (!what && role === 'gone' && man.on && !man.dead) return act('gone',dt)
-    if (!what) { if (role === 'dead') { role = ''; man.rests = false } else if (role || boss.on) { role = ''; off() } beat = -1; return }
+    if (!what) { if (role === 'dead' || role === 'laid') { role = ''; man.rests = false } else if (role || boss.on) { role = ''; off() } beat = -1; return }
     if (!ground.ready || crew.idle) return
     if (what !== 'fight') { beat = -1; return act(what,dt) }
     if (beat !== now.at) { beat = now.at; role = 'fight'; begin(beatNow.phase) }

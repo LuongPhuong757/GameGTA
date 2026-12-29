@@ -30,6 +30,8 @@ const OF_THEM = VOICE.flatMap(([who,when]) => [
   [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi tới cùng. Lần nào cũng đúng.',{...when,...LAM}]],
   [.12,[who,'Nguyệt hay nói chuyện với máy. Mở nắp máy nào cũng xin lỗi nó trước.',{...when,...HA}]],
   [.12,[who,'Còn Tín đặt tên cầu dao theo mấy con mèo của con gái.',when]]])
+// Someone on the enemy's wave, whom he knows by how he speaks.
+const DEEP = [[.5,['Giọng trầm','Gió đông, ba mét. Biển lặng. Chưa thấy ai.']],[.52,['Vy','Sóng của chúng đấy. Anh quen giọng này à?',VOICE[0][1]]],[.54,['Cắt','...Lo lái thuyền đã.',VOICE[0][1]]],[.54,['Cắt','...Đọc gió bằng miệng.',VOICE[1][1]]]]
 const WHO = [HAS,NGUYET,TIN], here = (p, facts) => met(p.when,facts)
 // Where she is held, by the dice: 0, she in the west and he in the east.
 export const heldIn = (id, k) => (id === 'radio') === (k === 0) ? 'w' : 'e'
@@ -110,9 +112,10 @@ export const five = {
     // The twelve of chapter 3: gone, there is no one on the river to say who comes.
     {kind:'talk',when:{barge:'lost'},lines:[
       ['Vy','Không còn ai ngoài sông báo tin cho ta. Trên bờ còn một tốp nữa, tôi mới thấy.']]},
-    ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:OF_THEM,lines:[line,...more]})),
+    ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:[...OF_THEM,...DEEP],lines:[line,...more]})),
     {kind:'talk',when:{barge:'saved'},gift:{kind:'cover',id:'isle-barge'},lines:[
-      ['Người lái đò','Đêm qua chúng tôi chèo ra bãi, giấu cho anh một thùng. Mười hai người góp, tôi đếm hai lần.']]},
+      ['Người lái đò','Đêm qua chúng tôi chèo ra bãi, giấu cho anh một thùng. Mười hai người góp, tôi đếm hai lần.'],
+      ['Người lái đò','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
     ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines,
       ['Vy','Cửa nào cũng khoá. Tên mũ xanh dương trước cửa chính giữ chìa: hạ hắn, lấy chìa mà mở.'],

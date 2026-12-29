@@ -126,11 +126,11 @@ export const three = {
 
     // Kền, who was one of them (rival.js, ken.js). He was told that the boat only
     // took people home.
-    {kind:'go',save:true,rival:'wait',goal:'Chạy ra cầu tàu',place:'quayside',on:quay(78,-1958),within:9,lines:[
+    {kind:'go',save:true,rival:'wait',mood:'tense',goal:'Chạy ra cầu tàu',place:'quayside',on:quay(78,-1958),within:9,lines:[
       ['Vy','Bến vắng hẳn. Trước cầu tàu chỉ còn một người, to như cái cửa.'],
       ['Giọng cười','Cắt! Biết ngay là cậu mà. Đói không? Tôi còn nửa ổ.'],
       ['Cắt','...Kền.']]},
-    {kind:'talk',rival:'wait',lines:[
+    {kind:'talk',rival:'wait',mood:'tense',lines:[
       ['Kền','Đông đủ thế này, y như bữa cơm hồi trước.',{many:'yes'}],
       ['Cắt','Tránh ra, Kền. Người tôi cần đang ở sau lưng anh.'],
       ['Kền','Không được đâu. Chúng trả nợ hộ tôi, tôi ăn cơm chúng rồi.']]},
@@ -141,21 +141,21 @@ export const three = {
       ['Kền','Nặng quá, bỏ bớt cho mát!'],
       ['Vy','Súng hắn ăn đạn từ cái thùng! Bắn cái thùng, đừng bắn hắn!']],
       at:[[.67,['Kền','Khoan... để tôi thở đã.']]]},
-    {kind:'talk',rival:'down',cut:true,lines:[
+    {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
       [null,'',null,{for:2.4}],
       ['Cắt','Dưới sà lan có bom, Kền. Mười hai người.'],
       ['Kền','...Chúng bảo chở họ về nhà. Tôi còn ném bánh mì xuống.'],
       [null,'',null,{for:2.4}]]},
-    {kind:'talk',when:{barge:'saved'},rival:'down',lines:[
+    {kind:'talk',when:{barge:'saved'},rival:'down',mood:'tender',lines:[
       ['Cắt','Họ về thật rồi. Có người đếm hai lần.'],
       ['Kền','Thế thì... thằng sĩ quan chạy lối kia. Tôi không thấy gì hết.']]},
-    {kind:'talk',when:{barge:'saved'},rival:'gone',facts:{ken:'spared'},lines:[[null,'',null,{for:1.6}]]},
-    {kind:'talk',when:{barge:'lost'},rival:'down',lines:[
+    {kind:'talk',when:{barge:'saved'},rival:'gone',mood:'tender',facts:{ken:'spared'},lines:[[null,'',null,{for:1.6}]]},
+    {kind:'talk',when:{barge:'lost'},rival:'down',mood:'sorrow',lines:[
       ['Cắt','Không ai về cả.'],
       [null,'',null,{for:3}],
       ['Kền','Cậu tránh ra. Để tôi vào hỏi chúng một câu.']]},
-    {kind:'talk',when:{barge:'lost'},rival:'gone',lines:[[null,'',null,{for:3.2}]]},
-    {kind:'talk',when:{barge:'lost'},rival:'dead',cut:true,facts:{ken:'dead'},lines:[
+    {kind:'talk',when:{barge:'lost'},rival:'gone',mood:'sorrow',lines:[[null,'',null,{for:3.2}]]},
+    {kind:'talk',when:{barge:'lost'},rival:'dead',mood:'sorrow',cut:true,facts:{ken:'dead'},lines:[
       [null,'',null,{for:6}],
       ['Cắt','Trong áo anh ấy còn nửa ổ bánh mì, gói giấy cẩn thận.'],
       [null,'',null,{for:2}],

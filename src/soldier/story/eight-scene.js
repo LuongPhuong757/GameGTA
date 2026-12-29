@@ -1,16 +1,20 @@
 // What chapter 8 has besides its fights: Khôi at the crossing, come to deal
 // himself, with Vy beside him, whom he leads away again; and his headquarters given up by its guards once they have been
-// drawn off, or called away (eight.js, `deal`). `marks`: with the orders out of
+// drawn off, or called away (eight.js, `deal`); and Nhạn before the station
+// (nhan.js, rival.js). `marks`: with the orders out of
 // his safe (chapter 6) those who stand guard are on the maps before they are seen.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createPerson} from './friend.js'
-import {KHOI} from './dark.js'
+import {createRival} from './rival.js'
+import {nhanSpec} from './nhan.js'
+import {KHOI,NHAN} from './dark.js'
 import {posted} from './posted.js'
 
 // How far from him she stands, and how she walks.
 const BESIDE = 2.3, PACE = 1.45, STRIDE = 1.36
-export function scene({ctx, kit, arms, motor, camps, foes}) {
+export function scene(env) {
+  const {ctx, kit, arms, motor, camps, foes} = env, nhan = createRival(env,nhanSpec(ctx,NHAN))
   const khoi = createKhoi(ctx,kit,KHOI), eye = new T.Vector3(), way = new T.Vector3(), post = () => camps?.list.find(c => c.id === 'd')
   const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
   // As in chapter 10 (ten.js): the same woman.
@@ -45,12 +49,15 @@ export function scene({ctx, kit, arms, motor, camps, foes}) {
     stand(dt)
   }
   actor.y = -999
-  return {khoi,vy,marks:() => open ? posted(foes.men) : [],
+  return {khoi,vy,boss:nhan.boss,rival:nhan,marks:() => open ? posted(foes.men) : [],
     step(dt, now, story) {
       look(dt,now,story)
+      nhan.step(dt,now,story)
+      nhan.show(dt)
       const c = post()
       if (c?.owner === 'foe' && (now.facts.deal === 'real' || now.facts.deal === 'fake')) { for (const m of foes.men) if (m.on && !m.dead && m.home === c) foes.dismiss(m); give(c) }
     },
-    watch(dt, told, now, story) { look(dt,now,story) },
-    reset() { beat = -1; khoi.leave(true) }}
+    pack:() => nhan.pack(),
+    watch(dt, told, now, story) { look(dt,now,story); nhan.watch(dt,told) },
+    reset() { beat = -1; khoi.leave(true); nhan.reset() }}
 }

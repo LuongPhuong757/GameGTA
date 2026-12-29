@@ -46,6 +46,10 @@ const balcony = (z, side) => ({x:side < 0 ? 4102.9 : 4116.1,z,high:6,yaw:side < 
   hint:'Hắn ở ban công dãy nhà bên '+(side < 0 ? 'trái' : 'phải')+(z > -300 ? ', phía đầu làng.' : z > -420 ? ', qua quảng trường.' : ', tận cuối làng.')})
 const LEFT = [-468.2,-433.1,-415.9,-397.8,-274.1,-257.3], RIGHT = [-448.9,-413.7,-395.6,-289.9,-254.8]
 export const VILLAGE = [...LEFT.map(z => balcony(z,-1)),...RIGHT.map(z => balcony(z,1))]
+// Vạc in it (vac.js): what he may be behind once he is down in the street; which
+// way he leaves; and where he is found in the end, at the foot of the bridge.
+export const VAC = {first:[4110,-372,-19.07],exit:[4110,-452],grave:[4282,-423.6,-19.2],perches:VILLAGE,
+  covers:[[4112.2,-279],[4106.7,-292],[4112.5,-305],[4106,-370],[4117.6,-367],[4102,-378],[4113,-380],[4125,-373]]}
 // Over the water, against whoever comes to the bridge: on its roof, where he
 // lies down behind the ridge, and on the arm of a pylon of the cable cars,
 // where its mast hides him.
