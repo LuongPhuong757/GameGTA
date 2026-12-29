@@ -61,8 +61,8 @@ export function createRival(env, spec) {
   // The player's own flash and wet are not his.
   Object.assign(cloth.uniforms,{flash:{value:0},drench:{value:0}})
   cloth.uniforms.worn?.value.set(0,0)
-  const dress = createCast(ctx,kit,body,true)
-  dress.play(spec.id)?.catch?.(() => {})
+  const looks = createCast(ctx,kit,body,true)
+  looks.play(spec.id)?.catch?.(() => {})
   man.kept = true
   man.figure.root.scale?.setScalar(STATURE[spec.id] ?? 1)
   const boss = {name:spec.name,on:false,phase:1,share:0,left:0,parts:spec.parts.length,step:0,mode:''}
@@ -159,6 +159,12 @@ export function createRival(env, spec) {
     const p = man.march.position
     foes.wound({man,damage:HP*20,part:'body',at:a.copy(p).setY(p.y+1.1).clone()},b.subVectors(p,at().position).setY(0).normalize().clone())
   }
+  // Towards where he leaves, as far as the ground is known; that is no more
+  // than some dozen metres about the players.
+  function leave() {
+    const [x,z] = spec.exit ?? spec.first, p = man.march.position
+    return Math.hypot(x-p.x,z-p.z) > 3 && [1,.7,.5,.35,.22,.12].some(k => r.go(p.x+(x-p.x)*k,p.z+(z-p.z)*k))
+  }
   // What he is about in a beat that is no fight.
   function act(what, dt) {
     boss.on = false
@@ -172,12 +178,18 @@ export function createRival(env, spec) {
       if (what === 'laid') { fall(); heard = true; return }
       if (what === 'dead') return fall()
       still(what === 'down' ? 1 : 0)
-      if (what === 'gone') { man.halt = false; man.turn = null; man.safe = true; r.go(...(spec.exit ?? spec.first)) }
+      if (what === 'gone') { man.halt = false; man.turn = null; man.safe = true; leave() }
     }
     if (man.dead || !man.on) return
     man.adrift = 0
     man.low += ((man.lowly ?? 0)-man.low)*Math.min(1,3*dt)
-    if (what === 'gone') { if ((gone += dt) > 3 && (!man.way || crew.off(man.march.position.x,man.march.position.z) > 30)) foes.dismiss(man); return }
+    if (what === 'gone') {
+      const p = man.march.position, was = gone
+      gone += dt
+      // On again from where the known ground ended; no way at all, and he is gone.
+      if (gone > 3 && crew.off(p.x,p.z) > 30 || !man.way && Math.floor(gone*2) > Math.floor(was*2) && !leave() && gone > 5) foes.dismiss(man)
+      return
+    }
     r.face(r.toward(at().position),2.4,dt)
   }
 
@@ -188,7 +200,7 @@ export function createRival(env, spec) {
     if (!what && role === 'gone' && man.on && !man.dead) return act('gone',dt)
     if (!what) { if (role === 'dead' || role === 'laid') { role = ''; man.rests = false } else if (role || boss.on) { role = ''; off() } beat = -1; return }
     if (!ground.ready || crew.idle) return
-    dress.bare(beatNow.bare)
+    looks.bare(beatNow.bare)
     if (what !== 'fight') { beat = -1; return act(what,dt) }
     if (beat !== now.at) { beat = now.at; role = 'fight'; begin(beatNow.phase) }
     man.adrift = 0

@@ -50,13 +50,15 @@ function stage(chapter = one, random = undefined) {
   return {director,log,squad,state,run}
 }
 
+// Not those said only when several play.
+const alone = l => !l[2]?.many
 test('the chapter can be played from its first line to its end', () => {
   const {director,log,state,run} = stage()
   // Long enough for all that is said in it.
   state.lasts = 25
   run(() => director.now.done)
   assert.equal(log.length,state.played.filter(b => b.force).length)
-  assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
+  assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines ?? []).filter(alone).length+(b.at ?? []).filter(a => alone(a[1])).length,0))
 })
 
 // A place to be held, whatever the chapters have.
