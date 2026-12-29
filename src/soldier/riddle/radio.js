@@ -7,7 +7,7 @@ const NAMES = ['HẢI ÂU','ĐẠI BÀNG','CÁ VOI','SAO MAI','SẤM RỀN','GI�
 export const FORMS = ['tròn','nhọn','vuông','răng cưa']
 // The names on the sheet, the most peaks, the forms, and the numbers changed.
 const GRADE = [null,{names:2,peaks:6,forms:1,sums:0},{names:3,peaks:7,forms:3,sums:1},{names:4,peaks:8,forms:4,sums:2}]
-const ORDER = ['đầu tiên','thứ hai','thứ ba']
+export const ORDER = ['đầu tiên','thứ hai','thứ ba']
 
 function make(seed, level = 1) {
   const d = dice(seed), {names,peaks,forms,sums} = GRADE[level]

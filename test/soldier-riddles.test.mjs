@@ -332,3 +332,16 @@ test('the safe: each of two has a lock and reads for the other; one alone has bo
   for (let n = 0; n < 4; n++) story.act(1,story.hint())
   assert.equal(story.now.riddle.done,true)
 })
+test('a code typed wrong is typed over whole: radio and safe', async () => {
+  const {FACES} = await import('../src/soldier/riddle/faces.js'), type = (face, r, s, ui, digits) => { for (const n of digits) face.press(r,s,ui,'digit',n); return face.press(r,s,ui,'go') }
+  for (const seed of [3,58,204]) {
+    const r = RIDDLES.radio.make(seed,1), s = {tuned:true}, ui = FACES.radio.start(r,s)
+    // As heard is never the code itself (radio.js), and the first thing tried.
+    assert.equal(RIDDLES.radio.act(r,s,type(FACES.radio,r,s,ui,r.heard)),'miss')
+    const right = RIDDLES.radio.solve(r,s)
+    assert.deepEqual(type(FACES.radio,r,s,ui,right.code),right)
+    const k = RIDDLES.safe.make(seed,1), t = RIDDLES.safe.fresh(k), hands = FACES.safe.start(k,t,1)
+    assert.deepEqual(type(FACES.safe,k,t,hands,[1,2]),{dial:[1,1,2]})
+    assert.deepEqual(type(FACES.safe,k,t,hands,[3,4]),{dial:[1,3,4]})
+  }
+})

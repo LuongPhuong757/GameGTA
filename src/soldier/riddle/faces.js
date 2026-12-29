@@ -19,7 +19,7 @@
 //   turn(s)                  → what of `s` has to change for the hands to
 //                              begin anew, if not any of it
 import {seen,words} from './bomb.js'
-import {FORMS,cell,looks} from './radio.js'
+import {FORMS,ORDER,cell,looks} from './radio.js'
 import {ALPHABET,rule} from './cipher.js'
 import {besides,ways} from './locks.js'
 import {HIGH,lampOf,lamps,trace as current} from './grid.js'
@@ -86,7 +86,8 @@ const radio = {title:'Bộ đàm của địch',well:'Đã nghe được',
     if (what === 'at') ui.at = +n
     if (what === 'go') return s.tuned ? {code:[...list]} : {set:[...list]}
     if (s.tuned) {
-      if (what === 'digit') { list[ui.at] = n; ui.at = Math.min(2,ui.at+1) }
+      // Past the last he is at the first again, to write another code over it.
+      if (what === 'digit') { list[ui.at] = n; ui.at = turn(ui.at,1,3) }
       if (what === 'left' || what === 'right') ui.at = hold(ui.at,what === 'left' ? -1 : 1,most)
       if (what === 'up' || what === 'down') list[ui.at] = turn(list[ui.at],what === 'up' ? 1 : -1,10)
       if (what === 'more' || what === 'less') { ui.at = +n; list[ui.at] = turn(list[ui.at],what === 'more' ? 1 : -1,10) }
@@ -99,14 +100,14 @@ const radio = {title:'Bộ đàm của địch',well:'Đã nghe được',
   },
   device(r, s, ui) {
     const name = `<div class="name"><small>Tên máy</small><strong>${r.name}</strong></div>`
-    if (s.tuned) return `<div class="radio">${name}<div class="heard"><small>Nghe được 3 số</small><p>${r.heard.map(n => `<b>${n}</b>`).join('')}</p></div></div>
+    if (s.tuned) return `<div class="radio">${name}<div class="heard"><small>Nghe được 3 số, <strong>chưa phải mã</strong></small><p>${r.heard.map((n,k) => `<span><b>${n}</b><small>${ORDER[k]}</small></span>`).join('')}</p></div></div>
       <div class="dials code"><small>Nhập mã</small>${ui.code.map((n,k) => `<div class="wheel${on(ui.at === k)}"><button data-do="more:${k}" aria-label="Tăng">▲</button><button class="face" data-do="at:${k}"><small>Ô ${k+1}</small>${n}</button><button data-do="less:${k}" aria-label="Giảm">▼</button></div>`).join('')}</div>${go('Gửi mã',step(1,2))}`
     return `<div class="radio">${name}${wave(r.knobs.map((k,n) => k.gives[ui.set[n]]))}</div>
       <div class="knobs">${r.knobs.map((k,n) => `<div class="knob${on(ui.at === n)}"><small>${k.name}</small><button data-do="less:${n}" aria-label="Giảm">◀</button><button class="dial" data-do="at:${n}" style="--turn:${(ui.set[n]/(k.gives.length-1)*270-135).toFixed(0)}deg"><i></i></button><button data-do="more:${n}" aria-label="Tăng">▶</button><strong>${label(k,ui.set[n])}</strong></div>`).join('')}</div>${go('Bắt sóng',step(0,2))}`
   },
   keys:(r, s) => s.tuned ? [['0–9','nhập số'],['← →','chọn ô'],['Enter','gửi']] : [['↑ ↓','chọn núm'],['← →','vặn'],['Enter','bắt sóng']],
   told:(r, s) => RIDDLES.radio.tell(r,s),
-  sheet:(r, s, pick) => s.tuned ? lead(step(1,2)+' Ghép 3 số nghe được thành mã:')+r.cells.map((c,k) => row(k,pick,`<span class="big">${cell(c,k)}</span>`)).join('')
+  sheet:(r, s, pick) => s.tuned ? lead(step(1,2)+' Số nghe được <b>chưa phải mã</b>. Điền từng ô theo bảng này:')+r.cells.map((c,k) => row(k,pick,`<span class="big">${cell(c,k)}</span>`)).join('')
     : lead(step(0,2)+' Tìm <b>tên ghi trên máy</b>, chỉnh sóng trên máy cho giống sóng này.')+r.list.map((o,k) => row(k,pick,`<span class="call"><strong>${o.name}</strong>${o.wave[0]} đỉnh, cao ${o.wave[1]} ô${o.wave.length > 2 ? '<br>sóng '+FORMS[o.wave[2]] : ''}</span>${wave(o.wave,false)}`)).join('')}
 
 const cipher = {title:'Máy mật mã',well:'Đã giải mã',
@@ -172,7 +173,7 @@ const safe = {title:'Két sắt hai ổ khóa',well:'Két đã mở',two:true,tu
     const [first,last] = [mine(ui)[0]*2,mine(ui).at(-1)*2+1], hold = k => Math.max(first,Math.min(last,k)), put = v => { ui.dials[ui.at >> 1][ui.at%2] = (v+10)%10 }
     ui.at = hold(['at','more','less'].includes(what) ? +n : ui.at)
     const now = ui.dials[ui.at >> 1][ui.at%2]
-    if (what === 'digit') { put(n); if (!(ui.at%2)) ui.at++ }
+    if (what === 'digit') { put(n); ui.at ^= 1 }
     if (what === 'left' || what === 'right') ui.at = hold(ui.at+(what === 'left' ? -1 : 1))
     if (what === 'up' || what === 'more') put(now+1)
     if (what === 'down' || what === 'less') put(now-1)
