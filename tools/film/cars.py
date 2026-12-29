@@ -19,7 +19,7 @@ def shape(name, sheet):
     k, b, base = kit(sheet); v = k['meshes'][name]; at_, n, first, count = v['lods'][0]; q = np.frombuffer(b,np.uint8,24*n,base+at_).reshape(n,24); pos = q[:,:6].copy().view('<i2')/2000.; uv = q[:,6:10].copy().view('<u2')/65535.; nor = q[:,10:13].copy().view('i1')/127.; ex = q[:,13:18]; tri = np.frombuffer(b,'<u2',count,base+first).reshape(-1,3).astype(int); out = []
     p = np.stack([pos[:,0],-pos[:,2],pos[:,1]],1); m = np.stack([nor[:,0],-nor[:,2],nor[:,1]],1); w = ex[:,2][tri[:,0]]; lo = p[:,2].min()
     for a in range(len(v['axles'])+1):
-        t = tri[w == a]
+        t = tri[w == a]; k_ = np.unique(np.sort(t,1),axis=0,return_index=True)[1]; ok = np.zeros(len(t),bool); ok[k_] = 1; t = t[ok&(t[:,0] != t[:,1])&(t[:,1] != t[:,2])&(t[:,0] != t[:,2])]   # Blender falls over a triangle that is none, or is there twice
         if not len(t): continue
         u, inv = np.unique(t,return_inverse=True); c = np.array([0,-v['axles'][a-1][0],v['axles'][a-1][1]]) if a else np.zeros(3); me = bpy.data.meshes.new(f'{name} {a}'); me.from_pydata((p[u]-c).tolist(),[],inv.reshape(-1,3).tolist()); lay = me.uv_layers.new(name='uv'); lay.data.foreach_set('uv',np.c_[uv[t.ravel(),0],1-uv[t.ravel(),1]].astype('f4').ravel()); me.polygons.foreach_set('use_smooth',np.ones(len(t),bool)); me.normals_split_custom_set_from_vertices(m[u].tolist())
         for label,x in (('kind',ex[u,0].astype('f4')),('ahead',(p[u,1] < 0).astype('f4'))): g = me.attributes.new(label,'FLOAT','POINT'); g.data.foreach_set('value',x)

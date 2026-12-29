@@ -97,6 +97,8 @@ def muted(t, k):
     hard = (k != 8)&(k != 10)&(k != 15)&(t[:,2] > t[:,1]); t[hard] = t[hard]*.25+(t[hard]@np.array([.3,.55,.15]))[:,None]*np.array([1.03,1,.95])*.75
     return np.clip(t,0,1)
 def mesh(name, pos, tri, nor=None, uv=None, tint=None, more={}, mat=None, home=None):
+    tri = np.asarray(tri).reshape(-1,3); flat = (tri[:,0] == tri[:,1])|(tri[:,1] == tri[:,2])|(tri[:,0] == tri[:,2])
+    if flat.any(): tri = tri[~flat]   # with one of these Blender falls over
     me = bpy.data.meshes.new(name); n = len(pos); f = len(tri); me.vertices.add(n); me.vertices.foreach_set('co',np.asarray(pos,'f4').ravel()); me.loops.add(3*f); me.loops.foreach_set('vertex_index',np.asarray(tri,'i4').ravel()); me.polygons.add(f); me.polygons.foreach_set('loop_start',np.arange(0,3*f,3,'i4')); me.polygons.foreach_set('loop_total',np.full(f,3,'i4'))
     me.update(calc_edges=True)
     if uv is not None: l = me.uv_layers.new(name='uv'); l.data.foreach_set('uv',np.asarray(uv,'f4')[np.asarray(tri).ravel()].ravel())
@@ -122,8 +124,19 @@ def solid(k, wet=0., dark=1.):
     h = f'{PH}/{name}/height.jpg'; n.bump(n.grey(n.photo(name,size,'height' if os.path.exists(h) else 'color')),deep,.8); n.tell(color=own,rough=r,metal=.0 if k not in (14,) else .6)
     return n.m
 def glass(lit=0.):
-    """Panes that stand alone: they mirror, a little unevenly, and some rooms behind them are lit."""
-    n = Net('city glass'); t = n.attr('tint').outputs['Color']; g = n.attr('glowing').outputs['Fac']; q = n.noise(.55,1.); n.bump(q,.012,.25); n.tell(color=n.mix(1.,t,(.10,.11,.12,1),'MULTIPLY'),rough=.05,spec=.9,glow=n.mix(1.,t,(1.,.72,.42,1),'MULTIPLY'),bright=n.math('MULTIPLY',g,lit)); return n.m
+    """Panes that stand alone. They mirror, a little unevenly; behind those that are lit there is a room, its things
+    shifting as one passes; and high up, where one pane is a whole tower, it is parted into storeys and bays."""
+    n = Net('city glass'); t = n.attr('tint').outputs['Color']; g = n.attr('glowing').outputs['Fac']; geo = n.add('NewGeometry')
+    def vec(op, a, b): v = n.add('VectorMath',operation=op); n.join(a,v.inputs[0]); n.put(v.inputs[3] if op == 'SCALE' else v.inputs[1],b); return v.outputs[0]
+    def behind(deep, size, high):   # what stands `deep` metres behind the pane, out of focus: light and dark
+        m = n.add('Mapping'); m.inputs['Scale'].default_value = (1/size,1/size,high/size); n.join(vec('SUBTRACT',geo.outputs['Position'],vec('SCALE',geo.outputs['Incoming'],deep)),m.inputs['Vector']); return n.noise(1.,1.,m.outputs[0])
+    hue = n.ramp(behind(6.,5.,.3),.3,.7); room = n.math('MULTIPLY',n.ramp(behind(1.2,.55,.7),.34,.62,.18,1.),n.ramp(behind(4.,2.4,1.),.32,.66,.12,1.2))
+    sep = n.add('SeparateXYZ'); n.join(geo.outputs['Position'],sep.inputs[0]); z = sep.outputs[2]; room = n.math('MULTIPLY',room,n.fmix(n.ramp(z,.3,3.2),.35,1.25))
+    warm = n.mix(hue,(1.,.50,.20,1),(1.,.80,.55,1)); q = n.noise(.55,1.)
+    # The towers.
+    tall = n.math('GREATER_THAN',z,24.); along = n.math('ADD',sep.outputs[0],sep.outputs[1]); up, by = n.math('DIVIDE',z,3.7), n.math('DIVIDE',along,1.7); fu, fb = n.math('FRACT',up), n.math('FRACT',by); bar = n.math('MAXIMUM',n.math('LESS_THAN',fu,.26),n.math('LESS_THAN',fb,.10)); cell = n.add('CombineXYZ'); n.join(n.math('FLOOR',up),cell.inputs[0]); n.join(n.math('FLOOR',n.math('DIVIDE',along,5.1)),cell.inputs[1]); W = n.add('TexWhiteNoise',noise_dimensions='2D'); n.join(cell.outputs[0],W.inputs[0]); on = n.math('MULTIPLY',n.math('GREATER_THAN',W.outputs[0],.80),n.math('SUBTRACT',1.,bar))
+    own = n.mix(n.math('MULTIPLY',tall,bar),n.mix(1.,t,(.10,.11,.12,1),'MULTIPLY'),(.10,.105,.11,1)); n.bump(q,.012,.25)
+    n.tell(color=own,rough=n.fmix(n.math('MULTIPLY',tall,bar),.05,.6),spec=.9,glow=warm,bright=n.fmix(tall,n.math('MULTIPLY',n.math('MULTIPLY',g,lit),room),n.math('MULTIPLY',on,.9*lit))); return n.m
 def walls(lit=0.):
     """The houses' fronts further off: stone or brick, and a window in each cell of their grid."""
     n = Net('city walls'); uv = n.add('UVMap',uv_map='uv').outputs[0]; bay = n.attr('bay'); house = n.attr('house'); B = n.add('SeparateColor'); n.join(bay.outputs['Color'],B.inputs[0]); H = n.add('SeparateColor'); n.join(house.outputs['Color'],H.inputs[0]); U = n.add('SeparateXYZ'); n.join(uv,U.inputs[0])

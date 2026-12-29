@@ -25,6 +25,9 @@ def of(name, im, wool=None):
             else:
                 # The weave where it is rough: cloth, not leather nor a hand.
                 bare = n.attr('hand').outputs['Fac']; cloth = n.math('MULTIPLY',n.ramp(rough,.60,.78),n.math('SUBTRACT',1.,bare)); g = n.grey(n.photo('rough_linen',.22,'color',rest)); turn = fine(n.photo('rough_linen',.22,'height',rest),.0016,cloth,turn); colour = n.mix(n.math('MULTIPLY',cloth,.55),colour,n.mix(1.,colour,n.ramp(g,.15,.60,.55,1.35),'MULTIPLY')); n.join(n.math('MULTIPLY',cloth,.18),P.inputs['Sheen Weight'])
+                if name.endswith('-q'):
+                    # The squad's green has been washed often, and creases where they bend.
+                    colour = n.mix(cloth,colour,n.mix(1.,colour,(1.22,.92,.98,1),'MULTIPLY')); m = n.add('Mapping'); m.inputs['Scale'].default_value = (1,1,1.9); n.join(rest,m.inputs['Vector']); w = n.noise(5.5,2.5,m.outputs[0]); fold = n.math('SUBTRACT',1.,n.math('ABSOLUTE',n.math('SUBTRACT',n.math('MULTIPLY',w,4.),2.))); turn = fine(fold,.011,n.math('MULTIPLY',cloth,.55),turn); q.inputs[0].default_value = 1.7; colour = n.mix(cloth,colour,n.mix(1.,colour,grey3(n,n.ramp(n.noise(3.2,4.,rest),.3,.7,.72,1.22)),'MULTIPLY'))
                 n.join(n.math('MULTIPLY',bare,.25),P.inputs['Subsurface Weight']); P.inputs['Subsurface Radius'].default_value = (1,.36,.22); P.inputs['Subsurface Scale'].default_value = .006
         n.put(P.inputs['Base Color'],colour); n.put(P.inputs['Roughness'],rough); n.join(turn,P.inputs['Normal']); out.append(n.m)
     return out
