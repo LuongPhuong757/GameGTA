@@ -29,7 +29,8 @@ const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,h
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy về phía phòng thu',place:'chan',on:street(3142,88),within:18,lines:[
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines],
-  at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]]]})
+  at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
+    [.62,['Hà','Chốt chặn còn bốn trăm mét. Bốn trăm mười hai, nói cho đúng.',{ha:'alive'}]],[.62,['Cắt','Chắc còn bốn trăm mét nữa. ...Không ai cãi cả.',{...HA,ha:'dead'}]]]})
 // While the boat is coming in.
 const SHORE = {goal:'Giữ bến cho thuyền cập vào',force:{waves:1,size:4,shooters:3,skill:.92,roles:['rush','bomber']},lines:[['Lâm','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',LAM],['Hà','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',HA]]}
 const TOLD = ['Khôi','Tất cả các chốt: cậu ta đang xuống phố. Cho xe đuổi theo. Bắn vào xe.'], LOST = ['Lính Khôi','Đại tá bị thương rồi, ai chỉ huy đây? ...Cứ đuổi theo nó đã!']
