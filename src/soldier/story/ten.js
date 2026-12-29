@@ -18,7 +18,7 @@
 // after those of the city, which are the squad's. `start`: just where he stands at first.
 import {BOMBS,BREAKS,CAMP,CELLS,LEVEL,MET,RAIL,UP,WORKS,tower} from './eiffel.js'
 import {scene,solids} from './climb.js'
-import {endings} from './saga.js'
+import {HA,LAM,endings} from './saga.js'
 
 // How many pieces of evidence there are to be had, and how many it takes.
 export const MOST = 7, ENOUGH = 4
@@ -88,8 +88,10 @@ const beats = [
 
   wires(0,2,[150,180],'mé nam'),wires(1,3,[190,220],'mé bắc'),
   // The engineer who mends what is broken, or makes it stronger still.
-  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Cột gãy à? Tôi dựng được máy phát từ đồ bỏ đi mà. Cho tôi hai phút... Xong, sóng lên lại rồi!']]},
-  {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.']]},
+  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Cột gãy à? Tôi dựng được máy phát từ đồ bỏ đi mà. Cho tôi hai phút... Xong, sóng lên lại rồi!',LAM],
+    ['Kỹ sư Nguyệt','Cột gãy à? Máy hỏng tới mấy tôi cũng làm cho kêu được. Hai phút... Xong, sóng lên lại rồi!',HA]]},
+  {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',LAM],
+    ['Kỹ sư Nguyệt','Nguyệt đây, tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',HA]]},
 
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
     ['Khôi','Đủ rồi. Để tôi.'],['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']]},
@@ -108,7 +110,9 @@ const beats = [
   {kind:'talk',when:{colonel:'arrest'},lines:[['Khôi','Tòa à? Được. Bốn mươi người của tôi cũng đáng được nhắc tên.']]},
   {kind:'talk',when:{colonel:'spare'},lines:[['Khôi','Cậu vẫn ngó bên phải trước. ...Cảm ơn, Cắt.']]},
   {kind:'talk',when:{colonel:'kill',lam:'alive'},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Ông dạy tôi đừng bỏ ai lại. Ông thì tôi bỏ.']]},
-  {kind:'talk',when:{colonel:'kill',lam:['dead',null]},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Cái này là cho Lâm.']]},
+  {kind:'talk',when:{colonel:'kill',lam:['dead',null]},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Cái này là cho Lâm.',LAM],
+    // Not for Lâm: that round was his own.
+    ['Cắt','Cái này là cho Hà. Phần của Lâm, tôi tự mang.',{...HA,ha:['dead',null]}],['Cắt','Lâm chết vì tôi. Mọi thứ khác là vì ông.',{...HA,ha:'alive'}]]},
   {kind:'choose',id:'air',save:true,goal:'Chọn điều sẽ phát đi',options:[
     {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt trên báo cáo giả'},
     {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
@@ -124,10 +128,10 @@ const beats = [
   {kind:'go',save:true,goal:'Ra lưới sắt phía đông nhìn xuống',place:'rail',on:RAIL,within:1.7,aloft:true},
   last('truth',{reach:'far',air:'all'},[
     ['Vy','Nhìn xuống kìa, Cắt! Đèn... Họ đang kéo về chân tháp!'],
-    ['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.']]),
+    ['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.',LAM],['Cắt','Để họ tìm. Tôi còn phải khai chuyện của Lâm nữa.',HA]]),
   last('heroes',{reach:'far',air:'hide'},[
     ['Vy','Họ về rồi, kín cả bãi cỏ. Họ gọi tên các anh. Họ gọi các anh là người hùng.'],
-    ['Cắt','Còn cô gọi là gì?'],['Vy','Tôi giữ trang cuối. Tôi sẽ không nói. Nhưng tôi biết.']]),
+    ['Cắt','Còn cô gọi là gì?'],['Vy','Tôi giữ trang cuối. Tôi sẽ không nói. Nhưng tôi biết.',LAM],['Vy','Tôi giữ trang cuối, giữ cả chuyện của Lâm. Tôi sẽ không nói. Nhưng tôi biết.',HA]]),
   last('witness',{reach:'near',colonel:'arrest'},[
     ['Vy','Chỉ có vài ngọn đèn dưới kia. Mấy khu phố gần đây thôi.'],
     ['Khôi','Đưa máy cho tôi. Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
@@ -140,7 +144,9 @@ const beats = [
   // Who speaks last.
   {kind:'talk',when:{brother:'friend'},place:'met',on:MET,lines:[[brother,'Chị! Em leo bộ lên đấy, thang máy sợ quá.'],['Vy','Lại đây. Từ giờ em không phải gác cho ai nữa.']]},
   {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Tôi nghe hết rồi, từ giường bệnh trên thuyền. Về đi, Cắt. Tôi để phần cà phê cho anh.']]},
-  {kind:'talk',when:{lam:['dead',null]},lines:[['Cắt','Lâm, anh nghe thấy không? Bản tin của anh phát rồi đấy.']]}
+  {kind:'talk',when:{...LAM,lam:['dead',null]},lines:[['Cắt','Lâm, anh nghe thấy không? Bản tin của anh phát rồi đấy.']]},
+  {kind:'talk',when:{...HA,ha:'alive'},lines:[['Hà','Tôi nghe hết rồi, từ giường bệnh trên thuyền. Số của Lâm, không sai một chữ.'],['Cắt','Tôi nợ anh ấy một lời xin lỗi.'],['Hà','Vậy thì về đi. Tôi đưa anh tới chỗ anh ấy nằm.']]},
+  {kind:'talk',when:{...HA,ha:['dead',null]},lines:[['Cắt','Lâm, Hà. Bản tin của hai người phát rồi đấy.'],['Cắt','Tôi không xin tha. Tôi chỉ muốn hai người biết vậy.']]}
 ]
 export const ten = {
   title:'Tháp Eiffel', number:10, left:'Còn 1 giờ', next:'Hết truyện', post:'e', base:CAMP, start:{position:[-290,-19.15,1278],yaw:Math.PI/2,pitch:-.09}, dark:true, knows:['grenade','rocket'],
@@ -160,11 +166,19 @@ export const ENDINGS = {
   witness:{n:3,title:'Nhân chứng cuối cùng',text:'Ít người nghe thấy, nhưng Khôi đã khai. Vụ án mở lại, thành phố còn phải chờ thêm một mùa đông.'},
   silence:{n:4,title:'Thành phố bỏ hoang',text:'Không ai tin, không còn ai làm chứng. Thành phố thuộc về Hoàn Cầu. Cắt và Vy đi trong đêm.'}
 }
+// What it comes to besides for one who shot Lâm himself (`held`: 'ha').
+export const GUILT = {
+  truth:'Ở tòa, Cắt tự khai viên đạn đã giết Lâm.',
+  heroes:'Không ai hỏi Lâm chết vì đạn của ai.',
+  witness:'Cắt khai ngay sau Khôi: viên đạn đã giết Lâm là của anh.',
+  silence:'Không ai biết Lâm là ai, và ai đã bắn anh.'
+}
 // Who comes home and who does not, of those there is anything to say of.
 export function fates(f) {
   const home = [], gone = []
   const put = (v, yes, no, name) => { if (v === yes) home.push(name); else if (v === no) gone.push(name) }
   put(f.lam ?? 'dead','alive','dead','Lâm')
+  if (f.held === 'ha') put(f.ha ?? 'dead','alive','dead','kỹ sư Hà')
   put(f.brother,'friend','dead','em trai Vy')
   put(f.family,'saved','lost','gia đình ở khu phố trống')
   put(f.barge,'saved','lost','mười hai người trên sà lan')
@@ -178,6 +192,6 @@ export function ending(f = {}) {
   const e = ENDINGS[f.end]
   if (!e) return null
   const {home,gone} = fates(f), seen = endings(f.end).length
-  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[e.text,home.length && 'Về nhà: '+home.join(', ')+'.',gone.length && 'Không về nữa: '+gone.join(', ')+'.',
+  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[e.text,f.held === 'ha' && GUILT[f.end],home.length && 'Về nhà: '+home.join(', ')+'.',gone.length && 'Không về nữa: '+gone.join(', ')+'.',
     `Bằng chứng ${Math.min(MOST,Number(f.proof) || 0)}/${MOST} (cần ${ENOUGH}) · đã thấy ${seen}/4 kết cục.`].filter(Boolean).map(big).join(' ')}
 }

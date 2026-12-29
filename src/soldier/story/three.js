@@ -1,4 +1,6 @@
-// Chapter 3, "Bến du thuyền": Lâm was stopped on his way out. The marina
+// Chapter 3, "Bến du thuyền": Lâm was stopped on his way out; or, he being
+// dead by the player's own fire (`held`, saga.js), engineer Hà taken in his
+// stead, as the officer's papers tell. The marina
 // where they hold what they took: two of its stores blown up, which and in
 // what order the dice say; a boat full of people with a bomb aboard; then the
 // two boatmen or the ammunition ship, not both; and an officer who makes off
@@ -8,6 +10,7 @@
 // stand guard at its place (`captors`, ../patrol.js) are down. `houses`: those
 // one can walk into that are this chapter's alone: here the boathouse, where
 // the boatmen are held (houses.js).
+import {HA,LAM} from './saga.js'
 import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
 // What is to be blown up in the yard, by the dice: the first of them unseen
@@ -34,11 +37,15 @@ export const three = {
   title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, houses:[BOATHOUSE], friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
-    {kind:'talk',when:{route:['river',null]},lines:[
+    {kind:'talk',when:HA,lines:[
+      ['Vy','Cắt, tin xấu. Chúng biết Lâm mất rồi, nên đang lùng bắt những người từng đo cùng anh ấy.'],
+      ['Cắt','Lâm chết vì đạn của tôi, Vy. Không phải của chúng.'],
+      ['Vy','Tôi biết. Chúng vừa áp giải một kỹ sư qua Bến du thuyền, ngay trước mặt anh. Đừng để mất thêm ai.']]},
+    {kind:'talk',when:{...LAM,route:['river',null]},lines:[
       ['Vy','Cắt, tin xấu. Thuyền chở Lâm bị chặn giữa sông. Tôi nhảy xuống nước nên thoát được.'],
       ['Cắt','Còn Lâm?'],
       ['Vy','Chúng bắt rồi. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
-    {kind:'talk',when:{route:'road'},lines:[
+    {kind:'talk',when:{...LAM,route:'road'},lines:[
       ['Vy','Cắt, tin xấu. Xe chở Lâm bị chặn ở đầu cầu. Tôi lăn xuống bờ sông nên thoát được.'],
       ['Cắt','Còn Lâm?'],
       ['Vy','Chúng bắt rồi, đưa qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
@@ -65,7 +72,8 @@ export const three = {
       ['Vy','Họ bị nhốt trong nhà thuyền mái xanh, phía tây bến. Theo mũi tên tới cửa, nhanh lên!'],
       ['Vy','Chúng canh cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{port:'boatmen'},goal:'Cởi trói cho họ',place:'boatmen',time:3,within:3.2,facts:{boatmen:'saved',arms:'loose'},lines:[
-      ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan của chúng giữ giấy chuyển tù, hắn đang ra ca nô.']]},
+      ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan của chúng giữ giấy chuyển tù, hắn đang ra ca nô.',LAM],
+      ['Người lái thuyền','Chúng vừa chở một cô kỹ sư đi! Tên sĩ quan giữ giấy chuyển tù, hắn đang ra ca nô.',HA]]},
     {kind:'talk',when:{port:'boatmen',family:'saved'},gift:{kind:'rocket',id:'port-kin'},lines:[
       ['Người lái thuyền','Em gái tôi kể rồi, anh cứu cả nhà nó. Cầm lấy thùng này, tôi giấu của chúng đấy.']]},
     {kind:'break',save:true,when:{port:'ship'},limit:[150,180],goal:'Đánh chìm tàu đạn',place:'ship',what:'ship',on:quay(38,-1990.4),gift:{kind:'tnt',id:'port-s'},force:{waves:1,shooters:2,skill:.84,roles:['rush','bomber']},facts:{boatmen:'lost',arms:'sunk'},lines:[
@@ -73,7 +81,8 @@ export const three = {
       ['Vy','Cả một toán lính bốc vác đang chạy lại, chúng không để anh yên đâu!']]},
     {kind:'talk',when:{port:'ship'},lines:[
       ['Vy','Nó chìm rồi. Còn hai người lái thuyền... tôi mất tín hiệu của họ.'],
-      ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù, có tên Lâm!']]},
+      ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù, có tên Lâm!',LAM],
+      ['Vy','Khoan, có tên sĩ quan chạy ra ca nô. Hắn cầm giấy chuyển tù của người vừa bị bắt!',HA]]},
 
     {kind:'fight',save:true,limit:[150,180],goal:'Quét sạch cầu tàu trước khi hắn đi xa',gift:{kind:'rocket',id:'port-r'},force:{waves:1,size:5,shooters:2,skill:.86,roles:['captain','rush','bomber','medic']},lines:[
       ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
@@ -83,12 +92,17 @@ export const three = {
       ['Vy','Hắn chạy rồi! Bám sát rồi bắn vào máy, hoặc húc thẳng vào hắn!']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
     {kind:'clear',save:true,patrol:1,captors:6,shields:1,goal:'Cập bờ phía tây, dọn sạch bãi cát',place:'beach',on:quay(-195,-1950),lines:[
-      ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".'],
-      ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, nhưng chúng đang giữ bãi. Dọn sạch rồi hãy lên.']]},
+      ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".',LAM],
+      ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, nhưng chúng đang giữ bãi. Dọn sạch rồi hãy lên.',LAM],
+      ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống tới khi có cuốn sổ".',HA],
+      ['Vy','Hà đo cùng Lâm. Vậy là cô ấy còn sống. Vào bãi cát phía tây đi, chúng đang giữ bãi. Dọn sạch rồi hãy lên.',HA]]},
     {kind:'talk',cut:true,lines:[
-      ['Vy','Kyoto nằm sau Chốt B. Cuốn sổ trước, rồi tới Lâm.'],
-      ['Cắt','Tôi hứa với anh ấy là đi được.'],
-      ['Vy','Vậy thì giữ lời. Nhưng phải có cuốn sổ, nếu không cứu ra cũng chẳng ai tin anh ấy.']]}
+      ['Vy','Kyoto nằm sau Chốt B. Cuốn sổ trước, rồi tới Lâm.',LAM],
+      ['Cắt','Tôi hứa với anh ấy là đi được.',LAM],
+      ['Vy','Vậy thì giữ lời. Nhưng phải có cuốn sổ, nếu không cứu ra cũng chẳng ai tin anh ấy.',LAM],
+      ['Vy','Kyoto nằm sau Chốt B. Lấy cuốn sổ Lâm để lại trước, rồi tới Hà.',HA],
+      ['Cắt','Lâm thì tôi không đưa ra được. Hà thì phải được.',HA],
+      ['Vy','Vậy phải có cuốn sổ. Không có nó, cứu ra cũng chẳng ai tin cô ấy.',HA]]}
   ]
 }
 // They sit bound till someone cuts them loose, and have left by the time he is

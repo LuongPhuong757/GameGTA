@@ -6,6 +6,7 @@
 // `quiet` they have still to call the rest: once they do, what follows is
 // loud and against time. In the ones with `spares` someone stands before him.
 import {BREAKS,HIDES,SETS,WATCH,WAYS,WORKS,brother,kyoto} from './kyoto.js'
+import {HA,LAM} from './saga.js'
 import {createStealth} from './stealth.js'
 
 const GATE = {goal:'Tới cổng lớn Kyoto',place:'gate',on:kyoto(226,239),within:12}
@@ -67,7 +68,8 @@ export const four = {
   beats:[
     {kind:'talk',lines:[
       ['Vy','Tôi thả anh ở sau lưng Chốt B, chúng không biết đâu. Kyoto ở cuối đại lộ này.'],
-      ['Cắt','Lâm giấu cuốn sổ ở chỗ nào trong đó?'],
+      ['Cắt','Lâm giấu cuốn sổ ở chỗ nào trong đó?',LAM],
+      ['Cắt','Trước khi mất, Lâm chỉ kịp nói cuốn sổ ở Kyoto. Chỗ nào trong đó?',HA],
       ['Vy','Chỉ có một máy mã trong khu ghi lại. Và chúng cũng đang tìm nó để đốt.']]},
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Tôi chở thêm cho anh một thùng đây. Mạng tôi còn là nhờ anh.']]},
@@ -114,12 +116,16 @@ export const four = {
       ['Vy','Theo cột khói mà chạy! Lửa chưa cháy hết đâu!']]})),
     {kind:'use',save:true,when:{book:null},goal:'Đọc cuốn sổ',place:'ledger',prop:'ledger',time:6,facts:{book:'read',proof:'+1'},lines:[
       ['Cắt','Số đo từng giờ, chép tay. Không có khí độc. Chưa bao giờ có.'],
-      ['Cắt','Trang cuối có chữ ký của tổ Chim Cắt. Và tên hai người cùng đo: kỹ sư Hà, kỹ sư Tín.'],
+      ['Cắt','Trang cuối có chữ ký của tổ Chim Cắt. Và tên hai người cùng đo: kỹ sư Hà, kỹ sư Tín.',LAM],
+      ['Cắt','Trang cuối có chữ ký của tổ Chim Cắt. Và ba người cùng đo: kỹ sư Hà, kỹ sư Tín, kỹ sư Nguyệt.',HA],
       ['Vy','Tổ của anh đã ký vào đó sao?']]},
     {kind:'use',timed:true,when:{book:'lost'},goal:'Dập lửa, cứu trang sổ',place:'ledger',prop:'ledger',time:5,sets:'fire',wake:HALF,lines:[
-      ['Cắt','Cháy gần hết. Còn nửa trang: chữ ký của tổ Chim Cắt, với tên hai người đo.'],
-      ['Cắt','Kỹ sư Hà, kỹ sư Tín. Nửa trang này không đủ để ai tin.'],
-      ['Vy','Vậy thì ta cần chính hai người đó.']]},
+      ['Cắt','Cháy gần hết. Còn nửa trang: chữ ký của tổ Chim Cắt, với tên hai người đo.',LAM],
+      ['Cắt','Cháy gần hết. Còn nửa trang: chữ ký của tổ Chim Cắt, với tên ba người đo.',HA],
+      ['Cắt','Kỹ sư Hà, kỹ sư Tín. Nửa trang này không đủ để ai tin.',LAM],
+      ['Vy','Vậy thì ta cần chính hai người đó.',LAM],
+      ['Cắt','Kỹ sư Hà, kỹ sư Tín, kỹ sư Nguyệt. Nửa trang này không đủ để ai tin.',HA],
+      ['Vy','Vậy thì ta cần chính những người đó.',HA]]},
     {kind:'talk',when:{kyoto:null},gift:{kind:'cover',id:'four-still'},facts:{kyoto:'quiet'},lines:[
       ['Vy','Anh đi êm quá, nửa trại của chúng còn đang ngủ. Lúc ra sẽ bớt hẳn một toán.']]},
 
@@ -155,18 +161,23 @@ export const four = {
       ['Vy','Chúng sẽ nói ta viết ra nó. Phải có người đo đứng ra làm chứng.']]},
     {kind:'talk',cut:true,when:{book:'lost'},lines:[
       ['Cắt','Chỉ còn nửa trang giấy cháy.'],
-      ['Vy','Nửa trang có hai cái tên. Người thì chúng không đốt được.']]},
+      ['Vy','Nửa trang có hai cái tên. Người thì chúng không đốt được.',LAM],
+      ['Vy','Nửa trang có ba cái tên. Người thì chúng không đốt được.',HA]]},
     {kind:'talk',when:{brother:'friend'},lines:[
-      ['Vy','Em tôi vừa nhắn: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.'],
+      ['Vy','Em tôi vừa nhắn: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
+      ['Vy','Em tôi vừa nhắn: kỹ sư Tín và kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA],
       ['Cắt','Cậu ấy còn ở trong đó à?'],
-      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. Ta đi cứu hai người kia trước.']]},
+      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. Ta đi cứu hai người kia trước.',LAM],
+      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. Ta ra đảo trước, rồi lên lâu đài đón Hà.',HA]]},
     {kind:'talk',when:{brother:'bound'},lines:[
-      ['Vy','Tôi tìm ra rồi: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.'],
+      ['Vy','Tôi tìm ra rồi: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
+      ['Vy','Tôi tìm ra rồi: kỹ sư Tín và kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA],
       ['Cắt','Còn em trai cô?'],
       ['Vy','Chúng cởi trói cho nó rồi. Ít nhất nó còn sống.']]},
     {kind:'talk',when:{brother:'dead'},lines:[
       ['Cắt','Vy, tôi...'],
-      ['Vy','Đừng. Kỹ sư Hà với kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.'],
+      ['Vy','Đừng. Kỹ sư Hà với kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
+      ['Vy','Đừng. Kỹ sư Tín với kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA],
       ['Vy','Đi cứu họ đi. Đừng nói gì với tôi lúc này.']]}
   ]
 }

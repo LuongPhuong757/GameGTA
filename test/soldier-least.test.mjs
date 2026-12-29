@@ -104,7 +104,7 @@ test('nobody sets out so late that the time could not be kept; and a beat may as
 })
 
 test('the chapters: no task much under two minutes, no time limit under 150 s, and all of it can be done in time', () => {
-  for (const n of [1,3,4,7,8,9,10]) {
+  for (const n of [1,3,4,5,6,7,8,9,10]) {
     const rows = lengths(n)
     for (const {k,b,task,tight} of rows) {
       assert.ok(task >= LEAST*.9,`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
