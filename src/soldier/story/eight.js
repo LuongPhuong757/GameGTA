@@ -123,7 +123,7 @@ export const eight = {
     {kind:'boss',phase:2,save:true,timed:true,cut:true,goal:'Hạ Nhạn',place:'truoc-tram',on:FRONT,lines:[
       ['Nhạn','Đèn ngoài bến tắt là mọi người về đủ rồi. Thế còn em?'],
       ['Cắt','Dao của em ấy bay theo vệt. Đứng vào khoảng giữa!']],
-      at:[[.6,['Nhạn','Anh nương tay đấy à? Đừng.']]]},
+      at:[[.6,['Nhạn','Anh nương tay đấy à? Đừng làm thế.']]]},
     {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
       [null,'',null,{for:2.2}],
       ['Nhạn','Chị ấy ở chỗ ông Khôi. Giấu ở đâu thì ông ấy không nói với em.']]},
@@ -139,7 +139,7 @@ export const eight = {
     {kind:'talk',when:{grid:'lit'},rival:'gone',bare:true,mood:'tender',facts:{nhan:'home'},lines:[[null,'',null,{for:3.4}]]},
     {kind:'talk',when:{grid:['dark',null]},rival:'down',mood:'sorrow',cut:true,lines:[
       ['Cắt','Đèn tắt, anh tưởng em về rồi.'],
-      ['Nhạn','Ai chẳng nói thế được. Giấy đâu?'],
+      ['Nhạn','Ai chẳng nói thế được. Thế giấy đâu, anh?'],
       [null,'',null,{for:3}]]},
     {kind:'talk',when:{grid:['dark',null]},rival:'gone',mood:'sorrow',facts:{nhan:'lost'},lines:[
       ['Nhạn','Tối quá, Cắt. Hệt như đêm đó.'],

@@ -48,7 +48,7 @@ export const FIGHTS = {
   hill:{chapter:4,rolls:{out:0},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 0,at:[-416,4.9,-944],wait:34},
   lane:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 1,at:[4109.5,-19,-262],wait:8},
   market:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 2,at:[4110,-19,-340],wait:6},
-  yard:{chapter:6,rolls:{},facts:{engineer:null},find:b => b.duel?.at === 'north' && b.when?.engineer === null,at:[4489,-18.6,-285.6],wait:22},
+  yard:{chapter:6,rolls:{},facts:{engineer:null},find:b => b.duel?.at === 'north',at:[4489,-18.6,-285.6],wait:22},
   smoke:{chapter:8,rolls:{},facts:{grid:'lit'},find:b => b.kind === 'boss' && b.phase === 1,at:[-318,-19.1,-93],wait:6},
   blades:{chapter:8,rolls:{},facts:{grid:'dark'},find:b => b.kind === 'boss' && b.phase === 2,at:[-318,-19.1,-93],wait:6},
   square:{chapter:7,rolls:{tank:0},facts:{khoi:'free',arms:'loose'},find:b => b.kind === 'break' && b.when?.arms === 'loose',at:[-40,-19.1,-60],wait:22},
