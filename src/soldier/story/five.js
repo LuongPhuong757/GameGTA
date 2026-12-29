@@ -86,8 +86,9 @@ export const five = {
     {kind:'go',save:true,roll:['off',0],back:ashore(HIDDEN),goal:'Lấy ca nô, rời đảo',place:'sea',on:SEA,within:44,lines:[
       ['Cắt','Lên thuyền! Cúi đầu xuống!']]},
     ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Chặn ca nô của chỉ huy đảo',quarry:{who:'boat',way},lines:[
-      ['Vy','Chỉ huy đảo phóng ca nô đi báo tin cho lâu đài! Lấy ca nô, chặn hắn lại!']],
-      at:[[.4,['Cắt','Hắn mà tới nơi thì Lâm bị chuyển đi mất.']],[.75,['Vy','Sắp hết vùng nước trống rồi. Kết thúc đi!']]]})),
+      ['Vy','Chỉ huy đảo phóng ca nô đi báo tin cho lâu đài! Lấy ca nô, chặn hắn lại!'],
+      ['Cắt','Hắn định chạy vòng quanh đảo cho ta mất dấu. Bám theo cho máy hắn đuối, rồi đâm.']],
+      at:[[.4,['Cắt','Hắn mà tới nơi thì Lâm bị chuyển đi mất.']],[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
     {kind:'talk',cut:true,lines:[
       ['Vy','Lâm ở trong lâu đài trên núi. Đường lên đó phải qua Căn cứ C.'],
       ['Cắt','Sân nhỏ phía tây, tường nứt, dấu vàng. Tôi nhớ rồi.'],

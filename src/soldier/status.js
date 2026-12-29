@@ -236,8 +236,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (now.line) { text(line.children[0],now.line.who); text(line.children[1],now.line.text) }
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
-      const left = Math.ceil(now.limit)
-      text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
+      const goal = beat.kind === 'chase' && guide?.quarry?.goal || beat.goal, left = Math.ceil(now.limit)
+      text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()

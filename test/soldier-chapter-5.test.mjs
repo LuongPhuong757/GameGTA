@@ -13,8 +13,8 @@ import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quar
 import {five,heldIn} from '../src/soldier/story/five.js'
 import {isle,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,PRISON_ROOMS,RUNS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
 import {createBanks} from '../src/soldier/afloat/banks.js'
-import {along,fresh,helm,pursue,road} from '../src/soldier/quarry.js'
-import {advance,launch,sail} from '../src/soldier/afloat/hull.js'
+import {SWIFT,along,fresh,helm,pursue,ram,road,spent} from '../src/soldier/quarry.js'
+import {KINDS,advance,bump,launch,sail} from '../src/soldier/afloat/hull.js'
 import {shore,outlines} from '../src/coast/shore/index.js'
 import {SHORE} from '../src/island/water/shore-data.js'
 import {ISLES} from '../src/island/water/isles.js'
@@ -93,29 +93,32 @@ test('no one is left on the island, or on the water, without a boat; and the one
   assert.ok(Math.hypot(START.position[0]-HEAD.position[0],START.position[2]-HEAD.position[2]) < 230)
   for (const [k,way] of RUNS.entries()) {
     const r = road(way)
-    assert.ok(r.long > 900 && r.long < 1250,k+': '+r.long)
+    assert.ok(r.long > 3300 && r.long < 4200,k+': '+r.long)
     assert.deepEqual(way[0],RUNS[0][0],'one berth')
     for (let s = 0; s <= r.long; s += 3) { const p = along(r,s); assert.ok(banks.free(p.x,p.z,s < 60 ? 7 : 25),`${k}: at ${s} m, ${local(p.x,p.z)}`) }
   }
 })
 
-test('the captain keeps to his way and touches nothing; one who sets out late from the jetty still has him, one who stays has not', () => {
+test('the captain keeps to his way and touches nothing; one who sets out late from the jetty rams him, though not before his time; one who stays has not', () => {
   const plots = [[SHORE],...Object.values(ISLES).map(r => [r]),...outlines().flatMap(o => o.rings.map(r => [r]))], DT = 1/60
   const banks = createBanks({waterAt:(x,z) => inland(...local(x,z)) < 0 && !plots.some(r => inside(r,x,z))},geometry({shapes:[...shore(true).flatMap(p => p.solids),...town,...works]},new Vector3()))
   const chase = (way, late) => {
-    const r = road(way), q = fresh({who:'boat',way},r), p = along(r,0), b = launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw}), [x,z] = world(37,112), me = launch({kind:'boat',x,z,yaw:Math.atan2(p.x-x,p.z-z)})
-    let t = 0, hard = 0
-    for (; !q.caught && !q.lost && t < 200; t += DT) {
+    const r = road(way), q = fresh({who:'boat',way},r), p = along(r,0), b = Object.assign(launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw}),{swift:SWIFT}), [x,z] = world(37,112), me = launch({kind:'boat',x,z,yaw:Math.atan2(p.x-x,p.z-z)})
+    let t = 0, hard = 0, early = Infinity
+    const touch = () => { for (const [u,m] of KINDS.boat.rounds) for (const [v,n] of KINDS.boat.rounds) { const ax = Math.sin(me.yaw)*u, az = Math.cos(me.yaw)*u, bx = Math.sin(b.yaw)*v, bz = Math.cos(b.yaw)*v, x = me.x+ax-b.x-bx, z = me.z+az-b.z-bz, l = Math.hypot(x,z); if (l < m+n && ram(q,bump(me,ax-x/l*m,az-z/l*m,x/l,z/l,b,bx+x/l*n,bz+z/l*n))) return true } return false }
+    for (; !q.caught && !q.lost && t < 300; t += DT) {
       const {x,z,yaw} = b, u = me.x, v = me.z, w = me.yaw
       sail(b,DT,helm(q,r,b,DT,banks.free)); advance(b,DT); hard = Math.max(hard,banks.meet(b,x,z,yaw))
-      if (t > late) { const a = Math.atan2(b.x-me.x,b.z-me.z)-me.yaw, off = Math.atan2(Math.sin(a),Math.cos(a)); sail(me,DT,{x:Math.max(-1,Math.min(1,-off*2)),y:Math.abs(off) > .9 || q.d < 9 ? .5 : .92}); advance(me,DT); banks.meet(me,u,v,w) }
+      if (t > late) { const a = Math.atan2(b.x-me.x,b.z-me.z)-me.yaw, off = Math.atan2(Math.sin(a),Math.cos(a)); sail(me,DT,{x:Math.max(-1,Math.min(1,-off*2)),y:Math.abs(off) > .9 ? .5 : .92}); advance(me,DT); banks.meet(me,u,v,w) }
+      if (touch()) break
       pursue(q,r,b,DT,[{x:me.x,z:me.z}])
+      if (t > 8 && !spent(q)) early = Math.min(early,q.d)
     }
-    return {q,t,hard}
+    return {q,t,hard,early}
   }
   for (const [k,way] of RUNS.entries()) {
     const late = chase(way,14), none = chase(way,Infinity)
-    assert.ok(late.q.caught && late.hard === 0,`${k}: ${late.t} s, struck ${late.hard}`)
+    assert.ok(late.q.doom === 'ram' && late.hard === 0 && late.early > 12 && late.t > 95 && late.t < 200,`${k}: ${late.t} s, struck ${late.hard}, ${late.early} m off`)
     assert.ok(none.q.lost && none.t > 15 && none.hard === 0,`${k}: ${none.t} s`)
   }
 })

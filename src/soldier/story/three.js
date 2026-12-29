@@ -2,8 +2,9 @@
 // where they hold what they took: two of its stores blown up, which and in
 // what order the dice say; a boat full of people with a bomb aboard; then the
 // two boatmen or the ammunition ship, not both; and an officer who makes off
-// over the river. See one.js and director.js for how a chapter is written;
-// marina.js for the ground. `breaks`: what TNT brings down; a beat of kind
+// over the river: his boat is rammed, or shot to pieces by a squad, goes up,
+// and his case floats up to be fished out (../quarry.js, `load`). See one.js
+// and director.js for how a chapter is written; marina.js for the ground. `breaks`: what TNT brings down; a beat of kind
 // 'break' lasts till `what` of it is gone. One of kind 'clear': till those who
 // stand guard at its place (`captors`, ../patrol.js) are down. `houses`: those
 // one can walk into that are this chapter's alone: here the boathouse, where
@@ -27,6 +28,10 @@ const raid = (k, a, b) => [
     ['Vy','Trong thùng gần anh có TNT. Tới sát nơi, bấm 7 để đặt, rồi chạy. Anh có năm giây.']]},
   {kind:'break',save:true,roll:['raid',k],limit:[170,205],goal:THEN[b][0],place:b,what:b,on:AT[b],gift:{kind:'tnt',id:'port-again-'+k},force:{waves:1,shooters:2,skill:.84,roles:['rush','bomber','medic']},lines:[
     ['Cắt','Năm giây là nhiều.'],THEN[b][1]]}]
+
+// Before the pier, where boats always lie: whoever falls out on the river
+// comes back to it, never to open water.
+const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
   title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
@@ -75,10 +80,11 @@ export const three = {
       ['Vy','Chúng chặn đường ra cầu tàu. Phá nhanh, ca nô của hắn sắp nổ máy!']]},
     {kind:'break',save:true,limit:[80,105],goal:'Phá cổng cầu tàu',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},lines:[
       ['Vy','Cổng cầu tàu bị hàn kín. Dùng TNT, rồi nhảy lên chiếc ca nô nào cũng được!']]},
-    ...RUNS.map((way,k) => ({kind:'chase',save:true,back:{position:[78,-19.1,-1986],yaw:0,pitch:0},roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way},facts:{proof:'+1'},lines:[
-      ['Vy','Hắn chạy rồi! Bám sát rồi bắn vào máy, hoặc húc thẳng vào hắn!']],
+    ...RUNS.map((way,k) => ({kind:'chase',save:true,back:MOLE,roll:['escape',k],goal:'Đuổi theo ca nô của tên sĩ quan',quarry:{who:'boat',way,load:'Vớt cặp giấy của tên sĩ quan'},facts:{proof:'+1'},lines:[
+      ['Vy','Hắn chạy rồi! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
+      ['Vy','Cặp giấy có lớp chống nước. Thuyền hắn chìm thì nó sẽ nổi lên.']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
-    {kind:'go',save:true,goal:'Cập bờ phía tây',place:'beach',on:quay(-195,-1950),within:22,lines:[
+    {kind:'go',save:true,back:MOLE,goal:'Cập bờ phía tây',place:'beach',on:quay(-195,-1950),within:22,lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".'],
       ['Vy','Vậy là Lâm còn sống. Vào bãi cát phía tây đi, tôi chờ ở đầu sóng.']]},
     {kind:'talk',cut:true,lines:[

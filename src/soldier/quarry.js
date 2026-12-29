@@ -4,10 +4,14 @@
 // it is chase.js. A beat of the story asks for it:
 //
 //   {kind:'chase', goal, quarry:{who:'lam', way}}      way: [[x, z], ...]
-//   {kind:'chase', goal, quarry:{who:'boat', way, men, skill}}
+//   {kind:'chase', goal, quarry:{who:'boat', way, men, skill, load}}
 //   {kind:'chase', goal, quarry:{who:'khoi', way}}     one who may be shot at
 //
-// and it may say otherwise than FOOT and BOAT below. Ways that are proven:
+// and it may say otherwise than FOOT and BOAT below. A boat is never talked
+// into stopping: she is rammed, or shot to pieces by a squad, and goes up; she
+// is had once she has gone down, or, with a `load` (what the player is to do:
+// a text), once what floated up from her has been fished out. Ways that are
+// proven:
 // story/venice.js FLIGHTS, story/marina.js RUNS.
 import {beside} from './afloat/hull.js'
 
@@ -15,17 +19,27 @@ import {beside} from './afloat/hull.js'
 // seconds of it; least: how much of the way is behind him before he can be
 // had at all.
 export const FOOT = {far:60,grace:12,least:.75}
-export const BOAT = {far:320,grace:12,least:.3,hp:180}
+export const BOAT = {far:320,grace:12,least:.6,hp:180}
 // How many rounds bring one down who may be shot at, and how much of his pace
 // each of them takes for a moment.
 // At the end of his way he is off for good after `LEAP` seconds.
 export const DOWN = 3, FALTER = .35, LEAP = 6
 // How near the man is to be come to, on the run and once he can go no
-// further. How near a boat is to be kept to, and for how many seconds in all,
-// till it gives up; hull to hull that goes twice as fast.
+// further.
 const GRAB = 1.9, REACH = 3.2
-export const CLOSE = 12, PRESS = 5
-const RUB = 2.4
+// How hard, in metres a second, one hull must strike the other for her to go
+// up at once; lighter knocks from NUDGE on add up till they come to DENTS.
+export const RAM = 3, NUDGE = .8, DENTS = 9
+// Seconds from her last bit of hull shot away till she goes up; and with no
+// one at the helm, if nothing stops her sooner.
+export const FUSE = 2.4, STRAY = 6
+// Seconds from then till she is seen to have gone; till what she carried comes
+// up, and how near a boat, or a swimmer, must be to have it.
+export const GONE = 2.8, RISE = 2, TAKE = 5
+// The drums her men throw overboard: every so many metres of her way, from
+// where to where of the part in which she can not be caught, for how many
+// seconds they float, and how near a hull must come.
+export const DRUM = {every:170,from:260,floats:14,near:1}
 // At a corner he waits for one who is this far behind, till he is so near.
 const BEHIND = 25, SEEN = 17, WAIT = 4.5
 const {min,max,hypot,atan2,abs} = Math
@@ -58,15 +72,20 @@ export function along({way,at,long}, s) {
 // player's own sprint, less the more he believes himself safe. Hard by he has
 // a burst left as long as he may not be caught yet.
 export const pace = (d, held = false) => d < 4 ? held ? 9.4 : 8.3 : d < 8 ? 8.6 : d < 30 ? 8.6-(d-8)*.09 : max(5.4,6.6-(d-30)*.1)
-// And a boat: slowly out of the harbour, `s` metres from its berth, and slower
-// the more of her is shot away (`whole`, 1 to 0).
-export const knots = (d, s, whole = 1) => min(d < 60 ? 15.5 : d < 180 ? 14 : 11.5,6+s*.06)*(.7+.3*whole)
+// And a boat, `s` metres from her berth: at first she is faster than any that
+// comes after her, and only as far ahead as makes a chase of it; once `spent`
+// she is slower than all of them. The more of her is shot away (`whole`, 1 to
+// 0), the slower.
+export const knots = (d, s, whole = 1, spent = false) => min(spent ? d < 60 ? 14.5 : d < 180 ? 13.5 : 11.5 : d < 30 ? 30 : d < 70 ? 30-(d-30)*.19 : d < 200 ? 22.4-(d-70)*.075 : 12.5,8+s*.08)*(.7+.3*whole)
+// What her engine has over that of others of her kind, for that.
+export const SWIFT = 1.35
 
 // ---- the record ------------------------------------------------------------
 export const fresh = (o, r) => {
   const kind = o.who === 'boat' ? BOAT : FOOT, p = along(r,0)
   return {who:o.who ?? 'lam',far:o.far ?? kind.far,grace:o.grace ?? kind.grace,least:o.least ?? kind.least,
-    s:0,x:p.x,z:p.z,yaw:p.yaw,v:0,turn:0,stop:0,away:0,d:Infinity,share:0,lost:false,caught:false,end:false,hp:o.hp ?? BOAT.hp,full:o.hp ?? BOAT.hp,hits:0,leap:0,hold:0,stuck:0,back:0,veer:0,side:1,look:0}
+    s:0,x:p.x,z:p.z,yaw:p.yaw,v:0,turn:0,stop:0,away:0,d:Infinity,share:0,lost:false,caught:false,end:false,hp:o.hp ?? BOAT.hp,full:o.hp ?? BOAT.hp,hits:0,leap:0,stuck:0,back:0,veer:0,side:1,look:0,
+    load:o.load ?? null,dents:0,fire:-1,fuse:0,loose:false,doom:'',sunk:-1,sway:0}
 }
 // Whether he is out of reach, and for how long: `squad`, those on their feet.
 function count(q, dt, squad) {
@@ -105,9 +124,10 @@ export function flee(q, r, dt, squad) {
 // A round in him: he falters.
 export function wing(q) { if (q.caught) return; q.hits++; q.v *= FALTER }
 
-// The boat `b` (afloat/hull.js), one tick on: how far she has come and how
-// she is pressed. Moved she is by the water, as `helm` below has it.
+// The boat `b` (afloat/hull.js), one tick on: how far she has come, and what
+// has become of her. Moved she is by the water, as `helm` below has it.
 export function pursue(q, r, b, dt, squad) {
+  if (q.sunk >= 0) return sink(q,dt,squad)
   // Along her way she only ever goes on.
   let best = Infinity
   for (let s = q.s; s < q.s+40; s += 1.5) { const p = along(r,s), d = hypot(p.x-b.x,p.z-b.z); if (d < best) { best = d; q.s = min(r.long,s) } }
@@ -115,21 +135,61 @@ export function pursue(q, r, b, dt, squad) {
   q.d = squad.reduce((d,p) => min(d,beside(b,p.x,p.z)),Infinity)
   if (q.caught || q.lost) return q
   q.share = min(.999,q.s/r.long)
-  if (q.share >= q.least) q.hold = clamp(q.hold+(q.d < RUB ? 2 : q.d < CLOSE ? 1 : -.12)*dt/PRESS,0,1)
-  if (q.hp <= 0 || q.hold >= 1) { q.caught = true; q.share = 1; return q }
+  if (q.fire >= 0) { if ((q.fire += dt) >= q.fuse) blow(q,q.loose ? 'stray' : 'shot'); return q }
   count(q,dt,squad)
   // She is gone once she is at the end of it.
   if (q.s > r.long-8) q.lost = true
   return q
 }
-// What her sides take; till she is well on her way a little of her holds.
-export function harm(q, damage) { q.hp = max(q.share < q.least ? min(q.hp,q.full*.15) : 0,q.hp-damage) }
+// Whether she can be caught now.
+export const spent = q => q.share >= q.least
+// She goes up: at once, and once only.
+function blow(q, how) {
+  if (q.sunk >= 0 || q.caught || q.lost) return false
+  q.sunk = q.away = 0
+  q.doom = how
+  return true
+}
+// Gone down. What she carried is where `q` is from then on.
+function sink(q, dt, squad) {
+  q.sunk += dt
+  q.d = nearest(q,squad)
+  if (!q.caught && (q.load ? q.sunk > RISE && q.d < TAKE : q.sunk > GONE)) { q.caught = true; q.share = 1 }
+  return q
+}
+// One of the squad's boats has struck her, `hard` metres a second. Whether she
+// goes up of it.
+export function ram(q, hard) {
+  if (!(hard > NUDGE)) return false
+  q.dents += hard
+  return (hard >= RAM || q.dents >= DENTS) && blow(q,'ram')
+}
+// What her sides take of rounds and blasts; till she is well on her way a
+// little of her holds. Those of one who is alone (`squad` 1) do nothing: he
+// has the helm to see to, and his bow.
+export function harm(q, damage, squad = 2) {
+  if (squad < 2 || q.sunk >= 0 || q.fire >= 0) return
+  q.hp = max(spent(q) ? 0 : min(q.hp,q.full*.15),q.hp-damage)
+  if (q.hp <= 0) { q.fire = 0; q.fuse = FUSE }
+}
+// No one is left at her helm: she runs on alight as she lies, till she goes up,
+// or till she strikes something, `hard`.
+export function stray(q) { if (!q.loose && q.sunk < 0) { q.loose = true; if (q.fire < 0) { q.fire = 0; q.fuse = STRAY } } }
+export const strand = (q, hard) => q.loose && hard > 1.5 && blow(q,'aground')
+// Where along her way she throws her drums, to which side: the same each time.
+export function drops(o, long) {
+  const at = []
+  for (let s = DRUM.from, k = 0; s < (o.least ?? BOAT.least)*long-60; s += DRUM.every, k++) at.push({s,side:[0,1.6,-1.6,.8,-2.2,2.2][k*5%6]})
+  return at
+}
 // The keys her steersman holds, {x, y}: for a point of her way ahead of her,
 // round whatever is in it (`free(x, z, r)`, afloat/banks.js).
 // The side she once took she keeps to.
 const VEERS = [0,.3,-.3,.6,-.6,.95,-.95,1.4,-1.4]
 export function helm(q, r, b, dt, free) {
-  if (q.caught) return {x:0,y:0}
+  if (q.caught || q.sunk >= 0) return {x:0,y:0}
+  // The wheel turns as it will.
+  if (q.loose) return {x:.22*q.side,y:.8}
   const v = Math.max(0,b.f)
   let at = q.s+15+v*.9, to = along(r,at)
   // Past what lies on the very line of it.
@@ -146,20 +206,26 @@ export function helm(q, r, b, dt, free) {
   // Held up against something she backs off it.
   q.stuck = abs(b.f) < 1.5 && q.s > 4 ? q.stuck+dt : 0
   if (q.stuck > 2) { q.stuck = 0; q.back = 1.6 }
-  const off = wrap(want+q.veer-b.yaw)
+  // With someone at her heels, and nowhere left to run to, she swerves.
+  q.sway = spent(q) && q.d < 45 && !q.veer ? q.sway+dt : 0
+  const off = wrap(want+q.veer+.2*Math.sin(q.sway*1.3)-b.yaw)
   if ((q.back = max(0,q.back-dt)) > 0) return {x:off > 0 ? 1 : -1,y:-1}
-  const gas = clamp((knots(q.d,q.s,q.hp/q.full)-b.f)*.5,0,1)
+  const gas = clamp((knots(q.d,q.s,q.hp/q.full,spent(q))-b.f)*.5,0,1)
   return {x:clamp(-off*2.4+b.spin*.5,-1,1),y:abs(off) > .7 ? min(gas,.4) : gas}
 }
 
-// What the line on top says of it, for one who is `d` metres off.
-export function words(q, d = q.d) {
+// What the line on top says of it, for one who is `d` metres off, one of
+// `squad`.
+export function words(q, d = q.d, squad = 1) {
   if (!Number.isFinite(d)) return ' '
   const m = 'Cách '+Math.round(d)+' m'
+  if (q.sunk >= 0) return !q.load || q.sunk < RISE ? 'Nó chìm rồi' : m+' · Lại sát để vớt'
   if (q.away > 0) return m+' · Mất dấu sau '+Math.max(1,Math.ceil(q.grace-q.away))+' giây'
   if (d > q.far*.75) return m+' · Bị bỏ xa rồi, nhanh lên'
   if (q.leap > 0) return m+' · Ông ta sắp nhảy xuống hồ!'
   if (q.who === 'khoi' && q.hits) return m+' · Trúng '+Math.min(DOWN,q.hits)+'/'+DOWN+' viên'
   if (q.who !== 'boat') return m
-  return m+(q.hold > .02 ? ' · Ép dừng '+Math.floor(q.hold*100)+'%' : '')+(q.hp < q.full ? ' · Ca nô hỏng '+Math.round(100-100*q.hp/q.full)+'%' : '')
+  if (q.fire >= 0) return m+' · Nó cháy rồi, tránh ra!'
+  const worn = squad > 1 && q.hp < q.full ? ' · Ca nô hỏng '+Math.round(100-100*q.hp/q.full)+'%' : ''
+  return m+(worn || (spent(q) ? ' · Máy nó đuối rồi, đâm vào!' : ' · Nó đang chạy hết tốc lực'))
 }

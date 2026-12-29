@@ -55,15 +55,16 @@ export function place(b, {x,z,yaw,speed,seats}, me = null) {
 export const elsewhere = (b, me) => b.seats[0] !== null && b.seats[0] !== me
 
 // One tick of the engine and the water. `ask`: {y throttle and astern, x
-// helm, hand}, or null with no one at the helm.
+// helm, hand}, or null with no one at the helm. `b.swift`: how much more its
+// engine has than others of its kind (../quarry.js).
 export function sail(b, dt, ask) {
   const k = KINDS[b.kind], dx = sin(b.yaw), dz = cos(b.yaw), rx = -dz, rz = dx
   let f = b.vx*dx+b.vz*dz, r = b.vx*rx+b.vz*rz
-  const was = f, x = ask?.x ?? 0, y = ask?.y ?? 0, hand = !!ask?.hand, stuck = b.aground
+  const was = f, x = ask?.x ?? 0, y = ask?.y ?? 0, hand = !!ask?.hand, stuck = b.aground, swift = b.swift ?? 1
   b.steer += clamp(x-b.steer,-3.4*dt,3.4*dt)
   // Getting over its own bow wave takes a boat a moment; past it, it runs.
   const hump = b.kind === 'boat' ? 1-.38*smooth(1.5,4,f)*(1-smooth(5,8.5,f)) : 1
-  if (y > 0) f += k.pull*y*hump*max(f < 0 ? 1 : 0,1-(f/k.top)**2)*(1-.8*stuck)*dt
+  if (y > 0) f += k.pull*swift*y*hump*max(f < 0 ? 1 : 0,1-(f/k.top/swift)**2)*(1-.8*stuck)*dt
   else if (y < 0) f = f > .3 ? max(0,f+k.pull*1.1*y*dt) : max(-k.back,f+3.6*y*dt)
   // The water holds it: a little at a crawl, a lot once it is off the plane.
   if (!(y > 0)) f -= sign(f)*min(abs(f),(.25+.30*abs(f)+.012*f*f)*dt)
