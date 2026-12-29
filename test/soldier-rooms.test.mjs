@@ -9,6 +9,7 @@ import {cleared} from '../src/island/clearings.js'
 import {decodeTile} from '../src/island/format.js'
 import {buildTile} from '../src/island/build.js'
 import {doors,openings,parts,rooms} from '../src/soldier/rooms/plans.js'
+import {BOATHOUSE} from '../src/soldier/story/marina.js'
 import {LAMPS,HOLES} from '../src/soldier/rooms/index.js'
 import {createGarrisons} from '../src/soldier/rooms/garrison.js'
 
@@ -29,7 +30,7 @@ test('every open house is a real one that still stands, with its own plan', () =
   assert.equal(new Set(rooms.map(r => r.plan)).size,rooms.length)
 })
 test('from any door the men find every other, their own places and the box', () => {
-  for (const r of rooms) {
+  for (const r of [...rooms,BOATHOUSE]) {
     const list = parts(r).filter(p => p[6] !== 6), [x0,z0] = r.box
     // As the map of squares sees it (soldier/ground.js): a metre each.
     const shut = (i, j) => { const x = i+.5-x0, z = j+.5-z0; return list.some(([a,b,w,d,h,y]) => y+.13 < 1.75 && y+h+.13 > .25 && Math.abs(x-a) < w/2+.42 && Math.abs(z-b) < d/2+.42) }
@@ -52,6 +53,22 @@ test('from any door the men find every other, their own places and the box', () 
     for (const o of doors(r)) assert.ok(near(o.x,o.z,seen),r.plan+': door '+o.side+' '+o.x+','+o.z)
     for (const [x,z] of r.watch.flat()) assert.ok(near(x,z,seen,.8),r.plan+': watch '+x+','+z)
     assert.ok(near(...r.stash,seen),r.plan+': box')
+    // The rooms for those held in there: all can be walked to, each has its
+    // walls or its own corner, and at least two of them a place to sit.
+    assert.ok(r.cells.length >= 4 && r.cells.filter(c => c.hold).length >= 2,r.plan)
+    for (const [k,{box:[a,b,c,d],walk,hold}] of r.cells.entries()) {
+      for (const [x,z] of walk) { assert.ok(near(x,z,seen,1),r.plan+' '+k+': walk '+x+','+z); assert.ok(x > a && x < c && z > b && z < d,r.plan+' '+k+': '+x+','+z) }
+      if (!hold) continue
+      const [x,z,yaw] = hold
+      assert.ok(near(x,z,seen,2.4),r.plan+' '+k+': hold')
+      // Three abreast, clear of the walls and of what stands about, and none
+      // of them before a door.
+      for (const u of [-1.4,0,1.4]) {
+        const px = x+u*Math.cos(yaw), pz = z-u*Math.sin(yaw)
+        assert.ok(!list.some(([a,b,w,d,h,y]) => y < 1 && Math.abs(px-a) < w/2+.2 && Math.abs(pz-b) < d/2+.2),r.plan+' '+k+': '+u)
+        assert.ok(doors(r).every(o => Math.hypot(o.x-px,o.z-pz) > 2.6),r.plan+' '+k+': by the door')
+      }
+    }
     assert.ok(!list.some(([a,b,w,d,h,y]) => y < 1 && Math.abs(r.stash[0]-a) < w/2+.35 && Math.abs(r.stash[1]-b) < d/2+.35),r.plan+': the box stands free')
     for (const p of list) assert.ok(p[0]-p[2]/2 > -.01 && p[0]+p[2]/2 < r.w+.01 && p[1]-p[3]/2 > -.01 && p[1]+p[3]/2 < r.d+.01,r.plan+': '+p)
   }

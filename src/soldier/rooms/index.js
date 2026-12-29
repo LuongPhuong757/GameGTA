@@ -3,7 +3,7 @@
 // what stops a man or a round being one list. The men find their own way in
 // and out: the floor is a pavement to them (../ground.js).
 import * as T from 'three'
-import {FLOOR,HIGH,STREET,THICK,doors,openings,parts,place,rooms} from './plans.js'
+import {FLOOR,HIGH,STREET,THICK,doors,openings,parts,place,rooms as open} from './plans.js'
 export {createGarrisons} from './garrison.js'
 export {inside,rooms,solids} from './plans.js'
 
@@ -13,7 +13,7 @@ const SEEN = 620
 
 const vertexShader = `attribute float part; varying vec3 n_,w_; varying float part_;
 void main(){ part_=part; n_=normal; vec4 w=modelMatrix*vec4(position,1.); w_=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`
-const fragmentShader = `uniform float night,time; uniform vec3 sun; uniform vec4 box; uniform vec3 lamps[${LAMPS}],wall,panel,cloth,front; uniform float ground; uniform vec4 holes[${HOLES}];
+const fragmentShader = `uniform float night,time; uniform vec3 sun; uniform vec4 box; uniform vec3 lamps[${LAMPS}],wall,panel,cloth,front; uniform float ground,skin; uniform vec4 holes[${HOLES}];
 varying vec3 n_,w_; varying float part_;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -26,6 +26,7 @@ void main(){
   vec2 q=abs(n.y)>.7?p.xz:abs(n.x)>abs(n.z)?p.zy:p.xy;
   float wear=rough(q*1.7),shine=0.;
   int k=int(part_+.5);
+  if(k>=11&&k<13)inside=false;
   if(k==0){
     if(inside){
       base=wall*mix(1.,.78,wear);
@@ -33,6 +34,12 @@ void main(){
       if(p.y<1.15)base=panel*(.7+.5*noise(vec2(q.x*2.,q.y*24.)))*(1.-.5*step(.94,fract(q.x*.8)));
       if(abs(p.y-1.18)<.04)base=panel*1.55;
       base*=1.-.45*smoothstep(.55,.72,rough(q*.7+4.));
+    }else if(skin>.5){
+      // Painted boards laid one over the other, worn at the foot.
+      float s=fract(q.y/.21);
+      base=front*(.86+.2*wear)*(.93+.1*h2(vec2(floor(q.y/.21),floor(q.x/3.1))))*(1.-.42*smoothstep(.86,1.,s));
+      base=mix(base,panel*1.5,step(q.y,.3)*.85);
+      base*=mix(.68,1.,smoothstep(0.,1.1,p.y));
     }else{
       // Blocks of the same pale stone as the storeys over them.
       vec2 b=vec2(q.x/1.2+.5*mod(floor(q.y/.6),2.),q.y/.6);vec2 f=abs(fract(b)-.5);
@@ -45,6 +52,14 @@ void main(){
   else if(k==4)base=cloth*(.7+.5*wear);
   else if(k==5)base=vec3(.34,.24,.14)*(.75+.4*wear)*(1.-.5*step(abs(fract(q.x)-.5),.04));
   else if(k==7)base=vec3(.05,.052,.055);
+  else if(k==11){
+    // Boards of the gables, and sheets of ribbed steel on the roof.
+    float s=fract(p.y/.21);
+    base=front*(.86+.2*wear)*(1.-.42*smoothstep(.86,1.,s));
+  }else if(k==12){
+    float s=abs(fract(p.x/.32)-.5);
+    base=vec3(.13,.27,.36)*(.8+.35*wear)*(.8+.3*smoothstep(.1,.4,s));shine=.2;
+  }else if(k==13)base=mix(vec3(.70,.68,.62),vec3(.13,.24,.33),step(q.y,.62))*(.75+.35*wear);
   else if(k==8){
     // Squares of marble, boards, carpet, concrete or small tiles, dulled,
     // papers blown about.
@@ -82,6 +97,31 @@ void main(){
   gl_FragColor=vec4(base*light,1.);
 }`
 
+// A boat on its trestles, u from its middle along it and v across; and a
+// pitched roof, its ridge along x, over the ledge.
+function boat(long, wide) {
+  const pos = [], index = [], rows = 14, ribs = 8
+  for (let i = 0; i <= rows; i++) {
+    const t = i/rows*2-1, full = (1-Math.max(0,t)**2.6)*(1-.28*Math.max(0,-t)**3), w = wide/2*Math.max(.03,full), keel = .42+.5*Math.max(0,t)**3, top = 1.12+.2*Math.max(0,t)**2
+    for (let j = 0; j <= ribs; j++) { const a = j/ribs*Math.PI, s = Math.sin(a)**.75; pos.push(t*long/2,top-(top-keel)*s,Math.cos(a)*w) }
+  }
+  const n = ribs+1
+  for (let i = 0; i < rows; i++) for (let j = 0; j < ribs; j++) { const a = i*n+j; index.push(a,a+1,a+n,a+1,a+n+1,a+n) }
+  // Closed over with a sheet, and flat at the stern.
+  for (let i = 0; i < rows; i++) { const a = i*n; index.push(a,a+n,a+ribs,a+ribs,a+n,a+n+ribs) }
+  for (let j = 1; j < ribs-1; j++) index.push(0,j+1,j)
+  const g = new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+function pitched(w, d, y) {
+  const flat = (...c) => { const g = new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(c.flat(),3)); g.setIndex(c.length > 3 ? [0,1,2,0,2,3] : [0,1,2]); g.computeVertexNormals(); return g }
+  const a = w/2, b = d/2, O = .7, E = .55, rise = 3.1, low = y-O*rise/b, high = y+rise
+  return {sheets:[1,-1].map(s => flat(...[[-a-E,low,s*(b+O)],[a+E,low,s*(b+O)],[a+E,high,0],[-a-E,high,0]][s > 0 ? 'slice' : 'reverse']())),
+    ends:[flat([a,y-.2,b],[a,y-.2,-b],[a,high-.06,0]),flat([-a,y-.2,-b],[-a,y-.2,b],[-a,high-.06,0])]}
+}
+
 // The names over the doors, one under another in a picture.
 function signs(list) {
   const canvas = document.createElement('canvas'), H = 64
@@ -100,7 +140,7 @@ function signs(list) {
   return map
 }
 
-export function createRooms(ctx) {
+export function createRooms(ctx, rooms = open) {
   const time = {value:0}
   const board = typeof document === 'undefined' ? null : new T.ShaderMaterial({name:'House signs',uniforms:{map:{value:signs(rooms)},night:ctx.u.night},
     vertexShader:'varying vec2 at_; void main(){ at_=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -108,17 +148,19 @@ export function createRooms(ctx) {
   const list = rooms.map((r,row) => {
     const pos = [], nor = [], part = [], index = [], [X0,Z0] = r.box, {w:W,d:D,middle,look} = r
     const add = (g, k) => { const at = pos.length/3; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) part.push(k); for (const i of g.index.array) index.push(at+i); g.dispose() }
-    for (const p of parts(r)) { const {x,y,z,w,h,d} = place(r,p); add(new T.BoxGeometry(w,h,d).translate(x,y,z),p[6]) }
+    for (const p of parts(r).filter(p => p[6] !== 10)) { const {x,y,z,w,h,d} = place(r,p); add(new T.BoxGeometry(w,h,d).translate(x,y,z),p[6]) }
     add(new T.PlaneGeometry(W-.02,D-.02).rotateX(-Math.PI/2).translate(middle.x,STREET+FLOOR,middle.z),8)
     add(new T.PlaneGeometry(W,D).rotateX(Math.PI/2).translate(middle.x,r.top-.12,middle.z),9)
     // The ledge over the front, which hides where the old wall was cut.
     for (const [side,x,z,w,d] of [['S',W/2,D+.12,W+.5,.24],['N',W/2,-.12,W+.5,.24],['E',W+.12,D/2,.24,D],['W',-.12,D/2,.24,D]])
       if (r[side]) add(new T.BoxGeometry(w,.42,d).translate(X0+x,r.top-.06,Z0+z),0)
+    for (const [x,z,long,wide] of r.hulls ?? []) add(boat(long,wide).translate(X0+x,STREET+FLOOR,Z0+z),13)
+    if (r.skin) { const {sheets,ends} = pitched(W,D,r.top); for (const s of sheets) add(s.translate(middle.x,0,middle.z),12); for (const s of ends) add(s.translate(middle.x,0,middle.z),11) }
     const g = new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); g.setAttribute('part',new T.Float32BufferAttribute(part,1)); g.setIndex(index)
     const fill = (n, all, blank) => Array.from({length:n},(_,k) => all[k] ?? blank())
     const mesh = new T.Mesh(g,new T.ShaderMaterial({name:'Open house',vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{night:ctx.u.night,sun:ctx.u.sun,time,box:{value:new T.Vector4(X0,Z0,W,D)},
-      wall:{value:new T.Vector3(...look.wall)},panel:{value:new T.Vector3(...look.panel)},cloth:{value:new T.Vector3(...look.cloth)},front:{value:new T.Vector3(...look.front)},ground:{value:look.floor},
+      wall:{value:new T.Vector3(...look.wall)},panel:{value:new T.Vector3(...look.panel)},cloth:{value:new T.Vector3(...look.cloth)},front:{value:new T.Vector3(...look.front)},ground:{value:look.floor},skin:{value:r.skin ?? 0},
       lamps:{value:fill(LAMPS,r.lamps.map(([x,z]) => new T.Vector3(x,HIGH-FLOOR-.65,z)),() => new T.Vector3())},
       holes:{value:fill(HOLES,openings(r).map(o => new T.Vector4(o.x,o.z,(o.sill+o.head)/2,o.wide*(o.head-o.sill)*.42)),() => new T.Vector4())}}}))
     mesh.name = 'Open house '+r.plan
