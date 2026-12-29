@@ -18,7 +18,7 @@ const HOUSES = [
   {house:'tipografia',told:'nhà in',goal:'Cứu Lâm trong nhà in'}
 ]
 // All that is about Lâm is over once he is lost.
-const lam = b => ({...b,without:'lam-down'}), lost = b => ({...b,loud:'lam-down'})
+const lam = b => ({...b,without:'lam-down'}), lost = b => ({loud:'lam-down',...b})
 
 export const two = {
   title:'Nước đứng', number:2, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
@@ -31,7 +31,7 @@ export const two = {
       ['Vy','Tôi nghe được bộ đàm của chúng: sáng nay chúng bắt Lâm ở khu Venice.'],
       ['Cắt','Sao chúng chưa đưa anh ấy đi?'],
       ['Vy','Nước kênh đang đứng, thuyền không vào được. Chúng giữ Lâm trong một căn nhà để tra hỏi.']]},
-    {kind:'talk',when:{family:'saved'},lines:[['Vy','À, gia đình anh cứu nhắn: Lâm đội mũ len xanh, áo kẻ ngang. Thấy là nhận ra ngay.']]},
+    {kind:'talk',when:{family:'saved'},lines:[['Vy','À, gia đình anh cứu nhắn: Lâm từng tới đo khí ở khu họ, và dặn họ đừng tin bản tin.']]},
 
     {kind:'fight',save:true,roll:['road',0],limit:[150,185],goal:'Hạ toán lính trước khi chốt kịp chi viện',gift:{kind:'grenade',id:'two'},force:{waves:2,shooters:2,skill:.8,roles:['rush','bomber']},lines:[
       ['Vy','Một toán vừa rời chốt, đi về phía anh. Hạ nhanh, để lâu là cả chốt kéo ra!']]},

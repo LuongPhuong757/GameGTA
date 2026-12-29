@@ -25,7 +25,7 @@ import {keepers,posts,strollers} from './story/houses.js'
 // off they are dropped; how near captors are put there; how far a shot is
 // heard; and from which doubt one goes to look.
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
-const GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
+const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -170,7 +170,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // ---- what they do -----------------------------------------------------
   const busy = () => battle.state === 'fight' || battle.state === 'gap' || !!camps?.engaged || !!battle.indoors || !!battle.guards?.engaged
   function rouse(t, where, hit = false) {
-    // No more at him than one team; but who is shot at fights.
+    // No more at him than one team; but who is shot at fights, and who keeps
+    // a house and has him right before him (watch).
     if (!hit && (busy() || teams.some(o => o !== t && o.mode === 'chase'))) return false
     const again = t.mode === 'search'
     t.mode = 'chase'
@@ -239,7 +240,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       t.doubt.set(m,s)
       if (rate) { s.v = Math.min(1,s.v+rate*dt); s.calm = 1.6; s.last = where } else if ((s.calm -= dt) < 0) s.v = Math.max(0,s.v-.28*dt)
       if (m.stung || loud && d < SHOT) { const q = crew.nearest(p.x,p.z).position; s.v = 1; s.calm = 3; s.last = {x:q.x,z:q.z} }
-      if (s.v >= 1) { if (rouse(t,s.last,m.stung)) { t.last = s.last; return } s.v = .95 }
+      if (s.v >= 1) { if (rouse(t,s.last,m.stung || !!t.of && !t.roams && !!rate && Math.hypot(where.x-p.x,where.z-p.z) < CLOSE)) { t.last = s.last; return } s.v = .95 }
       const wonder = s.v >= WONDER
       s.t = wonder ? s.t+dt : 0
       m.halt = wonder && s.t < LOOK

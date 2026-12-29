@@ -15,6 +15,7 @@
 //
 // One machine runs him and counts the rounds; the others draw him where they
 // are told he is: pack, watch.
+import {Matrix4} from 'three'
 import {SIT,createPerson,suitcase} from './friend.js'
 import {between,sign} from './allies.js'
 import {listen} from './houses.js'
@@ -42,6 +43,15 @@ export function createWard(ctx, spec, {motor, crew, foes, battle, marks, wrecks,
   const {actor} = person, seat = ctx.scene ? suitcase(ctx) : null, arrow = ctx.scene ? sign(ctx) : null, track = createTrack([3])
   const HURT = spec.id+'-hurt', DOWN = spec.id+'-down', MUTE = spec.id+'-mute'
   const a = motor.position.clone(), b = a.clone()
+  // Shot down he sinks to the ground and over on his side, his knees drawn up:
+  // all of him turned about the way he faces, `laid` 0 to 1.
+  let laid = 0
+  const over = new Matrix4()
+  actor.afterPose = (who, t, bones) => {
+    if (!laid) return
+    over.makeRotationZ(1.5*laid).setPosition(.35*laid,.23*laid,0)
+    for (const m of bones) m.premultiply(over)
+  }
   // `me`: where he is; null till it is known.
   let me = null, now = null, clock = 0, last = -9, tick = 0, bowed = 0, run = 0, heading = 0
   const floor = (x, z, y) => motor.feet.below(x,y+1,z,3.4)?.y ?? y
@@ -155,7 +165,8 @@ export function createWard(ctx, spec, {motor, crew, foes, battle, marks, wrecks,
     actor.stride = Math.min(3.1,1.2+me.v*.22)
     actor.phase = (actor.phase+me.v*dt/actor.stride)%1
     bowed = is === 'down' ? bowed+dt : 0
-    const sunk = smooth(bowed,0,1.1), bow = now.broken[MUTE] ? smooth(bowed,.5,1.6) : smooth(bowed,1,3)*.5+smooth(bowed,11,15)*.5
+    const sunk = smooth(bowed,0,1.1), bow = now.broken[MUTE] ? smooth(bowed,.5,1.6) : smooth(bowed,1,3)*.5+smooth(bowed,7,10)*.5
+    laid = is === 'down' ? smooth(bowed,.2,1.2) : 0
     const low = is === 'bound' ? SIT : is === 'down' ? Math.min(UP-(UP-LOW)*me.low,UP-(UP-.22)*sunk) : me.low > .02 ? UP-(UP-LOW)*me.low : null
     Object.assign(actor,{x:me.x,y:me.y,z:me.z,yaw:me.yaw,distance:far*far,role:low === null ? 'wait' : 'sit',seatHeight:low ?? undefined,posture:is === 'loose' ? 2 : 1,notice:bow,lookHeight:-.72*bow})
     if (is === 'bound') { actor.x += Math.sin(me.yaw)*.06; actor.z += Math.cos(me.yaw)*.06 }

@@ -180,7 +180,7 @@ test('shot at any time while he is about, the story goes on without him, once an
     const after = seen.slice(seen.indexOf(at)+1)
     assert.ok(after.every(b => b.loud),'nothing more of him')
     assert.ok(after.some(b => b.lines?.some(([who]) => who === 'Lâm')) === !mute,'a last word, if he had time')
-    assert.ok(after.some(b => b.lines?.some(([,l]) => /Kyoto/.test(l))),'where the ledger is')
+    assert.equal(after.filter(b => b.lines?.some(([,l]) => /Kyoto/.test(l))).length,1,'where the ledger is, told once')
     d.back(1); assert.ok(d.now.broken['lam-down'],'dead he stays')
     d.restart(); assert.deepEqual(d.now.broken,{}); assert.equal(d.now.facts.lam,undefined,'but for a new start')
   }
