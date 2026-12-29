@@ -3,6 +3,7 @@
 //
 //   npx vite build --mode trial
 //   node tools/soldier/play.mjs --chapter 5 [--from 3] [--to 7] [--shots out/shots/c5] [--secs 240]
+//     [--fail all|7,12]
 //     [--pick 1] [--dice 2] [--dull] [--loud] [--facts JSON] [--shoot 9 [--head]] [--fast 60]
 //
 // The player is put down at each beat's place; the enemy is felled for him,
@@ -33,7 +34,7 @@ export async function open(query, {w = 960, h = 540, build = 'trial', url = null
 }
 
 if (import.meta.main) {
-  const {values:{chapter,from,to,shots,secs,pick,dice,dull,loud,facts,shoot,head,fast}} = parseArgs({options:{chapter:{type:'string',default:'1'},from:{type:'string',default:'0'},to:{type:'string',default:'999'},shots:{type:'string'},secs:{type:'string',default:'240'},pick:{type:'string',default:'0'},dice:{type:'string'},dull:{type:'boolean',default:false},loud:{type:'boolean',default:false},facts:{type:'string'},shoot:{type:'string'},head:{type:'boolean',default:false},fast:{type:'string',default:'0'}}})
+  const {values:{chapter,from,to,shots,secs,pick,dice,dull,loud,facts,shoot,head,fast,fail}} = parseArgs({options:{chapter:{type:'string',default:'1'},from:{type:'string',default:'0'},to:{type:'string',default:'999'},shots:{type:'string'},secs:{type:'string',default:'240'},pick:{type:'string',default:'0'},dice:{type:'string'},dull:{type:'boolean',default:false},loud:{type:'boolean',default:false},facts:{type:'string'},shoot:{type:'string'},fail:{type:'string'},head:{type:'boolean',default:false},fast:{type:'string',default:'0'}}})
   const {page,errors,ev,wait,close} = await open(`?chapter=${chapter}&thu&quality=low`), until = Date.now()+secs*1000
   if (shots) mkdirSync(shots,{recursive:true})
   await wait(1500)
@@ -45,6 +46,7 @@ if (import.meta.main) {
     const s = __m.soldier, {story,battle,foes,motor} = s, {now,beat:b} = story
     battle.health = 100
     if (now.line) now.line.left = Math.min(now.line.left,.05)
+    if (__m.fail && b?.fail && (__m.fail === 'all' || __m.fail.includes(now.at))) { if (now.clock > 3) { if (now.limit > 0) { now.limit = .01; if (now.riddle) now.riddle.wait = false } else if (b.kind === 'chase' && s.quarry?.now) s.quarry.now.lost = true }; return }
     const p = now.places[b?.place]
     if (__m.loud && b?.quiet) { if (now.clock > 3) now.broken[b.quiet] = 1 }
     // Right where a guard is to stand he would keep him from coming.
@@ -71,6 +73,8 @@ if (import.meta.main) {
     if (b?.kind === 'boss' && now.clock > 3) s.scene?.boss && (s.scene.boss.share = 1)
     if (now.clock > 2) { const m = foes.men.find(m => m.on && !m.dead && !m.safe); if (m) { const prey = {man:m,damage:999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; battle.hit(prey,foes.wound(prey,motor.position.clone().set(0,0,-1))) } }
   })
+  // `--fail`: the time of these tasks, or of all that have a clock, runs out, and who is chased gets away.
+  if (fail) await ev(f => { __m.fail = f === 'all' ? 'all' : f.split(',').map(Number) },fail)
   if (+from > 0) await ev(k => { const {story,motor} = __m.soldier; story.now.save = {at:k,spot:{position:motor.position.toArray(),yaw:0}}; story.back(1,false) },+from)
   let last = -9, since = Date.now(), end = null, seen = ''
   while (Date.now() < until) {
@@ -87,7 +91,7 @@ if (import.meta.main) {
     if (+fast) await ev(async n => { const {game} = __m; for (let k = 0; k < n; k++) { game.step({x:0,y:0},{dx:0,dy:0}); if (k%20 === 19) await new Promise(f => setTimeout(f)) } },+fast)
     else await wait(180)
   }
-  if (shots) await page.screenshot({path:shots+'/end.jpg',type:'jpeg',quality:70})
+  if (shots) { await wait(1800); await page.screenshot({path:shots+'/end.jpg',type:'jpeg',quality:70}) }
   console.log(end ?? 'OUT OF TIME at beat '+last,'· page errors:',errors.length)
   for (const e of [...new Set(errors)].slice(0,6)) console.log('  ',e)
   await close()

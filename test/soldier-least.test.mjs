@@ -117,3 +117,29 @@ test('the chapters: no task much under two minutes, no time limit under 150 s, a
     }
   }
 })
+
+test('what is lost is lost: the story goes on without it, and one who falls after it does not get it back', () => {
+  const stake = {name:'x',won:'y',lost:'z',later:'2'}, over = {kind:'talk',mark:'end',lines:[['Vy','e']]}
+  const s = stage([{kind:'go',save:true,limit:100,place:'far',at0:900,stake,facts:{a:'saved'},fail:{facts:{a:'lost'},sets:'gate',to:'on',lines:[['Vy','m']]}},
+    {kind:'use',timed:true,place:'far',time:3},{kind:'break',what:'gate',unless:'gate'},{kind:'go',mark:'on',place:'far',at0:900,lines:[]},over]), {d} = s
+  s.run(.2)
+  assert.equal(d.now.stake,0)
+  s.run(130)
+  assert.deepEqual([d.now.at,d.now.facts.a,d.now.log,d.now.stake,d.now.late,d.now.broken.gate],[3,'lost',[{at:0,well:false}],null,false,1])
+  s.run(5)
+  d.back(1,true)
+  assert.deepEqual([d.now.at,d.now.facts.a,d.now.log.length],[3,'lost',1])
+})
+test('a task goes on under its clock, is won with the last of it, and is open again for one who falls in it', () => {
+  const stake = {name:'x',won:'y',lost:'z'}, s = stage([{kind:'go',save:true,limit:100,place:'a',stake,fail:{}},{kind:'use',timed:true,place:'a',time:3,fail:{facts:{b:'lost'}}},{kind:'use',save:true,place:'a',time:30}]), {d} = s
+  s.run(1)
+  assert.deepEqual([d.now.at,d.now.stake,d.now.log.length],[1,0,0])
+  d.back(1,true)
+  s.run(1)
+  assert.deepEqual([d.now.at,d.now.stake],[1,0])
+  s.run(5)
+  assert.deepEqual([d.now.at,d.now.stake,d.now.log],[2,null,[{at:0,well:true}]])
+  s.run(1)
+  d.back(1,true)
+  assert.deepEqual(d.now.log,[{at:0,well:true}])
+})

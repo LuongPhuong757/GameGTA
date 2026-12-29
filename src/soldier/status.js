@@ -14,6 +14,8 @@ import './status.css'
 
 const KINDS = 6, ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
+// For so many seconds it is told how a task went.
+const TOLD = 7
 export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
   const root = document.createElement('div')
   root.className = 'war'
@@ -31,12 +33,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="take" hidden><b> </b><div><u></u></div></div>
     <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
+    <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
     <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
     <div class="aim" hidden><i><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M15 3h18v25h12L24 57 3 28h12z"/></svg></i><span> </span></div>
     <div class="line" hidden><i aria-hidden="true"><u></u></i><div role="log"><b> </b><span> </span></div></div>
     <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
     <div class="banner" hidden role="status"><b> </b><span> </span></div>
-    <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
+    <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><ul hidden></ul><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
   document.body.append(root)
   Object.assign(root.querySelector('.line u').style,{backgroundImage:'url('+facesFile()+')',backgroundSize:WIDE*100+'% '+TALL*100+'%'})
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
@@ -44,7 +47,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const others = all('.more'), arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
   const text = (node,value) => { if (node.firstChild.data !== value) node.firstChild.data = value }
   const hide = (node,value) => { if (node.hidden !== value) node.hidden = value }
-  const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on')
+  const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on'), stake = get('.stake')
   const p = new Vector3()
   // The next chapter; after the last, the war for the posts by itself.
   // Each is a page of its own.
@@ -166,6 +169,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       card.classList.toggle('end',!!end)
       card.querySelector('button').lastChild.data = now.done ? 'Chơi lại chương' : 'Thử lại'
       hide(onward,!now.done)
+      reckon(story)
       return cells([['Hạ gục',tally.kills+battle.kills],['Trúng đầu',tally.heads+battle.heads],['Gục ngã',now.falls+(now.done ? 0 : 1)],['Thời gian',minutes+':'+String(seconds).padStart(2,'0')]])
     }
     const {camps,time} = battle, won = battle.state === 'won', ours = camps.list.length-camps.active().length
@@ -173,6 +177,38 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     card.querySelector('button').lastChild.data = won ? 'Vòng '+(battle.round+1)+' khó hơn' : 'Chơi tiếp'
     cells([['Khu đã chiếm',ours+'/'+camps.list.length],['Hạ gục',battle.kills],won ? ['Thời gian',Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0')] : ['Trúng đầu',battle.heads],['Điểm',battle.score.toLocaleString('vi')]])
     text(card.querySelector('p'),!won ? 'Khu đã chiếm và cụm lính đã hạ vẫn giữ nguyên'+' · mất 20% điểm' : battle.record ? 'Kỷ lục mới!' : 'Kỷ lục: '+battle.best.score.toLocaleString('vi')+' điểm · đợt '+battle.best.wave)
+  }
+  // What hangs on the task: told as it begins and as the time runs short; and
+  // how it went, once it is over (story/director.js, `stake`).
+  let logged = 0, since = -99
+  function stakes({now,chapter}, down) {
+    if (now.log.length > logged) since = now.time
+    logged = now.log.length
+    const over = now.time-since < TOLD && now.log.at(-1), open = now.stake === null ? null : chapter.beats[now.stake].stake
+    const ends = open && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
+    hide(stake,!show)
+    if (!show) return
+    const s = over ? chapter.beats[over.at].stake : open, [won,lost,later] = stake.children
+    hide(won,!!over && !over.well); hide(lost,!!over && over.well)
+    text(won.lastChild,(over ? s.name+': ' : 'Được: ')+s.won)
+    text(lost.lastChild,(over ? s.name+': ' : 'Hỏng: ')+s.lost)
+    hide(later,!over || !s.later)
+    if (over && s.later) text(later,'Việc này sẽ được nhớ · '+s.later)
+  }
+  // The same for the whole chapter, on the card at its end.
+  function reckon({now,chapter}) {
+    const ul = card.querySelector('ul'), all = now.done ? now.log.map(({at,well}) => ({...chapter.beats[at]?.stake,well})).filter(s => s.name) : []
+    hide(ul,!all.length)
+    ul.replaceChildren(...all.map(({name,won,lost,later,well}) => {
+      const li = document.createElement('li'), mark = document.createElement('i'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small')
+      li.className = well ? 'won' : 'lost'
+      mark.textContent = well ? '✓' : '✗'
+      b.textContent = name
+      span.textContent = well ? won : lost
+      small.textContent = later ?? ''
+      li.append(mark,b,span,small)
+      return li
+    }))
   }
   function cells(list) {
     card.querySelector('dl').replaceChildren(...list.map(([name,value]) => {
@@ -255,6 +291,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     // What asks for a key keeps clear of it (status.css).
     document.body.classList?.toggle('line-up',!line.hidden)
     if (now.line) { const [who,said] = line.lastChild.children; face(now.line.who); text(who,now.line.who); text(said,now.line.text) }
+    stakes(story,down)
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
       const goal = beat.kind === 'chase' && guide?.quarry?.goal || beat.goal, left = Math.ceil(now.limit)

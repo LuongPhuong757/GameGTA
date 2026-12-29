@@ -53,6 +53,16 @@
 .war .wave b {display:block;font-size:30px;line-height:1.1;text-transform:uppercase}
 .war .wave span {font-size:15px}
 .war .wave.late b {color:#ff6a55}
+/* What hangs on the task (status.js, stakes). */
+.war .stake {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 58px);transform:translateX(-50%);display:grid;gap:2px;width:max-content;max-width:min(600px,64vw);padding:6px 14px 7px;background:rgba(16,18,22,.72);font-size:15px;line-height:1.3}
+.war .stake p {display:flex;gap:8px;margin:0}
+.war .stake i,.war .card li i {font-style:normal;font-weight:700}
+.war .stake .won i,.war .card .won i {color:#6fd39a}
+.war .stake .lost i,.war .card .lost i {color:#ff6a55}
+.war .stake small {margin-left:22px;font-size:13px;color:#ffc83d}
+.war .card ul {display:grid;gap:7px;max-height:38vh;margin:0 0 18px;padding:12px 0;overflow-y:auto;list-style:none;text-align:left;border-block:1px solid rgba(244,243,238,.18);pointer-events:auto}
+.war .card li {display:grid;grid-template-columns:18px minmax(110px,auto) 1fr;gap:0 8px;font-size:15px;line-height:1.3}
+.war .card li small {grid-column:3;margin:0;font-size:13px}
 .war .life {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);transform:translateX(-50%);display:flex;align-items:center;gap:10px}
 .war .life i {width:18px;height:18px;background:linear-gradient(var(--pale),var(--pale)) center/18px 5px no-repeat,linear-gradient(var(--pale),var(--pale)) center/5px 18px no-repeat}
 .war .life strong {font-size:34px;line-height:1;min-width:52px;font-variant-numeric:tabular-nums}
@@ -78,6 +88,8 @@
 .war .card button:hover {background:#ea4a43}
 .war .card kbd {font:500 13px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:3px 7px;margin-right:9px}
 .war .card small {display:block;margin-top:10px;font-size:13px;color:#b9b6ad}
+@media (max-width:700px) {.war .stake {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 176px);max-width:88vw;font-size:13px}}
+@media (max-height:500px) and (pointer:coarse) {.war .stake {top:calc(env(safe-area-inset-top,0px) + 116px);font-size:13px}}
 @media (max-width:700px) {
   .war .wave {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 118px)}
   .war .card dl {gap:18px}
