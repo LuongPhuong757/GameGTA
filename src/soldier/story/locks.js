@@ -290,7 +290,7 @@ void main(){
       if (!o || !beat) return undefined
       const l = all.find(l => !l.off && about(l,beat))
       if (!l || within(l.h,motor.position)) return undefined
-      const p = motor.position, off = d => Math.hypot(d.x-p.x,d.z-p.z)*(d.back ? 1.5 : 1), nearest = list => list.reduce((a,b) => !a || off(b) < off(a) ? b : a,null)
+      const p = motor.position, off = d => { const far = Math.hypot(d.x-p.x,d.z-p.z); return far+(d.back && !d.state && far > 6 ? 60 : 0) }, nearest = list => list.reduce((a,b) => !a || off(b) < off(a) ? b : a,null)
       const way = (d, more) => d && {x:d.x,y:d.y,z:d.z,door:true,...more}
       // With the key any of them will do, and the nearest may be a shut one.
       if (o.broken[flag(l,'open')]) { const d = nearest(o.broken[flag(l,'key')] ? l.doors : l.doors.filter(d => d.state)); return way(d,d && !d.state && {shut:true}) }

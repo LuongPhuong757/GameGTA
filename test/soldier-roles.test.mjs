@@ -99,6 +99,12 @@ test('without kinds a wave is of riflemen, with them they come and are put down 
   assert.deepEqual([s.battle.state,s.battle.left],['calm',0])
 })
 
+test('one who is hidden beside his place and loses it, his leader being down, does not stop the game', () => {
+  const s = stage(), [man] = s.begin([null,0,-30])
+  s.run(.1,() => { Object.assign(man,{hid:true,spot:null}) })
+  assert.ok(man.on && !man.dead)
+})
+
 test('he who runs at the player gets to him, fires only near by, and can be stopped on the way', () => {
   const s = stage(), [man] = s.begin(['rush',0,-40])
   assert.equal(man.figure.worn,'shotgun')

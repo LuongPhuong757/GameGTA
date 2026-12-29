@@ -52,7 +52,7 @@ if (import.meta.main) {
     const fell = m => { if (!m) return; const prey = {man:m,damage:999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; battle.hit(prey,foes.wound(prey,motor.position.clone().set(0,0,-1))) }
     const l = __m.blow ? locks?.all.find(l => !l.off && !now.broken[l.id+'-clear']) : null, room = l?.rooms && s.scene.rooms.rooms.find(r => l.rooms.includes(r.id) && !now.broken[r.id])
     if (l) {
-      const d = l.doors[0], in_ = l.place && now.places[l.place]
+      const d = l.doors.find(d => !d.back) ?? l.doors[0], in_ = l.place && now.places[l.place]
       l.turns = (l.turns ?? 0)+1
       if (!l.doors.some(d => d.state)) { before(d,9); if (l.turns > 3) s.wrecks.burst(motor.position.clone().set(d.x,d.y+.4,d.z-.2),1.8,0) }
       else if (room) go(room.at.x,d.y,room.at.z)

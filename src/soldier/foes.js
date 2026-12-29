@@ -359,7 +359,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const away = Math.hypot(p.x-q.x,p.z-q.z)
     eye.copy(p).setY(p.y+EYE)
     // Out of sight beside his place he still knows what he would see from it.
-    if (man.hid) eye.set(man.spot.x,p.y+EYE,man.spot.z)
+    if (man.hid && man.spot) eye.set(man.spot.x,p.y+EYE,man.spot.z)
     const gloom = foes.gloom(q.x,q.z), had = man.seen, hunts = !man.home && !man.high && !man.sure
     // One sent after him has only his own eyes; a guard at his post is told.
     man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:gloom},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:gloom}) < range(man,gloom)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {doors,lagoon,parts,rooms} from '../src/soldier/rooms/plans.js'
 import {BOATHOUSE,BREAKS,PORT} from '../src/soldier/story/marina.js'
-import {AGAIN,CLOSE,PRICE,REACH,WARN,createHeld,doorOf,pickHouse,posts} from '../src/soldier/story/houses.js'
+import {AGAIN,CLOSE,PRICE,REACH,WARN,createHeld,doorOf,keepers,pickHouse,posts} from '../src/soldier/story/houses.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {createPatrols} from '../src/soldier/patrol.js'
 import {createGarrisons} from '../src/soldier/rooms/garrison.js'
@@ -19,8 +19,9 @@ import {three} from '../src/soldier/story/three.js'
 
 const all = [...rooms,BOATHOUSE,...lagoon], START = {x:32,z:22}
 // The ground about a house: flat, with nothing in it but the house itself.
-function land(r) {
-  const list = solids([r]).filter(s => s.h > .8 || s.y-s.h/2 > -18.9), floor = (x,z) => x > r.box[0] && x < r.box[2] && z > r.box[1] && z < r.box[3]
+// `more`: what else stands there.
+function land(r, more = []) {
+  const list = [...solids([r]),...more].filter(s => s.h > .8 || s.y-s.h/2 > -18.9), floor = (x,z) => x > r.box[0] && x < r.box[2] && z > r.box[1] && z < r.box[3]
   const geo = {query:(a,b,c,d,out) => list.filter(s => s.x+s.w/2 > a && s.x-s.w/2 < c && s.z+s.d/2 > b && s.z-s.d/2 < d),overlap:(s,x,z,pad) => Math.abs(x-s.x) < s.w/2+pad && Math.abs(z-s.z) < s.d/2+pad,top:s => s.y+s.h/2,bottom:s => s.y-s.h/2}
   const g = createGround(geo,{street:() => -19.2,below:(x,y,z) => ({y:floor(x,z) ? -19.07 : -19.1})})
   for (let k = 0; k < 400; k++) g.step({x:r.middle.x,y:-19.1,z:r.middle.z})
@@ -47,6 +48,27 @@ test('the house and the room come by the dice, the same again after a fall, amon
   const post = SITES.find(s => s.id === one.post)
   for (const r of rooms) assert.ok(Math.hypot(Math.max(r.box[0]-post.x,0,post.x-r.box[2]),Math.max(r.box[1]-post.z,0,post.z-r.box[3])) > 39,r.plan)
   for (const o of [PORT,...BREAKS]) assert.ok(Math.hypot(o.x-BOATHOUSE.box[2],o.z-BOATHOUSE.middle.z) > 28,o.id)
+})
+
+test('with the house locked, the one who has the key stands where the street leads to him, never in a shut yard', () => {
+  const wall = (x, z, w, d) => ({x,y:-17,z,w,h:5,d}), F = 7
+  let yards = 0
+  for (const r of all) {
+    const [a,b,c,d] = r.box, x = (a+c)/2, z = (b+d)/2, shut = doors(r).map(o => o.side === 'N' || o.side === 'S' ? wall(a+o.x,b+o.z,o.wide+.4,.5) : wall(a+o.x,b+o.z,.5,o.wide+.4)), front = doors(r).find(o => o.side !== r.back)
+    // A wall all about the side behind, from the house's own two corners on.
+    const s = r.back, out = s === 'E' ? c+F : s === 'W' ? a-F : s === 'N' ? b-F : d+F, side = s === 'E' ? c+F/2 : s === 'W' ? a-F/2 : s === 'N' ? b-F/2 : d+F/2
+    const yard = !s ? [] : s === 'E' || s === 'W' ? [wall(out,z,.6,d-b+1),wall(side,b,F+1,.6),wall(side,d,F+1,.6)] : [wall(x,out,c-a+1,.6),wall(a,side,.6,F+1),wall(c,side,.6,F+1)]
+    if (s) yards++
+    const g = land(r,[...shut,...yard]), n = {N:[0,-6],S:[0,6],E:[6,0],W:[-6,0]}[front.side], street = [a+front.x+n[0],b+front.z+n[1]]
+    for (const [cell,o] of r.cells.entries()) if (o.hold) {
+      const men = posts(r,cell,4,g), chief = men?.filter(m => m.role === 'captain') ?? []
+      assert.equal(chief.length,1,r.plan+' '+cell)
+      for (const p of chief[0].round) assert.ok(g.route(...street,p[0],p[1],20000),r.plan+' '+cell+' '+p)
+    }
+    const all = keepers(r,4,g), lead = all.filter(m => m.role === 'captain')
+    assert.ok(lead.length === 1 && g.route(...street,lead[0].x,lead[0].z,20000),r.plan+' keepers')
+  }
+  assert.ok(yards > 3)
 })
 
 test('one stands by those who are held, one or two go round outside, the rest have a room each', () => {
