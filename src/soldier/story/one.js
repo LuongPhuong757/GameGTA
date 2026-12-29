@@ -6,6 +6,16 @@
 // He is hunted, with next to nothing: how it begins and how he gets away are
 // drawn anew each time (`roll`), and whom he goes for first is his to choose.
 // The family is held inside one of the city's open houses (houses.js).
+// What was overheard with the radio case is worth in the chapters after: their
+// `temper` (director.js).
+export const overheard = (force, now) => now.facts.radio === 'heard' ? {...force,early:6} : force
+// Whom Vy knows by a seven, and her brother: told here, met later.
+const SIX = [
+  ['Vy','Người viết số bảy đó sáng nào cũng gọi tôi lúc sáu giờ, đọc số đo. Bốn năm liền.'],
+  ['Vy','Câu cuối luôn là "Ăn sáng chưa?". Hai sáng nay máy không reo.']]
+const UT = [
+  ['Vy','Em tôi, thằng Út, mười chín tuổi, gác kho ở xa. Tháng nào cũng gửi tiền về sửa mái nhà.'],
+  ['Vy','Hôm cả thành phố đi, nó không bắt máy. Tôi vẫn gọi.']]
 // Who comes for the three just as their guards are down, or for the lorry.
 const VAN = {goal:'Chặn toán lính trên xe tới đón',force:{waves:1,shooters:2,skill:.72,roles:['rush']},lines:[
   ['Vy','Xe tới đón rồi, cả một toán nhảy xuống! Cởi trói sau, đừng để chúng vào tới chỗ ba người đó!']]}
@@ -27,10 +37,12 @@ export const one = {
       ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
       ['Vy','Không. Nhưng họ vẫn đang đi quanh đây.']]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.']]},
+    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],['Vy','Bản tin bảo cả thành phố phải đi... là tôi đọc đấy.']]},
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy thì có thể hỏng. Số đo cả tháng nằm trong tủ lưu ở phố bên, chúng đang tới dọn nó đi. Tới đó trước!']]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'store',time:3,lines:[['Cắt','Ba mươi ngày, ngày nào cũng số không.']]},
+    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'store',time:3,lines:[
+      ['Cắt','Ba mươi ngày, ngày nào cũng số không. Chép tay, số bảy nào cũng gạch hai gạch.'],
+      ['Vy','Hai gạch? ...Cả thành phố này chỉ có một người viết như thế.']]},
 
     // Found out: shot down before they can call the others, or run from.
     {kind:'fight',save:true,cut:true,roll:['found',0],limit:[150,180],goal:'Hạ toán lính trước khi chúng gọi thêm quân',force:{waves:1,shooters:1,skill:.7},lines:[
@@ -40,13 +52,15 @@ export const one = {
     {kind:'go',timed:true,roll:['found',1],goal:'Chạy thoát toán lính',place:'hide-2',far:[60,74],within:4,force:{waves:1,shooters:1,skill:.7},lines:[
       ['Vy','Khoá này tôi không mở được! Sang cửa khác, cuối phố bên kia!']],
       wake:{goal:'Chặn chúng ở cửa, đừng để chúng thấy lối anh đi',force:{waves:1,shooters:1,skill:.72,size:3},lines:[['Vy','Cửa mở rồi, nhưng chúng bám sát quá! Hạ mấy tên này đã, không thì chúng theo vào tận trong!']]}},
-    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cắt đuôi được rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.']]},
+    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cắt đuôi được rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],...SIX]},
+    {kind:'talk',roll:['found',0],lines:[['Cắt','Số bảy hai gạch. Cô biết người đó à?'],...SIX]},
 
     {kind:'go',save:true,patrol:2,goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',prop:'case',far:[58,74],gift:{kind:'grenade',id:'first'},lines:[
       ['Vy','Chúng đánh rơi súng thì nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],
       ['Vy','Có thùng lựu đạn gần anh. Bấm G để cầm, giữ chuột trái để nhắm, thả ra để ném.'],
       ['Vy','Chúng còn để lại một bộ đàm. Quanh đó có hai tốp đi tuần, nấp cho qua hoặc hạ cả tốp.']]},
-    {kind:'solve',save:true,timed:true,riddle:'radio',level:1,limit:[150,180],goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',force:{waves:1,size:3,shooters:1,skill:.7},facts:{radio:'heard'},lines:[
+    {kind:'solve',save:true,timed:true,riddle:'radio',level:1,limit:[150,180],goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',force:{waves:1,size:3,shooters:1,skill:.7},facts:{radio:'heard'},
+      stake:{name:'Sóng của chúng',won:'Bạn biết sớm quân tới từ đâu, và bớt được một tốp tuần.',lost:'Chúng đổi sóng: bạn bị phục kích trên đường, thêm một tốp tuần.',later:'chương 2, 3'},lines:[
       ['Vy','Chúng quay lại tìm bộ đàm kìa! Hạ chúng trước, rồi hãy dò sóng.'],
       ['Vy','Chúng đổi sóng liên tục. Chỉnh núm cho khớp sóng mẫu rồi ghi lại các con số.']],
       fail:{facts:{radio:'lost'},lines:[['Vy','Chúng đổi mã mất rồi! Tôi chỉ nghe được nửa câu. Chúng sẽ đề phòng hơn đấy.']]}},
@@ -68,19 +82,19 @@ export const one = {
     {kind:'use',save:true,when:{first:'family'},goal:'Cởi trói cho gia đình',place:'family',time:3,within:3.2,facts:{family:'saved'},lines:[
       ['Người mẹ','Chúng tôi không chịu đi. Có ai ho, có ai ngất đâu mà khí độc.'],
       ['Người mẹ','Anh tôi có chiếc thuyền ở bến. Lúc nào cần, cứ nói tên tôi.']]},
-    {kind:'talk',when:{first:'family'},lines:[['Vy','Xe thùng chạy mất rồi. Nhưng ba người còn sống. Tôi chọn giống anh.']]},
+    {kind:'talk',when:{first:'family'},lines:[['Vy','Xe thùng chạy mất rồi. Nhưng ba người còn sống. Tôi chọn giống anh.'],...UT]},
     {kind:'clear',save:true,when:{first:'truck',radio:'heard'},captors:3,limit:[150,180],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[56,72],wake:LORRY,lines:[
       ['Vy','Ba tên đang thay lốp. Xong là chúng chạy, nhanh lên!']]},
     {kind:'clear',save:true,when:{first:'truck',radio:'lost'},captors:4,limit:[160,190],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[56,72],wake:LORRY,lines:[
       ['Vy','Chúng gọi thêm người, nhiều tên giữ xe hơn. Thay lốp xong là chúng chạy, nhanh lên!']]},
     {kind:'use',save:true,when:{first:'truck'},goal:'Lấy giấy tờ trong thùng',place:'truck',time:4,within:4,facts:{proof:'+1',family:'lost'},lines:[
       ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
-    {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... xe đã chở họ đi rồi.']]},
+    {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... xe đã chở họ đi rồi.'],...UT]},
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
     {kind:'go',save:true,patrol:2,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
-      ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu. Người đó xưng là kỹ sư Lâm.'],
+      ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu... Giọng này sáng nào tôi cũng nghe. Là Lâm!'],
       ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']]},
     {kind:'use',timed:true,goal:'Bật cột phát sóng',place:'fuse',time:4},
     {kind:'clear',save:true,timed:true,patrol:1,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
@@ -99,9 +113,9 @@ export const one = {
     {kind:'fight',save:true,cut:true,roll:['away',1],limit:[150,180],goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'rocket',id:'away'},force:{waves:1,size:5,shooters:2,skill:.78,roles:['rush','bomber']},lines:[
       ['Vy','Bật cột là chúng thấy ngay! Đánh thủng một phía rồi chạy, đừng để chúng khép vòng.']]},
     {kind:'talk',cut:true,lines:[
-      ['Vy','Lâm là người viết báo cáo khí độc. Nếu Lâm chết, không ai chứng minh được gì.'],
+      ['Vy','Tờ tin tôi đọc hôm đó do Lâm viết, theo lệnh trên. Lâm chết thì không ai chứng minh được gì.'],
       ['Cắt','Venice cách đây bao xa?'],
-      ['Vy','Đủ xa để họ tới trước anh. Chạy đi.']]}
+      ['Vy','Đủ xa để họ tới trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
   ]
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.
