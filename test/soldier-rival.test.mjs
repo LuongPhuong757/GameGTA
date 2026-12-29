@@ -52,6 +52,15 @@ function field(make, data, players = 1, following = false) {
 }
 const WHO = [['Kền',kenSpec,KEN],['Vạc',vacSpec,VAC],['Nhạn',nhanSpec,NHAN]]
 
+test('Vạc lies where he is found: he has stood there first, unseen, or there would be nothing of him to lie', () => {
+  const {man,beat,step} = field(vacSpec,VAC)
+  man.on = false
+  beat({kind:'go',rival:'laid'}); step(.2)
+  assert.ok(man.on && !man.dead && !man.figure.root.visible)
+  step(3)
+  assert.ok(man.on && man.dead && man.figure.root.visible)
+  assert.ok(Math.hypot(man.march.position.x-VAC.grave[0],man.march.position.z-VAC.grave[1]) < 1.5)
+})
 test('what they can take grows with those who play, and no tick takes them past a step', () => {
   assert.deepEqual([0,1,2,3,4,5,9].map(toughOf),[1,...TOUGH,TOUGH.at(-1)])
   assert.ok(TOUGH.every((v,k) => !k || v > TOUGH[k-1] && v < k+1))

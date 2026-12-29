@@ -169,11 +169,13 @@ export function createRival(env, spec) {
       role = what
       gone = 0
       spec.off?.(r)
-      if (what === 'laid') { fall(); heard = true; return }
       if (what === 'dead') return fall()
-      still(what === 'down' ? 1 : 0)
+      still(what === 'down' || what === 'laid' ? 1 : 0)
       if (what === 'gone') { man.halt = false; man.turn = null; man.safe = true; leave() }
     }
+    // He has to have stood there for a moment before he can fall from it; that
+    // is not seen, nor heard.
+    if (what === 'laid' && (gone += dt) > .4 && man.on && !man.dead) { fall(); heard = true }
     if (man.dead || !man.on) return
     man.adrift = 0
     man.low += ((man.lowly ?? 0)-man.low)*Math.min(1,3*dt)
@@ -248,7 +250,7 @@ export function createRival(env, spec) {
   if (env.fired && (spec.struck || spec.blast)) listen({crew,foes,marks,wrecks:env.wrecks,fired:env.fired,geo:motor.geo},{counts:() => boss.on && !over && !foes.following,
     round:(from, to) => { if (from) spec.struck?.(r,from,to) },blast:(p, near) => spec.blast?.(r,p,near)})
   return Object.assign(r,{step,reset() { off(); beat = -1; role = ''; over = false },
-    show(dt) { looks.step(man.on ? man : null); if (boss.on || role) dress(); shot(); spec.show?.(r,dt) },
+    show(dt) { looks.step(man.on ? man : null); if (boss.on || role) dress(); if (role === 'laid' && man.on) man.figure.root.visible = gone > 2.4; shot(); spec.show?.(r,dt) },
     // For the other machines: how he stands, what is red on the ground, and
     // what else he has of his own. The first: whether it is a fight, 1, and whether the mask is off, 2.
     pack:() => [(boss.on ? 1 : 0)+(bared ? 2 : 0),boss.phase,Math.round(boss.share*1000)/1000,boss.step,boss.mode,shut > 0 ? 1 : 0,danger.pack(),spec.pack?.(r) ?? 0],
