@@ -89,8 +89,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     age = battle.extra = 0
     side = null
     battle.more = soon()
-    muster()
-    battle.left += before
+    muster(before)
   }
   const soon = () => wave.least ? Math.max(0,wave.least-WARN-age) : 0
   // The next of them: some three in four of the usual team, the same whenever
@@ -157,10 +156,13 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   }
   // For the maps: where those who are on their way come from.
   function marks() { const r = battle.raid; return r ? [{kind:'raid',x:r.x,z:r.z,n:r.n,left:Math.ceil(r.left)}] : [] }
-  function muster() {
+  // `about`: those still after him from what came before; no more in all than
+  // there are bodies for.
+  function muster(about = 0) {
     battle.part++
     plates = wave.shields ?? 0
-    coming = battle.left = wave.team
+    coming = about ? Math.max(1,Math.min(wave.team,BODIES-about)) : wave.team
+    battle.left = coming+about
     deal()
     battle.state = 'fight'
     battle.gap = wait = tries = fails = 0

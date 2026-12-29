@@ -54,13 +54,15 @@
 // (../battle.js), and ends once it is older and the last of them is down.
 // `least`: another number of seconds, 0 for none; in a beat of another kind it
 // is how long the men of its `force` keep coming, on a flight for instance.
-// Never so many that the `limit` could not be kept (ROOM).
+// Never so many that the `limit` could not be kept (ROOM). For a thing to be
+// blown up with men about it is the usual number.
 // `wake`: {goal, lines, force}: what follows within the same beat and under the
 // same clock if its own work was done sooner than that: the enemy comes to win
 // it back, and it is over once they are down. From then on `beat` is a fight
 // with that goal (`now.woke`), also for one who falls in it and comes back.
-// `timed`: a beat that goes on under the clock of the one before, both being
-// one task: only the first of them is one to come back to (`save`).
+// `timed`: a beat that goes on under the clock of the one before, its limit and
+// how long it has lasted, both being one task: only the first of them is one
+// to come back to (`save`).
 
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
@@ -84,7 +86,7 @@ export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => 
 export const LEAST = 120, ROOM = 45, NEARLY = 20
 // How long the men of a beat keep coming. A riddle goes on beside them, or,
 // for one who is alone, after them.
-export const leastOf = (b, squad = 1) => b.least ?? (b.kind === 'fight' || b.wake ? LEAST : b.kind === 'solve' && b.force ? (squad > 1 ? 100 : 40) : 0)
+export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
@@ -160,7 +162,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!again || at !== now.at) now.woke = 0
     now.at = at
     now.share = now.told = now.way = 0
-    now.clock = now.woke
+    if (again || !beats[at]?.timed) now.clock = now.woke
     if (!again) now.beaten = 0
     const b = beat()
     if (!b) { now.done = true; now.queue = []; now.line = null; return }
