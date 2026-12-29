@@ -1,0 +1,3 @@
+#!/bin/sh
+# tools/film/sheet.sh OUT.jpg COLUMNS WIDTH IN...
+exec /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$(dirname "$0")/sheet.py" -- "$@" > /dev/null 2>&1

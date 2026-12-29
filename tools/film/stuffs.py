@@ -1,0 +1,29 @@
+"""What the people of the film are made of: cloth with a weave to it, wool, skin that lets light in, hair,
+wet eyes. The fine grain is laid by where a point was at rest, so that it does not swim when they move."""
+import bpy
+from lib import Net
+def of(name, im, wool=None):
+    """→ body, face, strands, things worn, wool."""
+    out = []
+    for k in ('body','face','strands','worn','wool'):
+        n = Net(f'{name} {k}'); P = n.p; face = k == 'face'; rest = n.add('Attribute',attribute_name='rest').outputs['Vector']; col = n.add('TexImage',image=im['face' if face else 'col']); det = n.add('TexImage',image=im['turn' if face else 'det']); s = n.add('SeparateColor'); n.join(det.outputs[0],s.inputs[0])
+        j = n.add('CombineColor'); n.join(s.outputs[0],j.inputs[0]); n.join(s.outputs[1],j.inputs[1]); j.inputs[2].default_value = .95; q = n.add('NormalMap'); q.inputs[0].default_value = 1.; n.join(j.outputs[0],q.inputs[1]); turn = q.outputs[0]; colour, rough = col.outputs[0], s.outputs[2]
+        def fine(h, far, strength, turn):
+            b = n.add('Bump'); n.put(b.inputs['Strength'],strength); b.inputs['Distance'].default_value = far; n.join(h,b.inputs['Height']); n.join(turn,b.inputs['Normal']); return b.outputs[0]
+        if face:
+            # Pores, from near; and light a little way into the skin, not into brows or a beard.
+            e = n.attr('eye').outputs['Fac']; dry = n.math('SUBTRACT',1.,e); turn = fine(n.noise(1100,3.,rest),.0006,n.math('MULTIPLY',dry,.16),turn); n.join(n.math('MULTIPLY',n.ramp(s.outputs[2],.56,.72,.40,0.),dry),P.inputs['Subsurface Weight']); P.inputs['Subsurface Radius'].default_value = (1,.36,.22); P.inputs['Subsurface Scale'].default_value = .0065
+            rough = n.fmix(e,n.math('SUBTRACT',n.math('ADD',s.outputs[2],n.math('MULTIPLY',n.noise(140,2.,rest),.12)),.15),.06); n.join(e,P.inputs['Coat Weight']); P.inputs['Coat Roughness'].default_value = .02
+        elif k == 'strands':
+            a = n.add('TexImage',image=im['alpha']); n.join(a.outputs[0],P.inputs['Alpha']); rough = .42; P.inputs['Specular IOR Level'].default_value = .35; P.inputs['Anisotropic'].default_value = .6
+        elif k == 'wool':
+            c = n.photo('knitted_fleece',.16,'color',rest); g = n.grey(c); colour = n.mix(1.,tuple(wool or (.3,.3,.3))+(1.,),n.mix(1.,(.35,.35,.35,1),n.mix(1.,c,(1.9,1.9,1.9,1),'MULTIPLY'),'ADD'),'MULTIPLY'); turn = fine(n.photo('knitted_fleece',.16,'height',rest),.006,1.,n.add('NewGeometry').outputs['Normal']); rough = .95; P.inputs['Sheen Weight'].default_value = .35; P.inputs['Sheen Roughness'].default_value = .4; P.inputs['Sheen Tint'].default_value = tuple(min(1,x*2.4+.05) for x in (wool or (.3,.3,.3)))+(1.,)
+        else:
+            a = n.add('TexImage',image=im['alpha']); n.join(a.outputs[0],P.inputs['Alpha'])
+            if k == 'worn': n.join(det.outputs[1],P.inputs['Metallic'])
+            else:
+                # The weave where it is rough: cloth, not leather nor a hand.
+                bare = n.attr('hand').outputs['Fac']; cloth = n.math('MULTIPLY',n.ramp(rough,.60,.78),n.math('SUBTRACT',1.,bare)); g = n.grey(n.photo('rough_linen',.22,'color',rest)); turn = fine(n.photo('rough_linen',.22,'height',rest),.0016,cloth,turn); colour = n.mix(n.math('MULTIPLY',cloth,.55),colour,n.mix(1.,colour,n.ramp(g,.15,.60,.55,1.35),'MULTIPLY')); n.join(n.math('MULTIPLY',cloth,.18),P.inputs['Sheen Weight'])
+                n.join(n.math('MULTIPLY',bare,.25),P.inputs['Subsurface Weight']); P.inputs['Subsurface Radius'].default_value = (1,.36,.22); P.inputs['Subsurface Scale'].default_value = .006
+        n.put(P.inputs['Base Color'],colour); n.put(P.inputs['Roughness'],rough); n.join(turn,P.inputs['Normal']); out.append(n.m)
+    return out

@@ -1,0 +1,128 @@
+"""The people of the film, from the same tools as the game's (tools/soldier: heroes.py, flock.py), but kept
+whole: in their own build, with every finger and every bone of the face, their heads on sheets twice as wide.
+Each becomes one .blend: a mesh, its stuffs, an armature named as the avatars' own (Rocketbox, MIT), so that
+their recorded movements (pose.py) fit without a change.
+usage: Blender -b -P tools/film/people.py -- ID...      into out/actors/ID/ID.blend
+env SOLDIER: where heroes.py and flock.py lie, if not in tools/soldier"""
+import bpy, os, sys, json, math, struct, numpy as np
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..')); WANT = sys.argv[sys.argv.index('--')+1:]; OUT = ROOT+'/out/actors'; SRC = ROOT+'/out/rbsrc'
+sys.argv = ['x','--',SRC,ROOT+'/data/street/soldier.bin',OUT]; sys.path.insert(0,os.environ.get('SOLDIER') or ROOT+'/tools/soldier'); sys.path.insert(1,os.path.dirname(os.path.abspath(__file__))); os.environ['FINE'] = '1'
+import cast, heroes, beauty
+plain = list(heroes.STUFF)   # flock.py names some of these squares anew
+import flock
+those = list(flock.STUFF)
+unit = cast.unit; TURN = np.array([[1,0,0],[0,0,1],[0,-1,0]],float)   # their up, z, to the tools' up, y
+own_load = cast.load; laid = {}
+def load(name, part, mien=None): m = own_load(name,part,mien) if mien else own_load(name,part); m['who'] = (name,part); return m
+for q in (cast,heroes,beauty,flock): q.load = load
+# They stand as they came: only made one size, their eyes where the tools look for them.
+def hang(m, eyes):
+    J, own = m['joints'], (m['joints']['REye']+m['joints']['LEye'])/2; k = 1.79/(own[1]+.115); mid = (J['L UpperArm']+J['R UpperArm'])/2*k; t = np.array([0,heroes.SHOULDER-mid[1],-mid[2]]) if eyes is None else eyes-own*k
+    laid[m['who']] = (k,t); w = np.zeros((len(m['w']),16))
+    for n,b in cast.BONES.items(): w[:,heroes.joint(n)] += m['w'][:,b]
+    m['w'] = w; m['eyes'] = own*k+t; return m['pos']*k+t, m['nor'].copy()
+def refit(m, scale=1., slim=1.):
+    J, own = m['joints'], (m['joints']['REye']+m['joints']['LEye'])/2; k = 1.79/(own[1]+.115)*(1 if m['who'][1] == 'body' else scale); t = cast.EYES-own*k; laid[m['who']] = (k,t)
+    if m['who'][1] == 'body' and m['who'] == (now.get('body'),'body'):
+        for n,p in J.items():
+            q = cast.named(n); 
+            if q in cast.P and (q != 'head' or n == 'Head'): cast.P[q] = p*k+t
+    return m['pos']*k+t, m['nor'].copy()
+heroes.hang = hang; heroes.refit = flock.refit = refit; now = {}
+own_limbs = beauty.limbs
+def limbs(o, body, col):
+    if body['w'].shape[1] == 16: return own_limbs(o,body,col)
+    w = np.zeros((len(body['w']),16)); [np.add(w[:,heroes.joint(n)],body['w'][:,b],out=w[:,heroes.joint(n)]) for n,b in cast.BONES.items()]; return own_limbs(o,dict(body,w=w),col)
+beauty.limbs = limbs
+own_dyed = heroes.dyed
+def dyed(o, body, head):
+    r = own_dyed(o,body,head); hd, hn, hr = r[3:]; b = lambda a: (np.clip(a,0,1)*255+.5).astype('u1'); np.savez(f"{OUT}/head-{o['id']}.npz",col=b(hd),nor=b(hn),rough=b(hr)); return r
+heroes.dyed = dyed
+
+# ---- who is made here and not there --------------------------------------------------
+CROWD = ['Male_Adult_02','Female_Adult_02','Male_Adult_07','Female_Adult_05','Male_Adult_13','Female_Adult_11','Male_Adult_17','Business_Female_03','Business_Male_01','Female_Adult_08','Male_Adult_08','Female_Adult_09','Business_Male_02','Female_Adult_12','Male_Adult_06','Female_Adult_15','Male_Adult_11','Business_Female_01','Male_Adult_20','Female_Adult_14']
+heroes.HEROES += [dict(id=f'd{i:02d}',body=n,head=n,street=True,plain=True) for i,n in enumerate(CROWD)]
+# One who plays: the squad's green and its cap, no face that need be known.
+flock.WHO += [dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]) for i,(h,g) in enumerate((('Male_Adult_16',.98),('Male_Adult_08',1.02),('Male_Adult_14',.95),('Male_Adult_05',1.),('Male_Adult_12',1.04)))]
+
+# ---- as they came: every bone, every weight ---------------------------------------------
+def raw(name, part, mien=None):
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f'{SRC}/{name}/{name}{"_facial" if mien else ""}.fbx'); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); o = next(o for o in bpy.data.objects if o.type == 'MESH'); me = o.data
+    v = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',v); v = v.reshape(-1,3)
+    if mien: v = cast.moved(me,v.ravel(),mien).reshape(-1,3)
+    v = (np.c_[v,np.ones(len(v))]@np.array(o.matrix_world).T)[:,:3]; uv = np.zeros(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',uv); uv = uv.reshape(-1,2); lv = np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',lv)
+    slot = next(k for k,m in enumerate(me.materials) if m.name.split('.')[0].endswith('_'+part)); L = np.concatenate([list(p.loop_indices) for p in me.polygons if p.material_index == slot]); names = [g.name.replace('Bip01 ','').replace('Bip01','Root') for g in o.vertex_groups]; w = np.zeros((len(v),len(names)),'f4')
+    for q in me.vertices:
+        for g in q.groups: w[q.index,g.group] += g.weight
+    A = np.array(arm.matrix_world); bones = {}
+    for b in arm.data.bones: M = A@np.array(b.matrix_local); R = M[:3,:3]/np.linalg.norm(M[:3,:3],axis=0); bones[b.name.replace('Bip01 ','').replace('Bip01','Root')] = dict(at=M[:3,3],turn=R,up=b.parent and b.parent.name.replace('Bip01 ','').replace('Bip01','Root'))
+    return dict(pos=v[lv[L]],uv=np.c_[uv[L][:,0],1-uv[L][:,1]],w=w[lv[L]],names=names,bones=bones)
+def near(p, q, k=1):
+    out = np.zeros(len(p),int)
+    for i in range(0,len(p),400): out[i:i+400] = ((p[i:i+400,None]-q[None])**2).sum(2).argmin(1)
+    return out
+flip = lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1)
+
+def keep(o):
+    """The finished one, out of what the tools wrote."""
+    i = o['id']; home = f'{OUT}/{i}'; os.makedirs(home,exist_ok=True); b = open(f'{OUT}/cast-{i}.bin','rb').read(); n = struct.unpack('<I',b[:4])[0]; told = json.loads(b[4:4+n]); meta = told['body']; blob = b[4+n:]; get = lambda k, t: np.frombuffer(blob,t,meta[k][1],meta[k][0])
+    pos = get('pos','<f4').reshape(-1,3).astype(float); nor = get('nor','i1').reshape(-1,4)[:,:3]/127; uv = get('uv','<u2').reshape(-1,2)/65535; tri = get('index','<u2').reshape(-1,3).astype(int); kind = get('kind','u1')
+    sheet = uv*[4096,2048]; body = sheet[:,0] < 2048; head = (kind == 4)&(~body)&(sheet[:,0] <= 3072.5)&(sheet[:,1] <= 1024.5)&(np.arange(len(uv)) < 1e9); hair = (kind == 4)&(~body)&(~head); worn = ~(body|head|hair)
+    # Each point asks its fellow on the avatar what moves it.
+    B, H = raw(o['body'],'body'), raw(o['head'],'head',o.get('mien')); S = raw(o['head'],'opacity',o.get('mien')) if hair.any() else None; names = list(B['bones']); face = [x for x in H['bones'] if x not in names]; print('   of the face',len(face)); names += face; W = np.zeros((len(pos),len(names)),'f4'); K = laid
+    def ask(on, R, key, local):
+        k, t = K[key]; q = np.c_[(R['pos']@TURN.T)*k+t,R['uv']*.5]; j = near(np.c_[pos[on],local*.5],q); at = np.where(on)[0]
+        for c,x in enumerate(R['names']):
+            if x in names: W[at,names.index(x)] += R['w'][j,c]
+    ask(body,B,(o['body'],'body'),sheet[body]/2048); ask(head,H,(o['head'],'head'),(sheet[head]-[2048,0])/1024)
+    if S: ask(hair,S,(o['head'],'opacity'),(sheet[hair]-[3072,0])/1024)
+    if worn.any():
+        # What is worn goes with the cloth it lies on; what sits on the head, with the head alone.
+        eye = K[(o['head'],'head')]; e = ((H['bones']['REye']['at']+H['bones']['LEye']['at'])/2@TURN.T)*eye[0]+eye[1]; at = np.where(worn)[0]; up = pos[worn][:,1] > e[1]-.105; j = near(pos[worn],pos[body]); wb = W[body][j]; W[at] = wb
+        neck = [names.index(x) for x in names if x in ('Neck','Head') or x in face]; lower = (~up); W[at[up]] = 0; W[at[up],names.index('Head')] = 1
+        arms = [k for k,x in enumerate(names) if ('UpperArm' in x or 'Forearm' in x)]; print('   worn',worn.sum(),'on the head',up.sum())
+    W[W.sum(1) == 0,names.index('Head')] = 1; W /= W.sum(1,keepdims=True); eyeball = sum((W[:,names.index(x)] for x in ('REye','LEye') if x in names),np.zeros(len(W)))*head
+    lids = [x for x in names if 'Blink' in x]; print('   lids',lids)
+    # ---- the blend
+    bpy.ops.wm.read_factory_settings(use_empty=True); link = bpy.context.scene.collection.objects.link
+    def put(name, a, data):
+        h, w = a.shape[:2]; im = bpy.data.images.new(name,w,h,alpha=a.shape[2] == 4); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((h,w,4),'f4'); q[...,:a.shape[2]] = a[::-1].astype('f4')/255; im.pixels.foreach_set(q.ravel()); im.filepath_raw = f'{home}/{name}.png'; im.file_format = 'PNG'; im.save(); return im
+    grab = lambda x: np.fromfile(f'{OUT}/cast-{i}{x}.raw','u1').reshape(2048,4096,4); full = grab(''), grab('-n'); fine = np.load(f'{OUT}/head-{i}.npz'); im = dict(col=put('col',full[0],0),det=put('det',full[1],1),face=put('face',fine['col'],0),turn=put('turn',np.dstack([fine['nor'][...,:2],fine['rough'].reshape(2048,2048)]),1)); g = put('alpha',np.repeat(full[0][...,3:],3,2),1); im['alpha'] = g
+    u = uv.copy(); u[head] = (sheet[head]-[2048,0])/1024; cell = np.floor((sheet-[2048,1024])/256).astype(int); wool = worn&np.isin(cell[:,0]+4*cell[:,1],[0,1,13])&(o['id'] in ('vy','lam')); hand = W[:,[names.index(x) for x in names if 'Hand' in x or 'Finger' in x]].sum(1)
+    import stuffs; mats = stuffs.of(i,im,dict(vy=(.42,.022,.018),lam=(.030,.075,.17)).get(i)); which = np.select([body,head,hair,wool],[0,1,2,4],3); things = []
+    # Dress and head apart: cloth is drawn together where its points meet and rounded; the face stays as it was moulded.
+    for label,on in (('dress',body|worn),('head',head|hair)):
+        t = tri[on[tri[:,0]]]; used, inv = np.unique(t,return_inverse=True); t = inv.reshape(-1,3); p, uu, w_, eb, hn_, wh = pos[used], u[used], W[used], eyeball[used], hand[used], which[used]
+        if label == 'dress':
+            key = np.c_[np.round(p*2e4).astype(int),which[used]]; _,first,back = np.unique(key,axis=0,return_index=True,return_inverse=True); back = back.ravel(); f = back[t]; ok = (f[:,0] != f[:,1])&(f[:,1] != f[:,2])&(f[:,0] != f[:,2]); seen = np.unique(np.sort(f,1),axis=0,return_index=True)[1]; dup = np.zeros(len(f),bool); dup[seen] = 1; ok &= dup; t, f = t[ok], f[ok]; put_ = first
+        else: f = t; put_ = np.arange(len(p))
+        me = bpy.data.meshes.new(f'{i} {label}'); me.from_pydata(flip(p[put_]).tolist(),[],f.tolist()); lay = me.uv_layers.new(name='uv'); lay.data.foreach_set('uv',np.c_[uu[t.ravel(),0],1-uu[t.ravel(),1]].astype('f4').ravel()); me.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
+        for name,v in (('eye',eb[put_]),('hand',hn_[put_])): q = me.attributes.new(name,'FLOAT','POINT'); q.data.foreach_set('value',v.astype('f4'))
+        q = me.attributes.new('rest','FLOAT_VECTOR','POINT'); q.data.foreach_set('vector',flip(p[put_]).astype('f4').ravel())
+        for m in mats: me.materials.append(m)
+        me.polygons.foreach_set('material_index',wh[t[:,0]].astype('i4'))
+        if label == 'head': me.normals_split_custom_set_from_vertices(flip(nor[used]).tolist())
+        ob = bpy.data.objects.new(f'{i} {label}',me); link(ob); things.append((ob,w_[put_]))
+    arm = bpy.data.armatures.new(i+' bones'); ao = bpy.data.objects.new(i+' bones',arm); link(ao); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); from mathutils import Matrix
+    for x in names:
+        R, key = (B,(o['body'],'body')) if x in B['bones'] and x not in face else (H,(o['head'],'head')); k, t = K[key]; r = R['bones'][x]; e = arm.edit_bones.new(x); e.head = (0,0,0); e.tail = (0,.04,0); p = r['at']*k+t@TURN; M = np.eye(4); M[:3,:3] = r['turn']; M[:3,3] = p; e.matrix = Matrix(M.tolist())
+    # The head may be another's: its eyes and jaw sit where that one has them.
+    k, t = K[(o['head'],'head')]
+    for x in names:
+        up = (B if x in B['bones'] else H)['bones'][x]['up']
+        if up in names: arm.edit_bones[x].parent = arm.edit_bones[up]
+        if x in H['bones'] and x in B['bones'] and any(q in x for q in ('Eye','Jaw','Mouth','Lip','Brow','Cheek','Nose','Tongue','Lash')): e = arm.edit_bones[x]; r = H['bones'][x]; M = np.eye(4); M[:3,:3] = r['turn']; M[:3,3] = r['at']*k+t@TURN; e.matrix = Matrix(M.tolist())
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for ob,w_ in things:
+        for c,x in enumerate(names):
+            on = np.where(w_[:,c] > .002)[0]; v = ob.vertex_groups.new(name=x)
+            for q in on: v.add([int(q)],float(w_[q,c]),'REPLACE')
+        ob.parent = ao; mod = ob.modifiers.new('bones','ARMATURE'); mod.object = ao; mod.use_deform_preserve_volume = False
+        if 'dress' in ob.name: mod = ob.modifiers.new('round','SUBSURF'); mod.levels = mod.render_levels = 1; mod.boundary_smooth = 'PRESERVE_CORNERS'
+    ao['eyes'] = [float(x) for x in flip(((sum(H['bones'][x]['at'] for x in ('REye','LEye'))/2@TURN.T)*k+t)[None])[0]]; ao['foot'] = float(pos[:,1].min())
+    bpy.ops.wm.save_as_mainfile(filepath=f'{home}/{i}.blend'); print('ACTOR',i,len(pos),len(tri),'bones',len(names),flush=True)
+for o in [*heroes.HEROES,*flock.WHO]:
+    if o['id'] not in WANT: continue
+    now.clear(); now.update(o); laid.clear(); tool = flock if o in flock.WHO else heroes; tool.ONLY[:] = [o['id']]; heroes.STUFF[:] = those if tool is flock else plain
+    if tool is heroes: cast.ONLY[:] = [o['id']]
+    tool.main(); keep(o)
