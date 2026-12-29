@@ -194,6 +194,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random(); tries = wait = 0 }
     if ((pause -= dt) > 0 || !ground.ready || (wait -= dt) > 0) return
     wait = .12
+    // Houses full of guards may have all the bodies there are: a try counts only with one free.
+    if (foes.free?.() === false) return
     const far = ++tries > 60, lost = tries > 130+LOST, spot = foes.gate(ctx.camera,tries < 130,far ? FROM[0] : CLOSE,far ? FROM[1] : 62,lost)
     if (!spot || tries < 24 && same(spot)) return
     const man = land(spot.x,spot.z)

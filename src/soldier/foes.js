@@ -206,6 +206,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
      walks while he is calm (rounds.js); `chief`: what the commander of one can take; `role`: a kind
      of his own (roles.js). One who is `calm` stands his watch and
      leaves the player be (camps.js). */
+  // Whether there is a body for one more.
+  const free = () => men.some(m => (!m.on || m.dead) && !m.kept)
   function enlist({x, z}, skill, {trail = null, home = null, post = 0, camp = null, fresh = 0, high = 0, patch = home, chief = 0, plate = false, role = null} = {}) {
     // One is `kept` for someone the story has yet to bring (story/boss.js).
     const man = men.find(m => !m.on && !m.kept) ?? men.filter(m => m.dead && !m.kept).sort((p,q) => q.gone-p.gone)[0]
@@ -1068,7 +1070,7 @@ void main(){
   const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,watched:plain,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
     // So many fewer at a time than usual (ease.js); whether a marksman near by
     // waits to come up (story/snipers.js).
-    fewer:0,perched:null,
+    fewer:0,perched:null,free,
     // Whether men far off are drawn anew only every other tick.
     lean:false,
     following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,

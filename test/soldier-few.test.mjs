@@ -66,6 +66,21 @@ test('the first of a team are told of; as each falls the next comes by himself, 
   }
 })
 
+test('with every body in use the next waits for one, and never comes in sight for it', () => {
+  const f = fight(2)
+  f.run(WARN+10)
+  const had = f.men.length
+  f.foes.free = () => false
+  f.kill(f.up()[0])
+  // `gate` above fails the test if it is asked for a place in sight.
+  f.run(60)
+  assert.equal(f.men.length,had)
+  f.foes.free = () => true
+  f.run(1)
+  assert.ok(had < teamOf(2))
+  assert.equal(f.men.length,had+1)
+})
+
 test('a captain is among the first, and every kind the list gives comes', () => {
   for (let seed = 1; seed < 40; seed++) {
     const f = fight(2,{roles:['rush','bomber','medic','captain'],seed})
