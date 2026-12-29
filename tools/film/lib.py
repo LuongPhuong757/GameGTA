@@ -187,15 +187,19 @@ def thing(name, where=(0,0,0), turn=0., size=1., tilt=(0,0), home=None, tall=Non
     if name not in kept:
         before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{PH}/{name}/{name}.gltf'); new = [o for o in bpy.data.objects if o not in before]; bpy.context.view_layer.update(); kept[name] = [(o.name,o.data,o.matrix_world.copy()) for o in new if o.type == 'MESH']
         for o in new: bpy.data.objects.remove(o)
-    parts = [p for p in kept[name] if only is None or only in p[0]]; pts = np.concatenate([np.array([(m@v.co)[:] for v in d.vertices]) for _,d,m in parts]); lo, hi = pts.min(0), pts.max(0)
+    parts = [p for p in kept[name] if only is None or (only(p[0]) if callable(only) else only in p[0])]; pts = np.concatenate([np.array([(m@v.co)[:] for v in d.vertices]) for _,d,m in parts]); lo, hi = pts.min(0), pts.max(0)
     if tall: size = tall/(hi[2]-lo[2])
     e = bpy.data.objects.new(name,None); link(e,home); e.location = where; e.rotation_euler = (tilt[0],tilt[1],turn); e.scale = (size,)*3; mid = Matrix.Translation((-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]))
     for _,d,m in parts: o = bpy.data.objects.new(name,d); link(o,home); o.parent = e; o.matrix_parent_inverse = Matrix(); o.matrix_local = mid@m
     e['size'] = [float(x) for x in (hi-lo)*size]; return e
 
 # ---- light and eye --------------------------------------------------------------------
-def sky(name, turn=0., bright=1., tint=(1,1,1), seen=None):
-    """A photographed sky; `turn` in degrees about the upright; `seen`: how bright it is to the eye alone."""
+# Where in each photographed sky the sun is: degrees from +x towards +y.
+SUN = dict(belfast_sunset_puresky=-30.6,industrial_sunset_puresky=-36.9,kloppenheim_07_puresky=-36.2,qwantani_dawn_puresky=-34.8,qwantani_dusk_2_puresky=-36.2,qwantani_night_puresky=-84.7,qwantani_sunrise_puresky=-36.2,the_sky_is_on_fire=140.3)
+def sky(name, turn=0., bright=1., tint=(1,1,1), seen=None, sun=None):
+    """A photographed sky; `turn` in degrees about the upright; `seen`: how bright it is to the eye alone;
+    `sun`: where its sun is to stand, degrees from +x towards +y."""
+    if sun is not None: turn = SUN[name]-sun
     w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); N = t.nodes.new; L = t.links.new
     o, b, i, m, c = N('ShaderNodeOutputWorld'), N('ShaderNodeBackground'), N('ShaderNodeTexEnvironment'), N('ShaderNodeMapping'), N('ShaderNodeTexCoord'); i.image = image(f'{PH}/{name}/{name}.hdr',False); i.image.colorspace_settings.name = 'Linear Rec.709'; m.inputs['Rotation'].default_value = (0,0,math.radians(turn))
     L(c.outputs['Generated'],m.inputs[0]); L(m.outputs[0],i.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; s = [q for q in x.inputs if q.enabled]; s[0].default_value = 1.; L(i.outputs[0],s[1]); s[2].default_value = (*tint,1); L(next(q for q in x.outputs if q.enabled),b.inputs[0]); b.inputs[1].default_value = bright

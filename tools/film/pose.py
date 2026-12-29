@@ -38,6 +38,10 @@ class Actor:
             if j == k: return True
             j = self.up[j]
         return False
+    def bare(self, which, kind):
+        """Takes off what is worn there; `which(points at rest)` tells what."""
+        for o in self.skin:
+            m = o.data = o.data.copy(); q = np.zeros(3*len(m.vertices)); m.attributes['rest'].data.foreach_get('vector',q); on = which(q.reshape(-1,3)); mats = [x.name.split('.')[0].endswith(' '+kind) for x in m.materials]; import bmesh; b = bmesh.new(); b.from_mesh(m); bmesh.ops.delete(b,geom=[f for f in b.faces if mats[f.material_index] and all(on[v.index] for v in f.verts)],context='FACES'); b.to_mesh(m); b.free()
     def place(self, where, turn=0.):
         self.where = np.array(where,float); self.turned = turn; self.arm.location = where; self.arm.rotation_euler = (0,0,math.radians(turn)); self.arm.scale = (self.size,)*3; self.Q = about(Z,turn); return self
     def local(self, p): return (np.asarray(p,float)-self.where-[0,0,self.drop*self.size])@self.Q/self.size
@@ -51,7 +55,7 @@ class Actor:
             if x not in at or any(q in x for q in FACE) or (only and not x.startswith(tuple(only))): continue
             j = at[x]; r = square(m['turn'][a,j]*(1-k)+m['turn'][b,j]*k); self.R[i] = r if amount >= 1 else square(self.R[i]*(1-amount)+r*amount)
         if hips and not only:
-            j = at['Pelvis']; p = m['at'][a,j]*(1-k)+m['at'][b,j]*k; g = min(m['at'][0,at['L Foot'],2],m['at'][0,at['R Foot'],2]); size = self.long()/self.length(m,at); self.hips = np.array([(p[0]-m['at'][0,j,0]*0)*size,p[1]*size,p[2]*size]) if not still else np.array([0,0,p[2]*size])
+            j = at['Pelvis']; p = m['at'][a,j]*(1-k)+m['at'][b,j]*k; g = min(m['at'][0,at['L Foot'],2],m['at'][0,at['R Foot'],2]); size = self.long()/self.length(m,at); stride = m['at'][-1,j,1]-m['at'][0,j,1]; round_ = math.floor(t*speed*m['fps']/max(1,n-1)); gone = p[1]+(round_*stride if abs(stride) > 1 else 0); self.hips = np.array([p[0]*size,gone*size,p[2]*size]) if not still else np.array([0,0,p[2]*size])
         # The face goes with the head.
         self.carry(); self.solve(); return self
     def carry(self):

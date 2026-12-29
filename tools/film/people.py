@@ -42,6 +42,7 @@ heroes.dyed = dyed
 # ---- who is made here and not there --------------------------------------------------
 CROWD = ['Male_Adult_02','Female_Adult_02','Male_Adult_07','Female_Adult_05','Male_Adult_13','Female_Adult_11','Male_Adult_17','Business_Female_03','Business_Male_01','Female_Adult_08','Male_Adult_08','Female_Adult_09','Business_Male_02','Female_Adult_12','Male_Adult_06','Female_Adult_15','Male_Adult_11','Business_Female_01','Male_Adult_20','Female_Adult_14']
 heroes.HEROES += [dict(id=f'd{i:02d}',body=n,head=n,street=True,plain=True) for i,n in enumerate(CROWD)]
+heroes.HEROES += [dict(id=f'v{i}',body=n,head=n,street=True,plain=True) for i,n in enumerate(('Military_Male_04','Police_Male_03','Military_Male_02'))]   # men with guns, dark against the light
 # One who plays: the squad's green and its cap, no face that need be known.
 flock.WHO += [dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]) for i,(h,g) in enumerate((('Male_Adult_16',.98),('Male_Adult_08',1.02),('Male_Adult_14',.95),('Male_Adult_05',1.),('Male_Adult_12',1.04)))]
 
@@ -89,14 +90,17 @@ def keep(o):
         h, w = a.shape[:2]; im = bpy.data.images.new(name,w,h,alpha=a.shape[2] == 4); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((h,w,4),'f4'); q[...,:a.shape[2]] = a[::-1].astype('f4')/255; im.pixels.foreach_set(q.ravel()); im.filepath_raw = f'{home}/{name}.png'; im.file_format = 'PNG'; im.save(); return im
     grab = lambda x: np.fromfile(f'{OUT}/cast-{i}{x}.raw','u1').reshape(2048,4096,4); full = grab(''), grab('-n'); fine = np.load(f'{OUT}/head-{i}.npz'); im = dict(col=put('col',full[0],0),det=put('det',full[1],1),face=put('face',fine['col'],0),turn=put('turn',np.dstack([fine['nor'][...,:2],fine['rough'].reshape(2048,2048)]),1)); g = put('alpha',np.repeat(full[0][...,3:],3,2),1); im['alpha'] = g
     u = uv.copy(); u[head] = (sheet[head]-[2048,0])/1024; cell = np.floor((sheet-[2048,1024])/256).astype(int); wool = worn&np.isin(cell[:,0]+4*cell[:,1],[0,1,13])&(o['id'] in ('vy','lam')); hand = W[:,[names.index(x) for x in names if 'Hand' in x or 'Finger' in x]].sum(1)
-    import stuffs; mats = stuffs.of(i,im,dict(vy=(.42,.022,.018),lam=(.030,.075,.17)).get(i)); which = np.select([body,head,hair,wool],[0,1,2,4],3); things = []
+    import stuffs, lib; lib.images.clear(); mats = stuffs.of(i,im,dict(vy=(.42,.022,.018),lam=(.030,.075,.17)).get(i)); which = np.select([body,head,hair,wool],[0,1,2,4],3); things = []
     # Dress and head apart: cloth is drawn together where its points meet and rounded; the face stays as it was moulded.
-    for label,on in (('dress',body|worn),('head',head|hair)):
+    for label,on in (('dress',body|(worn&~wool)),('wool',wool),('head',head|hair)):
+        if not on.any(): continue
         t = tri[on[tri[:,0]]]; used, inv = np.unique(t,return_inverse=True); t = inv.reshape(-1,3); p, uu, w_, eb, hn_, wh = pos[used], u[used], W[used], eyeball[used], hand[used], which[used]
-        if label == 'dress':
+        if label != 'head':
             key = np.c_[np.round(p*2e4).astype(int),which[used]]; _,first,back = np.unique(key,axis=0,return_index=True,return_inverse=True); back = back.ravel(); f = back[t]; ok = (f[:,0] != f[:,1])&(f[:,1] != f[:,2])&(f[:,0] != f[:,2]); seen = np.unique(np.sort(f,1),axis=0,return_index=True)[1]; dup = np.zeros(len(f),bool); dup[seen] = 1; ok &= dup; t, f = t[ok], f[ok]; put_ = first
         else: f = t; put_ = np.arange(len(p))
         me = bpy.data.meshes.new(f'{i} {label}'); me.from_pydata(flip(p[put_]).tolist(),[],f.tolist()); lay = me.uv_layers.new(name='uv'); lay.data.foreach_set('uv',np.c_[uu[t.ravel(),0],1-uu[t.ravel(),1]].astype('f4').ravel()); me.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
+        if label == 'wool':   # its folds run along it: a second sheet, long that way
+            q = (sheet[used]-[2048,1024])/256; q = q-np.floor(q); fold = me.uv_layers.new(name='fold'); fold.data.foreach_set('uv',np.stack([q[t.ravel(),0]*(1 if i == 'vy' else .3)+cell[used][t.ravel(),0]*3.1,q[t.ravel(),1]*.42+p[t.ravel(),1]*0],1).astype('f4').ravel())
         for name,v in (('eye',eb[put_]),('hand',hn_[put_])): q = me.attributes.new(name,'FLOAT','POINT'); q.data.foreach_set('value',v.astype('f4'))
         q = me.attributes.new('rest','FLOAT_VECTOR','POINT'); q.data.foreach_set('vector',flip(p[put_]).astype('f4').ravel())
         for m in mats: me.materials.append(m)
@@ -118,7 +122,9 @@ def keep(o):
             on = np.where(w_[:,c] > .002)[0]; v = ob.vertex_groups.new(name=x)
             for q in on: v.add([int(q)],float(w_[q,c]),'REPLACE')
         ob.parent = ao; mod = ob.modifiers.new('bones','ARMATURE'); mod.object = ao; mod.use_deform_preserve_volume = False
-        if 'dress' in ob.name: mod = ob.modifiers.new('round','SUBSURF'); mod.levels = mod.render_levels = 1; mod.boundary_smooth = 'PRESERVE_CORNERS'
+        if 'wool' in ob.name and i == 'vy':
+            tex = bpy.data.textures.new('folds','CLOUDS'); tex.noise_scale = .13; tex.noise_depth = 3; mod = ob.modifiers.new('round','SUBSURF'); mod.levels = mod.render_levels = 3; mod = ob.modifiers.new('folds','DISPLACE'); mod.texture = tex; mod.texture_coords = 'UV'; mod.uv_layer = 'fold'; mod.strength = .030; mod.mid_level = .62
+        elif 'dress' in ob.name or 'wool' in ob.name: mod = ob.modifiers.new('round','SUBSURF'); mod.levels = mod.render_levels = 1; mod.boundary_smooth = 'PRESERVE_CORNERS'
     ao['eyes'] = [float(x) for x in flip(((sum(H['bones'][x]['at'] for x in ('REye','LEye'))/2@TURN.T)*k+t)[None])[0]]; ao['foot'] = float(pos[:,1].min())
     bpy.ops.wm.save_as_mainfile(filepath=f'{home}/{i}.blend'); print('ACTOR',i,len(pos),len(tri),'bones',len(names),flush=True)
 for o in [*heroes.HEROES,*flock.WHO]:

@@ -1,7 +1,7 @@
 """What the people of the film are made of: cloth with a weave to it, wool, skin that lets light in, hair,
 wet eyes. The fine grain is laid by where a point was at rest, so that it does not swim when they move."""
 import bpy
-from lib import Net
+from lib import Net, grey3
 def of(name, im, wool=None):
     """→ body, face, strands, things worn, wool."""
     out = []
@@ -17,7 +17,8 @@ def of(name, im, wool=None):
         elif k == 'strands':
             a = n.add('TexImage',image=im['alpha']); n.join(a.outputs[0],P.inputs['Alpha']); rough = .42; P.inputs['Specular IOR Level'].default_value = .35; P.inputs['Anisotropic'].default_value = .6
         elif k == 'wool':
-            c = n.photo('knitted_fleece',.16,'color',rest); g = n.grey(c); colour = n.mix(1.,tuple(wool or (.3,.3,.3))+(1.,),n.mix(1.,(.35,.35,.35,1),n.mix(1.,c,(1.9,1.9,1.9,1),'MULTIPLY'),'ADD'),'MULTIPLY'); turn = fine(n.photo('knitted_fleece',.16,'height',rest),.006,1.,n.add('NewGeometry').outputs['Normal']); rough = .95; P.inputs['Sheen Weight'].default_value = .35; P.inputs['Sheen Roughness'].default_value = .4; P.inputs['Sheen Tint'].default_value = tuple(min(1,x*2.4+.05) for x in (wool or (.3,.3,.3)))+(1.,)
+            # The sheet's own ribs and shades, and over them the yarn.
+            c = n.photo('knitted_fleece',.085,'color',rest); g = n.ramp(n.grey(c),.02,.22,.45,1.35); own = n.math('DIVIDE',n.grey(colour),max(1e-3,sum(x*y for x,y in zip(wool or (.3,.3,.3),(.3,.59,.11))))) ; own = n.ramp(own,.2,1.6,.55,1.25); colour = n.mix(1.,tuple(wool or (.3,.3,.3))+(1.,),grey3(n,n.math('MULTIPLY',g,own)),'MULTIPLY'); turn = fine(n.grey(n.photo('knitted_fleece',.085,'height',rest)),.0045,1.,turn); rough = .95; P.inputs['Sheen Weight'].default_value = .10; P.inputs['Sheen Roughness'].default_value = .35; P.inputs['Sheen Tint'].default_value = tuple(min(1,x*2.4+.05) for x in (wool or (.3,.3,.3)))+(1.,); P.inputs['Specular IOR Level'].default_value = .15
         else:
             a = n.add('TexImage',image=im['alpha']); n.join(a.outputs[0],P.inputs['Alpha'])
             if k == 'worn': n.join(det.outputs[1],P.inputs['Metallic'])

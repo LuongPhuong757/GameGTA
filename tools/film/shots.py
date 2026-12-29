@@ -1,0 +1,244 @@
+"""The shots of the opening, each a set, its people and its light. Each builds itself and tells how it is graded,
+how long it lasts, and `pose(frame)`: everything that moves, as it is at that picture (24 to the second)."""
+import math, random, numpy as np
+from lib import *
+from props import *
+from pose import Actor, about
+from cars import Car
+from street import ground
+import lib
+SHOTS, SQUAD = {}, {'san'}
+def shot(f): SHOTS[f.__name__] = f; return f
+ease = lambda x: (lambda t: t*t*(3-2*t))(min(1,max(0,x)))
+def key(o, frame, **k):
+    for a,v in k.items(): setattr(o,a,v); o.keyframe_insert(a,frame=frame)
+def camera(frame, where, to, focus=None, roll=0.):
+    c = bpy.context.scene.camera; look(c,where,to,roll); q = c.rotation_euler.to_quaternion(); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = q; c.keyframe_insert('location',frame=frame); c.keyframe_insert('rotation_quaternion',frame=frame)
+    if focus is not None: c.data.dof.focus_distance = (Vector(focus)-Vector(where)).length; c.data.dof.keyframe_insert('focus_distance',frame=frame)
+def sway(t, much=.004, seed=0.):  # a hand that holds the camera, breathing
+    return np.array([math.sin(t*.9+seed)*.6+math.sin(t*2.1+seed*3)*.25,math.sin(t*.7+seed*2)*.4,math.sin(t*1.1+seed+1)*.5+math.sin(t*2.7+seed)*.2])*much
+def view(path, where, size, bright=1., tint=(1,1,1), turn=0.):
+    """What lies beyond a window: a picture of the city taken from there, far off, upright."""
+    n = Net('view'); n.t.nodes.remove(n.p); i = n.add('TexImage',image=image(path,False)); i.image.colorspace_settings.name = 'Linear Rec.709'; i.extension = 'EXTEND'; e = n.add('Emission'); n.put(e.inputs[0],n.mix(1.,i.outputs[0],(*tint,1),'MULTIPLY')); e.inputs[1].default_value = bright; n.join(e.outputs[0],n.out.inputs[0]); w, h = size; o = mesh('view',[(-w/2,0,-h/2),(w/2,0,-h/2),(w/2,0,h/2),(-w/2,0,h/2)],[(0,1,2),(0,2,3)],uv=[(0,0),(1,0),(1,1),(0,1)],mat=n.m); o.location = where; o.rotation_euler = (0,0,math.radians(turn)); o.visible_shadow = False; return o
+def text(words, where, size, mat, font='/System/Library/Fonts/Supplemental/Arial Bold.ttf', turn=(math.pi/2,0,0), deep=.002):
+    c = bpy.data.curves.new('words','FONT'); c.body = words; c.font = bpy.data.fonts.load(font,check_existing=True); c.size = size; c.extrude = deep; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.materials.append(mat); o = link(bpy.data.objects.new('words',c)); o.location = where; o.rotation_euler = turn; return o
+def glowing(name, color, bright): n = Net(name); n.tell(color=(*color,1),glow=(*color,1),bright=bright,rough=.5); return n.m
+def window(x0, x1, z0, z1, y, mat, thick=.05, across=2, up=2):
+    for x in np.linspace(x0,x1,across+1): box('frame',(thick if x in (x0,x1) else thick*.6,.07,z1-z0),(x,y,z0),mat)
+    for z in np.linspace(z0,z1,up+1): box('frame',(x1-x0+thick,.07,thick if z in (z0,z1) else thick*.6),((x0+x1)/2,y,z-thick/2),mat)
+def wall(x0, x1, z0, z1, y, mat, hole=None, turn=0.):
+    """A wall across, with a window left open in it."""
+    P = [(x0,x1,z0,z1)] if not hole else [(x0,hole[0],z0,z1),(hole[1],x1,z0,z1),(hole[0],hole[1],z0,hole[2]),(hole[0],hole[1],hole[3],z1)]
+    for a,b,c,d in P:
+        if b > a and d > c: box('wall',(b-a,.12,d-c),((a+b)/2,y+.06,c),mat,bevel=0)
+
+@shot
+def vy(players=1):
+    """Six in the morning, the station: Vy before the microphone, one cup of her headset held to her ear."""
+    night = (.42,.62,1.); wood = stuff('desk','wood_table_worn',1.3,(.16,.085,.045,1),bump=.002,keep=.6,coat=.12); plaster = stuff('studio wall','painted_plaster_wall',2.2,(.090,.120,.118,1),bump=.004,stain=.4); dark = hard('dark paint',(.030,.034,.034,1),.5); cam = eye((-.52,-1.98,1.40),(.10,0,1.04),50,stop=2.0)
+    wall(-3.4,3.2,0,2.9,2.05,plaster,(-1.62,-.16,.98,2.35)); window(-1.62,-.16,.98,2.35,2.07,dark,.055,2,2); box('sill',(1.6,.22,.035),(-.89,1.98,.945),dark); box('side',(.12,5,2.9),(-3.0,0,0),plaster,bevel=0); box('floor',(8,6,.02),(0,0,-.02),wood)
+    view(ROOT+'/out/back/dawn.exr',(-7,30,3.2),(26,14.6),2.6,(.80,.95,1.2)); lamp((-1.9,2.4,2.0),75,1.3,(.45,.66,1.),to=(.1,0,1.1),spread=130)
+    # The desk and what is on it.
+    box('desk',(2.3,.80,.045),(.05,-.62,.70),wood,bevel=.006); thing('vintage_radio_transceiver',(-.86,-.62,.745),20,1.); thing('desk_lamp_arm_01',(.78,-.55,.745),200); a = Vector((.02,0,0))
+    for k,(x,y,t,s) in enumerate(((.10,-.52,8,3),(-.02,-.60,-14,5),(.34,-.70,24,7))):
+        r = random.Random(s); p = sheet(seed=s); ink(p,[''.join(r.choice('0123456789') for _ in range(4))+' m  '+r.choice(['7,3','6,1','7,7','5,2']) for _ in range(12)],24,(110,130),r); paper(f'p{k}',flat(f'p{k}',p),(x,y,.7462+k*.0012),turn=t,seed=k)
+    for k,(w,q) in enumerate(((.26,4),(.24,-7),(.22,11))): box('book',(w,.17,.034),(-.24,-.52,.7455+k*.0345),stuff_of(random.Random(k+2)),turn=q)
+    m = mug((-.24,-.52,.850),(.56,.10,.06,1),turn=-150); steam(m,.24,.055,.55,(.75,.85,1.),seed=3.)
+    head = Vector((.150,-.300,1.055)); microphone(head,(.98,-.80,.775),(.80,-.52,1.40),way=Vector((-.55,.62,.42)).normalized())
+    # The wall behind her: shelves of tapes, papers, the clock at six, and the red light.
+    thing('steel_frame_shelves_01',(1.62,1.72,0),0,tall=2.0); r = random.Random(5)
+    for z in (.62,1.10,1.58):
+        x = 1.12
+        while x < 2.12: w, h = r.uniform(.018,.05), r.uniform(.19,.26); box('tape',(w,.18,h),(x,1.70,z),stuff_of(r),turn=0,tilt=(0,r.choice([0,0,0,.12]))); x += w+.004
+    c = thing('wall_clock',(.62,2.02,1.42),0,tall=.30); box('sign',(.46,.07,.15),(.10,2.01,2.14),dark); text('ĐANG PHÁT',(.10,1.972,2.215),.072,glowing('red',(1.,.05,.02),9.)); lamp((.10,1.80,2.2),2.5,.3,(1.,.10,.05),to=(.1,1.,1.2))
+    for k,(x,z,t) in enumerate(((-.16,1.52,3),(.08,1.40,-4),(-.10,1.20,2))): p = sheet(420,300,False,seed=20+k); ink(p,['7:0'+str(k)+' - 9'],40,(60,120),random.Random(k)); paper(f'w{k}',flat(f'w{k}',p),(x,2.035,z),(.20,.145),t,.002,tilt=(math.pi/2,0))
+    # The lamp's light on her, warm, from low on her left; a little of it back from the papers.
+    lamp((.55,-.62,1.20),15,.13,(1.,.60,.30),to=(.0,-.02,1.16),spread=150); lamp((-.55,-1.1,1.55),3.2,1.0,(.62,.74,1.),to=(0,0,1.15)); lamp((.05,-.50,.80),1.3,.35,(1.,.70,.42),to=(0,0,1.15)); sky('qwantani_dawn_puresky',bright=.05)
+    v = Actor('vy',(0,.02,0),14,.955); v.bare(lambda p: (p[:,0] > -.005)&(p[:,0] < .080)&(p[:,1] < -.045)&(p[:,2] < 1.632)&(p[:,2] > 1.53),'worn'); mote = motes((-1.2,-.7,.9),(.9,1.2,1.7),110,.0006)
+    chair = thing('metal_stool_01',(0,.05,0),0,tall=.47)
+    def pose(f):
+        t = f/24; v.rest().play('f_sit_table_idle_relaxed_01',3+t); v.lean(forward=9+1.0*math.sin(t*1.5)); v.sit(.47); say = max(0,math.sin(t*11)*.35+math.sin(t*6.1+1)*.35+.1)
+        ear = v.spot('Head',(.0,0,0)); v.look((.13,-.60,1.02+.10*ease((t-1.2)/1.2)),.9,.5); side = v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]+[-.092,.085,-.025])
+        v.reach('R',np.array(side)+[-.060,-.010,-.085],elbow=(-.35,-.55,-1.),hand=(.10,.22,.97),palm=(1,.1,-.2)); v.curl('R',(14,16,20,26),12); v.reach('L',(.20,-.42,.775),elbow=(.9,.2,-.5),hand=(-.55,-.80,-.10),palm=(0,0,-1)); v.curl('L',(16,18,20,22),6); v.face(.28,.10+.30*say,blink=1. if (t%3.1) < .10 else 0.,brows=.15).write(f); drifting(mote,f)
+        k = ease(t/5); w = np.array([-.52+.10*k,-1.98+.16*k,1.40-.03*k])+sway(t,.002); camera(f,w,(.10+.02*k,0,1.045),v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]))
+    return dict(pose=pose,seconds=4.5,look=dict(ev=.35,bloom=.12))
+def stuff_of(r): c = r.choice([(.10,.03,.02),(.03,.05,.08),(.12,.11,.09),(.02,.02,.02),(.05,.08,.05),(.16,.10,.03)]); k = 'tape %.2f'%c[0]; return bpy.data.materials.get(k) or hard(k,(*c,1),.55)
+
+@shot
+def lam(players=1):
+    """The same morning, elsewhere: Lâm on the telephone to her, two cups before him, the night's figures in his own hand."""
+    wood = stuff('table','wood_table_001',1.5,(.20,.115,.060,1),bump=.002,keep=.6,coat=.08); plaster = stuff('office wall','plastered_wall_03',2.6,(.36,.33,.26,1),bump=.004,stain=.35); frame = hard('window paint',(.42,.40,.34,1),.5); cam = eye((.58,-1.62,1.22),(-.02,0,1.05),50,stop=2.2)
+    wall(-2.7,3.4,0,2.9,1.75,plaster,(.55,2.25,.95,2.40)); window(.55,2.25,.95,2.40,1.77,frame,.055,3,2); box('sill',(1.9,.24,.035),(1.40,1.68,.915),frame); box('side',(.12,5,2.9),(-2.4,0,0),plaster,bevel=0); box('floor',(8,6,.02),(0,0,-.02),stuff('boards','wood_floor_worn',2.2,None,bump=.003))
+    box('table',(1.9,.95,.04),(.05,-.60,.705),wood,bevel=.006); view(ROOT+'/out/back/dawn.exr',(9,30,3.0),(30,16.9),4.2,(1.25,.98,.80))
+    # The figures. Every seven has two bars.
+    r = random.Random(11); p = sheet(1000,1414,seed=7); lines = ['6:07','','h = 7,47 m','k = 0,72','','07   7,41','17   7,44','27   7,47','37   7,57','47   7,72','57   7,77','','+ 0,27']; ink(p,lines,62,(150,190),r,wide=2.6); paper('figures',flat('figures',p),(.13,-.90,.7462),(.21,.297),-13,.012,seed=3)
+    for k,(x,y,t,s) in enumerate(((-.14,-.78,17,4),(-.30,-.62,-24,9),(.55,-.62,38,12))): q = sheet(seed=s+30); ink(q,[' '.join(''.join(r.choice('01234567789') for _ in range(3)) for _ in range(3)) for _ in range(14)],26,(110,130),r); paper(f'l{k}',flat(f'l{k}',q),(x,y,.7460-k*.0003),turn=t,seed=k+5)
+    a = mug((.37,-.72,.745),(.62,.58,.50,1),turn=-30); b = mug((-.075,-.60,.745),(.10,.20,.24,1),turn=200); steam(a,.26,.055,.85,(1.,.86,.66),seed=1.); steam(b,.25,.055,.85,(1.,.86,.66),seed=6.); thing('stationery_supplies',(.30,-.98,.747),60,1.,only='pencil_new_a'); thing('croissant',(.52,-.86,.750),35); box('plate',(.20,.15,.006),(.52,-.86,.745),hard('plate',(.55,.52,.46,1),.2),30)
+    thing('modified_thermos',(-.62,-.42,.745),30); thing('book_encyclopedia_set_01',(-.95,-.35,.745),10); thing('drawer_cabinet',(-1.55,1.45,0),0); thing('potted_plant_02',(.35,1.45,.0),20,tall=1.25); thing('hanging_picture_frame_01',(-.28,1.735,1.25),0,tall=.42)
+    phone = handset(); cord = None; low = sun(38,9,5.0,(1.,.58,.27),1.2); lamp((1.4,1.9,1.9),60,1.5,(1.,.72,.46),to=(-.2,-.3,1.0),spread=140); lamp((-1.3,-1.3,1.7),6.5,1.4,(.52,.68,1.),to=(0,0,1.1)); lamp((.25,-.85,.80),1.0,.4,(1.,.74,.48),to=(0,0,1.2)); sky('qwantani_sunrise_puresky',bright=.10)
+    v = Actor('lam',(0,.10,0),-8,1.); thing('wooden_stool_01',(0,.12,0),0,tall=.46); mote = motes((-.9,-.9,.85),(1.6,1.4,1.8),240,.0007)
+    def pose(f):
+        t = f/24; v.rest().play('m_sit_table_idle_relaxed_01',5+t); v.lean(forward=11+.8*math.sin(t*1.4),side=-3); v.sit(.46); look_ = np.array([.13,-.90,.75]); up = ease((t-1.6)/1.0); v.look(look_*(1-up)+np.array([1.6,1.2,1.35])*up,.85,.5,roll=5); e = np.array(v.eyes)-v.P0[v.at_['Head']]; ear, mouth = v.spot('Head',e+[-.094,.088,-.036]), v.spot('Head',e+[-.050,-.036,-.098]); x = np.array(ear)-np.array(mouth); x = x/np.linalg.norm(x); o = np.array(v.spot('Head',e+[-.2,.03,-.06]))-np.array(v.spot('Head',e+[-.1,.03,-.06])); z = o-x*(o@x); z = z/np.linalg.norm(z); M = np.stack([x,np.cross(z,x),z],1); mid = (np.array(ear)+np.array(mouth))/2-x*.012; q = Matrix(M.tolist()).to_quaternion(); phone.rotation_mode = 'QUATERNION'; key(phone,f,location=mid.tolist(),rotation_quaternion=q)
+        v.reach('R',mid+z*.050-x*.060+np.array([0,.0,-.045]),elbow=(-.45,-.35,-1.),hand=x*.75+np.array([.10,-.25,.55]),palm=-z); v.curl('R',(34,38,40,44),26); v.reach('L',(.30,-.60,.775),elbow=(1.,.1,-.4),hand=(-.35,-.93,-.12),palm=(-.1,0,-1)); v.curl('L',(14,22,28,32),12); say = max(0,math.sin(t*9)*.4+math.sin(t*5.3+1)*.3); v.face(.62,.10+.25*say,blink=1. if (t%2.7) < .10 else 0.,brows=.25).write(f); drifting(mote,f)
+        k = ease(t/4.5); w = np.array([.58-.08*k,-1.62+.10*k,1.22-.02*k])+sway(t,.002,2.); camera(f,w,(-.02+.03*k,0,1.045),v.spot('Head',e))
+    return dict(pose=pose,seconds=4.5,look=dict(ev=.2,bloom=.12))
+
+# ---- the squad ------------------------------------------------------------------------------
+def frame_of(o, ahead):
+    """A place told by how far right and how far ahead of a point one stands; → where, and a turn that faces a given way."""
+    a = Vector((*ahead,0)).normalized(); r = Vector((a.y,-a.x,0)); g = lambda x, y, z=0.: np.array(o)+np.array(r)*x+np.array(a)*y+[0,0,z]; own = math.degrees(math.atan2(a.x,-a.y)); return g, lambda deg=0.: own+deg   # 0: looking ahead; to the right of that is less
+def on_screen(p):
+    from bpy_extras.object_utils import world_to_camera_view as w; s = bpy.context.scene; q = w(s,s.camera,Vector(p)); return [round(q.x,4),round(1-q.y,4)]
+def ribbon(length=.55, wide=.035, color=(.42,.03,.025,1)):
+    """A strip of cloth in the wind; → how to lay it at a time, from a point, along a way."""
+    n = 28; T = [t for i in range(n-1) for t in ((2*i,2*i+1,2*i+3),(2*i,2*i+3,2*i+2))]; m = Net('ribbon'); m.tell(color=color,rough=.85); d = m.add('BsdfTranslucent'); d.inputs[0].default_value = color; x = m.add('MixShader'); x.inputs[0].default_value = .35; m.join(m.p.outputs[0],x.inputs[1]); m.join(d.outputs[0],x.inputs[2]); m.join(x.outputs[0],m.out.inputs[0]); o = mesh('ribbon',np.zeros((2*n,3)),T,mat=m.m); o.data.polygons.foreach_set('use_smooth',np.ones(len(T),bool)); q = o.modifiers.new('r','SUBSURF'); q.levels = q.render_levels = 1
+    def lay(f, at_, way, fall=.35):
+        t = f/24; way = np.array(way,float)/np.linalg.norm(way); side = np.cross(way,[0,0,1.]); u = np.linspace(0,1,n); P = np.array(at_)+np.outer(u*length,way)+np.outer(-fall*length*u*u*(1+.25*math.sin(t*2.2)),[0,0,1.])+np.outer(.055*u**1.1*np.sin(9*u-t*9.),side)+np.outer(.030*u*np.sin(13*u-t*12.+1),[0,0,1.]); tw = .5*np.sin(5*u-t*5)+.2; e = np.outer(np.cos(tw),[0,0,1.])+np.outer(np.sin(tw),side); V = np.stack([P-e*wide/2,P+e*wide/2],1).reshape(-1,3); k = o.shape_key_add(name=f'{f}',from_mix=False) if o.data.shape_keys else (o.shape_key_add(name='rest'),o.shape_key_add(name=f'{f}',from_mix=False))[1]; k.data.foreach_set('co',V.astype('f4').ravel())
+        for g,v in ((f-1,0.),(f,1.),(f+1,0.)): k.value = v; k.keyframe_insert('value',frame=g)
+    return lay
+def linear_keys():  # keys of the ribbons go straight from one to the next
+    for a in bpy.data.actions:
+        for l in a.layers:
+            for s in l.strips:
+                for b in s.channelbags:
+                    for c in b.fcurves: c.keyframe_points.foreach_set('interpolation',np.ones(len(c.keyframe_points),'i4')) if len(c.keyframe_points) else None
+ROOF, AHEAD = (110.,53.,53.), (1.,-.75)
+def squad(players, place, face, z0):
+    """The three and those who play, about a crate; each with what he does. Seats: how far right, how far ahead, how high."""
+    crate = place(.30,.15); thing('old_military_crate',crate,face(24),1.,only=lambda n: n.endswith('_a')); return crate
+@shot
+def san(players=1):
+    """Dawn on the roof they drill on: the old man's back, and before him his pupils, over bread and something hot."""
+    place, face = frame_of(ROOF,AHEAD); cam = eye(place(-.2,-4.6,1.55),place(.35,1,1.0),35,stop=2.8); city(night=.35,wet=0,less=('Asphalt','Island pavements'),reach=None)
+    felt = stuff('roof','bitumen',2.6,(.13,.115,.10,1),bump=.006,stain=.5); plaster = stuff('parapet','concrete_wall_008',2.2,(.30,.265,.225,1),bump=.006,stain=.45); cap = stuff('coping','concrete_floor_worn_001',1.5,(.33,.30,.27,1),bump=.004)
+    turn_ = math.degrees(math.atan2(AHEAD[1],AHEAD[0]))-90; box('roof',(16,15,.04),place(0,.2,0),felt,turn_,bevel=0); box('parapet',(16,.26,.62),place(0,4.6,.03),plaster,turn_,bevel=.01); box('coping',(16,.36,.07),place(0,4.6,.65),cap,turn_,bevel=.012); box('edge',(.26,15,.62),place(-7.8,0,.03),plaster,turn_,bevel=.01)
+    thing('exterior_aircon_unit',place(4.6,3.6,.04),face(180),only=lambda n: 'rust' in n); thing('exterior_aircon_unit',place(-4.4,3.5,.04),face(172),only=lambda n: 'rust' not in n); thing('plastic_crate_01',place(3.0,.4,.04),face(30)); thing('metal_jerrycan_green',place(-2.9,2.6,.04),face(60)); steel = metal('rail',(.30,.27,.24,1),.55)
+    for x in (-3.6,3.4): tube('mast',[place(x,4.2,.0),place(x,4.2,4.2)],.022,steel,smooth=False)
+    line = hard('line',(.02,.02,.02,1),.7); tube('line',[place(-3.6+7.*k/10,4.2,2.75-.32*math.sin(math.pi*k/10)) for k in range(11)],.004,line)
+    # The crate they sit round: bread, a flask, cups.
+    z = .04; thing('old_military_crate',place(.42,.05,z),face(82),1.25,only=lambda n: 'crate_a' in n or '_lid_a' in n and 0 or n.endswith('latch_a')); top = z+.36; thing('wicker_basket_01',place(.30,.10,top),face(20)); [thing('croissant',place(.24+.07*k,.08+.05*(k%2),top+.05+.012*k),face(40*k)) for k in range(3)]; thing('plastic_thermos',place(.62,.22,top),face(140)); cups = [(.10,.30),(.60,-.10),(.45,-.18)]
+    for k,(x,y) in enumerate(cups): c = mug(place(x,y,top),[(.45,.44,.40,1),(.10,.17,.13,1),(.50,.10,.05,1)][k],r=.036,h=.075,turn=70*k); steam(c,.26,.05,.9,(1.,.80,.58),seed=k*2.)
+    # People.
+    old = Actor('khoi',place(-1.28,-2.35,z),face(-12),.985); ken = Actor('ken-q',place(-.22,1.02,z),face(158),1.045); nhan = Actor('nhan-q',place(.52,1.08,z),face(196),.93); vac = Actor('vac-q',place(1.92,1.55,z),face(38),1.03); box_ = hard('box',(.06,.075,.05,1),.6)
+    thing('wooden_crate_01',place(-.22,1.12,z),face(5),tall=.47); thing('wooden_crate_01',place(.54,1.18,z),face(95),tall=.42)
+    seats = [(1.32,-.72,28,'plastic_crate_01'),(2.62,-.15,52,'wooden_stool_01'),(-1.42,.62,-62,'wooden_stool_01'),(3.05,1.15,75,'plastic_crate_01'),(-2.05,1.75,-95,'wooden_crate_01')][:players]; me = []
+    for k,(x,y,t,s) in enumerate(seats): me.append(Actor(f'toi{k}-q',place(x,y,z),face(t),[1.,.985,1.01,.99,1.02][k])); thing(s,place(x,y-.02,z),face(t+90),tall=.44)
+    gun = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n); bread = thing('croissant',(0,0,0)); cup = [mug((0,0,0),(.12,.20,.16,1),r=.036,h=.075)]; cup = [o for o in bpy.context.scene.objects if o.name.startswith(('mug','coffee','ear'))][-3:]; hold = link(bpy.data.objects.new('cup',None))
+    for o in cup: o.parent = hold; o.location = Vector((0,0,0))
+    lay = ribbon(); way = np.array(place(.95,-.30))-np.array(place(0,0))
+    az = math.degrees(math.atan2(AHEAD[1],AHEAD[0]))-15; sun(az,7.5,7.5,(1.,.58,.28),.9); sky('qwantani_sunrise_puresky',sun=az,bright=.75); lamp(place(-3.4,-2.2,2.6),55,2.6,(.60,.72,1.),to=place(.2,.6,.9)); lamp(place(.5,-1.6,.5),7,1.6,(1.,.72,.46),to=place(.1,1.,1.1))
+    head = lambda a, off=(0,0,0): a.spot('Head',np.array(a.eyes)-a.P0[a.at_['Head']]+np.array(off))
+    def pose(f):
+        t = f/24; g = lambda a: np.array(head(a)); lay_ = {}
+        old.rest().play('m_idle_neutral_03',2+t).ground(old.where[2]); old.lean(forward=4,side=1.2*math.sin(t*.8)); c = np.array(old.spot('Pelvis')); b = place(0,-1)-place(0,0); s = place(1,0)-place(0,0); w = c-(-b)*0+b*.19+np.array([0,0,.09]); old.reach('R',w+s*.03,elbow=s*1.+b*.5+[0,0,-.3],hand=-s*.75+[0,0,-.45],palm=b); old.reach('L',w-s*.05+[0,0,.035],elbow=-s*1.+b*.5+[0,0,-.3],hand=s*.75+[0,0,-.45],palm=b); [old.curl(q,(35,38,42,46),20) for q in 'LR']; old.look(place(.3,1.1,1.05),.8,.2).write(f)
+        ken.rest().play('m_sit_chair_idle_relaxed_01',4+t); ha = .5+.5*math.sin(t*7.5); ken.lean(forward=7+2.0*ha,side=-4); ken.sit(ken.where[2]+.47); at_ = place(.30,.62,.98+.02*math.sin(t*1.1)); ken.reach('L',at_,elbow=place(-.2,0,-1)-place(0,0),hand=place(.62,-.30,.12)-place(0,0),palm=np.array([0,0,1.])); ken.curl('L',(22,24,28,30),18); ken.look(place(.62,.85,1.02),.75,.4); ken.face(1.,.42+.25*ha,squint=.6).write(f); p = ken.spot('L Finger2',(0,0,0)); key(bread,f,location=(np.array(p)+[0,0,.030]).tolist(),rotation_euler=(.1,.2,math.radians(face(70)))) 
+        nhan.rest().play('f_sit_chair_idle_relaxed_01',6+t); nhan.lean(forward=10,side=5+.8*math.sin(t*1.3)); nhan.sit(nhan.where[2]+.42); m = place(.50,.74,.80); fw = place(0,-1)-place(0,0); nhan.reach('R',m-s*.045-fw*.03,elbow=-s*.6+[0,0,-1.],hand=s*.35+fw*.75+[0,0,.35],palm=s); nhan.reach('L',m+s*.045-fw*.03,elbow=s*.6+[0,0,-1.],hand=-s*.35+fw*.75+[0,0,.35],palm=-s); [nhan.curl(q,(26,28,30,32),16) for q in 'LR']; nhan.look(g(ken)+[0,0,-.02],.85,.5,roll=-4); nhan.face(.85,.16,brows=.3,blink=1. if .8 < t%3.4 < .9 else 0.).write(f); key(hold,f,location=(np.array(m)+fw*.045+[0,0,-.030]).tolist())
+        vac.rest().play('m_idle_neutral_06',3+t).ground(vac.where[2]); vac.lean(forward=1); h = place(2.20,1.50,1.12); vac.reach('R',h,elbow=s*.6-np.array(AHEAD+(0,))*.6+[0,0,-.8],hand=np.array([0,0,1.])*.15+np.array(place(-.4,.8))-np.array(place(0,0)),palm=-s); vac.fist('R',.8); vac.look(place(9,30,3.2),.8,.3); vac.face(.12,0,squint=.8).write(f); key(gun,f,location=(np.array(h)+[0,0,-.40]).tolist(),rotation_euler=(0,-math.pi/2,math.radians(face(90))))
+        lay(f,np.array(h)+[0,0,.52],np.array(place(.95,-.12))-np.array(place(0,0)))
+        for k,a in enumerate(me):
+            a.rest().play('m_sit_chair_idle_relaxed_01' if k%2 == 0 else 'm_sit_table_breathe_01',2.7*k+t); a.lean(forward=[12,9,10,8,11][k]+.7*math.sin(t*1.4+k)); a.sit(a.where[2]+.44); a.look([g(ken),g(ken),g(nhan),g(ken),g(ken)][k],.8,.2).write(f)
+        k = ease(t/7); w_ = np.array(place(-.35+.45*k,-4.65+.35*k,1.60-.04*k))+sway(t,.004); camera(f,w_,place(.42,1,.93),head(ken))
+    def heads(f): s = bpy.context.scene; s.frame_set(f); pose(f); return [on_screen(head(a,(0,.09,.20))) for a in me]
+    d = sun_way(az,7.5); c = cam.location; pose(1); bpy.context.scene.frame_set(1); bpy.context.view_layer.update(); at_ = on_screen(Vector(c)+Vector(d)*500)
+    return dict(pose=pose,seconds=7,heads=heads,look=dict(ev=.0,fog=700,most=.85,air=(.42,.33,.30),glow=(1.3,.62,.26),to=at_,wide=.55,start=20,skyfog=.25,bloom=.18))
+def sun_way(az, h): a, b = math.radians(az), math.radians(h); return (math.cos(a)*math.cos(b),math.sin(a)*math.cos(b),math.sin(b))
+
+# ---- the streets ------------------------------------------------------------------------------------
+LESS = ('Asphalt','Island pavements')
+def carried(kind='vintage_suitcase', which='suitcase_01', tall=None):
+    """Something with a handle; → an empty at its handle."""
+    e = link(bpy.data.objects.new('carried',None)); q = thing(kind,(0,0,0),only=lambda n: which in n,tall=tall); q.parent = e; q.location = (0,0,-q['size'][2]-.0); return e
+def walker(who, x, y, turn, gait, start, size=1., bag=None, side='R', look_at=None, pace=1.):
+    a = Actor(who,(x,y,0),turn,size); a.gait, a.start, a.bag, a.side, a.pace, a.eye_ = gait, start, bag, side, pace, look_at; return a
+def walk(a, f, z=0.):
+    t = f/24; a.rest().play(a.gait,a.start+t,a.pace); a.hips = a.hips-np.array([0,a.hips0,0]) if hasattr(a,'hips0') else a.hips
+    if not hasattr(a,'hips0'): b = Actor.play(a.rest(),a.gait,a.start,a.pace); a.hips0 = b.hips[1]; a.rest().play(a.gait,a.start+t,a.pace); a.hips = a.hips-np.array([0,a.hips0,0])
+    a.solve(); a.drop = z-a.where[2]; s = 1 if a.side == 'L' else -1
+    if a.bag is not None:
+        sh = a.bone(f'{a.side} UpperArm'); swing = a.bone(f'{a.side} Hand')-sh; a.reach(a.side,sh+np.array([s*.07,-.02+.12*swing[1],-.545*np.linalg.norm(a.P0[a.at_[a.side+' UpperArm']]-a.P0[a.at_[a.side+' Forearm']])/.27]),elbow=(s*.4,.9,0),hand=(s*.05,-.10,-1.),palm=(-s,0,0),world=False); a.fist(a.side,.95); a.lean(side=-s*3.5)
+    if a.eye_ is not None: a.look(a.eye_,.6)
+    a.write(f)
+    if a.bag is not None: p = a.spot(f'{a.side} Finger2'); key(a.bag,f,location=(np.array(p)+[0,0,-.022]).tolist(),rotation_euler=(.05*math.sin(t*4+a.start),0,math.radians(a.turned+90)))
+def blown(n, lo, hi, wind, seed=3, size=(.21,.297), img=None):
+    """Sheets of paper in the wind, turning over; → to be moved picture by picture."""
+    r = random.Random(seed); out = []
+    for i in range(n): o = paper(f'blown {i}',img or flat(f'blown {i}',(ink(sheet(350,495,seed=i+seed),[' '.join(''.join(r.choice('0123456789') for _ in range(4)) for _ in range(2)) for _ in range(10)],18,(60,70),r) if i < 6 else sheet(200,283,False,seed=i))),(0,0,0),size,0,.05,seed=i); o['p'] = [r.uniform(a,b) for a,b in zip(lo,hi)]; o['w'] = [w*r.uniform(.6,1.3) for w in wind]; o['s'] = [r.uniform(-4,4) for _ in range(3)]; o['a'] = [r.uniform(0,6.28) for _ in range(3)]; out.append(o)
+    def move(f):
+        t = f/24
+        for o in out: p, w, s, a = o['p'], o['w'], o['s'], o['a']; key(o,f,location=[p[0]+w[0]*t+.12*math.sin(t*2.1+a[0]),p[1]+w[1]*t,max(.03,p[2]+w[2]*t+.10*math.sin(t*3.1+a[1]))],rotation_euler=[a[k]+s[k]*t for k in range(3)])
+    return move
+def litter(n, x0, x1, y0, y1, seed=5, z=.004):
+    r = random.Random(seed); imgs = [flat(f'litter {i}',ink(sheet(350,495,i%2 == 0,(.80,.77,.69),seed=i+60),[''.join(r.choice('0123456789') for _ in range(5)) for _ in range(9)],18,(60,70),r)) for i in range(4)]
+    for i in range(n): paper(f'litter {i}',r.choice(imgs),(r.uniform(x0,x1),r.uniform(y0,y1),z),turn=r.uniform(0,360),curl=r.uniform(.01,.05),seed=i)
+@shot
+def don(players=1):
+    """Dusk, the whole city going: columns of cars with their lamps lit, and between them on foot those who had none."""
+    cam = eye((51.0,-33.5,1.02),(48.2,0,1.75),32,stop=2.8); city(night=.85,wet=.5,less=LESS); ground(wet=.55); sky('industrial_sunset_puresky',sun=97,bright=.55); sun(97,5.5,3.6,(1.,.50,.22),1.6)
+    r = random.Random(8); coats = [(.35,.02,.02),(.42,.42,.40),(.015,.02,.035),(.03,.08,.13),(.25,.23,.18),(.03,.05,.035),(.55,.53,.48)]; cars = []
+    for lane,x in enumerate((35.7,39.0,42.4,45.7)):
+        y = -26.+lane*2.7-(7 if lane == 3 else 0)
+        while y < 120: n, k = r.choice([('sedan','newyork'),('hatch','kit'),('suv','newyork'),('mpv','newyork'),('taxi','newyork'),('van','newyork'),('sedan','newyork'),('grand','rare'),('saloon','rare')]) if not (lane == 0 and y > -5 and len(cars)%5 == 2) else ('bus','newyork'); c = Car(n,(x+r.uniform(-.25,.25),y,0),r.uniform(-2.5,2.5),r.choice(coats) if n != 'taxi' else (1.,.50,.03),k,1.,beams=(90 if y < 25 else 0)); cars.append((c,.35+.25*r.random(),r.random())); y += c.size[2]+r.uniform(1.5,2.9)
+    c = Car('police','newyork' and (55.4,-8,0),14,(.5,.5,.5),'newyork',1.); blue = lamp((55.2,-8.2,1.75),0,.08,(.05,.16,1.),kind='POINT'); red = lamp((55.9,-8.0,1.75),0,.08,(1.,.03,.02),kind='POINT')
+    case = lambda k: carried(which=('suitcase_01','suitcase_02')[k%2]); P = []
+    # Near: a man with two cases and his wife; an old one pushed in a chair; then the many.
+    P += [walker('d06',49.55,-27.9,4,'m_walk_neutral',.1,1.,case(0),'L'),walker('d05',48.75,-27.3,-3,'f_walk_neutral',.45,.95,None,'R'),walker('d11',52.6,-28.6,-6,'f_walk_fast_01',.62,.97,case(1),'R')]
+    chair = thing('wheelchair_01',(51.0,-23.4,0),180); old = Actor('d04',(51.0,-23.45,0),0,.96); push = walker('d01',51.0,-22.55,0,'f_walk_neutral',.2,.97)
+    who = [f'd{i:02d}' for i in range(20)]; k = 0; y = -23.
+    while y < 60:
+        for x in r.sample([47.6,48.5,49.4,50.4,51.6,52.6,53.6,54.4,58.6,59.6],3 if y < 15 else 4):
+            if y < -20 and 49.9 < x < 52.2: continue
+            w = who[k%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
+        y += 1.9 if y < 15 else 3.2
+    litter(46,46,58,-31,20); fly = blown(26,(44,-31,.3),(56,-5,3.4),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
+    if FOG: haze(FOG)
+    def pose(f):
+        t = f/24
+        for c,v,q in cars: c.drive(f,v*max(0,t*.8-q))
+        for a in P: walk(a,f,.15 if getattr(a,'kerb',0) else 0.)
+        go = -(push.hips[1]*push.size) if push.hips is not None else 0; key(chair,f,location=(51.0,-23.4-go,0)); old.where = np.array([51.0,-23.50-go,0]); old.rest().play('m_sit_chair_idle_relaxed_01',3+t); old.sit(.53); old.lean(forward=8); old.look((50.6,-34,1.1),.5).write(f)
+        push.reach('L',(51.24,-23.4-go+.45,.93),elbow=(.6,.7,-.6)); push.reach('R',(50.76,-23.4-go+.45,.93),elbow=(-.6,.7,-.6)); push.fist('L',.8); push.fist('R',.8); push.write(f); fly(f)
+        for l,p in ((blue,0.),(red,.5)): key(l.data,f,energy=1400. if (t*2.2+p)%1 < .34 else 30.)
+        k = ease(t/6); camera(f,np.array([51.0-.15*k,-33.5+.5*k,1.02+.10*k])+sway(t,.012),(48.4,0,1.75),(49.4,-28.,1.3))
+    return dict(pose=pose,seconds=6,look=dict(ev=.1,fog=95,most=.80,air=(.30,.20,.16),glow=(1.5,.62,.24),to=(.60,.40),wide=.42,start=6,skyfog=.45,bloom=.2,hot=1.4))
+FOG = 0.
+def haze(thick, lo=(20,-60,-.2), hi=(75,90,14), color=(1,1,1), ahead=.55):
+    """Air that beams of light are seen in."""
+    m = bpy.data.materials.new('haze'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o, v = t.nodes.new('ShaderNodeOutputMaterial'), t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Density'].default_value = thick; v.inputs['Anisotropy'].default_value = ahead; v.inputs['Color'].default_value = (*color,1); t.links.new(v.outputs[0],o.inputs['Volume']); a, b = np.array(lo), np.array(hi); q = box('haze',tuple(b-a),((a[0]+b[0])/2,(a[1]+b[1])/2,a[2]),m,bevel=0); c = bpy.context.scene.cycles; c.volume_bounces = 0; return q
+
+@shot
+def cua(players=1):
+    """The city empty: one who goes last, knocking at a door, to hear whether anyone is left."""
+    X, Y = 61.0, -28.; cam = eye((57.6,Y-3.9,1.62),(60.4,Y+2.5,1.42),40,stop=2.8); city(night=.12,wet=.15,less=LESS); ground(wet=.18); sky('qwantani_dawn_puresky',sun=205,bright=.9); sun(203,13,4.2,(1.,.66,.40),1.4); z = .15
+    stone = stuff('surround','large_sandstone_blocks_01',1.6,(.36,.31,.25,1),bump=.006,stain=.4); wood = stuff('door','dark_wood',1.1,(.050,.115,.095,1),bump=.003,keep=.25,coat=.18,stain=.45); brass = metal('brass',(.62,.42,.16,1),.32); dark = hard('dark',(.02,.02,.022,1),.4)
+    box('front',(.9,7.0,4.6),(X+.62,Y+.6,z),stuff('render','plastered_wall_03',2.4,(.42,.36,.28,1),bump=.006,stain=.5),bevel=0)
+    for y in (-.78,.78): box('post',(.30,.26,2.62),(X+.10,Y+y,z),stone,bevel=.02)
+    box('head',(.42,2.0,.32),(X+.10,Y,z+2.62),stone,bevel=.025); box('step',(.75,1.75,.16),(X-.24,Y,z),stone,bevel=.02); box('leaf',(.07,1.30,2.44),(X+.13,Y,z+.17),wood,bevel=.006)
+    for a,b,c,d in ((-.31,.40,.46,.72),(.31,.40,.46,.72),(-.31,1.22,.46,1.05),(.31,1.22,.46,1.05)): box('panel',(.035,c,d),(X+.095,Y+a,z+.17+b-.18),wood,bevel=.014)
+    lathe('knob',[(0,0),(.02,0),(.014,.02),(.012,.035),(.030,.052),(.032,.068),(.018,.082),(0,.084)],(X+.092,Y+.50,z+1.16),brass,32,turn=(0,-math.pi/2,0)); box('slot',(.012,.26,.06),(X+.088,Y,z+1.05),brass); text('27',(X+.088,Y+.0,z+2.18),.13,brass,turn=(math.pi/2,0,-math.pi/2),deep=.004); lathe('light',[(0,0),(.09,.0),(.11,.10),(.10,.16),(0,.18)],(X-.02,Y,z+2.95-.30),glowing('porch',(1.,.62,.30),2.2),32); lamp((X-.12,Y,z+2.55),7,.12,(1.,.66,.36),to=(X-.3,Y,0))
+    img = ink(sheet(420,594,False,(.86,.82,.72),seed=2),['','72 h'],70,(110,150),random.Random(2),(.45,.03,.02),4.); paper('notice',flat('notice',img),(X+.074,Y-.30,z+1.62),(.21,.297),0,.004,tilt=(math.pi/2,0)); o = bpy.context.scene.objects['notice']; o.rotation_euler = (math.pi/2,0,-math.pi/2)
+    # What was left at the doors and on the pavement.
+    thing('vintage_suitcase',(X-.10,Y+2.05,z),78,only=lambda n: 'suitcase_02' in n); thing('rubber_duck_toy',(X-.62,Y+1.62,z),250,.6); thing('potted_plant_02',(X-.05,Y-1.35,z),0,tall=.85); thing('potted_plant_02',(X-.05,Y+1.28,z),130,tall=.8); thing('cardboard_box_01',(X-.9,Y+4.6,z),30); thing('trashbag',(X-.1,Y+5.4,z),30); thing('plastic_monobloc_chair_01',(X-.3,Y+3.6,z),-60,tilt=(math.pi/2*.98,0)); litter(26,57.7,60.8,Y-1.5,Y+16,z=.153); litter(20,50,57,Y,Y+30)
+    Car('hatch',(56.1,Y+9.5,0),183,(.10,.16,.20),'kit',0.,dirt=.6); Car('sedan',(56.2,Y+17,0),178,(.30,.27,.22),'newyork',0.,dirt=.6)
+    v = Actor('toi0-q',(X-.86,Y-.05,z),90,1.); gun = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n); fly = blown(5,(56.5,Y+1.2,.3),(60,Y+9,1.3),(-.3,-.9,.02),seed=9)
+    def pose(f):
+        t = f/24; v.rest().play('m_knock_door',2.2+t); v.ground(z+.0); v.look((X+.1,Y+.05,z+1.55),.8,.2); v.write(f); fly(f); s = np.array(v.spot('Spine2',(.02,.17,.02))); key(gun,f,location=s.tolist(),rotation_euler=(math.radians(8),math.radians(62),math.radians(90)))
+        k = ease(t/6); camera(f,np.array([57.6+.25*k,Y-3.9+.35*k,1.62])+sway(t,.006,3.),(60.4,Y+2.5,1.42),v.spot('Head'))
+    return dict(pose=pose,seconds=6,look=dict(ev=.1,fog=240,most=.7,air=(.46,.44,.42),glow=(.5,.34,.2),to=(.2,.3),start=12,skyfog=.2,bloom=.12))
+
+@shot
+def toi(players=1):
+    """Night, rain just gone: lamps across the road, men walking out of the light; and the one they wait for."""
+    cam = eye((47.6,-41.5,.92),(46.4,0,1.55),35,stop=2.5); city(night=.30,wet=.9,less=LESS,dark=.8); ground(wet=1.); sky('qwantani_night_puresky',bright=.012,tint=(.55,.72,1.2)); haze(.011,(24,-48,-.2),(70,45,16))
+    for x,y,t,n,k in ((41.2,-9.5,12,'suv','newyork'),(46.6,-7.5,-3,'van','newyork'),(52.2,-9.8,-14,'g','rare')): Car(n,(x,y,0),t,(.008,.008,.010),k,2.2,beams=2600,dirt=.2)
+    car = Car('sedan',(49.9,-35.4,0),201,(.012,.016,.024),'newyork',1.6,dirt=.15); men = []
+    guns = []
+    for i,(x,y,w,s) in enumerate(((42.7,-14.6,'v0',.0),(44.9,-16.5,'v1',.35),(47.3,-15.2,'v2',.7),(49.6,-17.1,'v0',.2),(52.0,-14.8,'v1',.9))): men.append(walker(w,x,y,(-1)**i*3,'m_walk_slow_01',s*1.5,[1.03,1.,1.02,.99,1.05][i])); guns.append(thing('bolt_action_rifle_7_62',(0,0,0),.0,.92,only=lambda n: 'bullet' not in n))
+    v = Actor('toi0-q',(47.35,-37.6,0),188,1.); g0 = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n); lamp((49.0,-37.9,.75),9,.25,(1.,.05,.03),to=(47.4,-37.6,1.0)); lamp((44.5,-41,3.6),22,1.2,(.38,.55,1.),to=(47.4,-37.6,1.1)); litter(18,43,51,-38,-14)
+    def hold(a, g, f, low=True):
+        m = np.array(a.bone('Spine2')); c = m+np.array([-.02,-.27,-.20]); d = np.array([.80,-.35,-.42]) if low else np.array([.25,-.9,.0]); d = d/np.linalg.norm(d); a.reach('R',c-d*.13,elbow=(-.8,.5,-.6),hand=d*.6+[0,-.4,-.2],palm=(.6,.4,.4),world=False); a.reach('L',c+d*.24,elbow=(.8,.1,-.8),hand=d*.4+[-.5,-.3,.3],palm=(0,.3,1),world=False); a.fist('R',.7); a.fist('L',.6); w = a.Q@d; q = Matrix(np.stack([-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)),np.cross(-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)))],1).tolist()).to_quaternion(); g.rotation_mode = 'QUATERNION'; key(g,f,location=(np.array(a.world(c))+[0,0,-.10]).tolist(),rotation_quaternion=q)
+    def pose(f):
+        t = f/24
+        for a,g in zip(men,guns): walk(a,f); hold(a,g,f); a.write(f)
+        v.rest().play('m_crouch_idle',1+t); v.ground(0); v.lean(forward=6); v.look((46.6,-10,1.5),.8,.2); hold(v,g0,f,False); v.write(f)
+        k = ease(t/5); camera(f,np.array([47.6-.25*k,-41.5+.5*k,.92])+sway(t,.012,5.),(46.6,0,1.62),v.spot('Head'))
+    return dict(pose=pose,seconds=5,look=dict(ev=.25,bloom=.26,hot=1.6,vignette=.38,cool=(.93,1.0,1.10)))

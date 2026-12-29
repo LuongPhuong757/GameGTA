@@ -27,7 +27,8 @@ def grade(rgb, far, o={}, frame=0):
     o = {**LOOK,**o}; c = np.nan_to_num(rgb); h, w = far.shape
     if o['fog']:
         # The air: `fog` metres till two thirds of a thing are lost in it; brighter towards `to`, a point of the picture (0 to 1).
-        t = 1-np.exp(-np.maximum(far-o['start'],0)/o['fog']); t = np.where(far >= 3999,np.minimum(t,o.get('skyfog',.0)),t)*o.get('most',1.); a = np.array(o['air'],'f4')*np.ones((h,w,1),'f4')
+        # Where a thing stands against the sky, a point of the picture is some of each: as much as its distance is short of the sky's.
+        p = np.pad(far,1,'edge'); near = np.min([p[i:i+h,j:j+w] for i in range(3) for j in range(3)],0); part = np.clip((4000-far)/np.maximum(4000-near,1),0,1); part = np.where(np.max([p[i:i+h,j:j+w] for i in range(3) for j in range(3)],0) > 3999.5,part,1); d = np.where(part < 1,near,far); t = 1-np.exp(-np.maximum(d-o['start'],0)/o['fog']); t = (t*part+np.minimum(t if 0 else 1.,o.get('skyfog',.0))*(1-part))*o.get('most',1.); a = np.array(o['air'],'f4')*np.ones((h,w,1),'f4')
         if o['to'] is not None: y, x = np.mgrid[0:h,0:w]; d = np.hypot((x/w-o['to'][0])*w/h,y/h-o['to'][1]); a = a+np.array(o['glow'],'f4')*np.exp(-(d/o.get('wide',.45))**2)[...,None]
         c = c*(1-t[...,None])+a*t[...,None]
     c = c*2**o['ev']*np.array([1+.12*o['warm'],1,1-.14*o['warm']],'f4')
