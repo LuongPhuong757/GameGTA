@@ -17,6 +17,14 @@ const HOUSES = [
   {house:'osteria',told:'quán rượu',goal:'Cứu Lâm trong quán rượu'},
   {house:'tipografia',told:'nhà in',goal:'Cứu Lâm trong nhà in'}
 ]
+// Who comes where the squad was done sooner than anyone would think (`wake`,
+// director.js).
+const RETURN = {goal:'Hạ tốp tuần quay lại quảng trường',force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[
+  ['Vy','Chúng gọi tốp gác mà không ai trả lời. Một tốp tuần đang quay lại!']]}
+const RELIEF = {goal:'Chặn tốp thay ca trước khi chúng vào nhà',force:{waves:1,shooters:2,skill:.8,roles:['bomber','rush']},lines:[
+  ['Vy','Tốp thay ca tới rồi! Đừng để chúng vào được chỗ Lâm!']]}
+const LAST = {goal:'Phá chốt chúng vừa dựng ở đầu cầu',force:{waves:1,shooters:2,skill:.82,roles:['captain','medic']},lines:[
+  ['Vy','Chúng đổ ra bịt đầu cầu! Phá ra đi, đừng để tôi mất cả anh!']]}
 // All that is about Lâm is over once he is lost.
 const lam = b => ({...b,without:'lam-down'}), lost = b => ({loud:'lam-down',...b})
 
@@ -35,14 +43,14 @@ export const two = {
 
     {kind:'fight',save:true,roll:['road',0],limit:[150,185],goal:'Hạ toán lính trước khi chốt kịp chi viện',gift:{kind:'grenade',id:'two'},force:{waves:2,shooters:2,skill:.8,roles:['rush','bomber']},lines:[
       ['Vy','Một toán vừa rời chốt, đi về phía anh. Hạ nhanh, để lâu là cả chốt kéo ra!']]},
-    {kind:'go',save:true,roll:['road',0],goal:'Lái xe tới Venice',place:'gate',on:GATE,within:12,bar:{name:'gate-bar',n:4,at:venice(465,41)},lines:[
+    {kind:'go',save:true,roll:['road',0],goal:'Lái xe tới Venice',place:'gate',on:GATE,within:12,patrol:1,bar:{name:'gate-bar',n:4,at:venice(465,41)},lines:[
       ['Vy','Venice cách đây hơn một cây số. Lấy một chiếc xe bỏ lại bên đường mà đi.'],
       ['Vy','Có một tốp chặn ngay đầu cầu. Đừng lao thẳng vào.']]},
-    {kind:'go',save:true,roll:['road',1],limit:[215,250],goal:'Lái xe tới Venice trước khi cầu bị khoá',place:'gate',on:GATE,within:12,bar:{name:'gate-bar',n:4,shields:1,at:venice(465,41)},gift:{kind:'grenade',id:'two-b'},lines:[
+    {kind:'go',save:true,roll:['road',1],limit:[215,250],goal:'Lái xe tới Venice trước khi cầu bị khoá',place:'gate',on:GATE,within:12,patrol:1,bar:{name:'gate-bar',n:4,shields:1,at:venice(465,41)},gift:{kind:'grenade',id:'two-b'},lines:[
       ['Vy','Chúng sắp khoá cầu vào Venice! Hơn một cây số, chưa tới bốn phút. Lấy xe mà đi!'],
       ['Vy','Có một tốp chặn ngay đầu cầu. Đừng lao thẳng vào.']]},
 
-    {kind:'clear',save:true,patrol:1,captors:3,goal:'Dẹp tốp gác ở quảng trường giếng',place:'well',on:venice(352.5,56.8),gift:{kind:'grenade',id:'two-w'},lines:[
+    {kind:'clear',save:true,patrol:1,captors:3,goal:'Dẹp tốp gác ở quảng trường giếng',wake:RETURN,place:'well',on:venice(352.5,56.8),gift:{kind:'grenade',id:'two-w'},lines:[
       ['Vy','Từ đây phải đi bộ. Lỡ rơi xuống kênh thì tìm bậc đá có đèn mà lên.'],
       ['Cắt','Quảng trường nhỏ phía trước có tốp gác. Chúng phải biết Lâm ở đâu.']]},
     {kind:'use',goal:'Xem bảng phân ca lính để lại trên miệng giếng',place:'well',time:3},
@@ -50,14 +58,14 @@ export const two = {
       ['Cắt','Bảng phân ca của chúng: một tốp quanh chợ, một tốp giữ cửa, một tốp trong '+told+'.'],
       ['Vy','Ba tốp cho một người. Lâm ở đó! Hạ từng tốp một, và đừng bắn bừa trong nhà.']]})),
 
-    ...HOUSES.map(({house,goal},k) => lam({kind:'clear',save:true,roll:['house',k],indoors:true,house,place:'held',goal,gift:{kind:'grenade',id:'two-h'+k},groups:[
+    ...HOUSES.map(({house,goal},k) => lam({kind:'clear',save:true,roll:['house',k],indoors:true,house,place:'held',goal,wake:RELIEF,gift:{kind:'grenade',id:'two-h'+k},groups:[
       {told:'Đã hạ tốp quanh chợ',round:MARKET},{told:'Đã hạ tốp giữ cửa'},{told:'Đã hạ tốp trong nhà'}],lines:[
       ['Vy','Chúng cần Lâm sống nên sẽ không bắn anh ấy. Chỉ có đạn của anh là nguy hiểm thôi.']]})),
     lam({kind:'use',goal:'Cởi trói cho Lâm',place:'held',time:3,lines:[
       ['Cắt','Lâm? Vy cử tôi tới. Ngồi yên, tôi cắt dây.'],
       ['Lâm','Chúng hỏi chỗ giấu cuốn sổ. Ra khỏi đây tôi sẽ nói, chỉ nói với hai người thôi.']]}),
 
-    lam({kind:'clear',save:true,patrol:1,captors:3,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm tới cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
+    lam({kind:'clear',save:true,patrol:1,captors:4,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm tới cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
       ['Lâm','Tới cổng kênh đi. Mở được nước thì thuyền của Vy mới vào đón được.'],
       ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy ở đâu trước khi bắn.']]}),
     lam({kind:'solve',save:true,riddle:'locks',level:1,limit:[150,185],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:2,size:3,shooters:1,skill:.8},gift:{kind:'grenade',id:'two-s'},facts:{canal:'open'},lines:[
@@ -69,9 +77,9 @@ export const two = {
 
     lam({kind:'fight',save:true,when:{route:'river'},goal:'Yểm trợ thuyền của Lâm',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:.8,roles:['bomber','rush','medic']},lines:[
       ['Vy','Tôi đón Lâm rồi, thuyền đang ra. Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
-    lam({kind:'go',save:true,when:{route:'road'},limit:[150,180],least:90,goal:'Đưa Lâm tới quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
+    lam({kind:'go',save:true,when:{route:'road'},limit:[195,230],least:60,goal:'Đưa Lâm tới quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chúng đang chặn từng cây cầu, đi ngay!']]}),
-    lam({kind:'fight',save:true,when:{route:'road'},limit:[170,205],goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
+    lam({kind:'fight',timed:true,when:{route:'road'},goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
       ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]}),
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
@@ -93,7 +101,7 @@ export const two = {
       ['Vy','Vậy thì lấy cho được nó. Đừng để anh ấy chết uổng.']]}),
     lost({kind:'fight',save:true,goal:'Phá vòng vây',gift:{kind:'rocket',id:'two-d'},force:{waves:2,shooters:2,skill:.82,roles:['captain','rush','medic']},lines:[
       ['Vy','Mất Lâm rồi, chúng không cần nương tay nữa. Cả khu đang vây lấy anh!']]}),
-    lost({kind:'go',save:true,limit:[170,200],least:90,goal:'Một mình thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
+    lost({kind:'go',save:true,limit:[170,200],least:60,wake:LAST,goal:'Một mình thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
       ['Vy','Ra lại cầu lúc nãy đi, trước khi chúng khoá cả khu. Tôi không vào đón anh được.']]}),
     lost({kind:'talk',cut:true,lines:[
       ['Cắt','Tôi ra rồi. Một mình.'],

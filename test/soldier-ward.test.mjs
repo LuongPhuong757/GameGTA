@@ -159,7 +159,7 @@ test('alive he is held by Khôi later, whichever house, road and way out', () =>
     const {d,seen} = play({road,house},route)
     assert.equal(d.now.facts.held,'lam'); assert.equal(d.now.facts.lam,undefined); assert.equal(d.now.facts.route,route)
     assert.ok(!seen.some(b => b.loud),'no word of his death')
-    assert.equal(seen.filter(b => b.house).length,1)
+    assert.equal(new Set(seen.flatMap(b => b.house ?? [])).size,1)
     // Only once he is loose is he to be followed; and in the boat he is gone.
     assert.ok(two.ward.free < two.ward.rest.at[0] && two.ward.gone.every(k => two.beats[k].when.route === 'river'))
   }
@@ -191,7 +191,11 @@ test('a fall before he was shot, at a beat about him, does not bring him back', 
   assert.equal(d.now.facts.held,'ha')
 })
 test('every beat with men and a clock has the time for it', () => {
-  for (const b of two.beats) if (b.limit) assert.ok([b.limit].flat()[0] >= 150,b.goal)
+  for (const [k,b] of two.beats.entries()) {
+    if (b.limit) assert.ok([b.limit].flat()[0] >= 150,b.goal)
+    if (b.timed) assert.ok(two.beats[k-1].limit,'under the clock of the one before')
+    for (const [,line] of [...b.wake?.lines ?? [],...two.ward.hurt]) assert.ok(line.length < 110,line)
+  }
   assert.equal(new Set(two.beats.flatMap(b => b.gift ? [b.gift.id] : [])).size,two.beats.filter(b => b.gift).length)
 })
 
