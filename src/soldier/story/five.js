@@ -5,7 +5,7 @@
 // island, are the dice's too. Where Hà is held in the castle (`held`, saga.js)
 // it is another who knows transmitters, Nguyệt, who sits here in her place. See one.js and director.js for how a chapter is
 // written; isle.js for the ground, quarters.js for the rooms.
-import {BOATMAN,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,PIER,PRISON_ROOMS,RUNS,SEA,START,STATION,WATCH,WEST,WORKS} from './isle.js'
+import {BOATMAN,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,PIER,PORCH,PRISON_ROOMS,RUNS,SEA,START,STATION,WATCH,WEST,WORKS} from './isle.js'
 import {HA,LAM} from './saga.js'
 import {createQuarters} from './quarters.js'
 import {createStealth} from './stealth.js'
@@ -27,14 +27,24 @@ export const heldIn = (id, k) => (id === 'radio') === (k === 0) ? 'w' : 'e'
 const rescue = ({id,when,name,says,place}, k) => {
   const side = heldIn(id,k), west = side === 'w'
   return [
-    {kind:'break',save:true,when:{...when,engineer:id},roll:['held',k],limit:[155,185],force:{waves:1,size:5,shooters:2,skill:.88,roles:['rush','medic']},what:west ? WEST : EAST,part:'Còn phòng',goal:'Đánh vào '+(west ? 'nhà phía tây' : 'nhà phía đông')+', cứu '+name,gift:{kind:'flash',id:'isle-house-'+place+k},lines:[
+    {kind:'break',save:true,unless:side+'-clear',when:{...when,engineer:id},roll:['held',k],limit:[215,245],force:{waves:1,size:5,shooters:2,skill:.88,roles:['rush','medic']},what:west ? WEST : EAST,part:'Còn phòng',goal:'Đánh vào '+(west ? 'nhà phía tây' : 'nhà phía đông')+', cứu '+name,gift:{kind:'flash',id:'isle-house-'+place+k},lines:[
       ['Vy',(west ? 'Nhà phía tây, bốn phòng.' : 'Nhà phía đông, bốn phòng.')+' Chúng có lệnh bắn người trước khi rút, và một toán nữa đang chạy tới!'],
+      ['Vy','Cửa khoá, tên mũ xanh dương canh trước cửa giữ chìa. Gần đó có thùng TNT, muốn nhanh thì phá.'],
       ['Cắt','Vào nhanh, nhưng đừng bắn bừa. Người mình ở phòng trong cùng.']]},
     {kind:'use',save:true,when:{...when,engineer:id},roll:['held',k],goal:'Cởi trói cho '+name,place,on:HELD[side],time:3,within:3.2,lines:[
       [says,'Lâm bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',LAM],
       [says,'Hà bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',HA],
       [says,'Sân nhỏ phía tây có đoạn tường nứt, dấu vàng. Thuốc nổ là đổ.']]}]
 }
+// Whom they hold at either end, and whether they still do: once the squad goes
+// for one of them, the other is taken away.
+const heldAt = (side, now) => WHO.find(p => here(p,now.facts) && heldIn(p.id,now.run.rolls.held ?? 0) === side)
+const still = side => now => !now.facts.engineer || now.facts.engineer === heldAt(side,now)?.id
+// To break in at one end is to choose whom to go for; Vy says so at the door.
+const either = side => ({id:side,house:HOUSES.find(h => h.id === side),look:'iron',key:side+'-guard',team:{place:side+'-guard',on:PORCH[side],captors:2,shields:0},rooms:side === 'w' ? WEST : EAST,places:WHO.map(p => p.place),when:still(side),
+  near:() => [['Vy','Khoan! Hai kỹ sư bị nhốt ở hai đầu đảo. Phá nhà này là nhà kia đưa người đi ngay, chỉ kịp cứu một.']],
+  early:{bell:'engineer-early',before:now => !now.facts.engineer,facts:now => ({engineer:heldAt(side,now).id}),
+    lines:now => [['Vy','Nhà bên kia nghe động rồi, chúng đang đưa người kia ra ca nô. Vậy là ta chọn '+heldAt(side,now).name+'.']]}})
 // What became of the one they could not go for.
 const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,engineer:id,bombs},lines:[
   [says,word],
@@ -61,6 +71,9 @@ const flight = (k, loose) => k === 0 ? {kind:'clear',save:true,roll:['off',0],wh
 export const five = {
   title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:'b', held:true, start:START, boats:BOATS, knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, scene:env => isleScene(env),
+  // The prison and both guardhouses are shut, and manned from the landing on
+  // (locks.js, quarters.js).
+  locks:[{id:'prison',house:HOUSES[0],look:'iron',key:'gate',step:'gate',team:{place:'gate',on:GATE,captors:4,shields:1},rooms:PRISON_ROOMS,places:['captives'],hint:'Toán trưởng trước cửa chính giữ chìa'},either('w'),either('e')],
   friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:46},{place:'captives',yaw:.3,seed:53,dx:1.3,dz:.5},{place:'boatman',yaw:-2.2,seed:33}],
   beats:[
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'tnt',id:'isle-kin'},place:'boatman',on:BOATMAN,lines:[
@@ -79,16 +92,17 @@ export const five = {
     {kind:'talk',when:{brother:'bound'},lines:[
       ['Vy','Em trai tôi không chịu nói thêm gì. Hai tốp canh trên bờ, tự anh lo.']]},
     ...WAYS.map(([goal,line,within],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,lines:[line]})),
-    {kind:'clear',save:true,watch:true,captors:4,shields:1,patrol:1,goal:'Hạ toán gác trước nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle'},lines:[
+    {kind:'clear',save:true,watch:true,captors:4,shields:1,patrol:1,goal:'Mở đường vào nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle'},lines:[
       ['Vy','Nhà giam ở giữa đảo, tường bê tông, không mái. Một toán gác cửa trước, một toán đi tuần.'],
-      ['Vy','Đi khom tới sau lưng chúng mà hạ từng tên, hoặc đánh thẳng.']]},
-    {kind:'break',save:true,what:PRISON_ROOMS,part:'Còn phòng',goal:'Dọn nhà giam, từng phòng một',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
+      ['Vy','Cửa nào cũng khoá. Tên mũ xanh dương trước cửa chính giữ chìa: hạ hắn, lấy chìa mà mở.'],
+      ['Vy','Gấp thì dùng TNT phá cửa, nhưng cả bên trong lẫn bên ngoài đều nghe thấy.']]},
+    {kind:'break',save:true,unless:'prison-clear',what:PRISON_ROOMS,part:'Còn phòng',goal:'Dọn nhà giam, từng phòng một',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
       ['Vy','Sáu phòng, thông nhau. Trong thùng có lựu đạn choáng: ném vào phòng trước, rồi mới vào.'],
-      ['Vy','Toán ngoài bãi nghe thấy rồi, chúng sẽ đánh vào sau lưng anh. Coi chừng ba lối vào!'],
+      ['Vy','Toán ngoài bãi nghe thấy rồi, chúng sẽ đánh vào sau lưng anh. Coi chừng cả bốn cửa!'],
       ['Vy','Phòng góc tây có dân bị nhốt. Bắn trúng họ thì hỏng hết.']]},
     {kind:'use',save:true,goal:'Cởi trói cho dân đảo',place:'captives',on:CAPTIVES,time:3,within:3.4,lines:[
       ['Người đánh cá','Bom! Một quả ngay phòng này, một quả ngoài trạm đo!'],
-      ['Người đánh cá','Hai kỹ sư thì chúng vừa kéo đi, mỗi người một nhà.']]},
+      ['Người đánh cá','Hai kỹ sư thì chúng nhốt riêng, mỗi người một nhà ở hai đầu đảo.']]},
     {kind:'solve',save:true,riddle:'bomb',level:1,limit:[155,185],goal:'Gỡ cả hai quả bom',place:'bomb',prop:'bomb',on:CELL,twin:{place:'bomb2',on:STATION,prop:'bomb2',name:'Quả bom'},force:{waves:2,size:3,shooters:2,skill:.86,roles:['rush']},gift:{kind:'grenade',id:'isle-b'},facts:{bombs:'clear',proof:'+1'},lines:[
       ['Vy','Hai quả, chung một đồng hồ! Đông người thì chia ra, một mình thì gỡ lần lượt.'],
       ['Vy','Bảng hướng dẫn dán ngay trong nắp mỗi quả.']],
@@ -97,7 +111,7 @@ export const five = {
       ['Vy','Cả hai im rồi. Máy trong trạm đo còn nguyên số liệu thật, tôi đang chép.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân thoát ra bãi, hạ toán đuổi theo họ',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra kịp, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},
-    ...[HAS,NGUYET].map(p => ({kind:'choose',id:'engineer',save:true,when:p.when,goal:'Chỉ kịp cứu một người',options:[
+    ...[HAS,NGUYET].map(p => ({kind:'choose',id:'engineer',save:true,quiet:'engineer-early',when:p.when,goal:'Chỉ kịp cứu một người',options:[
       {id:'radio',title:'Cứu '+p.name,text:'Giỏi máy phát sóng. Sau này cần đưa tin lên tháp thì có cô ấy.'},
       {id:'power',title:'Cứu kỹ sư Tín',text:'Rành lưới điện. Sau này vào thành phố mất điện thì có anh ấy.'}]})),
     ...WHO.flatMap(p => [0,1].flatMap(k => rescue(p,k))),
@@ -118,7 +132,7 @@ export const five = {
   ]
 }
 const {beats} = five, index = f => beats.findIndex(f)
-const freed = index(b => b.place === 'captives'), solve = index(b => b.kind === 'solve'), out = index(b => b.roll?.[0] === 'off'), chosen = index(b => b.kind === 'choose'), loosed = beats.findLastIndex(b => b.kind === 'use'), sea = index(b => b.place === 'sea')
+const freed = index(b => b.place === 'captives'), solve = index(b => b.kind === 'solve'), out = index(b => b.roll?.[0] === 'off'), loosed = beats.findLastIndex(b => b.kind === 'use'), sea = index(b => b.place === 'sea')
 const bound = beats.flatMap((b,k) => k < out || b.force ? [k] : [])
 for (const f of [five.friend,...five.friends]) {
   if (f.place === 'captives') Object.assign(f,{hide:beats.map((b,k) => k).filter(k => k <= freed || beats[k].force),gone:solve+1})
@@ -135,7 +149,7 @@ const FUSE = 5, GRACE = 4
 export function isleScene(env) {
   const {crew,battle,wrecks,foes,say} = env
   const watch = createStealth(env,{teams:WATCH,spares:null})
-  const rooms = createQuarters(env,{houses:HOUSES,held,rush:id => ['r6','r3','w2','e2'].includes(id)})
+  const rooms = createQuarters(env,{houses:HOUSES,held,left:(now,h) => h.id !== 'prison' && !still(h.id)(now),rush:id => ['r6','r3','w2','e2'].includes(id)})
   battle.guards = {get engaged() { return watch.engaged || rooms.engaged }}
   let fuse = -1
   const spot = ([x,z,y]) => ({x,y,z})
@@ -148,7 +162,7 @@ export function isleScene(env) {
     const k = now.run.rolls.held ?? 0, pick = now.facts.engineer, exit = now.run.rolls.off ? PIER : HIDDEN, at = now.places
     if (now.at <= freed) at.captives = spot(CAPTIVES)
     for (const p of WHO) {
-      const {id,place:name} = p, gone = !here(p,now.facts) || now.at > chosen && pick && pick !== id || now.at >= sea
+      const {id,place:name} = p, gone = !here(p,now.facts) || pick && pick !== id || now.at >= sea
       if (gone) delete at[name]
       else at[name] = now.at < out ? spot(HELD[heldIn(id,k)]) : {x:exit[0]+2.2,y:exit[2],z:exit[1]+1.4}
     }

@@ -1,7 +1,9 @@
 // Whether the player can get to everything a chapter asks of him, in the city
 // as it is built: no post, place, crate or thing to blow up lies inside a
 // house or under a roof, or where no way leads. play.mjs does not see this.
-// Who is held indoors can be walked to from the street and out again.
+// Who is held indoors can be walked to from the street and out again; and as
+// long as such a house is shut (story/locks.js) nobody gets into it, however he
+// runs and jumps at its walls, windows and doors.
 //
 //   node tools/soldier/reach.mjs 3 [4 …]     (after: npx vite build --mode trial)
 import {open} from './play.mjs'
@@ -10,7 +12,7 @@ const chapters = process.argv.slice(2)
 let bad = 0
 for (const n of chapters) {
   const {ev,wait,close,errors} = await open(`?chapter=${n}&thu&quality=low`,{w:480,h:270})
-  await ev(() => { setInterval(() => { const s = __m.soldier; s.battle.health = 100; s.foes.clear?.() },200) })
+  await ev(() => { setInterval(() => { const s = __m.soldier; s.battle.health = 100; s.foes.clear?.(); s.locks.turn(2) },200) })
   const list = await ev(() => {
     const s = __m.soldier, {chapter} = s.story, out = []
     for (const [k,b] of chapter.beats.entries()) if (b.on) out.push({what:`beat ${k} ${b.place}`,x:b.on[0],z:b.on[1],y:b.on[2] ?? -19.2,r:b.within ?? 2.6})
@@ -75,6 +77,40 @@ for (const n of chapters) {
     const lost = !got.out.length || got.rooms < got.of
     if (lost) bad++
     console.log(`  ${lost ? 'BAD ' : 'ok  '} held in ${o.plan} ${o.k}: out by ${got.out.join(' ') || 'none'}, rooms ${got.rooms}/${got.of}`)
+  }
+  // Shut again: from all round, straight at it and aslant, running and jumping.
+  const shut = await ev(async () => {
+    const s = __m.soldier, {motor,locks} = s, turn = locks.turn, out = []
+    locks.turn = () => {}
+    for (const l of locks.all) {
+      if (l.from > s.story.now.at) { s.story.now.save = {at:l.from,spot:{position:motor.position.toArray(),yaw:0}}; s.story.back(1,false); await new Promise(f => setTimeout(f,1500)) }
+      if (!l.h) { out.push([l.id,null]); continue }
+      const h = l.h, own = h.ways, X = own ? h.X : (h.box[2]-h.box[0])/2, Z = own ? h.Z : (h.box[3]-h.box[1])/2, mx = own ? h.x : h.middle.x, mz = own ? h.z : h.middle.z, yaw = own ? h.yaw : 0, y = l.doors[0].y
+      const at = (u, v) => [mx+u*Math.cos(yaw)+v*Math.sin(yaw),mz-u*Math.sin(yaw)+v*Math.cos(yaw)], into = (x, z) => [(x-mx)*Math.cos(yaw)-(z-mz)*Math.sin(yaw),(x-mx)*Math.sin(yaw)+(z-mz)*Math.cos(yaw)]
+      motor.reset(motor.position.clone().set(...(([x,z]) => [x,y+.1,z])(at(0,Z+5))),0)
+      await new Promise(f => setTimeout(f,3000))
+      turn(0)
+      await new Promise(f => setTimeout(f,500))
+      let tries = 0; const through = []
+      const spots = [...l.doors.map(d => into(d.x,d.z)),...Array.from({length:14},(_,k) => (k-6.5)/7).flatMap(t => [[t*X,Z],[t*X,-Z],[X,t*Z],[-X,t*Z]])]
+      for (const [u,v] of spots) for (const slant of [0,.7,-.7]) {
+        const side = Math.abs(Math.abs(u)-X) < Math.abs(Math.abs(v)-Z), n = side ? [Math.sign(u),0] : [0,Math.sign(v)], from = at(u+n[0]*2.6,v+n[1]*2.6), to = at(u-n[0],v-n[1])
+        const look = Math.atan2(-(to[0]-from[0]),-(to[1]-from[1]))+slant
+        motor.reset(motor.position.clone().set(from[0],y+.1,from[1]),look)
+        if (Math.abs(motor.position.y-y) > 1.6) continue
+        tries++
+        for (let k = 0; k < 110; k++) { const jump = k%36 > 18 && k%36 < 24; motor.step(k/60,1/60,{x:0,y:1,run:1,jump:jump ? 1 : 0,jumpDown:k%36 === 19 ? 1 : 0},look,0) }
+        const [a,b] = into(motor.position.x,motor.position.z)
+        if (Math.abs(a) < X-.5 && Math.abs(b) < Z-.5) through.push([+u.toFixed(1),+v.toFixed(1),slant])
+      }
+      out.push([l.id,tries,through])
+    }
+    return out
+  })
+  for (const [id,tries,through] of shut) {
+    if (tries === null) { console.log('  no house for '+id+' at the start'); continue }
+    if (through.length) bad++
+    console.log(`  ${through.length ? 'BAD ' : 'ok  '} ${id} shut: ${tries} tries, in ${through.length}`,through.length ? JSON.stringify(through.slice(0,8)) : '')
   }
   if (errors.length) console.log('  page errors',errors.length,errors[0])
   await close()

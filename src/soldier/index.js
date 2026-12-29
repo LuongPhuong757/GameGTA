@@ -41,6 +41,7 @@ import {createPatrols} from './patrol.js'
 import {berths,createQuarry} from './chase.js'
 import {createHounds,hasHounds} from './hounds.js'
 import {breakSolids,createBreaks} from './breaks.js'
+import {createLocks,lockSolids} from './story/locks.js'
 import {createTanks,tankSolids} from './tank.js'
 import {MARKSMAN,ROUND,coverSolids,createCovers,SIZE as COVER} from '../ordnance/cover.js'
 import {chapterOf} from './story/chapters.js'
@@ -109,6 +110,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // The city's houses that stand open, and any of the chapter's own.
   const houses = [...open_,...lagoon,...!endless && chapter.houses || []]
   ctx.shapes.push(...walls(houses))
+  // The doors of those in which someone is held.
+  const bolted = lockSolids(ctx,endless ? {beats:[]} : chapter,houses)
   if (sites.length+works.length) ctx.shapes.push(...solids([...sites,...works]))
   // What a chapter builds of its own, solids as the city has them.
   if (!endless) ctx.shapes.push(...chapter.solids?.(ctx) ?? [])
@@ -176,7 +179,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const tanks = createTanks(ctx,armoured,{slots:hulks,geo:motor.geo,crew,foes,wrecks,blaze,marks,loud,covers:() => covers.list,tell:(head,line,time) => { battle.news = {head,line,time} },
     on:t => { if (story) story.now.broken[t.id] = 1; battle.news = {head:'Đã phá hủy xe tăng',line:'',time:3} }})
   foes.felt = (at,man) => covers.struck(at,man.high ? MARKSMAN : ROUND)
-  wrecks.felt = (at,size,foe) => { if (!foe) { camps?.blast(at,size); breaks.blast(at,size); tanks.blast(at,size) } covers.blast(at,d => harm(d,size)) }
+  wrecks.felt = (at,size,foe) => { if (!foe) { camps?.blast(at,size); breaks.blast(at,size); locks?.blast(at,size); tanks.blast(at,size) } covers.blast(at,d => harm(d,size)) }
   // The story keeps to the streets: no place of its is picked indoors.
   const streets = Object.create(ground,{paved:{value:(i,j) => !houses.some(r => indoors(r,i,j,1.5)) && ground.paved(i,j)}})
   // The story, and what of it is in the city.
@@ -190,18 +193,24 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   if (chapter.glow) (ctx.beacon ??= {value:new T.Vector4()}).value.fromArray(chapter.glow)
   // Set below, once there is something to leave: his own gun, or a rare one.
   const spoil = (id, tell) => gear.spoil(id,tell)
+  // Where a beat's place is.
+  const pick = (b,lots) => b.indoors ? pickHouse(b.house ? houses.filter(r => r.plan === b.house) : anew(chapter.houses ?? open_),motor.position,lots) : b.on ? {x:b.on[0],y:b.on[2] ?? -19.2,z:b.on[1]} : b.spot ? {...out(sites.find(s => s.id === b.post),...b.spot),y:-19.2} : spots.pick(b.place,b.far,motor.position)
+  const locks = endless ? null : createLocks(ctx,{chapter,houses,slots:bolted,crew,motor,foes,ground,battle,say,loud,blaze,loot,pick})
+  // Of the city's houses one the squad has not been by: no one was held there.
+  const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
-    pick:(b,lots) => b.indoors ? pickHouse(b.house ? houses.filter(r => r.plan === b.house) : chapter.houses ?? open_,motor.position,lots) : b.on ? {x:b.on[0],y:b.on[2] ?? -19.2,z:b.on[1]} : b.spot ? {...out(sites.find(s => s.id === b.post),...b.spot),y:-19.2} : spots.pick(b.place,b.far,motor.position),
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
+    pick,
+    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
-  const gear = createOrdnance({covers,breaks,tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
+  const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,rooms:houses,skill:.7+.035*chapter.number})
+  locks?.link({patrols,rooms:scene?.rooms})
   // Whoever runs from them (quarry.js), or comes after them by car (hounds.js).
   const quarry = endless ? null : hasHounds(chapter) ? createHounds(ctx,{chapter,kit,marks,motor,crew,foes,drive,wrecks,battle,blaze,say,skill:.7+.035*chapter.number}) : createQuarry(ctx,{chapter,kit,marks,motor,crew,foes,boats:drive.boats,battle,blaze,say})
   battle.fallen = man => gear.dropped(foes.following && camps?.commander(man) ? {...man,chief:true} : man)
@@ -234,7 +243,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   grow()
   // A house where someone is held: its own men are elsewhere; he is sent to the
   // door, then to them; and the line on top says which house it is.
-  let door = null, noted = false
+  let door = null, noted = false, asked = false
   function lodge(now) {
     for (const [name,at] of Object.entries(now.places)) if (at.house) guests.lent(at.house,patrols.cleared.has(name))
     const at = story.place, r = at?.house && houses.find(r => r.plan === at.house)
@@ -244,6 +253,15 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (squad.following) return
     noted = true
     now.note = 'Trong '+r.name.toLowerCase()+(left ? ' · còn '+left+' tên canh' : '')
+  }
+  // And if the house is shut: to who has the key, to the key, to the door.
+  function bolt(now) {
+    const to = locks.toward(now,story.beat), text = locks.words(now,story.beat)
+    if (to !== undefined) story.toward = to
+    if (squad.following) return
+    if (text) now.note = text
+    else if (asked && !noted) now.note = ''
+    asked = !!text
   }
   // The task whose start he has his things kept from (gear.remember).
   let task = null
@@ -274,6 +292,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     blackout?.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
+    locks.step(dt,now)
+    bolt(now)
     if (barricades.length) barricades[0].time.value += dt
   }
   // His own fall, and where he stood when he went down.
@@ -426,7 +446,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -477,11 +497,12 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       up = true
       squad.reset()
       quarry?.reset()
+      locks?.reset(!!done || !!story && story.now.at < 0)
       if (!story) return
       if (squad.following) { breaks.restore(story.now.broken,story.now); tanks.reset(story.now); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
       // Back at the last beat kept, or at the first once the chapter is over.
       if (done || story.now.at < 0) { story.restart(); blackout?.reset(); camps?.reset(); spots.reset(); tally.kills = tally.heads = 0 }
-      else { tally.kills += kills; tally.heads += heads; story.back(crew.list.length,down) }
+      else { tally.kills += kills; tally.heads += heads; locks.back(story.now); story.back(crew.list.length,down) }
       breaks.restore(story.now.broken,story.now)
       tanks.reset(story.now)
       scene?.reset?.(story.now)

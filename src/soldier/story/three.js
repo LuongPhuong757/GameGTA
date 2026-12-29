@@ -40,7 +40,11 @@ const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
   title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE], friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
+  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE],
+  // The boathouse is shut (locks.js); to break in is to choose them.
+  locks:[{id:'boatmen',place:'boatmen',look:'wood',key:'boatmen',when:{port:['boatmen',null]},
+    early:{bell:'boatmen-early',before:now => (now.facts.port ?? null) === null,facts:() => ({port:'boatmen'}),lines:() => [['Vy','Hai người lái thuyền bị nhốt trong đó! Đã động tới thì phải cứu họ, tàu đạn đành để nó đi.']]}}],
+  friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
     {kind:'talk',when:HA,lines:[
       ['Vy','Cắt, tin xấu. Chúng biết Lâm mất rồi, nên đang lùng bắt những người từng đo cùng anh ấy.'],
@@ -71,13 +75,13 @@ export const three = {
       fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Sà lan... mất rồi. Mười hai người. Chúng sẽ phải trả lời chuyện này.']]}},
     {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười hai người, đủ cả! Để chúng tôi tản ra báo tin, anh cứ đi trước.']]},
 
-    {kind:'choose',id:'port',save:true,goal:'Chọn việc phải làm ngay',options:[
+    {kind:'choose',id:'port',save:true,quiet:'boatmen-early',goal:'Chọn việc phải làm ngay',options:[
       {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
       {id:'ship',title:'Đánh chìm tàu đạn',text:'Tàu sắp rời bến. Nó đi được thì các chốt phía sau sẽ đầy đạn.'}]},
     {kind:'clear',save:true,when:{port:'boatmen'},captors:4,limit:[150,180],goal:'Cứu hai người lái thuyền',place:'boatmen',indoors:true,
       wake:{goal:'Chặn ca nô chở lính cập bến',force:{waves:1,shooters:2,skill:.84,roles:['rush','medic']},lines:[['Vy','Một ca nô chở lính vừa cập bến! Đừng cởi trói vội, chặn chúng ngoài cửa đã!']]},lines:[
-      ['Vy','Họ bị nhốt trong nhà thuyền mái xanh, phía tây bến. Theo mũi tên tới cửa, nhanh lên!'],
-      ['Vy','Chúng canh cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
+      ['Vy','Họ ở nhà thuyền mái xanh, phía tây bến. Cửa khoá, tên mũ xanh dương canh ngoài giữ chìa. Nhanh lên!'],
+      ['Vy','Có TNT thì phá cửa cho nhanh, nhưng cả trong lẫn ngoài đều nghe. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{port:'boatmen'},goal:'Cởi trói cho họ',place:'boatmen',time:3,within:3.2,facts:{boatmen:'saved',arms:'loose'},lines:[
       ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan của chúng giữ giấy chuyển tù, hắn đang ra ca nô.',LAM],
       ['Người lái thuyền','Chúng vừa chở một cô kỹ sư đi! Tên sĩ quan giữ giấy chuyển tù, hắn đang ra ca nô.',HA]]},

@@ -13,6 +13,10 @@ const LORRY = {goal:'Giữ xe thùng, hạ toán tới lấy lại',force:{waves
   ['Vy','Chúng cho người quay lại lấy xe! Nấp quanh thùng xe mà đánh, giấy tờ còn trong đó!']]}
 export const one = {
   title:'Thành phố trống', number:1, left:'Còn 72 giờ', next:'Chương 2: Nước đứng', post:'t',
+  // Theirs is shut (locks.js). To break in while one is still asked where to go
+  // first is an answer too.
+  locks:[{id:'family',place:'family',look:'wood',key:'family',when:{first:['family',null]},
+    early:{bell:'family-early',before:now => (now.facts.first ?? null) === null,facts:() => ({first:'family'}),lines:() => [['Vy','Anh tới thẳng đó rồi à? Vậy cứu họ trước. Xe thùng thì đành để nó chạy.']]}}],
   friend:{place:'family',yaw:.4,seed:52}, friends:[{place:'family',yaw:-.6,seed:29,dx:1.4,dz:.3},{place:'family',yaw:1,seed:64,dx:-1.3,dz:.5}],
   beats:[
     {kind:'talk',lines:[
@@ -50,16 +54,16 @@ export const one = {
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],
       ['Cắt','Câu đó... chỉ một người từng dùng. Người đó chết rồi.'],
       ['Vy','Chúng nói tới hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
-    {kind:'choose',id:'first',save:true,goal:'Chọn nơi tới trước',options:[
+    {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi tới trước',options:[
       {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
       {id:'truck',title:'Chặn xe thùng',text:'Trong xe có giấy tờ của Hoàn Cầu. Bằng chứng này về sau rất đáng giá.'}]},
 
     // Those who were not overheard are more on their guard.
     {kind:'clear',save:true,when:{first:'family',radio:'heard'},captors:3,limit:[150,180],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,wake:VAN,lines:[
-      ['Vy','Họ bị nhốt trong một toà nhà gần đây. Theo mũi tên tới cửa, xe sắp tới đón rồi!'],
-      ['Vy','Chúng canh cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
+      ['Vy','Họ bị nhốt trong nhà khoá cửa. Tên mũ xanh dương canh ngoài giữ chìa, hạ hắn. Xe sắp tới đón rồi!'],
+      ['Vy','Gần cửa có thùng TNT. Phá cửa thì nhanh, nhưng cả bọn đều nghe. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'clear',save:true,when:{first:'family',radio:'lost'},captors:4,limit:[160,190],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,wake:VAN,lines:[
-      ['Vy','Họ bị nhốt trong một toà nhà gần đây, chúng gọi thêm người canh. Xe sắp tới, theo mũi tên tới cửa!'],
+      ['Vy','Chúng gọi thêm người canh, xe sắp tới! Cửa nhà nhốt họ khoá, tên mũ xanh dương canh ngoài giữ chìa.'],
       ['Vy','Chúng ở cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{first:'family'},goal:'Cởi trói cho gia đình',place:'family',time:3,within:3.2,facts:{family:'saved'},lines:[
       ['Người mẹ','Chúng tôi không chịu đi. Có ai ho, có ai ngất đâu mà khí độc.'],
@@ -101,5 +105,6 @@ export const one = {
   ]
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.
+one.locks[0].from = one.beats.findIndex(b => b.kind === 'choose')
 const freed = one.beats.findIndex(b => b.kind === 'use' && b.place === 'family')
 for (const f of [one.friend,...one.friends]) Object.assign(f,{hide:one.beats.map((_,k) => k).filter(k => k <= freed),gone:freed+2,bound:freed})
