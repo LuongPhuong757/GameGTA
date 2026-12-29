@@ -18,6 +18,10 @@ HEROES = [
   dict(id='vy',body='Female_Adult_04',head='Female_Adult_03',street=True),
   dict(id='lam',body='Male_Adult_01',head='Male_Adult_09',street=True),
   dict(id='khoi',body='Male_Adult_03',head='Male_Adult_03',street=False),
+  # The engineers as they are in their pictures; and those who are but a voice, for their pictures alone.
+  *[dict(id=i,body=b,head=h,street=True,plain=True) for i,b,h in (('ha','Business_Female_03','Business_Female_03'),('tin','Male_Adult_02','Male_Adult_02'),('nguyet','Female_Adult_05','Female_Adult_05'),
+    ('ut','Military_Male_05','Business_Male_02'),('lai','Male_Adult_13','Male_Adult_13'),('do','Wood_Male_01','Wood_Male_01'),('ca','Male_Adult_17','Male_Adult_17'),('me','Female_Adult_11','Female_Adult_11'),
+    ('xe','Female_Adult_02','Female_Adult_02'),('dan','Male_Adult_07','Male_Adult_07'),('linh','Police_Male_02','Police_Male_02'))]
 ]
 # ---- the city's people: straight arms, sixteen joints -----------------------
 HIP, SHOULDER, ELBOW, WRIST, KNEE, ANKLE, HEAD = .981, 1.414, 1.09, .809, .536, .091, 1.544
@@ -296,12 +300,14 @@ def main():
         if ONLY and o['id'] not in ONLY: continue
         print('##',o['id']); parts = []; eyes = None
         bones = BONES if not o['street'] else {'hip':0,'chest':1,'head':2}
-        for who,part,kind in ((o['body'],'body',0),(o['head'],'head',4),(o['head'],'opacity',4)):
+        locks = glob.glob(f"{SRC}/{o['head']}/*opacity_color*")
+        for who,part,kind in ((o['body'],'body',0),(o['head'],'head',4),*[(o['head'],'opacity',4)]*bool(locks)):
             m = load(who,part); m['hand'] = m['w'][:,[k for n,k in BONES.items() if n.split('_')[0] in ('hand','thumb','index','middle','ring','pinky')]].sum(1)
             if o['street']: m['fit'],m['turned'] = hang(m,eyes); eyes = m['eyes'] if eyes is None else eyes
             else: m['fit'],m['turned'] = refit(m,1.0,o.get('slim',1.)); eyes = EYES
             m['kind'] = kind; parts.append(m); print('  ',part,len(m['pos']),len(m['tri']),m['fit'].min(0).round(3),m['fit'].max(0).round(3))
-        body, head, hair = parts
+        body, head = parts[:2]; hair = parts[2] if locks else dict(head,fit=head['fit'][:3],turned=head['turned'][:3],tri=np.zeros((0,3),int))
+        if locks: parts[2] = hair
         # Strands lie either way about; all are lit as the head beneath them is.
         q = hair['fit']-(eyes+np.array([0,.0,-.085])); q = unit(q); t = hair['tri']; g = np.cross(hair['fit'][t[:,1]]-hair['fit'][t[:,0]],hair['fit'][t[:,2]]-hair['fit'][t[:,0]]); turn = (g*q[t].mean(1)).sum(1) < 0
         hair['tri'] = np.where(turn[:,None],t[:,[0,2,1]],t); s_ = np.sign((hair['turned']*q).sum(1,keepdims=True)); hair['turned'] = unit(hair['turned']*np.where(s_ == 0,1,s_)*.45+q*.55)
@@ -309,13 +315,16 @@ def main():
         if o['street']: bones = {**{f'j{k}':k for k in range(16)},'hip':0,'chest':1,'head':2}; bones = {n:k for n,k in sorted(bones.items(),key=lambda x: x[1]) if not n.startswith('j') or k > 2}
         tree = lambda *ms: BVHTree.FromPolygons([tuple(p) for m in ms for p in m['fit']],[tuple(int(v)+n for v in t) for m,n in zip(ms,np.cumsum([0]+[len(m['fit']) for m in ms[:-1]])) for t in m['tri']])
         o['hand'] = np.nan_to_num(spread(body['uv'],body['tri'],body['hand'][:,None],2048))[...,0]
-        trunk_ = dict(body,tri=body['tri'][body['w'][body['tri']][:,:,[k for n,k in bones.items() if n in ('hip','chest','spine_01','spine_02','spine_03','upperleg_l','upperleg_r')]].sum(2).min(1) > .5]); wear = Wear(tree(head,hair) if o['id'] != 'lam' else tree(head),eyes,bones); globals()[o['id']](o,wear,eyes,tree(body),tree(body,head),tree(trunk_))
-        col, nor, rough, hd, hn, hr = dyed(o,body,head); op = bpy.data.images.load(os.path.abspath([f for f in glob.glob(f"{SRC}/{o['head']}/*opacity_color*")][0])); op.colorspace_settings.name = 'Non-Color'; a = np.zeros(len(op.pixels),'f4'); op.pixels.foreach_get(a); a = a.reshape(op.size[1],op.size[0],-1)[::-1]; kx, ky = op.size[0]//1024, op.size[1]//1024; a = a.reshape(1024,ky,1024,kx,-1).mean((1,3))
+        trunk_ = dict(body,tri=body['tri'][body['w'][body['tri']][:,:,[k for n,k in bones.items() if n in ('hip','chest','spine_01','spine_02','spine_03','upperleg_l','upperleg_r')]].sum(2).min(1) > .5]); wear = Wear(tree(head,hair) if o['id'] != 'lam' else tree(head),eyes,bones)
+        if not o.get('plain'): globals()[o['id']](o,wear,eyes,tree(body),tree(body,head),tree(trunk_))
+        col, nor, rough, hd, hn, hr = dyed(o,body,head); a = np.zeros((1024,1024,4),'f4')
+        if locks:
+          op = bpy.data.images.load(os.path.abspath(locks[0])); op.colorspace_settings.name = 'Non-Color'; a = np.zeros(len(op.pixels),'f4'); op.pixels.foreach_get(a); a = a.reshape(op.size[1],op.size[0],-1)[::-1]; kx, ky = op.size[0]//1024, op.size[1]//1024; a = a.reshape(1024,ky,1024,kx,-1).mean((1,3))
         half = lambda a: a.reshape(a.shape[0]//2,2,a.shape[1]//2,2,-1).mean((1,3))
         c = np.zeros((H,W,4),'f4'); d = np.zeros((H,W,4),'f4'); c[...,3] = 1; d[...,:2] = .5; d[...,2] = .8
         c[:,:2048,:3] = col; d[:,:2048,:2] = nor[...,:2]; d[:,:2048,2] = rough; c[:1024,2048:3072,:3] = half(hd); d[:1024,2048:3072,:2] = half(hn)[...,:2]; d[:1024,2048:3072,2] = half(hr[...,None])[...,0]
         # What lies about a strand takes its colour, so that no edge is pale.
-        good = (a[...,3:] > .25)*(a[...,:3].max(-1,keepdims=True) > .03).astype('f4'); fill = np.zeros_like(a[...,:3])+(a[...,:3]*good).sum((0,1))/good.sum()
+        good = (a[...,3:] > .25)*(a[...,:3].max(-1,keepdims=True) > .03).astype('f4'); fill = np.zeros_like(a[...,:3])+(a[...,:3]*good).sum((0,1))/max(1,good.sum())
         for k in (48,20,8,3): q = blur(good,k); fill = np.where(q > .02,blur(a[...,:3]*good,k)/np.maximum(q,1e-4),fill)
         strand = np.where(good > 0,a[...,:3],fill)
         if o['id'] == 'khoi': strand = light(strand)[...,None]*np.array([1.02,1.,.97])*.92

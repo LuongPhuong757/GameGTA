@@ -15,7 +15,7 @@
 // He always gives warning: the red line before a marksman's shot, and a ring
 // on the ground, WARN seconds before a grenade is even thrown.
 import * as T from 'three'
-import {khoiPaint} from './khoi.js'
+import {khoiPaint,himself} from './khoi.js'
 import {SIZE} from '../../ordnance/flight.js'
 import {createIncoming} from '../incoming.js'
 import {createCrew} from '../../squad/crew.js'
@@ -42,6 +42,7 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
   // The last of the men's bodies is kept for him.
   const man = foes.men.at(-1), cloth = khoiPaint(ctx,kit,true)
   man.figure.body.material = cloth
+  himself(ctx,kit,man.figure.body)
   man.kept = true
   const boss = {name:NAME,on:false,phase:0,share:0,left:0,parts:PARTS.length,guards:0}
   // `part`: which of PARTS it is, whatever number it has in the row; `knelt`:

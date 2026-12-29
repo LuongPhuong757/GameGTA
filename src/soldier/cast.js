@@ -32,9 +32,9 @@ function blank() {
 /* For one figure: `body`, the soldier's mesh, over whose skeleton the other is
    hung. The mesh and its geometry stay the same ones, for the shadows' sake
    (render/shadows.js keeps hold of them); what is in it changes. */
-export function createCast(ctx, kit, body) {
+export function createCast(ctx, kit, body, hero = false) {
   const {uniforms} = body.material, geometry = blank(), empty = {...geometry.attributes}, none = geometry.index
-  const paint = soldierPaint(ctx,kit,true,false,false,{colour:null,detail:null})
+  const paint = soldierPaint(ctx,kit,true,false,false,{colour:null,detail:null,hero})
   for (const name of ['flash','drench','team','worn']) if (uniforms[name]) paint.uniforms[name] = uniforms[name]
   paint.name = 'Character'
   const mesh = Object.assign(new T.SkinnedMesh(geometry,paint),{name:'Character',castShadow:body.castShadow,frustumCulled:false,boundingSphere:body.boundingSphere,customDepthMaterial:soldierDepth(paint)})
@@ -57,13 +57,15 @@ export function createCast(ctx, kit, body) {
   }
   return {mesh,get who() { return who },
     // Till he is here, or if he cannot be had, the soldier stands for him.
-    // Gives a promise if he has to be waited for.
+    // Gives a promise if he has to be waited for. `k`: his number, or the
+    // name of one of the story's own (story/khoi.js).
     play(k) {
-      k = CAST[k] ? k : 0
+      const id = typeof k === 'string' ? k : CAST[k]
+      if (!id) k = 0
       if (k === who) return null
       who = k
       if (!k) { wear(null); return null }
-      return castKit(CAST[k]).then(one => { if (who === k) wear(one) },error => { console.warn('character',error); if (who === k) { who = 0; wear(null) } })
+      return castKit(id).then(one => { if (who === k) wear(one) },error => { console.warn('character',error); if (who === k) { who = 0; wear(null) } })
     },
     cover(on) { paint.uniforms.cover.value = on ? 1 : 0 },
     dispose() { geometry.dispose(); paint.dispose(); mesh.customDepthMaterial.dispose() }}

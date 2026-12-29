@@ -9,6 +9,7 @@
 import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
+import {HEROES,createHero} from '../heroes.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
 export const SIT = .3
@@ -29,12 +30,15 @@ export function createPerson(ctx, seed, yaw = 0) {
   shade.visible = false
   shade.userData.dynamic = true
   ctx.scene.add(shade)
-  let real = null, plain = null
+  let real = null, plain = null, hero = null
   // On the low setting there are no detailed bodies: the drawn ones do.
   if (!ctx.kit) { attire(actor,Math.floor(actor.seed*7919)); plain = company({...ctx,crowdTiers:() => [1,0,0]}) }
+  // One of the story's own has a body of their own; till it is here, or if it
+  // cannot be had, another's does.
+  if (ctx.kit && HEROES[seed]) attire(actor,seed), createHero(ctx,HEROES[seed],data).then(h => { hero = h; real?.draw(list,0) },error => console.warn('hero',error))
   ctx.kit?.then(kit => { if (kit) { real = bodies(ctx,kit,sheet,1); real.dress(list,1) } })
-  return {actor,shade,get ready() { return !!(real ?? plain) },
-    hide() { shade.visible = false; real?.draw(list,0); plain?.update(0,[],() => {}) },
+  return {actor,shade,get ready() { return !!(hero ?? real ?? plain) },get hero() { return hero },
+    hide() { shade.visible = false; hero?.hide(); real?.draw(list,0); plain?.update(0,[],() => {}) },
     draw(clock, role = null, share = 0) {
       const was = actor.role
       shade.visible = true
@@ -47,7 +51,7 @@ export function createPerson(ctx, seed, yaw = 0) {
         Object.assign(actor,{role:was,distance:far})
         return
       }
-      if (!real) return
+      if (!real && !hero) return
       if (role && share >= 1) actor.role = role
       paletteRow(actor,0,data,clock)
       if (role && share > 0 && share < 1) {
@@ -56,6 +60,7 @@ export function createPerson(ctx, seed, yaw = 0) {
         for (let k = 0; k < 256; k++) data[k] += (other[k]-data[k])*share
       }
       actor.role = was
+      if (hero) return hero.draw()
       sheet.needsUpdate = true
       real.draw(list,1)
     }}
