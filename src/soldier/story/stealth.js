@@ -282,7 +282,8 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     for (const g of list) if (here(g) && !awake.has(g.team) && (!g.man.seen || g.man.away > 45)) foes.dismiss(g.man)
   }
 
-  function meet(dt, now, spare) {
+  // `hush`: he comes whistling, and has not seen the player yet.
+  function meet(dt, now, spare, hush = false) {
     const who = typeof spares === 'function' ? spares(now) : spares
     const fate = now.facts?.[who?.fate] ?? null
     // Settled already, by one who has fallen since: he is not there again.
@@ -308,7 +309,8 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       if (who.shot && now.broken[who.shot]) return shoot(man,p)
     }
     // The rifle comes down as the player answers him; then it is settled.
-    if (spare) man.aim = now.said-spoke < 2 || !!now.line && now.line.who !== 'Cắt' && now.said-spoke < 3
+    if (hush) spoke = now.said
+    if (spare) man.aim = !hush && (now.said-spoke < 2 || !!now.line && now.line.who !== 'Cắt' && now.said-spoke < 3)
     if (!him.left && !spare) {
       Object.assign(him,{left:true,age:0,fate})
       if (him.fate === 'dead') return shoot(man,p)
@@ -366,7 +368,7 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       had = now.at
       ring(dt,now)
       mood = call ? 3 : list.some(g => awake.has(g.team) && here(g)) ? 2 : hunt.size ? 1 : 0
-      meet(dt,now,!!beat?.spares)
+      meet(dt,now,!!beat?.spares,!!beat?.tune && !!now.line && !now.line.text)
       deed.step(dt,him?.man ?? null)
       shown.length = 0
       if (call) shown.push({name:call.g.man.name,at:call.g.man.march.position,share:Math.max(0,call.t/calls(now.facts ?? {})),sure:true,calls:true})

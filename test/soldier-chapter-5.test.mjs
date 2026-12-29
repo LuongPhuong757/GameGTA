@@ -128,10 +128,19 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
   const [solve] = beats(b => b.kind === 'solve')
   assert.ok(solve.twin && Math.hypot(solve.on[0]-solve.twin.on[0],solve.on[1]-solve.twin.on[1]) > 30)
   for (const k of [0,1]) assert.notEqual(heldIn('radio',k),heldIn('power',k))
+  // What was settled before: no more than one hardship to a task.
+  const table = facts => beats(b => met(b.when,facts)), gate = book => table({book}).filter(b => b.place === 'gate')
+  assert.deepEqual(['read',undefined,'lost'].map(book => gate(book).map(b => b.patrol)),[[0],[1],[0]])
+  // The two who are about there if it burnt come by no chance (patrol.js), but stand in the list.
+  assert.equal(WATCH.filter(t => t.when?.book === 'lost' && t.at === undefined && t.men.length === 2).length,2)
+  assert.ok(table({barge:'saved'}).some(b => b.gift?.id === 'isle-barge') && !table({}).some(b => b.gift?.id === 'isle-barge') && !table({barge:'lost'}).some(b => b.gift?.id === 'isle-barge'))
+  for (const at of [0,1,2]) assert.equal(WATCH.filter(t => t.at === at && t.when?.barge === 'lost').length,1)
+  const {name,won,lost,later} = solve.stake
+  assert.ok(name.length <= 24 && won.length <= 70 && lost.length <= 70 && /6, 8/.test(later))
   for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) for (const who of [undefined,'ha']) {
     const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer,held:who}
     const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b.when,facts))
-    assert.ok(run.length >= 13 && run.length <= 18,run.length+' beats')
+    assert.ok(run.length >= 14 && run.length <= 22,run.length+' beats')
     const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
     assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
     assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
@@ -273,4 +282,29 @@ test('a guard in doubt goes to see; a team that loses him searches, and goes bac
   const beat = [men[1].march.position.x,men[1].march.position.z]
   run(20)
   assert.ok(Math.hypot(men[1].march.position.x-3,men[1].march.position.z+3) < 1.6,'back: '+beat+' '+men[1].march.position.toArray())
+})
+
+test('the man of the measurements: named and heard before the bombs; lost, he holds the door and is not heard again, and it stays quiet after', () => {
+  const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...b.fail?.lines ?? []].filter(l => l[0] === 'Bác Mẫn').map(l => l[1])
+  assert.match(who(all[solve-1]).join(' '),/Mẫn.*bút chì/)
+  const clear = all.slice(solve+1).filter(b => met(b.when,{bombs:'clear'})), lost = all.slice(solve+1).filter(b => met(b.when,{bombs:'lost'}))
+  assert.equal(clear.flatMap(who).length,1)
+  assert.equal(all[solve].fail.lines.at(-1)[0],'Bác Mẫn')
+  assert.equal(lost.flatMap(who).length,0)
+  // After the fight for the others; some seconds with neither men nor an order.
+  const k = lost.findIndex(b => /bác Mẫn/.test(JSON.stringify(b.lines ?? '')))
+  assert.ok(lost[k-1].kind === 'fight' && lost[k].kind === 'talk' && !lost[k].force && lost[k].lines.at(-1)[3].for >= 6)
+})
+
+test('those who are dead say nothing in it: the brother, and whoever was not got off', () => {
+  for (const brother of ['friend','bound','dead',null]) for (const held of ['lam','ha']) for (const engineer of ['power','radio']) {
+    const facts = {brother,held,engineer,bombs:'clear'}, lines = beats(b => met(b.when,facts)).flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]).filter(l => met(l[2],facts)), who = new Set(lines.map(l => l[0]))
+    assert.equal(who.has('Em trai Vy'),brother === 'friend')
+    assert.equal(beats(b => b.tune && met(b.when,facts)).length,brother === 'friend' ? 1 : 0)
+    for (const [name,there] of [['Kỹ sư Hà',engineer === 'radio' && held === 'lam'],['Kỹ sư Nguyệt',engineer === 'radio' && held === 'ha'],['Kỹ sư Tín',engineer === 'power']]) assert.equal(who.has(name),there,name)
+    // Of either of the two something is told before the choice, by someone who still talks.
+    const told = beats(b => b.place === 'shore').flatMap(b => b.at.map(a => a[1])).filter(l => met(l[2],facts))
+    assert.equal(new Set(told.map(l => l[1])).size,2)
+    assert.ok(told.every(l => l[0] === (brother === 'dead' ? 'Cắt' : 'Vy')))
+  }
 })
