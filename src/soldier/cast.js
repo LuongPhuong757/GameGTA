@@ -13,7 +13,7 @@ export const CAST = [null,'en','yen','ung','bang']
 const had = new Map()
 export function castKit(id) {
   if (!had.has(id)) {
-    const all = Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+id+'.webp'),sheet('cast-'+id+'-n.webp')])
+    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+id+'.webp'),sheet('cast-'+id+'-n.webp')]))()
       .then(([buffer,colour,detail]) => ({body:readCast(buffer),colour,detail}))
     // Not to be had now: asked for again the next time.
     all.catch(() => had.delete(id))

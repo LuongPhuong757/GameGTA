@@ -1,5 +1,6 @@
 // The fight's read-outs: health, the wave, banners, where the shots come
 // from, an arrow to each enemy out of view, the bags, and the card at the end.
+import {TALL,WIDE,faceOf,facesFile} from './faces.js'
 import {Vector3} from 'three'
 import {place} from '../action/hud.js'
 import {HEALTH} from './battle.js'
@@ -32,11 +33,12 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
     <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
     <div class="aim" hidden><i><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M15 3h18v25h12L24 57 3 28h12z"/></svg></i><span> </span></div>
-    <div class="line" hidden role="log"><b> </b><span> </span></div>
+    <div class="line" hidden><i aria-hidden="true"><u></u></i><div role="log"><b> </b><span> </span></div></div>
     <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
     <div class="banner" hidden role="status"><b> </b><span> </span></div>
     <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
   document.body.append(root)
+  Object.assign(root.querySelector('.line u').style,{backgroundImage:'url('+facesFile()+')',backgroundSize:WIDE*100+'% '+TALL*100+'%'})
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
   const red = get('.hurt'), wave = get('.wave'), life = get('.life'), banner = get('.banner'), card = get('.card')
   const others = all('.more'), arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
@@ -232,12 +234,25 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     }
   }
   // The chapter's name over black, who speaks, what to do and where.
+  // Who speaks: the face over the name, in their colour. For the players it is
+  // the lead's, the same on every machine.
+  let faced = ''
+  function face(who) {
+    const {looks} = squad ?? {}, look = who === 'Cắt' ? looks?.look(squad.on ? looks.order[0] : undefined) : null, key = who+'|'+(look ? look.who+look.hue : '')
+    if (key === faced) return
+    faced = key
+    const {x,y,colour,style} = faceOf(who,look), i = line.firstChild
+    line.style.setProperty('--who',colour)
+    i.className = style
+    i.firstChild.style.backgroundPosition = x+'% '+y+'%'
+    i.getAnimations?.().forEach(a => { a.cancel(); a.play() })
+  }
   function tell(down) {
     const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)
     if (dark > 0) veil.style.opacity = dark.toFixed(2)
     hide(line,!now.line || down || now.done)
-    if (now.line) { text(line.children[0],now.line.who); text(line.children[1],now.line.text) }
+    if (now.line) { const [who,said] = line.lastChild.children; face(now.line.who); text(who,now.line.who); text(said,now.line.text) }
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
       const left = Math.ceil(now.limit)

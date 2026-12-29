@@ -22,7 +22,7 @@ if w == 4096: L.new(d.outputs[1],P.inputs['Metallic']); L.new(c.outputs[1],P.inp
 P.inputs['Subsurface Weight'].default_value = 0; me.materials.append(m); scene.view_settings.view_transform = 'AgX'
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError: pass
-head = pos[(get('kind','u1') == 4)]; top = head[:,1].max(); ey = top-.135; mid = Vector((0,-head[:,2].mean(),0))
+head = pos[get('kind','u1') == 4 if ID != 'soldier' else pos[:,1] > 1.62]; top = head[:,1].max(); ey = top-dict(khoi=.155,vy=.125,soldier=.17).get(ID,.135); mid = Vector((0,-head[:,2].mean(),0))
 def light(kind, at, to, power, size, tint):
     l = bpy.data.lights.new('l','AREA'); l.energy = power; l.size = size; l.color = tint; o = bpy.data.objects.new('l',l); o.location = at; o.rotation_euler = (Vector(to)-Vector(at)).to_track_quat('-Z','Y').to_euler(); scene.collection.objects.link(o)
 world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True; bg = next(x for x in world.node_tree.nodes if x.type == 'BACKGROUND'); bg.inputs[0].default_value = (.055,.075,.10,1); bg.inputs[1].default_value = 1.6 if HOW == 'face' else 3
@@ -31,7 +31,7 @@ scene.render.resolution_x = scene.render.resolution_y = SIZE; scene.render.image
 def shoot(turn, y, far, tall, out):
     a = math.radians(turn); to = Vector((0,mid.y,y)); co.location = to+Vector((math.sin(a)*far,-math.cos(a)*far,0)); co.rotation_euler = (to-co.location).to_track_quat('-Z','Y').to_euler(); cam.angle = 2*math.atan(tall/2/far); scene.render.filepath = out; bpy.ops.render.render(write_still=True)
 f = (0,mid.y,ey); light('key',(-.9,-1.5,ey+.65),f,34,.7,(1,.93,.84)); light('fill',(1.5,-1.0,ey-.1),f,9,1.4,(.72,.84,1)); light('rim',(1.0,1.3,ey+.7),f,60,.5,(.62,.80,1)); light('rim',(-1.2,1.1,ey+.5),f,26,.5,(1,.78,.55))
-if HOW == 'face': shoot(TURN,ey-.055,1.5,.44,OUT)
+if HOW == 'face': shoot(TURN,ey-(.04 if ID in ('khoi','vy','lam','soldier') else .055),1.5,.50 if ID in ('khoi','soldier') else .46 if ID in ('vy','lam') else .44,OUT)
 else:
     light('all',(-1.5,-3,2.4),(0,0,1),120,1.5,(1,1,1))
     for k,(t_,y,tall) in enumerate(((0,.92,1.95),(90,.92,1.95),(180,.92,1.95),(25,ey-.03,.46),(75,ey-.03,.46),(200,ey-.03,.46))): shoot(t_,y,3 if tall > 1 else 1.5,tall,OUT.replace('.png',f'-{k}.png'))

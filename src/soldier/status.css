@@ -99,16 +99,25 @@
 .war .aim.dim span {opacity:.3}
 @keyframes war-aim {from{translate:0 -7px}to{translate:0 0}}
 @media (prefers-reduced-motion:reduce) {.war .aim i {animation:none}}
-.war .line {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(620px,88vw);
-  padding:9px 18px 11px;text-align:center;background:rgba(16,18,22,.66);text-shadow:none;font-size:19px;line-height:1.35}
-.war .line b {display:block;font-size:17px;line-height:1.2;color:#ffc83d}
+/* Who speaks, over what they say. */
+.war .line {--face:clamp(84px,14vh,128px);--who:#ffc83d;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);width:max-content;max-width:min(620px,88vw);
+  display:flex;flex-direction:column;align-items:center;text-align:center}
+.war .line[hidden] {display:none}
+.war .line i {position:relative;width:var(--face);height:var(--face);overflow:hidden;border-radius:6px 6px 0 0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--who) 30%,#2b323b),#12151a 78%);box-shadow:0 0 0 2px color-mix(in srgb,var(--who) 75%,transparent),0 6px 18px rgba(0,0,0,.45);animation:war-face .22s ease-out}
+.war .line u {position:absolute;inset:0;background-repeat:no-repeat}
+.war .line .tape u {filter:sepia(.85) contrast(1.1) brightness(.92)}
+.war .line .tape::after {content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 4px)}
+.war .line div {box-sizing:border-box;min-width:min(320px,88vw);padding:8px 20px 11px;border-top:3px solid var(--who);background:rgba(16,18,22,.78);text-shadow:none;font-size:20px;line-height:1.35}
+.war .line b {display:block;font-size:18px;line-height:1.2;color:var(--who)}
+@keyframes war-face {from{translate:0 10px;opacity:0}to{translate:0 0;opacity:1}}
+@media (prefers-reduced-motion:reduce) {.war .line i {animation:none}}
 .war .veil {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07080a;text-align:center}
 .war .veil h1 {margin:4px 0 8px;font:italic 800 clamp(46px,8vw,104px)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
 .war .veil small {font-size:20px;color:#b9b6ad}
 .war .veil p {margin:0;font-size:20px;color:#ffc83d}
 .war .card .on {margin-left:10px;background:#3a3f47}
 .war .card .on:hover {background:#4c525c}
-@media (max-width:700px) {.war .line {font-size:16px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)}}
+@media (max-width:700px) {.war .line div {font-size:16px} .war .line {--face:72px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)}}
 
 /* The colonel's bar, and the squad's vote (story/six.js). */
 .war .boss {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 66px);transform:translateX(-50%);width:min(520px,72vw);text-align:center}
