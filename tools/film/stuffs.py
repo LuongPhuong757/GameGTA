@@ -13,11 +13,14 @@ def of(name, im, wool=None):
         if face:
             # Pores, from near; and light a little way into the skin, not into brows or a beard.
             e = n.attr('eye').outputs['Fac']; dry = n.math('SUBTRACT',1.,e); turn = fine(n.noise(1100,3.,rest),.0006,n.math('MULTIPLY',dry,.16),turn); n.join(n.math('MULTIPLY',n.ramp(s.outputs[2],.56,.72,.40,0.),dry),P.inputs['Subsurface Weight']); P.inputs['Subsurface Radius'].default_value = (1,.36,.22); P.inputs['Subsurface Scale'].default_value = .0065
+            if name.startswith('nhan'):   # her hair, painted on the head between the strands
+                dark = n.math('MULTIPLY',n.ramp(n.grey(colour),.030,.075,1.,0.),dry); colour = n.mix(dark,colour,(.012,.011,.013,1)); n.put(P.inputs['Specular IOR Level'],n.fmix(dark,.5,.04))
             rough = n.fmix(e,n.math('SUBTRACT',n.math('ADD',s.outputs[2],n.math('MULTIPLY',n.noise(140,2.,rest),.12)),.15),.06); n.join(e,P.inputs['Coat Weight']); P.inputs['Coat Roughness'].default_value = .02
         elif k == 'strands':
             a = n.add('TexImage',image=im['alpha']); n.join(a.outputs[0],P.inputs['Alpha']); rough = .55; P.inputs['Specular IOR Level'].default_value = .18; P.inputs['Anisotropic'].default_value = .6
             # Hair by hair: the sheets of it are few and plain.
             m = n.add('Mapping'); m.inputs['Scale'].default_value = (420,5,1); n.join(n.add('UVMap',uv_map='uv').outputs[0],m.inputs['Vector']); w = n.noise(1.,2.,m.outputs[0]); colour = n.mix(1.,colour,grey3(n,n.ramp(w,.30,.70,.35,1.7)),'MULTIPLY'); turn = fine(w,.002,.6,turn)
+            if name.startswith('nhan'): colour = n.mix(.8,colour,n.mix(1.,(.020,.018,.020,1),grey3(n,n.ramp(w,.30,.70,.5,1.6)),'MULTIPLY')); rough = .75; P.inputs['Specular IOR Level'].default_value = .07
             if name.startswith('vac'): colour = n.mix(.72,colour,n.mix(1.,(.40,.385,.365,1),grey3(n,n.ramp(w,.30,.70,.25,1.3)),'MULTIPLY'))
         elif k == 'wool':
             # The sheet's own ribs and shades, and over them the yarn.

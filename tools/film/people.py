@@ -53,7 +53,7 @@ own_green = flock.green
 def green(o, k, body, trunk, T):
     own_green(o,k,body,trunk,T); chest = k.near(trunk); L = T['body']
     for side in (1,-1):
-        rows = []; F = np.radians(np.linspace(-58,238,44)); C = np.array([0,1.26,.02])
+        rows = []; F = np.radians(np.linspace(-56,249,46)); C = np.array([0,1.26,.02])
         for e in (-1,-.84,.84,1):
             r = []
             for f in F: d = np.array([0,np.sin(f),np.cos(f)]); x = side*(.098+.030*max(0,np.sin(f)))+e*.019; h = L.ray_cast((np.array([x,C[1],C[2]])+d*.5).tolist(),(-d).tolist(),.5); r.append(.5-h[3] if h[0] else np.nan)
