@@ -48,6 +48,10 @@ for o in flock.WHO:
 # One who plays: the squad's green and its cap, no face that need be known.
 flock.WHO += [dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]) for i,(h,g) in enumerate((('Male_Adult_16',.98),('Male_Adult_08',1.02),('Male_Adult_14',.95),('Male_Adult_05',1.),('Male_Adult_12',1.04)))]
 
+beauty.LOOKS['vac']['skull'] = 'Business_Male_04'   # long hair tied back lay on it; ours is short (cropped, below)
+own_faced = flock.faced
+def faced(o, who, head, hd, hn): o.setdefault('rough',np.where(flock.light(hd) < .22,.80,.56).astype('f4')); return own_faced(o,who,head,hd,hn)
+flock.faced = faced
 # The squad's green, near the eye: braces over both shoulders, two pouches on the belt.
 own_green = flock.green
 def green(o, k, body, trunk, T):
@@ -81,6 +85,18 @@ def near(p, q, k=1):
     return out
 flip = lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1)
 
+def cropped(p, nor, uv, tri, face, eye, n=30000, seed=4):
+    """Vạc without the hood the game gives him: his hair cut short and grown anew, each hair a thin blade, forwards on the
+    crown and down at the sides, grey here and there. In their up, y. -> points, normals, triangles, how grey; darkens `face` beneath."""
+    r = np.random.default_rng(seed); S = face.shape[0]; V, U = (np.mgrid[0:S,0:S]+.5)/S; M = abs(U-.5); l = face.astype(float)@[.3,.59,.11]/255; dark = np.clip((.36-l)/.12,0,1)*(V < .50)*(1-((M < .205)&(V > .185)))
+    dark = np.maximum(dark,(V < .115)*np.clip((V-.02+M)*50,0,1)); soft = flock.blur(dark[...,None].astype('f4'),9)[...,0]; soft = np.clip(soft*1.5-.25,0,1); at = lambda q: soft[np.clip((q[:,1]*S).astype(int),0,S-1),np.clip((q[:,0]*S).astype(int),0,S-1)]
+    face[:] = (face*(1-.72*soft[...,None])+np.array([30,26,24])*.72*soft[...,None]).astype('u1')
+    a, b, c = p[tri[:,0]], p[tri[:,1]], p[tri[:,2]]; area = np.linalg.norm(np.cross(b-a,c-a),axis=1)*(at(uv[tri].mean(1)) > .02); t = r.choice(len(tri),n,p=area/area.sum()); w = r.dirichlet((1,1,1),n)[...,None]; mix = lambda q: (q[tri[t]]*w).sum(1); at_ = mix(p); k = at(mix(uv)); on = r.random(n) < k; at_, k, m = at_[on], k[on], unit(mix(nor))[on]; n = len(at_)
+    h = at_-eye; top = np.clip((h[:,1]-.045)/.05,0,1); lay = np.stack([h[:,0]*0,-1+top,.15+.85*top],1)+r.normal(0,.22,(n,3)); lay = unit(lay-m*(lay*m).sum(1,keepdims=True)); long = (.0055+.0105*top)*r.uniform(.7,1.15,n)*(.5+.5*k); rise = .50+.22*top
+    d = unit(m*rise[:,None]+lay*(1-rise)[:,None]); e = unit(d*.8+lay*.5); side = unit(np.cross(d,m+r.normal(0,.5,(n,3))))*.00017; a = at_-m*.0008; b = a+d*(long*.55)[:,None]; c = b+e*(long*.45)[:,None]
+    P = np.stack([a-side,a+side,b-side*.8,b+side*.8,c],1).reshape(-1,3); T = (np.array([[0,1,3],[0,3,2],[2,3,4]])[None]+5*np.arange(n)[:,None,None]).reshape(-1,3); near_ = np.clip((.02-h[:,1])/.05,0,1); grey = (r.random(n) < .16+.34*near_)*r.uniform(.5,1,n)
+    return P, np.repeat(unit(m+d*.35),5,0), T, np.repeat(grey,5)
+
 def keep(o):
     """The finished one, out of what the tools wrote."""
     i = o['id']; home = f'{OUT}/{i}'; os.makedirs(home,exist_ok=True); b = open(f'{OUT}/cast-{i}.bin','rb').read(); n = struct.unpack('<I',b[:4])[0]; told = json.loads(b[4:4+n]); meta = told['body']; blob = b[4+n:]; get = lambda k, t: np.frombuffer(blob,t,meta[k][1],meta[k][0])
@@ -107,7 +123,20 @@ def keep(o):
         h, w = a.shape[:2]; im = bpy.data.images.new(name,w,h,alpha=a.shape[2] == 4); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((h,w,4),'f4'); q[...,:a.shape[2]] = a[::-1].astype('f4')/255; im.pixels.foreach_set(q.ravel()); im.filepath_raw = f'{home}/{name}.png'; im.file_format = 'PNG'; im.save(); return im
     grab = lambda x: np.fromfile(f'{OUT}/cast-{i}{x}.raw','u1').reshape(2048,4096,4); full = [grab('').copy(),grab('-n')]
     if i == 'nhan-q': a = full[0].astype('f4'); y, x = np.mgrid[0:70,0:120]; k = (np.clip(np.minimum.reduce([y,69-y,x,119-x])/8,0,1))[...,None]; a[955:1025,774:894] = a[955:1025,774:894]*(1-k)+a[1028:1098,774:894]*k; full[0] = a.astype('u1')   # a word on her pocket
-    fine = np.load(f'{OUT}/head-{i}.npz'); im = dict(col=put('col',full[0],0),det=put('det',full[1],1),face=put('face',fine['col'],0),turn=put('turn',np.dstack([fine['nor'][...,:2],fine['rough'].reshape(2048,2048)]),1)); g = put('alpha',np.repeat(full[0][...,3:],3,2),1); im['alpha'] = g
+    fine = dict(np.load(f'{OUT}/head-{i}.npz')); crop = None
+    k_, t_ = K[(o['head'],'head')]; eye_ = (H['bones']['REye']['at']+H['bones']['LEye']['at'])/2@TURN.T*k_+t_; h_ = pos-eye_
+    if i == 'vac-q':   # the root of the tail laid flat at his nape, and what was drawn from there down to the neck's edge taken off
+        root = head&(h_[:,2] < -.155)&(h_[:,1] > -.092)&(h_[:,1] < -.05); low = head&(h_[:,1] < -.12); tri = tri[~(root[tri].any(1)&low[tri].any(1))]; pos = pos.copy(); pos[root] = eye_+[0,-.066,-.151]
+    if i == 'ken-q':   # his bare skull without the ridge along its middle
+        key = np.unique(np.round(pos*2e4).astype(int),axis=0,return_inverse=True)[1].ravel(); t_h = key[tri[head[tri].all(1)]]; e_ = np.concatenate([t_h[:,[0,1]],t_h[:,[1,2]],t_h[:,[2,0]]]); e_ = np.unique(np.concatenate([e_,e_[:,::-1]]),axis=0); q_ = np.zeros((key.max()+1,3)); q_[key] = pos; high = np.clip((q_[:,1:2]-eye_[1]-.045)/.03,0,1); many = np.maximum(1,np.bincount(e_[:,0],minlength=len(q_)))[:,None]
+        turn_ = lambda: np.stack([np.bincount(t_h.ravel(),np.repeat(np.cross(q_[t_h[:,1]]-q_[t_h[:,0]],q_[t_h[:,2]]-q_[t_h[:,0]])[:,c],3),minlength=len(q_)) for c in range(3)],1)
+        for _ in range(5):
+            for by in (.5,-.52): q_ = q_+(np.stack([np.bincount(e_[:,0],q_[e_[:,1],c],minlength=len(q_)) for c in range(3)],1)/many-q_)*high*by
+        n_ = turn_(); n_ = n_/np.maximum(1e-12,np.linalg.norm(n_,axis=1,keepdims=True)); n_ *= np.sign((n_[key]*nor)[head&(h_[:,1] > .06)].sum()); pos, nor = pos.copy(), nor.copy(); pos[head] = q_[key[head]]; k_ = high[key[head]]; nor[head] = unit(nor[head]*(1-k_)+n_[key[head]]*k_)
+    if head.any():   # one skull, not two halves: where its points meet they face one way
+        at = np.where(head&(h_[:,1] > .03))[0]; key = np.unique(np.round(pos[at]*2e4).astype(int),axis=0,return_inverse=True)[1].ravel(); m_ = np.stack([np.bincount(key,nor[at,c]) for c in range(3)],1); nor = nor.copy(); nor[at] = unit(m_[key])
+    if i == 'vac-q': crop = cropped(pos,nor,(sheet-[2048,0])/1024,tri[head[tri].all(1)],fine['col'],eye_)
+    im = dict(col=put('col',full[0],0),det=put('det',full[1],1),face=put('face',fine['col'],0),turn=put('turn',np.dstack([fine['nor'][...,:2],fine['rough'].reshape(2048,2048)]),1)); g = put('alpha',np.repeat(full[0][...,3:],3,2),1); im['alpha'] = g
     u = uv.copy(); u[head] = (sheet[head]-[2048,0])/1024; cell = np.floor((sheet-[2048,1024])/256).astype(int); wool = worn&np.isin(cell[:,0]+4*cell[:,1],[0,1,13])&(o['id'] in ('vy','lam')); hand = W[:,[names.index(x) for x in names if 'Hand' in x or 'Finger' in x]].sum(1)
     import stuffs, lib; lib.images.clear(); mats = stuffs.of(i,im,dict(vy=(.42,.022,.018),lam=(.030,.075,.17)).get(i)); which = np.select([body,head,hair,wool],[0,1,2,4],3); things = []
     # Dress and head apart: cloth is drawn together where its points meet and rounded; the face stays as it was moulded.
@@ -126,6 +155,9 @@ def keep(o):
         me.polygons.foreach_set('material_index',wh[t[:,0]].astype('i4'))
         if label == 'head': me.normals_split_custom_set_from_vertices(flip(nor[used]).tolist())
         ob = bpy.data.objects.new(f'{i} {label}',me); link(ob); things.append((ob,w_[put_]))
+    if crop:
+        P_, N_, T_, G_ = crop; me = bpy.data.meshes.new(i+' crop'); me.from_pydata(flip(P_).tolist(),[],T_.tolist()); me.polygons.foreach_set('use_smooth',np.ones(len(T_),bool)); me.materials.append(stuffs.cropped(i)); me.normals_split_custom_set_from_vertices(flip(N_).tolist())
+        q = me.attributes.new('grey','FLOAT','POINT'); q.data.foreach_set('value',G_.astype('f4')); q = me.attributes.new('rest','FLOAT_VECTOR','POINT'); q.data.foreach_set('vector',flip(P_).astype('f4').ravel()); ob = bpy.data.objects.new(i+' crop',me); link(ob); w_ = np.zeros((len(P_),len(names)),'f4'); w_[:,names.index('Head')] = 1; things.append((ob,w_)); print('   hairs',len(P_)//5)
     arm = bpy.data.armatures.new(i+' bones'); ao = bpy.data.objects.new(i+' bones',arm); link(ao); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); from mathutils import Matrix
     for x in names:
         R, key = (B,(o['body'],'body')) if x in B['bones'] and x not in face else (H,(o['head'],'head')); k, t = K[key]; r = R['bones'][x]; e = arm.edit_bones.new(x); e.head = (0,0,0); e.tail = (0,.04,0); p = r['at']*k+t@TURN; M = np.eye(4); M[:3,:3] = r['turn']; M[:3,3] = p; e.matrix = Matrix(M.tolist())

@@ -21,7 +21,6 @@ def of(name, im, wool=None):
             # Hair by hair: the sheets of it are few and plain.
             m = n.add('Mapping'); m.inputs['Scale'].default_value = (420,5,1); n.join(n.add('UVMap',uv_map='uv').outputs[0],m.inputs['Vector']); w = n.noise(1.,2.,m.outputs[0]); colour = n.mix(1.,colour,grey3(n,n.ramp(w,.30,.70,.35,1.7)),'MULTIPLY'); turn = fine(w,.002,.6,turn)
             if name.startswith('nhan'): colour = n.mix(.8,colour,n.mix(1.,(.020,.018,.020,1),grey3(n,n.ramp(w,.30,.70,.5,1.6)),'MULTIPLY')); rough = .75; P.inputs['Specular IOR Level'].default_value = .07
-            if name.startswith('vac'): colour = n.mix(.72,colour,n.mix(1.,(.40,.385,.365,1),grey3(n,n.ramp(w,.30,.70,.25,1.3)),'MULTIPLY'))
         elif k == 'wool':
             # The sheet's own ribs and shades, and over them the yarn.
             c = n.photo('knitted_fleece',.085,'color',rest); g = n.ramp(n.grey(c),.02,.22,.45,1.35); own = n.math('DIVIDE',n.grey(colour),max(1e-3,sum(x*y for x,y in zip(wool or (.3,.3,.3),(.3,.59,.11))))) ; own = n.ramp(own,.2,1.6,.55,1.25); colour = n.mix(1.,tuple(wool or (.3,.3,.3))+(1.,),grey3(n,n.math('MULTIPLY',g,own)),'MULTIPLY'); turn = fine(n.grey(n.photo('knitted_fleece',.085,'height',rest)),.0045,1.,turn); rough = .95; P.inputs['Sheen Weight'].default_value = .10; P.inputs['Sheen Roughness'].default_value = .35; P.inputs['Sheen Tint'].default_value = tuple(min(1,x*2.4+.05) for x in (wool or (.3,.3,.3)))+(1.,); P.inputs['Specular IOR Level'].default_value = .15
@@ -31,12 +30,12 @@ def of(name, im, wool=None):
             else:
                 # The weave where it is rough: cloth, not leather nor a hand.
                 bare = n.attr('hand').outputs['Fac']; cloth = n.math('MULTIPLY',n.ramp(rough,.60,.78),n.math('SUBTRACT',1.,bare)); g = n.grey(n.photo('rough_linen',.22,'color',rest)); turn = fine(n.photo('rough_linen',.22,'height',rest),.0016,cloth,turn); colour = n.mix(n.math('MULTIPLY',cloth,.55),colour,n.mix(1.,colour,n.ramp(g,.15,.60,.55,1.35),'MULTIPLY')); n.join(n.math('MULTIPLY',cloth,.18),P.inputs['Sheen Weight'])
-                if name == 'khoi':
-                    # No band round his arm here: on a black coat, from behind, it says something it should not.
-                    q_ = n.add('SeparateXYZ'); n.join(rest,q_.inputs[0]); r_ = n.add('SeparateColor'); n.join(colour,r_.inputs[0]); red = n.math('MULTIPLY',n.math('GREATER_THAN',n.math('ABSOLUTE',q_.outputs[0]),.20),n.math('MULTIPLY',n.ramp(n.math('SUBTRACT',r_.outputs[0],n.math('MULTIPLY',r_.outputs[2],1.6)),.002,.010),n.math('SUBTRACT',1.,bare))); colour = n.mix(red,colour,(.016,.017,.020,1))
                 if name.endswith('-q'):
                     # The squad's green has been washed often, and creases where they bend.
                     colour = n.mix(cloth,colour,n.mix(1.,colour,(1.22,.92,.98,1),'MULTIPLY')); m = n.add('Mapping'); m.inputs['Scale'].default_value = (1,1,1.9); n.join(rest,m.inputs['Vector']); w = n.noise(5.5,2.5,m.outputs[0]); fold = n.math('SUBTRACT',1.,n.math('ABSOLUTE',n.math('SUBTRACT',n.math('MULTIPLY',w,4.),2.))); turn = fine(fold,.011,n.math('MULTIPLY',cloth,.55),turn); q.inputs[0].default_value = 1.7; colour = n.mix(cloth,colour,n.mix(1.,colour,grey3(n,n.ramp(n.noise(3.2,4.,rest),.3,.7,.72,1.22)),'MULTIPLY'))
                 n.join(n.math('MULTIPLY',bare,.25),P.inputs['Subsurface Weight']); P.inputs['Subsurface Radius'].default_value = (1,.36,.22); P.inputs['Subsurface Scale'].default_value = .006
         n.put(P.inputs['Base Color'],colour); n.put(P.inputs['Roughness'],rough); n.join(turn,P.inputs['Normal']); out.append(n.m)
     return out
+def cropped(name):
+    """Hair cut short (people.py, cropped): black, some of it grey."""
+    n = Net(name+' crop'); P = n.p; n.put(P.inputs['Base Color'],n.mix(n.attr('grey').outputs['Fac'],(.011,.009,.008,1),(.20,.19,.18,1))); P.inputs['Roughness'].default_value = .5; P.inputs['Specular IOR Level'].default_value = .25; return n.m
