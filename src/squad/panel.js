@@ -19,7 +19,7 @@ export function card({code, me, others, lead, note, bases, link, said, from, ask
   const top = head('squad-title',asks ? 'Bạn là ai?' : 'Nhân vật · Chơi chung',from === 'play')+DRESS, say = '<p role="status">'+escape(said || note || '')+'</p>'
   if (bases === false) return top+'<section><p>Trang này đang chạy ở máy chủ chưa có phòng chơi chung. Trên máy chủ, chạy: npm run lan</p></section>'
   if (asks && code) return top+`<section class="enter"><button type="button" class="go" data-act="close">Vào chơi</button><p>Phòng ${escape(code)}${others.length ? ' · đang có '+others.map(o => escape(o.name)).join(', ') : ''}</p></section><div data-talk></div>`+say
-  if (!code) return top+`<section><p>Chơi cùng 2 đến 4 người. Người tạo phòng nên là máy mạnh nhất.</p><button type="button" class="go" data-act="open">Tạo phòng</button></section>
+  if (!code) return top+`<section><p>Chơi cùng 2 đến 5 người. Người tạo phòng nên là máy mạnh nhất.</p><button type="button" class="go" data-act="open">Tạo phòng</button></section>
     <section><p>Bạn bè đã có phòng? Nhập mã:</p><form><input name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã phòng"><button type="submit" class="go">Vào phòng</button></form></section>`+say
   return top+`<section><p>Mã phòng</p><div class="code">${escape(code)}</div></section>
     <section><p>Gửi link này cho bạn bè:</p><input class="link" readonly value="${escape(link)}" aria-label="Link vào phòng">

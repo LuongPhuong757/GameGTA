@@ -1,7 +1,7 @@
 // Who plays together, as the fight sees them: the player here first, then
 // his teammates as their own machines last told of them (index.js). Alone,
 // it is a list of one, and all goes as it always did.
-export const NAMES = ['Cắt','Ưng','Én','Cú']
+export const NAMES = ['Cắt','Ưng','Én','Cú','Sếu']
 export const MOST = NAMES.length
 
 /* `ground`: what is known of the ground about the player here (soldier/

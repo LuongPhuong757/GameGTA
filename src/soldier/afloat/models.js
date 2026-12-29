@@ -16,7 +16,7 @@ const wheel = {at:[.48,.23,.60],hip:[0,.46,-.22],feet:[[.13,.10,.34],[-.13,.10,.
 const sit = (x, z, hip, reach) => ({at:[x,.23,z],hip:[0,hip,-.22],feet:[[.14,.10,reach],[-.14,.10,reach+.03]],hands:null,lean:.02,stand:true})
 const astride = (z, hip, back, feet, hands) => ({at:[0,.22,z],hip:[0,hip,back],feet:[[.30,.10,feet],[-.30,.10,feet]],hands,grip:[-.35,1.15],lean:hands ? .26 : .08,spread:.5,stand:false})
 export const SEATS = {
-  boat:[wheel,sit(-.46,.60,.46,.32),sit(.42,-.18,.38,.14),sit(-.42,-.18,.38,.14)],
+  boat:[wheel,sit(-.46,.60,.46,.32),sit(.42,-.18,.38,.14),sit(-.42,-.18,.38,.14),sit(0,-1.15,.62,.14)],
   ski:[astride(-.30,.48,-.14,.10,[[.35,.75,.22],[-.35,.75,.22]]),astride(-.78,.61,-.06,.22,null)]
 }
 

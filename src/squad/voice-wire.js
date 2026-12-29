@@ -3,6 +3,8 @@
 // second byte, that no JSON begins with. Then what it is with its flags, its
 // number, and the sound itself. The server passes it on as it is.
 export const VOICE = 1
+// How many can be in a room (room.js, SIZE).
+export const SEATS = 5
 // What one says of himself (a byte: MIC | EAR | CAN), or sound in either way.
 export const STATE = 0, OPUS = 1, ADPCM = 2
 export const MIC = 1, EAR = 2, CAN = 4
@@ -30,6 +32,6 @@ export const spoken = bytes => bytes.length > 1 && bytes[1] === VOICE
 export function unframe(bytes) {
   if (!spoken(bytes) || bytes.length <= HEAD || bytes.length > LONGEST_VOICE) return null
   const kind = bytes[2]&63
-  if (kind > ADPCM || bytes[0] < 1 || bytes[0] > 4) return null
+  if (kind > ADPCM || bytes[0] < 1 || bytes[0] > SEATS) return null
   return {who:bytes[0],kind,seq:bytes[3]<<8|bytes[4],fresh:!!(bytes[2]&FRESH),last:!!(bytes[2]&LAST),body:bytes.subarray(HEAD)}
 }

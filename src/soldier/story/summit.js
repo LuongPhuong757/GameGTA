@@ -17,7 +17,13 @@
 // falls up there has the same number behind him again; and struck out once all
 // is over. This runs on the one machine that runs the men; the others see it as
 // they see any fight.
+//
+// Not all of them are there at once (../few.js): of the team those who matter
+// most, and a few places are left for who comes from behind; the rest wait on
+// the far side and come over one by one as others fall.
 import * as T from 'three'
+import {NEXT} from '../growth.js'
+import {most,room} from '../few.js'
 import {notice} from './stealth.js'
 import {shape} from './props.js'
 
@@ -26,11 +32,11 @@ import {shape} from './props.js'
 export const TEAM = [6,8], FEWEST = 3, REAR = [6,8]
 // More of them from the front, once so few are left: how many, for one player
 // and for more, and only while the fight is younger than so many seconds.
-export const FRONT = [{left:2,n:[4,5]},{left:1,n:[4,4],before:100}]
+export const FRONT = [{left:2,n:[4,5]},{left:1,n:[4,4],before:140}]
 const KINDS = [['rush','captain',null,null,null],['rush','bomber',null,null]]
 export const SKILL = 1.03, SECOND = .98
-// No more of them about at once than this: the rest wait below.
-const BODIES = 14
+// What part of the places is left for those behind him, while there are any.
+const BACKS = .35
 // How near he has to be for them to be there; how far a shot is heard, and one
 // who falls; and how long they still wonder.
 const THERE = 78, SHOT = 62, FALLS = 26, STARTLED = .8
@@ -47,13 +53,24 @@ const flat = (a, x, z) => Math.hypot(a.x-x,a.z-z)
 export function createSummit(env, guards, {tops, stones = null}) {
   const {ctx, foes, battle, crew, motor, wrecks, say} = env
   const squad = () => crew.list.length > 1 ? 1 : 0
-  let top = null, men = [], rear = [], more = [], raids = [], words = {}, roused = false, alarm = 0, clock = 0, at = -2, shots = 0, bangs = 0, clear = 0, wave = 0, party = null, told = null, held = null, noted = false, over = false
+  let top = null, men = [], rear = [], more = [], raids = [], words = {}, roused = false, alarm = 0, clock = 0, at = -2, shots = 0, bangs = 0, clear = 0, wave = 0, full = false, pause = 0, party = null, told = null, held = null, noted = false, over = false
   const loose = new Map()
   const here = o => !!o.man && o.man.on && o.man.gen === o.gen && !o.man.dead
   const fired = () => crew.list.reduce((n,c) => n+(c.shots || 0),0)
   const tell = (head, line, from = null) => { const news = {head,line,time:3.2,...from && {from:{x:from.x,z:from.z}}}; battle.news = news; say('wave'); battle.told?.({news,cue:'wave'}) }
   const left = list => list.filter(o => !o.down).length
   const groundOf = (x, z) => crew.nearest(x,z).ground
+  const living = () => foes.men.filter(m => m.on && !m.dead).length
+  const all = () => most(foes,crew.list.length), places = () => room(foes,crew.list.length)
+  // How many places those behind him have, and how many of them are open still.
+  const behind_ = () => Math.min(left(rear),Math.max(1,Math.round(all()*BACKS)))
+  const kept = () => Math.max(0,behind_()-rear.filter(here).length)
+  // Whether another may come over from the far side now: a moment after one fell.
+  function next_(dt) {
+    if (places() <= kept()) { full = true; return false }
+    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random() }
+    return (pause -= dt) <= 0
+  }
   const free = ({x, z}, by = 2.6) => foes.men.every(m => !m.on || m.dead || flat(m.march.position,x,z) > by)
 
   // ---- who is left below -------------------------------------------------
@@ -153,7 +170,7 @@ export function createSummit(env, guards, {tops, stones = null}) {
       if (here(o)) {
         const m = o.man, p = m.march.position
         if (m.home !== party) continue
-        if (crew.off(p.x,p.z) > 130) { foes.dismiss(m); o.man = null; continue }
+        if (crew.off(p.x,p.z) > 130 || living() > all() && crew.off(p.x,p.z) > 40 && !m.seen) { foes.dismiss(m); o.man = null; continue }
         let rate = 0
         for (const c of crew.up()) {
           const {position:q,velocity:v} = c
@@ -166,7 +183,7 @@ export function createSummit(env, guards, {tops, stones = null}) {
       }
       o.man = null
       const spot = top.low[o.k%top.low.length], ground = groundOf(spot.x,spot.z)
-      if ((o.after -= dt) > 0 || !ground?.ready || !ground.open(Math.floor(spot.x),Math.floor(spot.z)) || !free(spot)) continue
+      if ((o.after -= dt) > 0 || living() >= all() || !ground?.ready || !ground.open(Math.floor(spot.x),Math.floor(spot.z)) || !free(spot)) continue
       o.after = .5+o.k*.1
       if (!foes.fits({...spot,ground},ctx.camera,24,112)) continue
       const m = foes.enlist(spot,SECOND,{home:party,patch:{...spot,r:6}})
@@ -178,11 +195,10 @@ export function createSummit(env, guards, {tops, stones = null}) {
   }
   // They set out so that they are at the mouth of their way in time.
   function climb(dt) {
-    let out = foes.men.filter(m => m.on && !m.dead).length
     for (const o of rear) {
       if (o.down || here(o)) continue
       o.man = null
-      if ((o.after -= dt) > 0 || out >= BODIES) continue
+      if ((o.after -= dt) > 0 || places() < 1) continue
       // A little late anywhere there will do, seen or not: it is a long way off.
       const seen = p => !foes.fits({...p,ground:{height:() => -19.2}},ctx.camera,18,400), late = (o.due ?? clock) < clock-6
       const start = [...top.rise.slice(o.k%top.rise.length),...top.rise].find(p => free(p,1.6) && (late || !seen(p))), trail = top.trail.flatMap(p => [p.x,p.z]), last = top.mouth
@@ -193,7 +209,6 @@ export function createSummit(env, guards, {tops, stones = null}) {
       if (alarm+BEHIND-far/PACE > clock+.1) continue
       const m = foes.enlist(start,SECOND,{trail,role:o.k === 1 ? 'rush' : null})
       if (!m) { o.after = .5; continue }
-      out++
       Object.assign(o,{man:m,gen:m.gen,after:1})
     }
   }
@@ -211,15 +226,19 @@ export function createSummit(env, guards, {tops, stones = null}) {
       tell('Địch sắp tới',n+' lính nữa · từ phía trước',from)
       if (words.front && wave < 2) now.queue.unshift(words.front)
     }
-    for (const o of more) {
+    // The rest of the team, then those who come after it.
+    const open = next_(dt)
+    let one = false
+    for (const o of [...men,...more]) {
       if (o.down || here(o)) continue
       o.man = null
-      if ((o.after -= dt) > 0) continue
+      if ((o.after = (o.after ?? 0)-dt) > 0 || !open || one) continue
       o.after = .3
+      o.from ??= top.front[0]
       const near = top.front.slice().sort((a,b) => flat(a,o.from.x,o.from.z)-flat(b,o.from.x,o.from.z)), late = (o.wait = (o.wait ?? 0)+.3) > 6
       const spot = near.find(p => free(p) && fit(p,late))
-      const m = spot && foes.enlist(spot,SECOND,{role:o.role,fresh:4})
-      if (m) Object.assign(o,{man:m,gen:m.gen})
+      const m = spot && foes.enlist(spot,o.spec ? SKILL : SECOND,{role:o.role ?? o.spec?.role ?? null,plate:!!o.spec?.plate,fresh:4})
+      if (m) { Object.assign(o,{man:m,gen:m.gen}); one = true; pause = .5+.5*Math.random() }
     }
   }
   function fit(p, late = false) {
@@ -233,10 +252,13 @@ export function createSummit(env, guards, {tops, stones = null}) {
   }
   function begin(k) {
     top = tops[k]
-    men = top.men.slice(0,TEAM[squad()]).map(spec => ({spec,man:null,gen:0,down:false,doubt:0}))
+    // Those with a part of their own are there from the first.
+    men = top.men.slice(0,TEAM[squad()]).map(spec => ({spec,man:null,gen:0,down:false,doubt:0})).sort((a,b) => part(b.spec)-part(a.spec))
+    full = false; pause = 0
     rear = []; more = []; raids = []; wave = clear = alarm = 0; roused = false; held = party = null; over = false
     shots = fired(); bangs = wrecks?.bangs ?? 0
   }
+  const part = ({role, high, plate}) => role === 'captain' ? 3 : high ? 2 : role || plate ? 1 : 0
   function leave(now) {
     for (const o of [...men,...rear]) if (here(o) && o.man.calm) foes.dismiss(o.man)
     top = null; men = []; rear = []; more = []; raids = []
@@ -268,11 +290,15 @@ export function createSummit(env, guards, {tops, stones = null}) {
     // Nor does the patrol he ran past meet him a second time.
     battle.prowl?.forget?.()
     tally(men); tally(rear); tally(more)
-    for (const o of men) if (!o.down && !here(o) && crew.off(o.spec.x,o.spec.z) < THERE) { o.man = null; man(o) }
+    // Once they fight, who is still to come does not stand up out of nothing.
+    if (!roused) {
+      const first = Math.max(1,all()-(Number(now.facts.below) || left(rear) ? Math.round(all()*BACKS) || 1 : 0)-men.filter(o => o.down).length)
+      for (const o of men.filter(o => !o.down).slice(0,first)) if (!here(o) && crew.off(o.spec.x,o.spec.z) < THERE) { o.man = null; man(o) }
+    }
     if (!fight) { shots = fired(); bangs = wrecks?.bangs ?? 0; return }
     if (over) return
     // All of them put down without a word to anyone: the others miss them.
-    if (!roused && !left(men)) rouse(now)
+    if (!roused && !men.some(here) && men.some(o => o.down)) rouse(now)
     // The blast that opened the way to them tells them nothing yet.
     if (roused) { climb(dt); front(dt,now) } else { search(dt); watch(dt,now,now.clock > 3) }
     warn(dt)

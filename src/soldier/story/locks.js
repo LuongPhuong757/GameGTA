@@ -196,6 +196,8 @@ void main(){
     }
     const m = l.man
     if (m && m.gen === l.gen && m.dead) return drop(l,m.march.position)
+    // Down, and his body another's already.
+    if (m && m.gen !== l.gen && m.last?.gen === l.gen) return drop(l,m.last)
     if (m && (m.gen !== l.gen || !m.on)) l.man = null
     if (l.man) return
     const t = patrols?.teams.find(t => t.place === l.key), up = t?.men.filter(m => m.on && !m.dead) ?? []

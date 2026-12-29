@@ -52,6 +52,7 @@ import {paint as steel} from '../ordnance/models.js'
 import {soldierPaint} from './paint.js'
 import {createGearHud} from '../ordnance/hud.js'
 import {gradeOf,hardyOf} from './growth.js'
+import {createEase} from './ease.js'
 import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {createSquad,modeOf} from '../squad/index.js'
@@ -265,8 +266,13 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     asked = !!text
   }
   // The task whose start he has his things kept from (gear.remember).
-  let task = null
+  let task = null, among = ''
+  const ease = createEase()
   function tell(dt) {
+    // How many of them come at a time is settled between one team and the next.
+    const team = [battle.state,battle.part,battle.extra,battle.wave,story?.now.at].join()
+    if (team !== among) { among = team; foes.fewer = ease.fewer }
+    foes.lean = ease.lean
     if (!story) return
     const {now} = story
     start ??= ctx.summit
@@ -448,7 +454,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {breath:ease.frame,get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {

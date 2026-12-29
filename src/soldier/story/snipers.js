@@ -9,13 +9,14 @@
 // A perch: {x, z, high, yaw, hide: [x, y, z], hint}, see castle.js.
 import * as T from 'three'
 import {seeded} from './director.js'
+import {perches as fits} from '../few.js'
 
 // Seconds: coming up and drawing back; how long he stays up once he has
 // fired, and once he is hit; how long he is down. And from how far he comes
 // up for someone: till then he is not there to be drawn at all.
 const RISE = .7, STAYS = .95, HIT = .4, WAY = [2.4,4.2], FAR = 128
-// No more than so many are up at a time against one, and one more for each
-// player beside him; the others wait till one of them draws back.
+// No more than so many are up at a time, and fewer while others are out for
+// the squad (../few.js); the rest wait till one of them draws back.
 export const ATONCE = 4
 // How long no one has had him till someone says where he is.
 const HELP = 24
@@ -39,6 +40,7 @@ export function createSnipers({foes, crew, tell = () => {}, say = () => {}}) {
   // `men` of them about `o.perches`, by the dice of this run.
   function begin(o, now, done = () => {}) {
     end()
+    foes.perched = () => all.some(h => !h.dead && reach(h) < FAR)
     ;({name,perches} = o)
     skill = o.skill ?? 1
     broken = now.broken
@@ -50,6 +52,7 @@ export function createSnipers({foes, crew, tell = () => {}, say = () => {}}) {
   function end() {
     for (const h of all) if (own(h)) { h.man.aboard = null; foes.dismiss(h.man) }
     all = []
+    foes.perched = null
   }
   function killed(h) {
     h.dead = true
@@ -71,7 +74,7 @@ export function createSnipers({foes, crew, tell = () => {}, say = () => {}}) {
   }
   function rise(h) {
     const p = perches[h.at]
-    if (reach(h) > FAR || all.filter(o => !o.dead && o.state !== 'away').length >= ATONCE+crew.list.length-1) { h.t = 0; h.wait = .5; return }
+    if (reach(h) > FAR || all.filter(o => !o.dead && o.state !== 'away').length >= Math.min(ATONCE,fits(foes,crew.list.length))) { h.t = 0; h.wait = .5; return }
     const man = foes.enlist({x:p.x,z:p.z},skill,{high:p.high,home:{id:'tia',x:p.x,z:p.z,r:2,yaw:p.yaw,down:nobody,killed:() => killed(h)},post:0,fresh:0})
     if (!man) { h.t = 0; h.wait = .6; return }
     Object.assign(h,{man,gen:man.gen,state:'rise',t:0,k:1,mag:man.mag})

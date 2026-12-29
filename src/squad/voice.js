@@ -67,7 +67,7 @@ export function createVoice({raw, env = globalThis, now = () => performance.now(
     ctx.onstatechange = changed
     out = ctx.createGain()
     out.gain.value = voice.ear ? voice.volume : 0
-    // Four at once, or one turned up, do not break.
+    // Five at once, or one turned up, do not break.
     const limit = ctx.createDynamicsCompressor()
     limit.threshold.value = -6
     limit.ratio.value = 12

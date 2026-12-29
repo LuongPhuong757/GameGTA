@@ -20,11 +20,12 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
   socket.setNoDelay(true)
   let buffer=Buffer.alloc(0),open=true
   const conn={written:0,read:0,dropped:0,onMessage:null,onClose:null,
-    // `full`: bytes that may wait before it, where that is less.
+    // `full`: bytes that may wait before it, where that is less. False where
+    // it was left out.
     send(data,full=backlog){
       if(!open)return
       // A page that cannot keep up misses frames rather than queueing them.
-      if(socket.writableLength>Math.min(full,backlog)){conn.dropped++;return}
+      if(socket.writableLength>Math.min(full,backlog)){conn.dropped++;return false}
       const body=Buffer.from(data instanceof ArrayBuffer?new Uint8Array(data):data)
       const n=body.length
       const head=n<126?Buffer.from([0x82,n]):n<65536?Buffer.from([0x82,126,n>>8,n&255]):null
