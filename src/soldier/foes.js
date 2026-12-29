@@ -176,7 +176,7 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
     return d > least && d < most && !watched(a.set(x,ground.height(x,z)+1.3,z),view)
   }
   // The red line of a marksman's sight, brighter as he comes to fire.
-  const rays = [0,1,2].map(() => {
+  const rays = Array.from({length:7},() => {
     const uniforms = {from:{value:new T.Vector3()},to:{value:new T.Vector3()},power:{value:0}}
     const glow = ctx.beam ?? (m => Object.assign(m,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
     const mesh = new T.Mesh(new T.PlaneGeometry(1,1,24,1).translate(.5,.5,0),glow(new T.ShaderMaterial({name:'Marksman line',side:T.DoubleSide,uniforms,vertexShader:`uniform vec3 from,to; varying float across,far_;

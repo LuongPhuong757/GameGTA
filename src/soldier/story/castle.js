@@ -51,7 +51,7 @@ export const VILLAGE = [...LEFT.map(z => balcony(z,-1)),...RIGHT.map(z => balcon
 // where its mast hides him.
 const ridge = (x, z, hint) => ({x,z,high:7.75,yaw:-1.9,hide:[-.9,-1.9,-1.8],hint})
 export const BRIDGE = [
-  ridge(4336,-420.5,'Hắn nằm trên mái cầu, ngay khúc quanh đầu tiên.'),ridge(4360,-404,'Hắn ở trên mái cầu, quãng giữa.'),ridge(4380,-389.5,'Hắn ở trên mái cầu, chỗ khúc quanh thứ hai.'),
+  ridge(4336,-420.5,'Hắn nằm trên mái cầu, ngay khúc quanh đầu tiên.'),ridge(4349,-412,'Hắn ở trên mái cầu, giữa khúc quanh đầu và quãng giữa.'),ridge(4360,-404,'Hắn ở trên mái cầu, quãng giữa.'),ridge(4380,-389.5,'Hắn ở trên mái cầu, chỗ khúc quanh thứ hai.'),
   ...[4288.6,4291.4].map(x => ({x,z:-321.4,high:44,yaw:Math.PI,hide:[4290-x,-2.2,2.2],hint:'Ngẩng lên: hắn ở trên cột cáp treo, bên phải cây cầu.'}))
 ]
 // The castle's walls, over the one court and the other.

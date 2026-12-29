@@ -55,6 +55,9 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   const eye = new T.Vector3(), pivot = new T.Vector3(), way = new T.Vector3(), a = new T.Vector3(), e = new T.Euler(), q = new T.Quaternion(), one = new T.Vector3(1,1,1)
   let clock = 0, now = 0, look = 0, asked = false, changed = false, idle = 0, arm = 6, out = 0, over = 0, screech = -1, crashed = -1, backYaw = 0, backPitch = 0, threat = null
   const list = []
+  // The car each of the squad was last in: it stays where it was left, however
+  // far off he is.
+  const last = new Map(), waits = car => [...last.values()].includes(car) && !car.gone && !car.burnt
 
   const seen = (x, z) => { a.set(x-ctx.camera.position.x,0,z-ctx.camera.position.z); const l = a.length(); way.set(0,0,-1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize(); return l < 8 || l < 260 && a.dot(way) > l*.35 }
   const off = (x, z) => Math.hypot(x-p.x,z-p.z)
@@ -64,7 +67,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function free(car, must = false) {
     if (car.loose) return car.loose
     if (loose.length >= MOST) {
-      const old = must && loose.filter(c => !c.loose.pilot && !c.loose.seats.some(s => s !== null)).sort((c,d) => off(d.x,d.z)-off(c.x,c.z))[0]
+      const old = must && loose.filter(c => !c.loose.pilot && !c.loose.seats.some(s => s !== null)).sort((c,d) => waits(c)-waits(d) || off(d.x,d.z)-off(c.x,c.z))[0]
       if (!old) return null
       home(old)
     }
@@ -111,6 +114,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
     const car = nearest(), l = car && free(car,true)
     if (!l) return
     l.kept = l.mine = true
+    last.set(me,car)
     Object.assign(drive,{on:true,car,near:null})
     sit(l.seats.indexOf(null))
     look = 1; arm = 4; idle = backYaw = backPitch = 0
@@ -319,6 +323,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
       const car = wrecks.find(key), l = car && !car.gone && free(car,true)
       if (!l) continue
       l.kept = true
+      last.set(id,car)
       if (l.seats[k] === me) {
         // Two for one seat: the first of the squad has it.
         if (me < id) continue
@@ -387,7 +392,7 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
   function settle() {
     for (const car of [...loose]) {
       const l = car.loose, [x,z] = l.home, away = off(car.x,car.z), state = wrecks.book.get(car)?.state
-      if (l.pilot || l.seats.some(s => s !== null)) continue
+      if (l.pilot || l.seats.some(s => s !== null) || waits(car)) continue
       // Nor while a teammate is by it.
       if (drive.crew?.list.some(c => !c.me && Math.min(Math.hypot(c.position.x-car.x,c.position.z-car.z),Math.hypot(c.position.x-x,c.position.z-z)) < 90)) continue
       if (off(x,z) < 130) shut(car)
@@ -427,11 +432,35 @@ export function createDrive({ctx, motor, lens, arms, foes, player, wrecks, drums
     place()
     drive.near = drive.on ? null : nearest()
   }
-  function reset() {
+  // Off the place where the squad comes back: along the road or to the side.
+  function aside(car, spot) {
+    const {size} = car.loose, [w,,d] = size
+    if (!spot || beside(car,size,spot[0],spot[2]) > 1.6) return true
+    const {x,z} = car, y = car.loose.y
+    const free = () => beside(car,size,spot[0],spot[2]) > 1.6 && rounds(car,size).every(([u,v,r]) => {
+      const f = floor(u,v,y+.2)
+      return f !== null && Math.abs(f-y) < .5 && geo.query(u-r,v-r,u+r,v+r,[],y+.45,y+1.25).every(s => s.player === false || geo.top(s,u,v) < y+.45 || geo.bottom(s,u,v,r) > y+1.25 || !geo.overlap(s,u,v,r))
+    })
+    for (const [along,across] of [[d/2+2,0],[-d/2-2,0],[d+2,0],[-d-2,0],[0,w/2+2],[0,-w/2-2],[0,w+2.4],[0,-w-2.4]]) {
+      car.x = x+car.dx*along+car.dz*across; car.z = z+car.dz*along-car.dx*across
+      if (free()) { cars.file(car); return true }
+    }
+    car.x = x; car.z = z
+    return false
+  }
+  // `stay`: the squad is back at the start of its task, at `spot`. The cars it
+  // took stay where they were left, and a wreck is a wreck.
+  function reset(stay = false, spot = null) {
     hum(false)
     Object.assign(drive,{on:false,car:null,seat:-1,near:null,speed:0})
     threat = null
-    for (const car of [...loose]) home(car)
+    if (!stay) last.clear()
+    for (const car of [...loose]) {
+      const l = car.loose
+      if (!stay || !l.kept || l.pilot || !car.gone && !car.burnt && !aside(car,spot)) { home(car); continue }
+      l.seats.fill(null)
+      Object.assign(l,{vx:0,vz:0,spin:0,f:0,steer:0,slip:0,pull:0,mine:false,driven:false,elsewhere:false,far:null,since:clock,stirred:clock})
+    }
     place()
   }
 

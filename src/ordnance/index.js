@@ -693,10 +693,19 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     if (barrels?.visible) barrels.rotation.z += arms.spin*.55
     for (const o of [tube,round,...slung,hand]) o.matrixWorldNeedsUpdate = true
   }
-  // `keep`: with all he has; `fell`: he lay on the ground.
-  function reset(keep = false, fell = false) {
-    if (!keep) pouch.empty()
-    if (fell) { rack.fell(); armour.lose() }
+  // What he has on him as a task begins, to have it again when he comes back
+  // to that place.
+  let had = null
+  const remember = () => { had = {guns:rack.slots.map(s => s && {...s}),pouch:{...pouch.now},worn:{vest:armour.vest && {...armour.vest},helmet:armour.helmet && {...armour.helmet}}} }
+  // `keep`: with all he has; `fell`: he lay on the ground; `back`: he is at the
+  // start of his task again, with what he had then.
+  function reset(keep = false, fell = false, back = false) {
+    if (back && had) { rack.back(had.guns); pouch.back(had.pouch); armour.back(had.worn) }
+    else {
+      had = null
+      if (!keep) pouch.empty()
+      if (fell) { rack.fell(); armour.lose() }
+    }
     Object.assign(gear,{weapon:'rifle',wind:0,fling:-1,load:-1,flying:[],held:false,mute:false,quiet:{trigger:false,sights:false},pulled:false,aid:null,offer:null,wants:false,drawing:0,charges:[],fuse:null,mark:null})
     laid_.visible = false
     covers?.clear()
@@ -728,5 +737,5 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
   const shield = (damage, how) => armour.take(damage,how)
   reset()
   knife.told = o => gear.told?.(o)
-  return Object.assign(gear,{knife,strip,shield,plant,trench,settledBy,settled:null,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
+  return Object.assign(gear,{knife,strip,remember,shield,plant,trench,settledBy,settled:null,wield,hold,draw,cycle,heal,read,stung,spoil,ready,steady,step,after,reset,dropped,thrownBy,pouredBy,clouds,told:null,poured:null,blame:(by, act) => act()})
 }

@@ -213,8 +213,13 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
     }
     blaze.draw(dt)
   }
-  function reset() {
-    for (const [car,s] of [...book]) restore(car,s)
+  // `stay`: the squad is back at the start of its task. What was knocked about
+  // stays so, and what was burning has burnt out.
+  function reset(stay = false) {
+    for (const [car,s] of [...book]) {
+      if (!stay) restore(car,s)
+      else if (s.state === 'fire') { Object.assign(s,{state:'wreck',t:BURNS,pitch:0,roll:0,rest:0,lean:0}); car.burnt = true; car.toss = new T.Matrix4(); toss(car,s) }
+    }
     due.length = 0
     drums.reset()
     blaze.clear()

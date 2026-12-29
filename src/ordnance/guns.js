@@ -99,6 +99,9 @@ export function createRack(store = null) {
     // Fallen: the guns stay, some of the rounds do not; at least one
     // magazine is left in each.
     fell() { for (const s of rack.slots) if (s) { s.rounds = rack.sizeOf(s.id); s.left = Math.floor(s.left*(1-LOST)) } rack.save() },
+    // Back at the start of his task, with the rounds he had then (`had`, a
+    // copy of the slots): the guns he has come by since stay as they are.
+    back(had) { for (const s of rack.slots) if (s) { s.rounds = rack.sizeOf(s.id); s.left = had.find(h => h?.id === s.id)?.left ?? s.left } rack.save() },
     load() {
       let was = null
       try { was = JSON.parse(store?.read() ?? 'null') } catch { /* not one of ours */ }

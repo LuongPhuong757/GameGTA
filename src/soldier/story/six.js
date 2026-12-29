@@ -65,12 +65,12 @@ export const six = {
       ['Người mẹ','Nhà tôi ở làng này. Khẩu súng săn của chồng tôi còn trong thùng đầu làng, anh lấy đi.']]},
     {kind:'use',save:true,when:{family:['lost',null]},goal:'Lấy súng ngắm trong thùng',place:'hide',prop:'case',on:place(4106.4,-239,.13),time:2.5,within:3.2,lines:[
       ['Vy','Đầu làng có cái thùng của đội săn. Trong đó phải có súng ngắm, anh sẽ cần đấy.']]},
-    {kind:'clear',save:true,when:{brother:'friend'},scene:'gun',duel:{at:'village',men:3,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
-      [brother,'Trên làng có bốn tay súng. Tôi tháo đạn của một tên rồi, còn ba. Đừng hỏi tôi là ai.'],
-      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Bắn xong hắn đổi chỗ, đợi hắn ló ra rồi bắn.']]},
-    {kind:'clear',save:true,when:{brother:['bound','dead',null]},scene:'gun',duel:{at:'village',men:4,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
-      ['Vy','Bốn tay súng trên mấy ban công, hai bên đường làng.'],
-      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Bắn xong hắn đổi chỗ, đợi hắn ló ra rồi bắn.']]},
+    {kind:'clear',save:true,when:{brother:'friend'},scene:'gun',duel:{at:'village',men:5,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
+      [brother,'Trên làng có sáu tay súng. Tôi tháo đạn của một tên rồi, còn năm. Đừng hỏi tôi là ai.'],
+      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
+    {kind:'clear',save:true,when:{brother:['bound','dead',null]},scene:'gun',duel:{at:'village',men:6,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
+      ['Vy','Sáu tay súng trên mấy ban công, hai bên đường làng.'],
+      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
 
     {kind:'go',save:true,when:{barge:'saved'},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v'},lines:[
       ['Vy','Sạch rồi. Người trên sà lan anh cứu đang đốt lửa bên kia hồ, tốp tuần tra kéo hết sang đó.'],
@@ -78,19 +78,19 @@ export const six = {
     {kind:'go',save:true,when:{barge:['lost',null]},patrol:2,size:5,goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v2'},lines:[
       ['Vy','Sạch rồi. Cầu ở bờ hồ phía đông. Dọc bờ còn hai tốp tuần tra, tránh hoặc hạ.']]},
     // The bridge is to be blown: one clock till they are over it.
-    {kind:'clear',save:true,timed:true,limit:[180,210],alone:1.15,duel:{at:'bridge',men:3,after:2,skill:1.05},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4284,-431),lines:[
+    {kind:'clear',save:true,timed:true,limit:[215,245],alone:1.15,duel:{at:'bridge',men:5,after:2,skill:1.05},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4284,-431),lines:[
       ['Cắt','Hai trăm mét, trống trơn. Đúng kiểu cầu tôi ghét.'],
-      ['Vy','Ba tên: tìm trên mái cầu và trên cột cáp treo. Nấp sau bao cát mà bắn trả.'],
+      ['Vy','Năm tên: tìm trên mái cầu và trên cột cáp treo. Nấp sau bao cát mà bắn trả.'],
       ['Vy','Nhanh lên, chúng đang nối dây kích nổ dưới gầm cầu! Hạ xong là phải qua ngay!']]},
     {kind:'go',save:true,timed:70,bar:SPAN,goal:'Qua cầu trước khi chúng giật sập',place:'gate',on:castle(-25,-19),within:4,lines:[
       ['Vy','Dây kích nổ nối gần xong rồi! Giữa cầu có một toán chặn, vừa bắn vừa chạy!'],
       ['Vy','Trên cầu có bẫy, cái bên trái, cái bên phải. Lách qua, hoặc bắn nổ từ xa.']]},
 
-    {kind:'fight',save:true,when:{engineer:['power','radio']},duel:{at:'north',men:1,after:6},limit:[160,190],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Bẫy đấy! Trên tường phía bắc cũng có một tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
+    {kind:'fight',save:true,when:{engineer:['power','radio']},duel:{at:'north',men:2,after:6},limit:[175,205],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
+      ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
       ['Vy','Kỹ sư anh cứu ngoài đảo dặn: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.']]},
-    {kind:'fight',save:true,when:{engineer:null},duel:{at:'north',men:1,after:6},limit:[160,190],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c2'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Bẫy đấy! Trên tường phía bắc cũng có một tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
+    {kind:'fight',save:true,when:{engineer:null},duel:{at:'north',men:2,after:6},limit:[175,205],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c2'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
+      ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
       ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.']]},
     {kind:'solve',save:true,riddle:'safe',level:2,limit:[155,185],goal:'Mở két của chỉ huy',place:'safe',prop:'safe',on:SAFE,panel:'lock',panelProp:'lock',panelOn:LOCK,force:{waves:2,size:3,shooters:2,skill:.95,roles:['rush']},facts:{safe:'open',proof:'+1'},lines:[
       ['Vy','Chúng định chở cái két này đi! Nó có hai ổ khóa đặt xa nhau, số của ổ này ghi ở ổ kia.']],
@@ -131,10 +131,10 @@ export const six = {
       ['Cắt','Khôi nói cần cô gái đọc tin. Vy, cô đang ở đâu?']]},
 
     ...HELD.map(({when, place:id, name, bind}) => ({kind:'use',save:true,cut:true,when:{...when,court:'stay'},goal:'Băng cho '+name,place:id,time:5,within:3.4,lines:bind})),
-    {kind:'fight',save:true,when:{court:'stay',boatmen:'saved'},duel:{at:'south',men:1,after:9},limit:[165,195],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
+    {kind:'fight',save:true,when:{court:'stay',boatmen:'saved'},duel:{at:'south',men:2,after:9},limit:[180,210],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
       ['Người lái thuyền','Anh Cắt, tôi vào cửa nước sau tường đây! Dọn sạch sân đi, tôi đỡ anh ấy lên!',LAM],
       ['Người lái thuyền','Anh Cắt, tôi vào cửa nước sau tường đây! Dọn sạch sân đi, tôi đỡ cô ấy lên!',HA]]},
-    {kind:'fight',save:true,when:{court:'stay',boatmen:['lost',null]},duel:{at:'south',men:1,after:9},limit:[155,185],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l2'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
+    {kind:'fight',save:true,when:{court:'stay',boatmen:['lost',null]},duel:{at:'south',men:2,after:9},limit:[170,200],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l2'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
       ['Vy','Tôi gọi được một chiếc ca nô. Nó chỉ dám đợi sau tường vài phút, dọn sạch sân đi!']]},
     {kind:'go',save:true,cut:true,when:{court:'stay'},patrol:2,size:5,limit:[155,185],goal:'Qua cầu, xuống núi ngay',place:'back',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-o'},lines:[
       ['Lâm','Tôi lên thuyền rồi. Còn thở... Đi đi, Cắt.',LAM],

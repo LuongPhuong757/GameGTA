@@ -16,7 +16,7 @@ import {HARSH} from '../growth.js'
 import {createEngine} from './engine.js'
 
 const {clamp} = T.MathUtils
-const SOLID = 14, QUAY = 4.4, REACH = {swim:2.3,shore:3}, FAR = 420, CLOSE = 55, FUSE = 2.6, LEAST = 2.6, UNDER = 4
+const SWIM = 150, SOLID = 14, QUAY = 4.4, REACH = {swim:2.3,shore:3}, FAR = 420, CLOSE = 55, FUSE = 2.6, LEAST = 2.6, UNDER = 4
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
 // The hulls of the nearest boats among the city's movers, always as many
@@ -45,7 +45,7 @@ export function withBoats(cars, boats) {
     swap:value(() => which().swap()),leave:value(() => which().leave()),
     struck:value((damage, man) => which().struck(damage,man)),
     step:value(dt => { cars.step(dt); boats.step(dt) }),
-    reset:value(() => { cars.reset(); boats.reset() })
+    reset:value((stay, spot) => { cars.reset(stay,spot); boats.reset(stay,spot) })
   })
 }
 
@@ -404,11 +404,17 @@ export function createBoats({ctx, kit, motor, lens, arms, player, cars, wrecks, 
     draw()
     spray.draw(dt)
   }
-  function reset() {
+  // `stay`: the squad is back at the start of its task, at `spot`: the boats it
+  // took lie where they were left, if he can come to them from there.
+  function reset(stay = false, spot = null) {
     engine.stop()
     Object.assign(boats,{on:false,boat:null,seat:-1,near:null,speed:0,sitting:null})
     spent = false
-    for (const b of fleet) home(b)
+    for (const b of fleet) {
+      if (!stay || !b.taken || b.foe || b.sunk >= 0 || b.fire >= 0 || spot && Math.hypot(b.x-spot[0],b.z-spot[2]) > SWIM) { home(b); continue }
+      b.seats.fill(null)
+      Object.assign(b,{vx:0,vz:0,spin:0,f:0,steer:0,slip:0,since:clock})
+    }
     spray.clear()
     shut()
     draw()

@@ -70,6 +70,9 @@ export function createPouch(start = trial.stock) {
     // How many of them were taken; the rest stays where it lies.
     take(kind, n = 1) { const got = Math.max(0,Math.min(n,most[kind]-now[kind])); now[kind] += got; return got },
     spend(kind) { if (now[kind] < 1) return false; now[kind]--; return true },
+    // As he had it at the start of his task; what heals he never has less of
+    // than now.
+    back(had) { for (const kind of Object.keys(now)) now[kind] = Object.hasOwn(AID,kind) ? Math.max(now[kind],had[kind] ?? 0) : had[kind] ?? 0 },
     // He who falls loses the explosives; what heals he keeps.
     empty() { for (const kind of BLASTS) now[kind] = start; for (const kind of Object.keys(AID)) now[kind] = Math.max(now[kind],start,AID[kind]) }}
 }

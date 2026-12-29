@@ -30,6 +30,7 @@ export function createArmour(store = null) {
       if (how !== 'round') return damage
       return luck < HEAD ? on('helmet',damage*HARD) : on('vest',damage*SOFT)
     },
+    back(had) { for (const kind of WORN) armour[kind] = had[kind] && {...had[kind]}; armour.save() },
     lose() { armour.vest = armour.helmet = null; armour.save() },
     load() {
       let was = null
