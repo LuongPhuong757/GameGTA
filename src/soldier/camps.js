@@ -37,7 +37,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   // `few`: how many that team, or the next, has left.
   const list = sites.map(s => ({id:s.id,letter:s.letter,name:s.name,...out(s,...s.core ?? [0,0]),r:s.r,yaw:s.yaw,owner:'foe',men:0,guards:0,down:[],team:-1,few:0,lull:0,teams:0,all:s.teams.length,share:0,alert:false,bare:false,held:false,
     // What is to be done there (tasks.js); `chief`: which man is its commander.
-    step:0,work:[],timer:0,doing:-1,card:null,chief:-1,rushed:false}))
+    step:0,work:[],timer:0,doing:-1,card:null,chief:-1,rushed:false,
+    // Each walks a little way about his place, one of a team by its middle.
+    rounds:{r:6.5,stay:3.4,eye:out(s,...s.core ?? [0,0])}}))
   // After those of its own plan, more for each team (`more`, the how manieth):
   // `more` counts among the fallen until the squad is large enough for him.
   const watches = new Map(sites.map(s => {
