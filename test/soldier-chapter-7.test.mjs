@@ -7,8 +7,9 @@ import assert from 'node:assert/strict'
 import {Scene,Vector3} from 'three'
 import {seven} from '../src/soldier/story/seven.js'
 import {BREAKS,COURIER,FIRST,LANE,LOWER,PARK,ROUND,SECOND,SOUTH,SQUARE,TANKS,WORKS} from '../src/soldier/story/avenue.js'
+import {scene} from '../src/soldier/story/seven-scene.js'
 import {SITES,out,solids,stations} from '../src/soldier/posts.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,spoken} from '../src/soldier/story/director.js'
 import {createPatrols} from '../src/soldier/patrol.js'
 import {createBreaks,there} from '../src/soldier/breaks.js'
 import {CRUMB,FLIGHT,KEPT,backOf,drop,follow,press,speed,wheel} from '../src/soldier/hounds.js'
@@ -22,14 +23,22 @@ const DICE = {out:2,way:3,cross:2,courier:2,tank:2,away:2}
 const every = sets => Object.entries(sets).reduce((all,[k,v]) => all.flatMap(o => v.map(x => ({...o,[k]:x}))),[{}])
 const RUNS = every(Object.fromEntries(Object.entries(DICE).map(([k,n]) => [k,Array.from({length:n},(_,i) => i)])))
 const beatsOf = now => seven.beats.filter(b => there(b,now))
+// The chapter gone through, what it settles itself settled on the way; `won`:
+// how the riddle went.
+function through({facts:old, run}, won = true) {
+  const facts = {...old,folk:null,tape:null}, all = []
+  for (const b of seven.beats) if (there(b,{facts,run})) { all.push(b); Object.assign(facts,b.kind === 'solve' && !won ? b.fail.facts : b.facts) }
+  return {all,facts}
+}
 
 test('whatever was settled and however the dice fall, it is one whole chapter', () => {
   const kinds = {}
   for (const b of seven.beats) if (b.roll) assert.ok(b.roll[1] < DICE[b.roll[0]],b.roll+'')
-  for (const facts of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[31],RUNS[52]]) {
-    const all = beatsOf({facts,run:{rolls}}), of = f => all.filter(f).length, at = place => of(b => b.place === place)
-    const say = JSON.stringify({facts,rolls})
-    assert.ok(all.length >= 12 && all.length <= 19,all.length+' '+say)
+  let n = 0
+  for (const known of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[31],RUNS[52]]) {
+    const won = !!(++n%5%2), facts = {...known,safe:['open','shut',null][n%7%3]}, {all,facts:facts7} = through({facts,run:{rolls}},won), of = f => all.filter(f).length, at = place => of(b => b.place === place)
+    const say = JSON.stringify({facts,rolls,won})
+    assert.ok(all.length >= 12 && all.length <= 22,all.length+' '+say)
     // One of each stage, never none and never two.
     for (const place of ['chan','qua','dailo','phong','bang']) assert.equal(at(place),1,place+say)
     assert.equal(at('qua2')+at('qua2h'),1,say)
@@ -38,19 +47,61 @@ test('whatever was settled and however the dice fall, it is one whole chapter', 
     assert.equal(of(b => b.kind === 'choose'),1,say)
     assert.equal(of(b => b.roll?.[0] === 'away' && b.save),1,say)
     assert.equal(all.at(-1).kind,'talk')
-    // The choice is kept to: those helped, or the tape.
-    const facts7 = Object.assign({},...all.map(b => b.facts ?? {}))
-    assert.equal(facts7.folk,facts.bus === 'stay' ? 'saved' : 'lost')
-    assert.equal(facts7.tape,facts.bus === 'stay' ? 'lost' : 'kept')
-    assert.equal(facts7.proof,facts.bus === 'stay' ? undefined : '+1')
+    // One riddle, and the choice is kept to: those helped, or the tape; the
+    // riddle says whether it was of any use. Nothing else can be lost.
+    assert.equal(of(b => b.kind === 'solve'),1,say)
+    assert.ok(all.every(b => b.kind === 'solve' ? b.fail && b.stake : !b.fail && !b.stake),say)
+    const stay = facts.bus === 'stay'
+    assert.deepEqual([facts7.folk,facts7.tape,facts7.proof],[stay && won ? 'saved' : 'lost',!stay && won ? 'kept' : 'lost',!stay && won ? '+1' : undefined],say)
+    assert.equal(at('bus'),stay ? 2 : 0); assert.equal(at('nguoi'),stay ? 1 : 0)
     // Nobody speaks who is dead, or not theirs.
-    const who = new Set(all.flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1])].map(l => l[0])))
+    const who = new Set(all.flatMap(b => spoken([...b.lines ?? [],...(b.at ?? []).map(a => a[1])],facts)).map(l => l[0]))
     if (facts.lam !== 'alive') assert.ok(!who.has('Lâm'),say)
     if (facts.brother !== 'friend') assert.ok(!who.has('Em trai Vy'),say)
     assert.ok(!who.has('Vy') && who.has('Khôi'))
     for (const b of all) kinds[b.kind] = 1
   }
   assert.ok(['talk','clear','go','post','chase','choose','use','break','fight'].every(k => kinds[k]))
+})
+
+test('the riddle by the bus: lost, it burns and fewer are counted; won, all of them; and no name is given away before', () => {
+  const run = {rolls:RUNS[0]}, words = o => o.all.flatMap(b => b.lines ?? []).map(l => l[1]).join('\n')
+  const [won,lost] = [true,false].map(w => through({facts:{bus:'stay'},run},w)), solve = won.all.find(b => b.kind === 'solve')
+  assert.ok(solve.fail.sets === 'lua' && /hai mươi ba\. Đủ cả rồi/.test(words(won)) && !/Mười bảy/.test(words(won)))
+  assert.ok(/Mười bảy/.test(words(lost)) && !/Đủ cả rồi/.test(words(lost)) && !lost.all.some(b => /seven-[km]-/.test(b.gift?.id)))
+  // After it there is nothing to do and no one to fight for some while.
+  const count = lost.all.find(b => /Mười bảy/.test(b.lines.map(l => l[1]).join())), still = count.lines.filter(l => !l[0]).map(l => l[3].for)
+  assert.ok(count.kind === 'talk' && still.at(-1) >= 6 && still.reduce((a,b) => a+b) >= 12)
+  // Read from the far side of the lot, by one who then walks back.
+  for (const b of seven.beats.filter(b => b.kind === 'solve')) { const d = Math.hypot(b.on[0]-b.panelOn[0],b.on[1]-b.panelOn[1]); assert.ok(d > 9 && d < 26,d+'') }
+})
+
+test('killed at the riddle, one is at the same riddle again, with the whole of its time and nothing lost', () => {
+  for (const bus of ['stay','on']) {
+    const story = createDirector(seven,{pick:b => ({x:b.on[0],y:-19.2,z:b.on[1]}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},won:() => true,cleared:() => true,held:() => true,progress:() => ({beaten:1,share:1}),quarry:() => ({share:1,caught:true}),saga:() => ({})},() => .4)
+    const step = n => { for (let k = 0; k < n; k++) { const p = story.place, b = story.beat; if (b?.kind === 'choose') story.vote(0,bus); if (b?.kind === 'break') story.now.broken[b.what] = 1; story.step(.25,[{x:p?.x ?? 0,z:p?.z ?? 0,down:false}]) } }
+    for (let k = 0; k < 9000 && story.beat?.kind !== 'solve'; k++) step(1)
+    const {at,limit} = story.now
+    step(200)
+    assert.ok(story.now.limit < limit-30)
+    story.back()
+    assert.deepEqual([story.now.at,story.now.limit,story.now.riddle.misses,story.now.facts.folk ?? null],[at,limit,0,bus === 'on' ? 'lost' : null])
+  }
+})
+
+test('what was settled before is felt on the way: the list from the safe, those of the barge', () => {
+  const run = {rolls:RUNS[0]}, of = (facts, f) => through({facts:{bus:'stay',...facts},run}).all.filter(f)
+  const looking = safe => of({safe},b => b.place === 'tim').length
+  assert.deepEqual([null,'open','shut'].map(looking),[0,0,1])
+  const boxes = barge => of({barge},b => b.kind === 'talk' && /seven-d/.test(b.gift?.id)).length, men = barge => of({barge},b => b.place === 'phong')[0].size
+  assert.deepEqual([null,'saved','lost'].map(b => [boxes(b),men(b)]),[[0,4],[1,4],[0,5]])
+  // On the maps while it is still to be done, for him who has the list.
+  const bus = BREAKS.find(b => b.kind === 'bus'), s = scene({ctx:{camera:{position:new Vector3(bus.x,0,bus.z)}},blaze:{burn:(at, dt, heat) => heats.push(heat)}},bus), heats = []
+  const pin = (facts, broken = {}) => { s.step(.1,{facts,broken}); return s.marks().length }
+  assert.deepEqual([pin({safe:'open'}),pin({safe:'open',bus:'stay'}),pin({safe:'open',bus:'on'}),pin({safe:'open',folk:'saved'}),pin({safe:'shut'}),pin({})],[1,1,0,0,0,0])
+  assert.equal(heats.length,0)
+  pin({},{lua:1})
+  assert.ok(heats.length === 2 && heats[0] > .9)
 })
 
 test('in every run there is a way round what shuts the street', () => {

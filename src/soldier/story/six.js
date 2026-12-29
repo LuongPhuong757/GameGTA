@@ -7,6 +7,10 @@
 // saga.js) it is engineer Hà who sits there: she knows who shot him, will not
 // be helped by that man, and runs into the bullet meant for him. The dice say where the traps lie, which way to
 // the inner court is watched (`way`) and how Khôi gets away (`flee`).
+//
+// Of what was settled before: those of the barge and those of the island bring
+// a box each; where the island's bombs went off the castle has been warned.
+// The safe is the one thing here that may be lost for good.
 import {BLOCK,BREAKS,FLEES,LOCK,PASS,SAFE,SPAN,WORKS,YARD,castle,place} from './castle.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './six-scene.js'
@@ -17,12 +21,15 @@ const brother = 'Em trai Vy'
 const HELD = [
   {when:LAM,place:'lam',name:'Lâm',him:'anh ấy',fact:'lam',untie:[
     ['Khôi','Tôi cần cô gái đọc tin, không cần anh kỹ sư. Cậu ở đây càng lâu càng tốt.'],
-    ['Lâm','Cắt, cầm lấy... thẻ mở phòng máy trên tháp Eiffel. Tôi giấu trong đế giày.']],
+    ['Lâm','Cắt à? ...Ăn sáng chưa?'],
+    ['Lâm','Cầm lấy... thẻ mở phòng máy trên tháp Eiffel. Tôi giấu trong đế giày.']],
+  dying:['Vy à... sáu giờ rồi. Hôm nay nước trong, gió nhẹ.','Ăn sáng... chưa...'],
   bind:[['Lâm','Anh vừa để lọt người đáng bắt nhất.'],['Cắt','Tôi bỏ người ở lại một lần rồi. Nằm yên.']]},
   {when:HA,place:'ha',name:'Hà',him:'cô ấy',fact:'ha',untie:[
     ['Khôi','Lâm thì cậu bắn giúp tôi rồi. Giờ tôi chỉ cần cô gái đọc tin. Cậu ở đây càng lâu càng tốt.'],
     ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.'],
     ['Hà','Đây, thẻ mở phòng máy trên tháp Eiffel, cột phát ở đó tôi lắp. Đưa cho Vy, không phải cho anh.']],
+  dying:['Số lẻ thứ ba... không phải ba...','Là...'],
   bind:[['Hà','Anh để ông ta thoát... vì tôi à?'],['Cắt','Tôi đã để một người chết ở Venice. Không có người thứ hai. Nằm yên.']]}]
 // To the inner court, by what the dice and the safe have come to.
 const SHUTTING = name => ({goal:'Giữ sân trong, đừng để chúng đưa '+name+' đi',force:{waves:1,size:4,shooters:3,skill:.98,shields:1,roles:['captain','rush']},lines:[
@@ -32,6 +39,14 @@ const toCourt = (way, safe, {when, name, place:id}) => ({kind:'clear',save:true,
   way ? ['Vy','Sân nhỏ phía tây có một toán chặn. Lối chính quanh tháp thì trống... trống quá. Coi chừng bẫy.']
     : ['Vy','Lối chính quanh tháp có một toán chặn, có cả khiên. Sân nhỏ phía tây thì không ai canh.'],
   ['Cắt','Còn đoạn tường nứt ở sân tây, dấu vàng. Một gói TNT là qua.']]})
+
+// The northern court. The castle has been warned where the bombs on the island
+// went off: one wave more, and the time for it.
+const YARDS = [[['clear',null],2,[175,205]],['lost',3,[215,245]]].map(([bombs,waves,limit]) => ({kind:'fight',save:true,when:{bombs},duel:{at:'north',men:2,after:6},limit,goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c'+waves},force:{waves,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
+  ['Vy','Tiếng nổ ngoài đảo vọng tới đây rồi, chúng gọi thêm một toán về giữ sân.',{bombs:'lost'}],
+  ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
+  ['Vy','Kỹ sư anh cứu ngoài đảo dặn: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.',{engineer:['power','radio']}],
+  ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.',{engineer:null}]]}))
 
 // Who comes where he was done sooner than anyone would think (`wake`, director.js).
 const LOWER = {goal:'Hạ toán lính từ dưới dốc kéo lên',duel:null,force:{waves:1,size:4,shooters:3,skill:.95,roles:['rush','medic']},lines:[
@@ -52,31 +67,40 @@ export const six = {
       ['Cắt','Mất cuốn sổ rồi. Lâm thì không còn. Giờ chỉ còn Hà nhớ trong đó viết gì.',HA],
       ['Vy','Chúng giam cô ấy trong tòa lâu đài trên núi. Lệnh nào cũng gửi từ đó.',HA],
       ['Cắt','Căn cứ C ở sau lưng rồi. Ta vòng qua nó, lên thẳng làng Thụy Sĩ.']]},
+    {kind:'talk',when:{bombs:'clear'},gift:{kind:'rocket',id:'six-b'},lines:[
+      ['Người đánh cá','Anh Cắt! Cả đảo góp thùng này, bác Mẫn ghi sổ đủ từng món. Cầm lên núi mà dùng.']]},
     // One clock for the block on the road and the rest of the way.
     {kind:'clear',save:true,limit:[165,195],captors:5,shields:1,sides:[[3850,101.2]],size:4,goal:'Phá chốt chặn trên đường lên núi',place:'chot',on:place(...BLOCK),gift:{kind:'grenade',id:'six'},lines:[
       ['Vy','Chúng dựng chốt chặn đường lên núi, sắp có thêm quân! Lấy một chiếc xe, tới đó phá ngay!'],
       ['Vy','Đường vòng qua ngọn núi nhọn, chốt ở ngay chân núi. Dọc đường có một toán phục sẵn.']]},
     {kind:'go',save:true,timed:45,goal:'Chạy tiếp lên làng trước khi viện binh tới',place:'village',on:place(4110,-216),within:20,lines:[
       ['Vy','Đường thông rồi. Làng ở ngay phía bắc!']],
-      at:[[.45,['Vy','Cáp treo bị khóa rồi. Vào lâu đài chỉ còn cây cầu gỗ qua hồ.']],[.7,['Cắt','Sao trên đường không có lính?']],[.72,['Vy','Vì chúng ở trên cao. Lính bắn tỉa.']]]},
+      at:[[.15,['Vy','Sắp sáu giờ rồi. Lại một sáng nữa máy không reo.',LAM]],[.15,['Cắt','Sáu giờ kém năm, Vy. Gió hai mét, trời trong. Số tôi đoán thôi.',HA]],
+        [.28,['Vy','Hà với Lâm cãi nhau từng số lẻ. Lâm kể, lần nào cô ấy cũng đúng.',HA]],[.45,['Vy','Cáp treo bị khóa rồi. Vào lâu đài chỉ còn cây cầu gỗ qua hồ.']],[.7,['Cắt','Sao trên đường không có lính?']],[.72,['Vy','Vì chúng ở trên cao. Lính bắn tỉa.']]]},
 
     // The long gun: from those who remember him, or as Vy finds it.
     {kind:'use',save:true,when:{family:'saved'},goal:'Lấy súng ngắm trong thùng',place:'hide',prop:'case',on:place(4106.4,-239,.13),time:2.5,within:3.2,lines:[
       ['Người mẹ','Nhà tôi ở làng này. Khẩu súng săn của chồng tôi còn trong thùng đầu làng, anh lấy đi.']]},
     {kind:'use',save:true,when:{family:['lost',null]},goal:'Lấy súng ngắm trong thùng',place:'hide',prop:'case',on:place(4106.4,-239,.13),time:2.5,within:3.2,lines:[
       ['Vy','Đầu làng có cái thùng của đội săn. Trong đó phải có súng ngắm, anh sẽ cần đấy.']]},
+    {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[['Vy','Út, em huýt thế cả làng nghe đấy.',null,{for:4}],[brother,'Tại em sợ. Trên này cao như thang máy vậy.']]},
     {kind:'clear',save:true,when:{brother:'friend'},scene:'gun',duel:{at:'village',men:5,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
-      [brother,'Trên làng có sáu tay súng. Tôi tháo đạn của một tên rồi, còn năm. Đừng hỏi tôi là ai.'],
+      [brother,'Anh Cắt, trên làng có sáu tay súng. Em tháo đạn của một tên rồi, còn năm.'],
       ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
     {kind:'clear',save:true,when:{brother:['bound','dead',null]},scene:'gun',duel:{at:'village',men:6,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
+      // Where he would have told them.
+      [null,'',{brother:'dead'},{for:3.5}],['Vy','...Không có ai báo trước nữa. Để tôi tự đếm.',{brother:'dead'}],
       ['Vy','Sáu tay súng trên mấy ban công, hai bên đường làng.'],
       ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
 
+    {kind:'talk',when:{barge:'saved'},gift:{kind:'medkit',id:'six-d'},lines:[
+      ['Người lái đò','Mười hai người chúng tôi góp cho anh túi cứu thương này, để dưới hiên.']]},
     {kind:'go',save:true,when:{barge:'saved'},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v'},lines:[
       ['Vy','Sạch rồi. Người trên sà lan anh cứu đang đốt lửa bên kia hồ, tốp tuần tra kéo hết sang đó.'],
       ['Vy','Bờ hồ đang trống. Đi nhanh đi.']]},
     {kind:'go',save:true,when:{barge:['lost',null]},patrol:2,size:5,goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v2'},lines:[
-      ['Vy','Sạch rồi. Cầu ở bờ hồ phía đông. Dọc bờ còn hai tốp tuần tra, tránh hoặc hạ.']]},
+      ['Vy','Sạch rồi. Cầu ở bờ hồ phía đông. Dọc bờ còn hai tốp tuần tra, tránh hoặc hạ.'],
+      ['Vy','Giá mười hai người ở sà lan còn sống, họ đã dụ chúng đi giúp anh.',{barge:'lost'}]]},
     // The bridge is to be blown: one clock till they are over it.
     {kind:'clear',save:true,timed:true,limit:[215,245],alone:1.15,duel:{at:'bridge',men:5,after:2,skill:1.05},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4284,-431),lines:[
       ['Cắt','Hai trăm mét, trống trơn. Đúng kiểu cầu tôi ghét.'],
@@ -86,13 +110,9 @@ export const six = {
       ['Vy','Dây kích nổ nối gần xong rồi! Giữa cầu có một toán chặn, vừa bắn vừa chạy!'],
       ['Vy','Trên cầu có bẫy, cái bên trái, cái bên phải. Lách qua, hoặc bắn nổ từ xa.']]},
 
-    {kind:'fight',save:true,when:{engineer:['power','radio']},duel:{at:'north',men:2,after:6},limit:[175,205],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
-      ['Vy','Kỹ sư anh cứu ngoài đảo dặn: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.']]},
-    {kind:'fight',save:true,when:{engineer:null},duel:{at:'north',men:2,after:6},limit:[175,205],goal:'Chiếm sân trước khi cổng trong khóa lại',gift:{kind:'rocket',id:'six-c2'},force:{waves:2,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
-      ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.']]},
-    {kind:'solve',save:true,riddle:'safe',level:2,limit:[155,185],goal:'Mở két của chỉ huy',place:'safe',prop:'safe',on:SAFE,panel:'lock',panelProp:'lock',panelOn:LOCK,force:{waves:2,size:3,shooters:2,skill:.95,roles:['rush']},facts:{safe:'open',proof:'+1'},lines:[
+    ...YARDS,
+    {kind:'solve',save:true,riddle:'safe',level:2,limit:[155,185],goal:'Mở két của chỉ huy',place:'safe',prop:'safe',on:SAFE,panel:'lock',panelProp:'lock',panelOn:LOCK,force:{waves:2,size:3,shooters:2,skill:.95,roles:['rush']},facts:{safe:'open',proof:'+1'},
+      stake:{name:'Két của chỉ huy',won:'Biết nơi chúng nhốt người, các chốt sau hiện trên bản đồ.',lost:'Phải tự đi tìm người, gặp thêm một toán, bản đồ để trống.',later:'chương 7, 8, 9'},lines:[
       ['Vy','Chúng định chở cái két này đi! Nó có hai ổ khóa đặt xa nhau, số của ổ này ghi ở ổ kia.']],
       fail:{facts:{safe:'shut'},lines:[['Cắt','Két tự khóa cứng rồi.'],['Vy','Bỏ đi. Tìm Lâm trước đã.',LAM],['Vy','Bỏ đi. Tìm Hà trước đã.',HA]]}},
     ...HELD.flatMap(who => [toCourt(0,'open',who),toCourt(0,'shut',who),toCourt(1,'open',who),toCourt(1,'shut',who)]),
@@ -105,9 +125,13 @@ export const six = {
       ...untie]})),
     {kind:'talk',cut:true,scene:'shot',lines:[
       ['Cắt','Lâm! ...Viên đó nhắm vào tôi.',LAM],
-      ['Lâm','Tôi biết. Tôi thấy trước anh.',LAM],
+      ['Lâm','Tôi thấy trước anh. ...Mấy giờ rồi?',LAM],
+      ['Cắt','Gần sáu giờ.',LAM],
+      ['Lâm','Vậy đưa máy đây. Sáng nay tôi chưa gọi Vy.',LAM],
       ['Cắt','Hà! Cô chạy ra làm gì... Viên đó nhắm vào tôi.',HA],
-      ['Hà','Tôi chỉ muốn... tránh xa anh thôi.',HA],
+      ['Hà','Tôi chỉ muốn tránh xa anh thôi. ...Bảng số cuối, sai ở số lẻ thứ ba.',HA],
+      ['Cắt','Nằm yên đã.',HA],
+      ['Hà','Lâm viết ba, tôi cãi rồi. Phải là...',HA],
       ['Vy','Cắt, Khôi đang chạy ra cầu!']]},
     ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,goal:'Chọn ngay, '+name+' mất máu nhiều',options:[
       {id:'stay',title:'Ở lại cứu '+name,text:'Băng cho '+him+', giữ sân tới khi thuyền đến. Khôi sẽ thoát.',facts:{[fact]:'alive',khoi:'free'}},
@@ -119,15 +143,14 @@ export const six = {
       ['Khôi','Cận vệ, giữ chân cậu ta trong sân. Hai phút là đủ cho tôi.']]},
     ...FLEES.map((way,k) => ({kind:'chase',timed:true,when:{court:'go'},roll:['flee',k],goal:'Phá toán cận vệ, đuổi theo Khôi',quarry:{who:'khoi',way,far:70,least:.62},lines:[
       ['Vy','Ông ta ra khỏi tháp rồi, chạy về phía cầu! Đuổi theo!']],
-      at:[[.18,['Lâm','Tôi viết một tờ giấy, cả thành phố phải đi. Cầm thẻ đó... cho họ về nhà.',LAM]],[.18,['Hà','Thẻ đó... đưa tận tay Vy. Cột phát vẫn còn tốt.',HA]],
-        [.42,['Lâm','Ở đây... nước đứng yên thật.',LAM]],[.42,['Hà','Nói với cô ấy... Lâm đo đúng. Từng số một.',HA]]]})),
+      at:HELD.flatMap(({when, name, dying}) => dying.map((text,n) => [[.18,.42][n],[name,text,when]])).sort((a,b) => a[0]-b[0])})),
     {kind:'talk',cut:true,when:{court:'go'},scene:'won',lines:[
       ['Cắt','Ông ta trúng đạn, rơi xuống hồ rồi. Có ca nô vớt đi. Lâm?',LAM],
-      ['Cắt','Lâm, trả lời đi.',LAM],
-      ['Vy','...Anh ấy không trả lời nữa, Cắt. Tôi nghe tới lúc cuối.',LAM],
       ['Cắt','Ông ta trúng đạn, rơi xuống hồ rồi. Có ca nô vớt đi. Hà?',HA],
-      ['Vy','...Cô ấy không trả lời nữa, Cắt. Tôi nghe tới lúc cuối.',HA],
-      ['Cắt','Lâm, rồi tới Hà. Cả hai đều tại tôi.',HA],
+      [null,'',null,{for:4}],
+      ['Vy','...Tôi chưa kịp nói là tôi ăn rồi.',LAM],
+      ['Vy','Là bốn. Tôi vừa dò lại. ...Cô ấy đúng.',HA],
+      [null,'',null,{for:6}],
       ['Cắt','Khôi nói cần cô gái đọc tin. Vy, cô đang ở đâu?']]},
 
     ...HELD.map(({when, place:id, name, bind}) => ({kind:'use',save:true,cut:true,when:{...when,court:'stay'},goal:'Băng cho '+name,place:id,time:5,within:3.4,lines:bind})),
@@ -137,13 +160,13 @@ export const six = {
     {kind:'fight',save:true,when:{court:'stay',boatmen:['lost',null]},duel:{at:'south',men:2,after:9},limit:[170,200],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l2'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
       ['Vy','Tôi gọi được một chiếc ca nô. Nó chỉ dám đợi sau tường vài phút, dọn sạch sân đi!']]},
     {kind:'go',save:true,cut:true,when:{court:'stay'},patrol:2,size:5,limit:[155,185],goal:'Qua cầu, xuống núi ngay',place:'back',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-o'},lines:[
-      ['Lâm','Tôi lên thuyền rồi. Còn thở... Đi đi, Cắt.',LAM],
+      ['Lâm','Tôi lên thuyền rồi. Cà phê ở đây ngon quá, tôi uống không quen. Đi đi, Cắt.',LAM],
       ['Hà','Tôi lên thuyền rồi. Chuyện của Lâm... tôi chưa tha cho anh. Nhưng cảm ơn anh.',HA],
       ['Vy','Khôi nói cần anh ở đó càng lâu càng tốt. Tại sao?'],
       ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?']]},
 
     {kind:'talk',cut:true,lines:[
-      ['Vy','Phòng thu. Khoan... có người ngoài cửa.'],
+      ['Vy','Phòng thu. Tôi lỡ tay pha hai cốc cà phê... Khoan, có người ngoài cửa.'],
       ['Cắt','Khóa lại. Ra bằng lối sau. Tôi xuống núi ngay.'],
       ['Vy','Cắt, nếu tôi mất sóng...']]}
   ]
