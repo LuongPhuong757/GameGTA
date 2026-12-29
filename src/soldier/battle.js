@@ -15,6 +15,8 @@ export const HEALTH = 100
 // many seconds, with so much health; later he comes back by himself, once
 // the fight about is over.
 export const BLEED = 30, RISEN = 45, BACK = 4
+// So many bodies there are for them (foes.js, MOST).
+const BODIES = 8
 const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
@@ -34,7 +36,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const best = {wave:0,score:0,...read()}
   // `tough`: how many hundredths of his health make one of `health`; `part` of
   // `parts`: which of its waves a fight of the story's is at.
-  const battle = {health:HEALTH,tough:trial.tough,shots:3,part:0,parts:0,gap:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,arcs:[],best,record:false,
+  // `more`: so many seconds further teams may still set out, in a fight that is
+  // to last a while; `extra`: how many of them have.
+  const battle = {health:HEALTH,more:0,extra:0,tough:trial.tough,shots:3,part:0,parts:0,gap:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,arcs:[],best,record:false,
     news:null,camp:null,inside:null,camps,round:1,time:0,get down() { return player.down },last:{way:new Vector3()},step,struck,hit,reset,call,heard,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
     // `out`, past that; `told`, by which the others hear of what is for all.
@@ -43,7 +47,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
-  let moved = 0, late = null, coming = 0, since = 0, wave = waveOf(1), tries = 0, wait = 0, fails = 0, awake = false, source = null, first = null
+  let age = 0, side = null, moved = 0, late = null, coming = 0, since = 0, wave = waveOf(1), tries = 0, wait = 0, fails = 0, awake = false, source = null, first = null
   const at = new Vector3()
   // What is for all of them: `news`, `cue` a sound.
   function gain({news = null, cue = null}) {
@@ -58,7 +62,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   function reset({fell = false, won = false} = {}) {
     const kept = camps && !story ? {score:Math.round(battle.score*(fell ? .8 : 1)),kills:battle.kills,heads:battle.heads,time:won ? 0 : battle.time,
       wave:won ? 0 : Math.max(0,battle.wave-(battle.state === 'fight' ? 1 : 0)),round:battle.round+(won ? 1 : 0)} : null
-    Object.assign(battle,{health:HEALTH,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,record:false,news:null,again:false,part:0,parts:0,gap:0,bleed:0,out:false})
+    Object.assign(battle,{health:HEALTH,more:0,extra:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,record:false,news:null,again:false,part:0,parts:0,gap:0,bleed:0,out:false})
     battle.arcs.length = 0
     player.down = awake = false
     coming = since = tries = wait = fails = moved = 0
@@ -73,22 +77,53 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     else camps?.regroup()
   }
   // The story's: a fight of so many waves, `done` of them already won.
-  // `from`: the post they set out from, if any (its id).
+  // `from`: the post they set out from, if any (its id). `force.least`: till it
+  // has gone on for so many seconds another team comes as soon as the last is
+  // all but down, a few men, from another side, with no pause between.
   function call(force, from = null, done = 0) {
     wave = {team:TEAM,...force}
     source = from && camps?.list.find(c => c.id === from && c.owner === 'foe') || null
     battle.parts = wave.waves
     battle.part = Math.min(done,wave.waves-1)
     const before = foes.hunters ?? 0
+    age = battle.extra = 0
+    side = null
+    battle.more = soon()
     muster()
     battle.left += before
   }
+  const soon = () => wave.least ? Math.max(0,wave.least-WARN-age) : 0
+  // The next of them: some three in four of the usual team, the same whenever
+  // it is fought, and never more about at once than there are bodies for.
+  const thin = () => battle.more > 0 && battle.part >= battle.parts && !coming && battle.left <= Math.max(1,wave.team >> 2)
+  function swell() {
+    const team = teamOf(crew.list.length), dice = seeded((wave.seed ?? 0)+7919*++battle.extra)
+    battle.left = Math.max(0,battle.left)
+    coming = Math.min(Math.round(team*(.7+.3*dice())),BODIES-battle.left)
+    battle.left += coming
+    kinds = dealt(wave.roles,coming,0,drawn,dice)
+    if (kinds.length) drawn = [...kinds]
+    plates = tries = moved = wait = 0
+    battle.raid = late = null
+    bind()
+  }
+  // Someone badly hurt with nothing to bind it finds a bag near by.
+  function bind() {
+    if (battle.health < 60 && !kits.carried && !kits.list.length) for (let k = 0; k < 24; k++) {
+      const turn = Math.random()*6.283, r = 5+Math.random()*6, x = motor.position.x+Math.cos(turn)*r, z = motor.position.z+Math.sin(turn)*r
+      if (!ground.open(Math.floor(x),Math.floor(z))) continue
+      kits.add(at.set(x,ground.height(x,z),z),'medkit')
+      break
+    }
+  }
+  // Whether a place lies where the last team came from, as he sees it.
+  const same = spot => { const {x,z} = motor.position; return !!side && Math.cos(Math.atan2(spot.x-x,spot.z-z)-Math.atan2(side.x-x,side.z-z)) > .5 }
   // They have been left behind: no more come, and those about are nobody's to
   // count till the next fight, which takes them in.
   function ease() {
     if (battle.state !== 'fight' && battle.state !== 'gap') return
     battle.state = 'calm'
-    battle.left = coming = 0
+    battle.left = coming = battle.more = 0
     battle.raid = late = null
   }
   // How many more of this wave have a shield: the first few of them.
@@ -108,7 +143,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       // A far place out of sight; then a nearer one; then, out on a quay where
       // all lies open, one in sight but far off; at long last any.
       const far = ++tries < 30, bare = tries >= 55, spot = foes.gate(ctx.camera,!bare,far ? FROM[0] : bare && tries < 85 ? 46 : CLOSE,far ? FROM[1] : 62)
-      if (!spot) return null
+      if (!spot || battle.extra && tries < 24 && same(spot)) return null
+      side = {x:spot.x,z:spot.z}
       battle.raid = {...spot,bare,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)}
       share({cue:'wave',news:{...words('Địch sắp tới',battle.raid.n+' lính · tìm chỗ nấp',3.4),from:{x:spot.x,z:spot.z}}})
       return null
@@ -261,7 +297,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     share({cue:'goal',news:words('Toán trưởng đã gục','Cả toán hoảng loạn, xông lên!',2.6)})
   }
   // How the fight stands, for the others.
-  const TOLD = ['state','part','parts','gap','left','wave','score','clock','round','time']
+  const TOLD = ['state','part','parts','gap','more','extra','left','wave','score','clock','round','time']
   function pack() { return [...TOLD.map(k => typeof battle[k] === 'number' ? Math.round(battle[k]*100)/100 : battle[k]),wave.team,battle.raid && ['x','z','n','left'].map(k => Math.round(battle.raid[k]*10)/10)] }
   function follow(list) {
     const was = battle.state
@@ -296,10 +332,12 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       battle.clock -= dt
       if (battle.clock <= 0 && ground.ready && !camps?.engaged && !battle.prowl?.engaged) next()
     }
+    if (!battle.following && (battle.state === 'fight' || battle.state === 'gap')) { age += dt; battle.more = soon() }
     if (!battle.following && battle.state === 'gap' && (battle.gap = Math.max(0,battle.gap-dt)) <= 0 && !camps?.engaged && !hounds()) muster()
     // The next team's way is told while they still draw breath.
     if (!battle.following && battle.state === 'gap' && !source && battle.gap <= WARN && !hounds()) told(dt)
     if (battle.following) { if (battle.raid) battle.raid.left = Math.max(0,battle.raid.left-dt) } else if (battle.state === 'fight') {
+      if (thin()) swell()
       const back = foes.strayed()
       if (back) { coming += back; kinds.push(...foes.astray?.() ?? []) }
       // A patrol or a watch has him: they wait till it is done with.
@@ -346,7 +384,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
         if (story && battle.part < battle.parts) {
           battle.state = 'gap'
           battle.gap = LULL
-          share({cue:'rest',news:words('Tiếp viện tới sau '+LULL+' giây','Đã xong đợt '+battle.part+'/'+battle.parts+' · tranh thủ băng bó',3)})
+          share({cue:'rest',news:words('Tiếp viện tới sau '+LULL+' giây','Đã xong đợt '+battle.part+(battle.more > 0 ? '' : '/'+battle.parts)+' · tranh thủ băng bó',3)})
         } else if (story) {
           battle.state = 'calm'
           share({cue:'rest',news:words('Hết địch','',2.4)})
@@ -359,13 +397,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
           if (source.men > 0) share({news:words('Xong đợt '+battle.wave,'Tiếp viện tới sau '+LULL+' giây · tranh thủ băng bó',3)})
           else if (source.owner === 'foe') share({news:words(source.name+' hết quân tiếp viện','Tới dọn lính canh và chiếm lấy',4)})
         }
-        // Someone badly hurt with nothing to bind it finds a bag near by.
-        if (battle.health < 60 && !kits.carried && !kits.list.length) for (let k = 0; k < 24; k++) {
-          const turn = Math.random()*6.283, r = 5+Math.random()*6, x = motor.position.x+Math.cos(turn)*r, z = motor.position.z+Math.sin(turn)*r
-          if (!ground.open(Math.floor(x),Math.floor(z))) continue
-          kits.add(at.set(x,ground.height(x,z),z),'medkit')
-          break
-        }
+        bind()
       }
     } else if (battle.state === 'lost' || battle.state === 'won') battle.clock += dt
     foes.step(t,dt,battle.state === 'lost' ? 0 : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(crew.list.length) : wave.shooters)
