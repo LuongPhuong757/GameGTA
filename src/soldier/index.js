@@ -58,7 +58,7 @@ import {createFilm} from './film/index.js'
 import {BRIDGES} from './film/script.js'
 import {createCrew} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
-import {createScore} from './score.js'
+import {SOONER,createScore} from './score.js'
 import {bridgeTone,createKeeper,createWatch,moodOf} from './mood.js'
 import {createSquad,modeOf} from '../squad/index.js'
 import {createSquadHud} from '../squad/hud.js'
@@ -143,6 +143,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // All who play together: alone, till others join (squad/).
   const crew = createCrew({motor,player,ground,arms,survey:() => createGround(motor.geo,motor.feet,HILLS)})
   const far = (name,at,away) => {
+    if (name === 'distant' && away < 80) score.shot()
     const near = Math.max(0,1-away/95), l = Math.hypot(at.x-ctx.camera.position.x,at.z-ctx.camera.position.z) || 1
     const side = ((at.x-ctx.camera.position.x)*Math.cos(lens.yaw)-(at.z-ctx.camera.position.z)*Math.sin(lens.yaw))/l
     say(name,near,side*Math.min(1,l/6))
@@ -362,7 +363,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // tried out, unless the address asks for it.
   const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
   if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
-    play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),look:() => squad.looks.look()})
+    play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),music:() => !!score.playing,look:() => squad.looks.look()})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.
@@ -370,7 +371,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : null,open:() => riddles?.open}), keeper = createKeeper()
   fired.push(score.shot)
   function play(dt) {
-    const said = speech.heard || speech.soft
+    const said = speech.due < SOONER || speech.soft
     score.step(dt,{mood:keeper(dt,moodOf(feel(dt))),talk:!!story?.now.line || speech.busy || said,said,quiet:voice.radio?.()})
   }
   const dipped = [true,true]

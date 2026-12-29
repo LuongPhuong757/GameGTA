@@ -11,23 +11,34 @@
 // a little before, after everything else the page asks for.
 //
 // score.step(dt, {mood, talk, said, quiet}) each tick: `mood`, what mood.js
-// says; `talk`, someone has something to say; `said`, a voice is heard now;
-// `quiet`, the player's own radio takes the place of the way's music.
-// score.hold(on): the game stands still. score.shot(): he has fired.
-// `score.on`: his radio has to be still.
+// says; `talk`, someone has something to say; `said`, a voice is heard, or
+// will be in SOONER; `quiet`, the player's own radio takes the place of the
+// way's music. score.hold(on): the game stands still. score.shot(): he has
+// fired, or another near him. `score.on`: his radio has to be still.
 import {readPack} from './speech.js'
 import {PIECES} from './score-table.js'
 
 // Which piece goes with a mood; where there are two, by turns from chapter to
-// chapter. And how loud: the pieces are all -20 LUFS, the voices about as much.
+// chapter.
 export const PLAYS = {
   walk:['the-long-dark','undertow'],tense:['intervention'],fight:['juggernaut','emergent'],boss:['goliath'],riddle:['time-and-space'],
   tender:['in-this-moment'],sorrow:['she-moved-mountains'],rise:['resolutions'],film:['uprising']}
-export const LEVEL = {walk:.24,tense:.26,fight:.25,boss:.32,riddle:.22,tender:.27,sorrow:.34,rise:.38,film:.40}
 export const pieceOf = (mood, chapter = 1) => { const all = PLAYS[mood]; return all ? all[(chapter-1)%all.length] : null }
-// Under a word: so much less of it all, and in decibels, of what lies where
-// the words do; under a shot of his.
-export const UNDER = {said:.45,words:-6,shot:.7}
+// How loud, all in decibels. VOICE: the voices as they come out of the game,
+// in LUFS (measured: Cắt -18, Vy, by radio, -14, all together -16). The music
+// lies so far below them while nobody speaks (`still`) and under their words
+// (`words`), and `shot` lower yet while there is firing. Of what is taken off
+// under words, `dip` is taken where the words are. TRIM: a mood that is to be
+// louder or softer than the others.
+export const VOICE = -16, UNDER = {still:-8,words:-14,shot:-3,dip:-4}, TRIM = {}
+// The pieces as they lie in their files, in LUFS; what the dip takes off by itself.
+const PIECE = -20, DIPPED = -.5
+const gainOf = db => 10**(db/20)
+export const levelOf = mood => gainOf(VOICE+UNDER.still-PIECE+(TRIM[mood] ?? 0))
+// Before a word it goes down SOONER, and over FALL seconds; it stays down
+// STAYS after it, and is back in RISE.
+export const SOONER = .15
+const FALL = .12, STAYS = .35, RISE = .7, FIRES = .4
 // In seconds: how a mood comes and goes; how still it is after a death.
 export const FADE = {in:2.5,out:2.5,fight:1.5,after:3,sorrow:3,gone:.8}, STILL = 4.5
 // The parts run into each other over JOIN; the next is decoded AHEAD of its
@@ -42,8 +53,8 @@ const home = name => new URL('music/'+name,location.href.replace(/[?#].*$/,'').r
    `wanted`: () => whether music is on; `chapter`: its number. */
 export function createScore({ctx, wanted = () => true, chapter = 1, get = url => fetch(url,{priority:'low'}), url = home, table = PIECES}) {
   const packs = new Map(), left = new Map()
-  let desk = null, now = null, going = [], mood, held = false, time = 0, from = 0, talked = 0, fired = 0, soon = 0, dip = 1, cut = 0, turn = 0
-  const score = {on:false,step,hold,shot() { fired = .4 },ready:bring,
+  let desk = null, now = null, going = [], mood, held = false, time = 0, from = 0, talked = 0, fired = 0, spoken = 0, soon = 0, dip = 1, cut = 0, turn = 0
+  const score = {on:false,step,hold,shot() { fired = FIRES },ready:bring,
     get playing() { return now?.name ?? null },get mood() { return mood ?? null },get level() { return now ? now.want*dip : 0 },
     // For the tools: how many recordings are held, decoded or not, in bytes.
     get kept() { let packed = 0, open = 0; for (const p of packs.values()) packed += p.pack?.buffer.byteLength ?? 0; for (const v of [now,...going]) for (const s of v?.parts ?? []) open += s.buffer.length*s.buffer.numberOfChannels*4; return {packed,open} },
@@ -149,6 +160,7 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
   function step(dt, {mood:to = null, talk = false, said = false, quiet = false} = {}) {
     time += dt
     fired -= dt
+    spoken = said ? STAYS : spoken-dt
     talked = talk ? LINGER : Math.max(0,talked-dt)
     const was = mood
     if (to !== mood) {
@@ -170,12 +182,12 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
       now = null
       if (going.length > 1) { const v = going[0]; v.gain.gain.setTargetAtTime(0,bell.currentTime,.08); v.ends = Math.min(v.ends,bell.currentTime+.4) }
     }
-    if (pack && !now && time >= from) begin(name,pack,LEVEL[mood],mood === 'fight' || mood === 'boss' ? FADE.fight : mood === 'sorrow' ? FADE.sorrow : FADE.in)
+    if (pack && !now && time >= from) begin(name,pack,levelOf(mood),mood === 'fight' || mood === 'boss' ? FADE.fight : mood === 'sorrow' ? FADE.sorrow : FADE.in)
     if (now) {
       if (!now.busy && now.at !== null && now.at-bell.currentTime < AHEAD) decode(now)
-      const less = (said ? UNDER.said : 1)*(fired > 0 ? UNDER.shot : 1), words = said ? UNDER.words : 0
-      if (less !== dip) { desk.all.gain.setTargetAtTime(less,bell.currentTime,less < dip ? .08 : .7); dip = less }
-      if (words !== cut) { cut = words; desk.words.gain.setTargetAtTime(words,bell.currentTime,words ? .1 : .7) }
+      const under = spoken > 0, less = gainOf((under ? UNDER.words-UNDER.still-DIPPED : 0)+(fired > 0 ? UNDER.shot : 0)), words = under ? UNDER.dip : 0
+      if (less !== dip) { desk.all.gain.setTargetAtTime(less,bell.currentTime,(less < dip ? FALL : RISE)/3); dip = less }
+      if (words !== cut) { cut = words; desk.words.gain.setTargetAtTime(words,bell.currentTime,(words ? FALL : RISE)/3) }
       // What is likely next, one at a time, once this one is well under way.
       if ((soon += dt) > 6) { soon = 0; const next = SOON.map(m => pieceOf(m,chapter)).find(n => !packs.get(n)); if (next && ![...packs.values()].some(p => p.busy)) bring(next) }
     }

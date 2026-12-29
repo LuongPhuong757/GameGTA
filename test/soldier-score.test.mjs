@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,statSync} from 'node:fs'
-import {FADE,LEVEL,PLAYS,STILL,UNDER,createScore,pieceOf} from '../src/soldier/score.js'
+import {FADE,PLAYS,STILL,UNDER,VOICE,createScore,levelOf,pieceOf} from '../src/soldier/score.js'
 import {PIECES} from '../src/soldier/score-table.js'
 import {MOODS} from '../src/soldier/mood.js'
 import {readPack} from '../src/soldier/speech.js'
@@ -13,7 +13,7 @@ const open = name => { const b = readFileSync(file(PIECES[name].file)); return r
 test('every mood has its music and is loud enough to say so; all of it under 20 MB, all of it named', () => {
   const said = readFileSync(file('CREDITS.md'),'utf8')
   let all = 0
-  for (const mood of MOODS) { assert.ok(LEVEL[mood] > 0); for (const name of PLAYS[mood]) assert.ok(PIECES[name],name) }
+  for (const mood of MOODS) { assert.ok(levelOf(mood) > 0 && levelOf(mood) < 1); for (const name of PLAYS[mood]) assert.ok(PIECES[name],name) }
   for (const [name,{file:f,long,loop}] of Object.entries(PIECES)) {
     assert.ok(existsSync(file(f)),f)
     all += statSync(file(f)).size
@@ -81,15 +81,18 @@ test('one gives way to the other; after a death nothing for a while', async () =
 test('lower under a word and under his own shot; his radio only on the way', async () => {
   const {score,run} = bench()
   await run(2,{mood:'walk'})
-  assert.equal(score.level,LEVEL.walk)
+  const db = () => 20*Math.log10(score.level)-20-VOICE, near = (a, b) => assert.ok(Math.abs(a-b) < 1.01,a+' '+b)
+  near(db(),UNDER.still)
   assert.equal(score.on,false)
   await run(.2,{mood:'walk',talk:true,said:true})
-  assert.ok(Math.abs(score.level-LEVEL.walk*UNDER.said) < 1e-9)
+  near(db(),UNDER.words)
+  await run(.2,{mood:'walk',talk:true})
+  near(db(),UNDER.words)
   assert.equal(score.on,true)
   await run(5,{mood:'walk'})
   assert.equal(score.on,false)
   score.shot(); await run(.1,{mood:'walk'})
-  assert.ok(Math.abs(score.level-LEVEL.walk*UNDER.shot) < 1e-9)
+  near(db(),UNDER.still+UNDER.shot)
   await run(5,{mood:'walk',quiet:true})
   assert.equal(score.playing,null)
   await run(2,{mood:'fight',quiet:true})

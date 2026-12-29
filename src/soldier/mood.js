@@ -61,8 +61,9 @@ export const bridgeTone = lines => lines.some(l => facts(l[2]).some(v => GONE.te
 
 /* `s`: {film: the mood of the one that is on; lost: he is down for good; done:
    the chapter is over; last: the tone it ended on; kind: of the beat; tone: of
-   the beat; open: he has a riddle in his hands; hot: there is shooting; near:
-   someone of the enemy is about, or he is being looked for} */
+   the beat; open: he has a riddle in his hands; hot: there is shooting; siege:
+   there was, and more of the same fight is to come; near: someone of the enemy
+   is about, or he is being looked for} */
 export function moodOf(s) {
   if (s.film) return s.film
   if (s.lost) return null
@@ -74,6 +75,8 @@ export function moodOf(s) {
   if (s.open) return 'riddle'
   if (s.kind === 'solve' || s.kind === 'choose') return s.near ? 'tense' : 'riddle'
   if (s.tone) return s.tone
+  // Between one team and the next it is one fight.
+  if (s.siege) return 'fight'
   return s.near ? 'tense' : 'walk'
 }
 
@@ -85,7 +88,7 @@ const NEAR = 45, SEEN = 85, CLOSE = 40, OUT = 8
    chapter: its number}. The men are looked at some times a second only. */
 export function createWatch(env) {
   const seen = {hot:false,near:false}, s = {}
-  let left = 0, at = -2, tone = null, last = null
+  let left = 0, at = -2, tone = null, last = null, siege = false
   return function watch(dt) {
     const {battle, camps, patrols, guests, foes, story, chapter} = env, now = story?.now, beat = story?.beat
     if ((left -= dt) <= 0) {
@@ -106,7 +109,9 @@ export function createWatch(env) {
     s.kind = now?.done ? null : beat?.kind ?? null
     s.tone = tone
     s.open = !!env.open?.()
+    siege = (battle.state === 'fight' || battle.state === 'gap') && (siege || seen.hot)
     s.hot = seen.hot
+    s.siege = siege
     s.near = seen.near || battle.state === 'gap' || battle.state === 'fight' || !!battle.raid || !!camps?.engaged || !!patrols?.engaged || !!guests?.engaged || !!(now?.limit && now.at >= 0) || !!beat?.quiet && beat.kind !== 'talk'
     return s
   }
@@ -115,18 +120,22 @@ export function createWatch(env) {
 // How long a mood stays at the least; how long another must be wanted before it
 // comes; and how long there must have been no fight, or nobody near, before
 // that music goes. `SOONER`: if people have something to say.
-export const STAY = 8, SURE = 1.2, AFTER = {fight:10,boss:4,tense:5}, SOONER = 4
+export const STAY = 8, SURE = 1.2, AFTER = {fight:10,boss:4,tense:5,sorrow:4}, SOONER = 4
+// What is sad is not over with the last word.
+const MOURNS = 18
 // These wait for nothing.
 const ATONCE = new Set([null,'sorrow','film','boss'])
 /* No nervous changes: told each tick what is wanted, says what is played. */
 export function createKeeper(first = undefined) {
-  let mood = first, next = first, age = 0, wait = 0
+  let mood = first, next = first, age = 0, wait = 0, all = 0
   return function keep(dt, want) {
     age += dt
+    all += dt
     if (want === mood) { next = want; wait = 0; return mood }
     if (want !== next) { next = want; wait = 0 } else wait += dt
     const out = AFTER[mood] ?? SURE, need = want === 'fight' ? .5 : want === 'tense' || mood === 'tense' && want === 'riddle' ? SURE : want === 'tender' || want === 'riddle' || want === 'rise' ? Math.min(SOONER,out) : out
-    const now = mood === undefined || mood === null || mood === 'film' || ATONCE.has(want) || want === 'fight' && wait >= need || mood === 'fight' && want === 'tense' && wait >= out || !(mood === 'fight' && want === 'tense') && wait >= need && age >= STAY
+    // At the very start nothing has been heard yet.
+    const now = all < 3 || mood === undefined || mood === null || mood === 'film' || ATONCE.has(want) || want === 'fight' && wait >= need || mood === 'fight' && want === 'tense' && wait >= out || !(mood === 'fight' && want === 'tense') && wait >= need && age >= (mood === 'sorrow' ? MOURNS : STAY)
     if (now) { mood = want; age = wait = 0 }
     return mood
   }

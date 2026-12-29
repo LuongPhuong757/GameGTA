@@ -32,6 +32,9 @@ test('every exception is still said in its chapter, and every tone is a mood', (
 test('no nervous changes; a fight comes soon and goes late, a death at once', () => {
   const keep = createKeeper(), run = (want, s) => { let m; for (let t = 0; t < s; t += .1) m = keep(.1,want); return m }
   assert.equal(keep(.1,'walk'),'walk')
+  assert.equal(keep(.1,'tender'),'tender','at the start at once')
+  assert.equal(keep(.1,'walk'),'walk')
+  run('walk',3)
   assert.equal(run('tense',2),'walk','it has only just begun')
   assert.equal(run('tense',STAY),'tense')
   assert.equal(run('fight',.3),'tense')
@@ -45,6 +48,8 @@ test('no nervous changes; a fight comes soon and goes late, a death at once', ()
   for (let i = 0; i < 600; i++) { const m = keep(.1,i%20 < 10 ? 'walk' : 'tense'); if (m !== was) { n++; was = m } }
   assert.ok(n <= 1,n+' changes')
   assert.equal(keep(.1,'sorrow'),'sorrow')
+  assert.equal(run('walk',15),'sorrow')
+  assert.equal(run('walk',4),'walk')
   assert.equal(keep(.1,null),null)
   assert.equal(keep(.1,'walk'),'walk')
 })
@@ -56,6 +61,10 @@ test('read from the game: who is about, and what beat it is', () => {
   men[0].away = 30; assert.equal(mood(),'tense')
   Object.assign(men[0],{calm:false,seen:true}); assert.equal(mood(),'fight')
   men[0].dead = true; assert.equal(mood(),'walk')
+  // One team is down, the next on its way.
+  men[0].dead = false; battle.state = 'fight'; assert.equal(mood(),'fight')
+  men[0].dead = true; battle.state = 'gap'; assert.equal(mood(),'fight')
+  battle.state = 'calm'; assert.equal(mood(),'walk')
   battle.raid = {left:5}; assert.equal(mood(),'tense')
   battle.raid = null; now.at = 1; assert.equal(mood(),'tender')
   now.at = 2; now.done = true; assert.equal(mood(),'rise')
