@@ -3,7 +3,9 @@
 // story has them. `who`: {place, yaw, seed, hide, hurt}: which of a chapter's
 // places they are at; the beats, by their kind, in which they keep low; and
 // the one from which they hold their arms about them, badly hurt; `gone`: the
-// one from which they have left; `dx`, `dz`: how far they are from the place.
+// one from which they have left; `dx`, `dz`: how far they are from the place,
+// turned with it where it has a `yaw` of its own (houses.js); `bound`: the last
+// beat in which they are tied up, and a round at them is paid for.
 import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
@@ -57,8 +59,8 @@ export function createPerson(ctx, seed, yaw = 0) {
       real.draw(list,1)
     }}
 }
-export function createFriend(ctx, {place, yaw = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, dx:aside = 0, dz:along = 0}) {
-  const person = createPerson(ctx,seed,yaw), {actor,shade} = person
+export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, bound = -1, dx:aside = 0, dz:along = 0}) {
+  const person = createPerson(ctx,seed,own), {actor,shade} = person
   const luggage = new T.Mesh(new T.BoxGeometry(.66,.3,.34).translate(0,.15,-.08),new T.ShaderMaterial({name:'Friend luggage',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
     vertexShader:'varying vec3 n_,p_; void main(){ p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_;
@@ -69,16 +71,25 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
   luggage.visible = false
   luggage.userData.dynamic = true
   ctx.scene.add(luggage)
-  let clock = 0, forward = STEP, hit = 0
+  let clock = 0, forward = STEP, hit = 0, yaw = own, facing = null
+  const where = now => {
+    const spot = now.places[place]
+    if (!spot || now.at >= gone) return null
+    const c = Math.cos(spot.yaw ?? 0), s = Math.sin(spot.yaw ?? 0)
+    return {x:spot.x+aside*c+along*s,y:spot.y,z:spot.z-aside*s+along*c,turn:spot.yaw ?? 0}
+  }
   return {actor,
+    // Where they sit bound, or null.
+    held:now => now.at <= bound ? where(now) : null,
     step(dt, now, body, eye) {
       clock += dt
-      const spot = now.places[place], at = spot && now.at < gone ? {x:spot.x+aside,y:spot.y,z:spot.z+along} : null, far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
+      const at = where(now), far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
       const seen = far < 160
       shade.visible = luggage.visible = seen
       if (!person.ready) return
       if (!seen) return person.hide()
       const low = hide.includes(now.at)
+      if (at.turn !== facing) { facing = at.turn; actor.yaw = yaw = own+facing }
       forward += ((low ? .06 : STEP)-forward)*(1-Math.exp(-6*dt))
       luggage.position.set(at.x,at.y,at.z)
       luggage.rotation.y = yaw

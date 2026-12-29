@@ -14,14 +14,15 @@
 import {TEAM,teamOf} from './growth.js'
 import {createCrew} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
+import {posts} from './story/houses.js'
 
 // Seconds out of sight till they search, how long and how far about; how far
 // off they are dropped; how near captors are put there; how far a shot is
 // heard; and from which doubt one goes to look.
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
-const GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6
+const GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
 
-export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8}) {
+export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
   let at = -2, wait = 0, clock = 0, last = null, turn = 0
   const fired = () => crew.list.reduce((n,c) => n+(c.shots || 0),0)
@@ -34,9 +35,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     t.home = {x:places[0].x,z:places[0].z,r:t.place ? 7 : ROUND,yaw:places[0].yaw ?? 0,down:[],chase:false,quiet:() => fell(t)}
     t.home.killed = t.home.quiet
     for (const [k,p] of places.entries()) {
-      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0)})
+      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0),...p.patch && {patch:p.patch}})
       if (!man) { t.n--; continue }
-      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw})
+      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw,round:p.round ?? null,stays:!!p.stays})
       t.men.push(man)
     }
     if (!t.men.length) return null
@@ -105,8 +106,22 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     const places = Array.from({length:n},(_,k) => ({x:x+(k-(n-1)/2)*2.4,z}))
     return raise(places,{ends:[[x,z]],side:true,shields})
   }
-  // Round a place, their backs to it.
+  // There are only so many men: those who watch a post far from the squad, and
+  // know nothing of it, make room (camps.js puts them back when there is some).
+  function yieldTo(n) {
+    const spare = foes.men.filter(m => (!m.on || m.dead) && !m.kept).length, off = m => crew.off(m.march.position.x,m.march.position.z)
+    for (const m of foes.men.filter(m => m.on && !m.dead && m.camp && m.calm && !m.seen && off(m) > AFAR).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare))) foes.dismiss(m)
+  }
+  // Round a place, their backs to it; or in the house where it is, one by those
+  // who are held, one or two round it outside, the rest from room to room.
   function captors(place, name, n, shields) {
+    const house = place.house && rooms.find(r => r.plan === place.house)
+    if (house) {
+      const all = posts(house,place.cell,n,ground)
+      if (!all || all.length < Math.min(n,3)) return null
+      yieldTo(all.length)
+      return raise(all,{place:name,shields})
+    }
     const places = []
     for (let k = 0; k < 60 && places.length < n; k++) {
       const a = k*2.4+.6, r = 2.8+k*.09, x = Math.floor(place.x+Math.cos(a)*r), z = Math.floor(place.z+Math.sin(a)*r)

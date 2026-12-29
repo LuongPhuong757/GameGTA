@@ -64,6 +64,7 @@
 .war .banner {position:absolute;left:0;right:0;top:21%;text-align:center;animation:war-in .28s ease-out}
 .war .banner b {display:block;font-size:clamp(38px,5.4vw,70px);line-height:1.15;text-transform:uppercase}
 .war .banner span {font-size:18px}
+.war .banner.bad b {color:#ff5a4d}
 @keyframes war-in {from{transform:translateY(-14px);opacity:0}}
 .war .card {position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:min(440px,88vw);padding:26px 34px 28px;text-align:center;
   background:rgba(16,18,22,.86);border-top:3px solid var(--red);text-shadow:none;animation:war-card .3s ease-out}
