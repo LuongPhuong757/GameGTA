@@ -17,6 +17,7 @@ import {Vector3} from 'three'
 import {FIELD} from '../foes.js'
 import {createCrew} from '../../squad/crew.js'
 import {met} from './director.js'
+import {createDeed} from './deed.js'
 
 // How far a guard sees well, and to the sides of where he looks (radians);
 // from where he turns to look; how near men are there at all.
@@ -79,14 +80,19 @@ const TOGETHER = 3
    by, stand, away, fate}, or what gives that for the story as it stands: the
    man of the beats with `spares`, `by` his way there, and `fate` the fact that
    says, after them, whether he goes `away` ('friend', or none), stays where he
-   is ('bound') or is shot ('dead'). `calls(facts)`: how long a call takes.
+   is ('bound') or is shot ('dead'): while a beat with `spares` still lasts, on
+   the moment that `shot` is in `now.broken` (director.js, a line that `sets`),
+   the rifle of the one of the squad nearest to him being up till then without
+   his asking (deed.js). `calls(facts)`: how long a call takes.
    See ../index.js for `env`. */
-export function createStealth({motor, drive, wrecks, arms, player, ground, foes, battle, say, far = null, crew = createCrew({motor,player,ground,arms})}, {teams, spares, calls = () => CALL}) {
+export function createStealth(env, {teams, spares, calls = () => CALL}) {
+  const {motor, drive, wrecks, arms, player, ground, foes, battle, say, crew = createCrew({motor,player,ground,arms})} = env
   if (drive) crew.drive ??= drive
   const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,name:t.name,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false,paces:null})))
   // The teams that have him; and those that have lost him, by how long they
   // have searched about where.
   const awake = new Set(), lost = new Map(), hunt = new Map()
+  const deed = createDeed(env)
   for (const g of list) {
     const all = list.filter(o => o.team === g.team)
     // What he fights from once alarmed: about where his team was.
@@ -278,7 +284,9 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
 
   function meet(dt, now, spare) {
     const who = typeof spares === 'function' ? spares(now) : spares
-    if (spare && !him) {
+    const fate = now.facts?.[who?.fate] ?? null
+    // Settled already, by one who has fallen since: he is not there again.
+    if (spare && !him && !fate) {
       const [x,z] = who.from, [a,b] = who.stand, man = foes.enlist({x,z},1,{home:{x:a,z:b,r:1,yaw:0,quiet() {},down:[]}})
       if (!man) return
       Object.assign(man,{safe:true,range:0,aim:true,way:[...(who.by ?? []).flat(),a,b]})
@@ -295,10 +303,14 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     if (man.dead) return
     him.age += dt
     man.calm = true
+    if (spare && fate === 'dead') {
+      deed.by ??= crew.nearest(at.x,at.z).id ?? 0
+      if (who.shot && now.broken[who.shot]) return shoot(man,p)
+    }
     // The rifle comes down as the player answers him; then it is settled.
     if (spare) man.aim = now.said-spoke < 2 || !!now.line && now.line.who !== 'Cắt' && now.said-spoke < 3
     if (!him.left && !spare) {
-      Object.assign(him,{left:true,age:0,fate:now.facts?.[who.fate] ?? null})
+      Object.assign(him,{left:true,age:0,fate})
       if (him.fate === 'dead') return shoot(man,p)
       if (him.fate !== 'bound') { man.way = who.away.flat(); if (him.fate) dismissed() }
     }
@@ -311,7 +323,7 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
   function shoot(man, p) {
     const at = man.march.position, way = new Vector3().subVectors(at,p).setY(0).normalize()
     Object.assign(man,{safe:false,aim:false,plate:0})
-    say('shot')
+    if (deed.by === null) say('shot')
     foes.wound({man,damage:9999,part:'head',at:at.clone().setY(at.y+1.5)},way)
     lay(man,at.x,at.z,true)
   }
@@ -332,6 +344,8 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
     get calling() { return call },words:() => WORDS[mood],
     // Whether those of that name are all down.
     down:name => { const all = list.filter(g => g.name === name && fits(g)); return !!name && all.length > 0 && all.every(g => g.down) },
+    // How many of all who are there, as the story stands, are still up.
+    get left() { return list.filter(g => !g.down && fits(g)).length },
     // Whether a team has him: others hold off meanwhile (../battle.js).
     get engaged() { return list.some(g => awake.has(g.team) && here(g) && !g.man.safe && g.man.away < FIELD) },
     get him() { return him },
@@ -353,11 +367,14 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
       ring(dt,now)
       mood = call ? 3 : list.some(g => awake.has(g.team) && here(g)) ? 2 : hunt.size ? 1 : 0
       meet(dt,now,!!beat?.spares)
+      deed.step(dt,him?.man ?? null)
       shown.length = 0
       if (call) shown.push({name:call.g.man.name,at:call.g.man.march.position,share:Math.max(0,call.t/calls(now.facts ?? {})),sure:true,calls:true})
       if (watch) for (const g of list) if (here(g) && g !== call?.g && (g.sure > 0 || g.doubt > .06 && !awake.has(g.team)) )
         shown.push({name:g.man.name,at:g.man.march.position,share:awake.has(g.team) ? 1 : g.doubt,sure:g.sure > 0})
     },
+    // What his hands do without him (../index.js).
+    hands:input => deed.hands(input),
     // Everyone back at his place; a team wholly down stays down when the
     // player comes back (`now.at` >= 0), and none does at a new start.
     reset(now) {
@@ -367,16 +384,20 @@ export function createStealth({motor, drive, wrecks, arms, player, ground, foes,
       awake.clear(); lost.clear(); hunt.clear()
       bodies.length = 0
       him = call = null
+      deed.reset()
       mood = 0
       had = -1
       shots = fired(); bangs = wrecks?.bangs
       shown.length = 0
     },
     // For the other machines: how it stands, and the marks over their heads.
-    pack:() => [[-1,mood],...shown.map(s => [s.name,Math.round(s.share*100)/100,s.sure ? 1 : 0])],
+    pack:() => [[-1,mood],...deed.by === null || !him ? [] : [[-2,deed.by,him.man.name]],...shown.map(s => [s.name,Math.round(s.share*100)/100,s.sure ? 1 : 0])],
     watch(dt, told) {
       shown.length = mood = 0
-      for (const [name,share,sure] of told ?? []) if (name < 0) mood = share; else if (foes.men[name]?.on) shown.push({at:foes.men[name].march.position,share,sure:!!sure})
+      const one = (told ?? []).find(([name]) => name === -2), at = one && foes.men[one[2]]
+      if (one) deed.by = one[1]
+      deed.step(dt,at ?? null)
+      for (const [name,share,sure] of told ?? []) if (name === -1) mood = share; else if (name < 0) continue; else if (foes.men[name]?.on) shown.push({at:foes.men[name].march.position,share,sure:!!sure})
       // The bodies lie as long there.
       for (const m of foes.men) {
         if (!m.on || !m.dead || !m.home) { lying.delete(m); continue }

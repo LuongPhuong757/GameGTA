@@ -61,7 +61,7 @@ export function createSquad(env) {
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get aiming() { return arms.ready }, get name() { return looks.nameOf(self.id) }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
-  let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0
+  let link = null, host = 1, epoch = 0, due = {own:0,fight:0,story:0,cars:0}, last = 0, spoke = 0, shot = 0, arriving = false, world = null, ordered = false, press = false, told = null, heard = 0, credit = 0
   const send = (who, data) => link?.send(who,data), all = data => send(0,data)
   const voice = squad.voice = createVoice({raw:(bytes, full) => !!link?.raw(bytes,full)})
   const mateOf = id => squad.mates.find(m => m.id === id)
@@ -254,8 +254,10 @@ export function createSquad(env) {
     if (!squad.on || !link?.open || crew.list.length < 2) return
     for (const key in due) due[key] -= dt
     if (due.own <= 0) { due.own = Math.max(0,due.own+OWN); all({me:word()}) }
-    if (due.story <= 0) {
+    // At once when someone else speaks, or no one any more.
+    if (due.story <= 0 || story && story.now.said !== spoke) {
       due.story = STORY
+      spoke = story?.now.said
       if (squad.lead) all({tale:{e:epoch,s:story?.snapshot() ?? null,c:camps?.pack() ?? null}})
     }
     if (squad.lead && due.fight <= 0) { due.fight = Math.max(0,due.fight+FIGHT); all({fight:fight()}) }

@@ -200,8 +200,8 @@ test('chapter 2 can be walked through Venice, over its bridges and past the work
 test('chapter 4 can be walked through Kyoto, to each place the ledger may be in, and out by both ways', () => {
   const pond = brim(1), water = (x,z) => { let k = false; for (let i = 0, j = pond.length-2; i < pond.length; j = i, i += 2) if ((pond[i+1] > z) !== (pond[j+1] > z) && x < (pond[j]-pond[i])*(z-pond[i+1])/(pond[j+1]-pond[i+1])+pond[i]) k = !k; return k }
   const town = gardens({plain:true}).solids, works = solids(town3.WORKS), walls = geometry({shapes:town},new Vector3())
-  for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],-19,-17).length,0,'in a wall: '+(s.x+815)+' '+(s.z+1034))
-  const shapes = [...town,...works], geo = geometry({shapes},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,town3.HILLS)
+  for (const s of works) assert.equal(walls.query(s.x-.3,s.z-.3,s.x+.3,s.z+.3,[],Math.max(-19,s.y-s.h/2+.3),s.y-s.h/2+2.2).length,0,'in a wall: '+(s.x+815)+' '+(s.z+1034))
+  const shapes = [...town,...works,...town3.STEPS], geo = geometry({shapes},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,town3.HILLS)
   const know = (x,z) => { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,0,z)) }
   const open = (x,z) => ground.open(Math.floor(x),Math.floor(z)), {kyoto} = town3
   const {SETS,HIDES,WAYS} = town3, gate = kyoto(226,239)
@@ -218,8 +218,8 @@ test('chapter 4 can be walked through Kyoto, to each place the ledger may be in,
   walk([SETS[1].on,kyoto(268,120),kyoto(300,130),dance,kyoto(290,190),stair.foot])
   walk([kyoto(180,170),kyoto(200,110),kyoto(226,60),north.foot,kyoto(278,60),north.bar])
   walk([dance,kyoto(300,130),north.foot])
-  const beats4 = chapterOf(4).beats.filter(b => b.on && b.place !== 'kerb')
-  for (const {place,on:[x,z,y]} of beats4) if (y !== 4.8) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
+  const beats4 = chapterOf(4).beats.filter(b => b.on && b.place !== 'kerb' && b.place !== 'summit')
+  for (const {place,on:[x,z,y]} of beats4) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
   for (const s of SETS) { know(s.sheet[0],s.sheet[1]); assert.ok(open(...s.sheet)) }
   // Every guard's beat, and the way of the one who lets him go.
   const beats = [...town3.WATCH.flatMap(t => t.men.map(m => m.beat)),...HIDES.map(({brother:b}) => [b.from,...b.by,b.stand.slice(0,2),...b.away])]
@@ -233,7 +233,11 @@ test('chapter 4 can be walked through Kyoto, to each place the ledger may be in,
   march.reset([kyoto(402,186)[0],-19.1,kyoto(402,186)[1]],0)
   const [tx,tz,ty] = stair.end
   let t = 0
-  for (const [x,z] of [kyoto(402,97),[tx,tz]]) for (let n = 0; n < 60*25 && Math.hypot(march.position.x-x,march.position.z-z) > 1; n++)
+  // Past what stands on it now, by the way the enemy knows there.
+  know(...kyoto(402,110))
+  const past = ground.route(kyoto(402,170)[0],kyoto(402,170)[1],tx,tz,16000)
+  assert.ok(past,'no way up the hill')
+  for (const [x,z] of [...Array.from({length:past.length/2},(_,k) => past.slice(2*k,2*k+2)),[tx,tz]]) for (let n = 0; n < 60*25 && Math.hypot(march.position.x-x,march.position.z-z) > 1; n++)
     march.step(t += 1/60,1/60,{y:1},Math.atan2(-(x-march.position.x),-(z-march.position.z)))
   assert.ok(Math.hypot(march.position.x-tx,march.position.z-tz) < 1.1 && Math.abs(march.position.y-ty) < .3,'on the hill: '+march.position.toArray())
 })

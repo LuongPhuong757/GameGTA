@@ -213,7 +213,8 @@ export function createRifle(ctx, arms, sound = () => {}) {
     port = pull = burst = 0
     held = true
   }
-  // Before the pose: whether the rifle is up, and how wide it shoots.
+  // Before the pose: whether the rifle is up, and how wide it shoots. `raise`:
+  // it is, though he neither fires nor looks along it (story/deed.js).
   function hold(dt, input) {
     const swim = motor.action.mode === 'swim', down = !!input.trigger
     const spec = arms.gun
@@ -226,7 +227,7 @@ export function createRifle(ctx, arms, sound = () => {}) {
     if (down || input.sights) let1 = true
     // Asked to run, he drops the aim at once.
     else if (input.run && (input.x || input.y > -.1 && input.y)) let1 = false
-    arms.ready = !swim && (down || pull > 0 || !!input.sights || let1 && since < STAY || arms.reload >= 0 && let1)
+    arms.ready = !swim && (down || pull > 0 || !!input.sights || !!input.raise || let1 && since < STAY || arms.reload >= 0 && let1)
     if (!arms.ready) let1 = false
     if (input.sights) since = Math.max(0,Math.min(since,STAY-.45))
     arms.sightsNow += ((arms.sights ? 1 : 0)-arms.sightsNow)*(1-Math.exp(-13*dt))

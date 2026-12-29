@@ -158,6 +158,8 @@ export const sounds = {
     burst(bell,out,{type:'bandpass',from:2300,to:1700,q:1.1,length:.13,level:.11})
     tone(bell,out,{type:'square',from:1250,length:.05,level:.022,delay:.12})
   },
+  // No one at the other end of it: only the hiss.
+  static(bell, out) { burst(bell,out,{type:'bandpass',from:2100,to:1500,q:.8,length:.85,level:.07,attack:.02}); burst(bell,out,{type:'bandpass',from:1900,to:1300,q:.8,length:.85,level:.045,delay:.6,attack:.2}); burst(bell,out,{type:'bandpass',from:3400,to:2600,q:2,length:.5,level:.05,delay:.3,attack:.1}) },
   goal(bell, out) { for (const [k,f] of [440,660].entries()) tone(bell,out,{type:'triangle',from:f,length:.2,level:.12,delay:k*.11}) },
   // Cloth and straps, as he gets down.
   rustle(bell, out) { burst(bell,out,{type:'bandpass',from:900,to:420,q:.7,length:.2,level:.13,attack:.04}); burst(bell,out,{type:'bandpass',from:1700,to:900,q:1.2,length:.09,level:.07,delay:.12}) },
