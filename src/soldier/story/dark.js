@@ -25,6 +25,8 @@ export const LEVERS = at(-1.6,-1.75), LIST = at(18.4,-1.6)
 // Where the case with the ledger is put down, and Khôi with his back to the
 // park, a dozen metres off; `door`: the z he walks away to.
 export const DEAL = [-233,81], KHOI = {x:-233,y:STREET,z:68.6,yaw:0,door:47}
+// Where the case with the ledger was hidden: by the crate in the park.
+export const HIDDEN = [-230.6,14.4]
 // Candles along the way he walks: from the start to the park, and from there
 // on to the station.
 export const CANDLES = [[-206.6,-100],[-206.6,-90],[-206.6,-80],[-206.6,-70],[-210,-60],[-222,-62],[-229,-77],[-237,-94],[-250,-108.4],[-264,-109],[-278,-108],[-290,-109]]

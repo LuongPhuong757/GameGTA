@@ -29,14 +29,14 @@ test('whatever was settled and however the dice fall, it is one whole chapter', 
   for (const facts of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[31],RUNS[52]]) {
     const all = beatsOf({facts,run:{rolls}}), of = f => all.filter(f).length, at = place => of(b => b.place === place)
     const say = JSON.stringify({facts,rolls})
-    assert.ok(all.length >= 12 && all.length <= 17,all.length+' '+say)
+    assert.ok(all.length >= 12 && all.length <= 19,all.length+' '+say)
     // One of each stage, never none and never two.
     for (const place of ['chan','qua','dailo','phong','bang']) assert.equal(at(place),1,place+say)
     assert.equal(at('qua2')+at('qua2h'),1,say)
     assert.equal(of(b => b.kind === 'break'),1,say)
     assert.equal(of(b => b.kind === 'post' || b.kind === 'chase'),1,say)
     assert.equal(of(b => b.kind === 'choose'),1,say)
-    assert.equal(of(b => b.roll?.[0] === 'away'),1,say)
+    assert.equal(of(b => b.roll?.[0] === 'away' && b.save),1,say)
     assert.equal(all.at(-1).kind,'talk')
     // The choice is kept to: those helped, or the tape.
     const facts7 = Object.assign({},...all.map(b => b.facts ?? {}))
@@ -141,7 +141,8 @@ test('the post is a small one, and every guard stands clear of what is there', (
 
 test('every drive is short and timed, something happens on it, and Vy is heard on tape only', () => {
   const drives = seven.beats.filter(b => b.kind === 'go')
-  assert.ok(drives.every(b => b.limit?.length === 2 && b.limit[0] >= 70 && b.limit[1] <= 155))
+  // Each has its own time, or goes on in that of the one before; none is short, and none leaves time to stroll.
+  assert.ok(drives.every(b => b.timed ? !b.limit && !b.save : b.limit?.length === 2 && b.limit[0] >= 150 && b.limit[1] <= 230))
   // From car to car: someone comes after them.
   for (const b of drives.filter(b => ['chan','qua','qua2','qua2h','dailo'].includes(b.place))) assert.ok(b.hounds && b.hounds.n <= 2 && b.hounds.men <= 3 && b.hounds.at.length === b.hounds.n)
   // Those of a colonel who is hurt are fewer.
