@@ -298,7 +298,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
-    if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy) speech.stop()
+    if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on) speech.stop()
     speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
     if (now.at !== beat) { beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
     if (now.done) battle.clock += dt

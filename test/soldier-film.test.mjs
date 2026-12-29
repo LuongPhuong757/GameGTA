@@ -2,6 +2,7 @@
 // are as long as they are to be, and when one is seen of itself.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {BRIDGES,OPENING} from '../src/soldier/film/script.js'
 import {BRIDGE,cutAt,ways} from '../src/soldier/film/bridges.js'
 import {due,partAt,plan} from '../src/soldier/film/plan.js'
@@ -69,4 +70,9 @@ test('seen of itself once, then offered', () => {
   assert.equal(due({seen:false,begun:true}),'offer')
   assert.equal(due({seen:true,begun:true,asked:'1'}),'play')
   assert.equal(due({seen:false,begun:false,asked:'0'}),null)
+})
+
+test('the chapter, which has no line of its own yet, does not silence the film', () => {
+  const src = readFileSync(new URL('../src/soldier/index.js',import.meta.url),'utf8')
+  assert.match(src,/!now\.line && speech\.busy && !film\?\.on\) speech\.stop\(\)/)
 })
