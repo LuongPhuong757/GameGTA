@@ -11,6 +11,7 @@ import {pickHouse} from '../src/soldier/story/houses.js'
 import {HILLS,HOUSES,PORCH,WORKS} from '../src/soldier/story/isle.js'
 import {doors,lagoon,openings,rooms} from '../src/soldier/rooms/plans.js'
 import {gap} from '../src/soldier/slots.js'
+import {createDrums} from '../src/soldier/drums.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids,out} from '../src/soldier/posts.js'
 import {into} from '../src/soldier/story/quarters.js'
@@ -356,4 +357,40 @@ test('looked at without a break they still come: on a round from where nobody lo
   if (off > 30) { go(20); assert.equal(there().length,0) }
   go(130)
   assert.equal(there().length,4)
+})
+
+test('no drums are stood before a door that is shut, though it looks like a wall', () => {
+  const w = world(one,{facts:{first:'family'}})
+  w.step()
+  // At every house there may be a lock on, whichever it is this time.
+  for (const r of rooms) for (const d of doorsOf(r)) { assert.ok(w.locks.before(...ahead(d,1.4)),r.plan); assert.ok(!w.locks.before(...ahead(d,9)),r.plan) }
+  const ctx = {scene:new Scene(),u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}}, wall = i => i < 0
+  const ground = {ready:true,known:() => true,open:i => !wall(i),paved:i => !wall(i)}
+  const put = keep => { const drums = createDrums(ctx); drums.use(ground,{below:() => ({y:-19.1})}); if (keep) drums.keep(keep); for (let k = 0; k < 400; k++) drums.step(.02,{x:20,y:-19.1,z:0},() => false); return drums.list.map(t => t.p.z) }
+  const all = put()
+  assert.ok(all.length > 3)
+  const door = z => Math.abs(z-all[0]) < 5
+  assert.ok(put((x,z) => !door(z)).every(z => Math.abs(z-all[0]) > 3))
+})
+
+test('nobody is put at a house in the moment its doors go shut: the ways there are still the old ones', () => {
+  const w = world(one,{facts:{first:'family'}}), k = choice(one)
+  w.at(k)
+  let first = null
+  for (let n = 0; n < 40 && !first; n++) { w.step(.05); first = w.patrols.ahead.find(o => o.place === 'family') }
+  assert.equal(first?.wait,true)
+  w.step(.4)
+  assert.equal(w.patrols.ahead.find(o => o.place === 'family').wait,false)
+  // Told so, none of them comes, not for the beat that asks for them either.
+  const men = [], me = {me:true,shots:0,position:new Vector3(40,-19.1,0),velocity:new Vector3()}
+  const crew = {list:[me],up:() => [me],off:(x,z) => Math.hypot(x-me.position.x,z-me.position.z),nearest:() => me}
+  const foes = {men,watched:() => false,enlist(p,skill,o) { const m = {...o,on:true,dead:false,calm:true,gen:1,march:{position:new Vector3(p.x,-19.1,p.z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const ground = {ready:true,open:() => true,height:() => -19.2,settle:(x,z) => [x,z],route:() => [[0,0]],straight:() => true,paved:() => true}
+  const p = createPatrols({foes,ground,motor:me,camera:{position:new Vector3()},crew,battle:{state:'calm'},say() {}}), at = {x:0,y:-19.2,z:0}, beat = {kind:'clear',place:'x',captors:3}
+  p.ahead = [{place:'x',captors:3,at,wait:true}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.equal(men.length,0)
+  p.ahead = [{place:'x',captors:3,at,wait:false}]
+  for (let n = 0; n < 10; n++) p.step(.1,{at:2},beat,at)
+  assert.ok(men.length > 2)
 })

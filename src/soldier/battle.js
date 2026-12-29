@@ -17,6 +17,8 @@ export const HEALTH = 100
 export const BLEED = 30, RISEN = 45, BACK = 4
 // So many bodies there are for them (foes.js, MOST).
 const BODIES = 8
+// After so many tries they set out though no way leads to him.
+const LOST = 110
 const START = 5, TAKEN = 500, KEY = 'swing-soldier-best'
 
 // What the n-th wave of the war for the posts is: always one team, the next
@@ -47,6 +49,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
+    // No place at all has been found yet for those who are due.
+    get stranded() { return battle.state === 'fight' && coming > 0 && !battle.raid && !late && tries >= 55 },
     get share() { return battle.parts ? Math.min(1,(battle.beaten+(battle.state === 'fight' ? 1-battle.left/wave.team : 0))/battle.parts) : 1 }}
   let age = 0, side = null, moved = 0, late = null, coming = 0, since = 0, wave = waveOf(1), tries = 0, wait = 0, fails = 0, awake = false, source = null, first = null
   const at = new Vector3()
@@ -144,7 +148,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       wait = .12
       // A far place out of sight; then a nearer one; then, out on a quay where
       // all lies open, one in sight but far off; at long last any.
-      const far = ++tries < 30, bare = tries >= 55, spot = foes.gate(ctx.camera,!bare,far ? FROM[0] : bare && tries < 85 ? 46 : CLOSE,far ? FROM[1] : 62)
+      const far = ++tries < 30, bare = tries >= 55, lost = tries >= LOST
+      // And with no way to him at all, on a street some way off: he will meet them there.
+      const spot = foes.gate(ctx.camera,!bare || lost && tries < LOST+30,far ? FROM[0] : bare && tries < 85 || lost ? 46 : CLOSE,far || lost ? FROM[1] : 62,lost)
       if (!spot || battle.extra && tries < 24 && same(spot)) return null
       side = {x:spot.x,z:spot.z}
       battle.raid = {...spot,bare,n:Math.max(1,battle.state === 'gap' ? wave.team : coming),left:Math.max(moved ? WARN/2 : WARN,battle.state === 'gap' ? battle.gap : 0)+(moved ? 0 : wave.early ?? 0)}

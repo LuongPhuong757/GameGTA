@@ -474,6 +474,14 @@ test('out of time a mission fails, or where it may the story goes on another way
   const hidden = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => true})
   for (let k = 0; k < 10*(IDLE+8); k++) hidden.d.step(.1,squad)
   assert.ok(hidden.d.now.late)
+  // But as long as no place is found for those who are due no time is lost.
+  let none = true
+  const sealed = make({kind:'fight',force:{waves:1,shooters:1,skill:1},limit:3},{waiting:() => true,stranded:() => none})
+  for (let k = 0; k < 10*(IDLE+200); k++) sealed.d.step(.1,squad)
+  assert.ok(!sealed.d.now.late && sealed.d.now.limit === 4)
+  none = false
+  for (let k = 0; k < 60; k++) sealed.d.step(.1,squad)
+  assert.ok(sealed.d.now.late)
   about = true
   for (let k = 0; k < 50; k++) fight.d.step(.1,squad)
   assert.ok(fight.d.now.late)
