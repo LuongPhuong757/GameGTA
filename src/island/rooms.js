@@ -20,6 +20,17 @@ export const ROOMS = [
   {plan:'office',id:3812296748,tile:[-2,0],box:[-391.31,23.56,-364.25,38.88],top:STREET+4.9,reach:[0.02,1.9,1.9,0.02]}
 ]
 
+// And three of Venice's, on the squares by the Rialto's market: those of its
+// houses (sights/lagoon.js, plan) that stand in one of these boxes, in (u, v)
+// metres from the lagoon's corner, begin only over the open floor.
+export const STOREY = 4.9
+export const LAGOON_ROOMS = [
+  {plan:'vetreria',box:[328.78,133.45,351.88,144.72]},
+  {plan:'osteria',box:[389.46,144.73,408.59,156]},
+  {plan:'tipografia',box:[329.09,170.28,351.15,181.55]}
+]
+export const opened = (u, v) => LAGOON_ROOMS.some(({box:[a,b,c,d]}) => u > a && u < c && v > b && v < d)
+
 export const roomsIn = t => !newYork ? [] : ROOMS.filter(r => r.tile[0] === t.i && r.tile[1] === t.j)
 export const within = ({box:[a,b,c,d],reach:[w,n,e,s]}, x, z) => x > a-w && x < c+e && z > b-n && z < d+s
 

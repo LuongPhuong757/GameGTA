@@ -118,6 +118,10 @@ void main(){
   vec4 fine=texture2D(detail,uv_);
   vec3 base=paint1.rgb;
   float rough=clamp(fine.b,.16,1.),metal=fine.a;
+  #ifdef HERO
+  // Strands of hair: what lies between them is not there.
+  if(paint1.a<.40)discard;
+  #endif
   #endif
   vec3 N=normalize(n_)*(gl_FrontFacing?1.:-1.);
   vec3 V=cameraPosition-world_;
@@ -213,10 +217,15 @@ void main(){
   // Cloth only: not the bare arm below a short sleeve.
   mark*=paint1.a;
   #endif
+  #ifdef HERO
+  // One of the story's own (heroes.js) is of no one's colour.
+  mark=0.;
+  #endif
   if(mark>0.){
     base=mix(base,team.rgb*(.58+1.05*light1)*(1.-.75*ink1),mark*.96);
     rough=mix(rough,.80,mark);
   }
+  #ifndef HERO
   if(k<=1&&rest_.z<-.03){
     // High between the shoulders, clear of the pouches on the belt, and on a
     // black plate as on the packs: white alone is lost on the pale colours. None when he plays alone.
@@ -225,6 +234,7 @@ void main(){
     base=mix(base,mix(vec3(.05),vec3(.86),number(at1*vec2(-1.,1.)/.034,team.a)),plate1*.96);
     mark*=1.-plate1;
   }
+  #endif
   #endif
   base*=mix(1.,.62,drench);
   rough=mix(rough,rough*.45,drench);
@@ -301,13 +311,14 @@ void main(){
 // `ctx.bare`: without the city's sky and shadows, to look at the pose alone.
 // `plain`: for a thing without a sheet, by what each part is made of alone;
 // 'team': one with cloth of the player's own colour besides (outfit.js).
-// `other`: the sheets of another character ({colour, detail}, cast.js).
+// `other`: the sheets of another character ({colour, detail}, cast.js);
+// `hero`: one of the story's own (heroes.js).
 export function soldierPaint(ctx, kit, body, foe = false, plain = false, other = null) {
   const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,
-    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...other && {CAST:1},...foe && {FOE:1},...plain && {PLAIN:1},...plain === 'team' && {TEAM:1}},
+    defines:{CLEAR:1,...open && {OPEN_AIR:1},...body && !foe && {SKINNED_MARKS:1},...other && {CAST:1},...other?.hero && {HERO:1},...foe && {FOE:1},...plain && {PLAIN:1},...plain === 'team' && {TEAM:1}},
     uniforms:{...ctx.u,lantern:ctx.u.lantern,flare:ctx.u.flare,...own},
     vertexShader,
     fragmentShader:fragmentShader

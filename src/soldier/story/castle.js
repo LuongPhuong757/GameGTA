@@ -10,7 +10,12 @@ export const place = (x, z, y = 0) => [x,z,STREET+y]
 export const HILLS = [[4078,-484,4166,-226],[4166,-478,X+46,-262]]
 
 const work = (id, x, z, y, more) => ({id,name:'Thụy Sĩ '+id,x,z,y,yaw:0,watch:[],barriers:[],tents:[],crates:[],lamps:[],bags:[],stack:false,...more})
+// Where the road is shut, on the way up to the village; and who stands on the
+// roofed bridge, half-way over (`bar`, ../patrol.js).
+export const BLOCK = [4104,-62]
+export const SPAN = {name:'span',n:3,shields:1,at:[4386,-384.5,STREET+1.3]}
 export const WORKS = [
+  work('road',...BLOCK,0,{w:28,d:22,stack:true,bags:[[-7,2,4.2],[1,-1,4.2],[8,3,4.2],[-3,9,3.6],[5,11,3.6]],barriers:[[-11,-3],[-8.4,-3],[11,-2]],crates:[[-9,-6],[10,-7]],lamps:[[3,-7]]}),
   // Down the lane from its southern end: things to be behind, now on the one
   // side of it and now on the other, for whoever is under fire from above.
   work('lane',4109.5,-280,.13,{w:15,d:92,bags:[[-2.6,38,3.6],[2.9,26,3.6],[-3,13,3.6],[2.7,1,3.6],[-2.8,-12,3.6],[3,-25,3.6]],crates:[[3.4,39],[-3.6,1.6],[3.6,-12.4]],barriers:[[-3.8,26],[3.8,13]]}),
@@ -29,8 +34,8 @@ export const WORKS = [
 // east side, and by the western yard, through a wall that gives to TNT. In
 // one of them men stand (`bar`, ../patrol.js), the dice say which (`way`).
 export const BREAKS = [{id:'crack',kind:'wall',x:X-12.75,z:Z+8.75,yaw:0,w:3.6,d:.7,h:4.6,y:STREET+FLOOR,done:'Tường nứt đã đổ, lối vào sân trong mở'}]
-export const PASS = {name:'pass',n:3,shields:1,at:castle(8,6),away:castle(9,-5)}
-export const YARD = {name:'yard',n:3,shields:1,at:castle(-20,1),away:castle(-24,-3)}
+export const PASS = {name:'pass',n:4,shields:1,at:castle(8,6),away:castle(9,-5)}
+export const YARD = {name:'yard',n:4,shields:1,at:castle(-20,1),away:castle(-24,-3)}
 
 // Where marksmen may be (snipers.js): `high` over the street, `yaw` the way
 // they look (0: south), `hide` [x, y, z]: where to he draws back once he has

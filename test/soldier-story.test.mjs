@@ -23,7 +23,7 @@ import {LAGOON,LAKE,ROCK,brim} from '../src/island/sights/zones.js'
 import {WORKS as KEEP,HILLS as ALPS,WALLS,BALCONY,castle} from '../src/soldier/story/castle.js'
 import {geometry} from '../src/game/motion/geometry.js'
 import {body} from '../src/game/motion/body.js'
-import {Vector3} from 'three'
+import {Vector3,Object3D,Skeleton} from 'three'
 
 // A squad that goes where it is sent, in a city that gives way.
 function stage(chapter = one, random = undefined) {
@@ -350,7 +350,7 @@ test('the last chapter asks twice, and both answers are remembered to the end', 
 
 // The city he fights in, as far as he knows of it: flat, open and empty.
 function duel(facts = {}) {
-  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,arms:{slow:1},march:{position:new Vector3()},figure:{body:{material:null}}})), log = {blasts:[],dismissed:0,hits:0}
+  const men = Array.from({length:3},(_,name) => ({name,on:false,dead:false,hp:100,flinch:0,seen:true,away:15,way:null,arms:{slow:1},march:{position:new Vector3()},figure:{body:Object.assign(new Object3D(),{material:null,skeleton:new Skeleton([])})}})), log = {blasts:[],dismissed:0,hits:0}
   const motor = {position:new Vector3(-540,-19.2,1290),velocity:new Vector3(),geo:{cast:(p,q) => p.distanceTo(q)},feet:{below:() => ({y:-19.2})}}, player = {down:false}
   const foes = {men,enlist({x,z},skill,{high = 0} = {}) { const m = men.find(m => !m.on); Object.assign(m,{on:true,dead:false,hp:100,skill,high,calm:false}); m.march.position.set(x,-19.2+high,z); return m },
     dismiss(m) { m.on = false; log.dismissed++ },wound({man,damage}) { man.hp -= damage; return man.dead = man.hp <= 0 }}

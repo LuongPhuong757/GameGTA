@@ -8,7 +8,7 @@
 //   {kind:'chase', goal, quarry:{who:'khoi', way}}     one who may be shot at
 //
 // and it may say otherwise than FOOT and BOAT below. Ways that are proven:
-// story/venice.js FLIGHTS, story/marina.js RUNS.
+// story/marina.js RUNS, story/nine.js.
 import {beside} from './afloat/hull.js'
 
 // far: from how many metres off the time runs in which he is lost, `grace`

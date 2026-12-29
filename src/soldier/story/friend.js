@@ -9,9 +9,11 @@
 import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
+import {HEROES,createHero} from '../heroes.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
-const SIT = .3, GIRTH = .5, STEP = .42
+export const SIT = .3
+const GIRTH = .5, STEP = .42
 // One of the city's people by himself: `actor` is how he stands
 // (world/sidewalk/pose.js), `draw(clock)` shows him so; with a `role` and how
 // much of it, 0 to 1, he is that far on his way from the one to the other.
@@ -28,12 +30,15 @@ export function createPerson(ctx, seed, yaw = 0) {
   shade.visible = false
   shade.userData.dynamic = true
   ctx.scene.add(shade)
-  let real = null, plain = null
+  let real = null, plain = null, hero = null
   // On the low setting there are no detailed bodies: the drawn ones do.
   if (!ctx.kit) { attire(actor,Math.floor(actor.seed*7919)); plain = company({...ctx,crowdTiers:() => [1,0,0]}) }
+  // One of the story's own has a body of their own; till it is here, or if it
+  // cannot be had, another's does.
+  if (ctx.kit && HEROES[seed]) attire(actor,seed), createHero(ctx,HEROES[seed],data).then(h => { hero = h; real?.draw(list,0) },error => console.warn('hero',error))
   ctx.kit?.then(kit => { if (kit) { real = bodies(ctx,kit,sheet,1); real.dress(list,1) } })
-  return {actor,shade,get ready() { return !!(real ?? plain) },
-    hide() { shade.visible = false; real?.draw(list,0); plain?.update(0,[],() => {}) },
+  return {actor,shade,get ready() { return !!(hero ?? real ?? plain) },get hero() { return hero },
+    hide() { shade.visible = false; hero?.hide(); real?.draw(list,0); plain?.update(0,[],() => {}) },
     draw(clock, role = null, share = 0) {
       const was = actor.role
       shade.visible = true
@@ -46,7 +51,7 @@ export function createPerson(ctx, seed, yaw = 0) {
         Object.assign(actor,{role:was,distance:far})
         return
       }
-      if (!real) return
+      if (!real && !hero) return
       if (role && share >= 1) actor.role = role
       paletteRow(actor,0,data,clock)
       if (role && share > 0 && share < 1) {
@@ -55,12 +60,13 @@ export function createPerson(ctx, seed, yaw = 0) {
         for (let k = 0; k < 256; k++) data[k] += (other[k]-data[k])*share
       }
       actor.role = was
+      if (hero) return hero.draw()
       sheet.needsUpdate = true
       real.draw(list,1)
     }}
 }
-export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, bound = -1, dx:aside = 0, dz:along = 0}) {
-  const person = createPerson(ctx,seed,own), {actor,shade} = person
+// What they sit on.
+export function suitcase(ctx) {
   const luggage = new T.Mesh(new T.BoxGeometry(.66,.3,.34).translate(0,.15,-.08),new T.ShaderMaterial({name:'Friend luggage',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
     vertexShader:'varying vec3 n_,p_; void main(){ p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_;
@@ -71,6 +77,11 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
   luggage.visible = false
   luggage.userData.dynamic = true
   ctx.scene.add(luggage)
+  return luggage
+}
+export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, bound = -1, dx:aside = 0, dz:along = 0}) {
+  const person = createPerson(ctx,seed,own), {actor,shade} = person
+  const luggage = suitcase(ctx)
   let clock = 0, forward = STEP, hit = 0, yaw = own, facing = null
   const where = now => {
     const spot = now.places[place]

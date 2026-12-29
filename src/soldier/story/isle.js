@@ -111,8 +111,9 @@ export const WATCH = [
 ].map(t => ({...t,men:t.men.map(m => ({...m,yaw:PLACE.yaw+Math.PI+(m.yaw ?? 0),beat:m.beat.map(([u,v]) => world(u,v))}))}))
 
 // The ways the island's captain takes in his boat (../quarry.js), from the
-// lee of the east end: round the north of the reef, or down along its back.
+// lee of the east end: once round the whole reef to be rid of who is after
+// him, by the west or by the east of it, and then off down the river.
 export const RUNS = [
-  [[96,150],[60,205],[-20,262],[-130,330],[-300,340],[-470,250],[-600,110],[-690,-60]],
-  [[96,150],[114,215],[112,300],[50,400],[-80,455],[-240,470],[-420,440],[-560,340],[-700,300]]
+  [[96,150],[60,205],[-20,262],[-130,300],[-260,250],[-330,130],[-330,-60],[-240,-200],[-60,-265],[150,-240],[290,-120],[330,60],[260,220],[110,330],[-60,390],[-260,390],[-450,300],[-600,140],[-690,-60]],
+  [[96,150],[130,205],[230,240],[330,120],[330,-80],[200,-230],[-40,-275],[-250,-215],[-350,-60],[-345,120],[-250,265],[-90,345],[60,410],[60,470],[-80,500],[-240,490],[-420,440],[-560,340],[-700,300]]
 ].map(way => way.map(([u,v]) => world(u,v).map(Math.round)))

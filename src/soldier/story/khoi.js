@@ -1,9 +1,9 @@
-// Colonel Khôi: the soldier's own body in charcoal long worn, the falcon
-// gone from it, with the same dark red on arm and helmet as those he
-// trained. In chapter 6 he only stands out of reach, speaks and goes in.
+// Colonel Khôi: a long coat in charcoal, the shirt and the band on the arm in
+// the same dark red as those he trained, the falcon still on his beret. In chapter 6 he only stands out of reach, speaks and goes in.
 import * as T from 'three'
 import {createFigure} from '../figure.js'
 import {soldierPaint} from '../paint.js'
+import {createCast} from '../cast.js'
 
 // [cloth, armour, rest]: how light each is; and his lenses.
 export const LOOK = {cloth:'vec3(.150,.152,.160)',armour:'vec3(.085,.086,.092)',lens:'vec3(.40,.36,.30)'}
@@ -30,12 +30,22 @@ export function khoiPaint(ctx, kit, body) {
   return m
 }
 
+// His own body over the soldier's, in his long coat and beret and with the scar
+// (tools/soldier/heroes.py); till it is here he is in the soldier's.
+export function himself(ctx, kit, body) {
+  body.material.uniforms.worn.value.set(0,0)
+  const cast = createCast(ctx,kit,body,true)
+  cast.play('khoi')?.catch(() => {})
+  return cast
+}
+
 const STILL = () => ({speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0})
 function dressed(ctx, kit) {
   const figure = createFigure(ctx,kit), old = [figure.body.material,figure.gun.material], paint = [khoiPaint(ctx,kit,true),khoiPaint(ctx,kit,false)]
   figure.body.material = paint[0]
   for (const o of [figure.gun,figure.mag,figure.shade]) o.material = paint[1]
   for (const m of old) m.dispose()
+  himself(ctx,kit,figure.body)
   figure.root.visible = false
   ctx.scene.add(figure.root)
   return figure
