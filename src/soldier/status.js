@@ -7,7 +7,7 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
-import {PATIENCE} from './story/director.js'
+import {PATIENCE,SECOND} from './story/director.js'
 import {afresh} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -95,24 +95,45 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const cast = k => { const o = story?.beat?.options?.[k]; if (o && !vote.hidden) (squad ? squad.vote(o.id) : story.vote(0,o.id)) }
   function ask() {
     const {options} = story.beat ?? {}, show = !!options && !story.now.line
+    if (!show && !vote.hidden) counted()
     hide(vote,!show)
     if (!show) return
     // How long it may still take: another vote is another beat.
     const left = Math.max(0,Math.ceil(PATIENCE-story.now.clock)), key = story.now.at+' '+options.length
-    vote.dataset.left = left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    const {sure,votes} = story.now
+    vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    // Who is for what, by name and colour; who is alone needs no telling.
+    const cast = squad?.on ? JSON.stringify(Object.keys(votes).map(id => { const {name,hue} = squad.looks.look(+id); return [votes[id],name,hue] })) : '[]'
+    if (vote.dataset.of === key && vote.dataset.cast !== cast) { vote.dataset.cast = cast; voters(options,JSON.parse(cast)) }
     if (vote.dataset.of === key) return
     vote.dataset.of = key
+    vote.dataset.cast = ''
     hide(banner,true)
     vote.replaceChildren(...options.map((o,k) => {
-      const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span')
+      const button = document.createElement('button'), key = document.createElement('kbd'), b = document.createElement('b'), span = document.createElement('span'), who = document.createElement('p')
       key.textContent = k+1
       b.textContent = o.title
       span.textContent = o.text
       button.tabIndex = -1
-      button.append(key,b,span)
+      button.append(key,b,span,who)
       button.onclick = () => cast(k)
       return button
     }))
+  }
+  function voters(options, all) {
+    for (const [k,o] of options.entries()) vote.children[k].querySelector('p').replaceChildren(...all.filter(([id]) => id === o.id).map(([,name,hue]) => {
+      const i = document.createElement('i')
+      i.textContent = name
+      i.style.setProperty('--hue',hue)
+      return i
+    }))
+  }
+  // It is settled: which, by how many, and if they were level by whose word.
+  function counted() {
+    const t = story?.now.tally, o = story?.chapter.beats[t?.at]?.options?.find(o => o.id === t.choice)
+    if (!o || !squad?.on || !vote.dataset.of?.startsWith(t.at+' ')) return
+    const name = squad.looks.look(+t.who).name
+    say({head:t.counts.join('–')+' · '+o.title,time:3.6,line:t.by === 'most' ? '' : t.by === 'revives' ? 'Bằng phiếu: theo '+name+', người cứu đồng đội nhiều nhất' : 'Bằng phiếu: theo '+name+', người vào phòng trước'})
   }
   // Before the game's own keys: 1 to 4 are the weapons at other times.
   addEventListener('keydown',e => {

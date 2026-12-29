@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {IDLE,createDirector,forceFor,verdict} from '../src/soldier/story/director.js'
+import {IDLE,createDirector,forceFor,reckon,verdict} from '../src/soldier/story/director.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
@@ -313,6 +313,10 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   assert.equal(verdict({a:'x',b:'y',c:'y'}),'y')
   assert.equal(verdict({a:'x',b:'y'},{a:1,b:3}),'y')
   assert.equal(verdict({b:'y',a:'x'},{}),'x')
+  // How it came about is told too.
+  assert.deepEqual(reckon({1:'x',2:'y',3:'y'}),{choice:'y',by:'most',who:'2',counts:[2,1]})
+  assert.deepEqual(reckon({1:'x',2:'y'},{2:3}),{choice:'y',by:'revives',who:'2',counts:[1,1]})
+  assert.deepEqual(reckon({1:'x',2:'y'}),{choice:'x',by:'order',who:'1',counts:[1,1]})
   // He who has revived most does not outvote the others.
   assert.equal(verdict({a:'x',b:'y',c:'y'},{a:9}),'y')
   // All must have voted, or the wait be over; a stray vote is no vote.
@@ -323,8 +327,20 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   d.vote('p','nonsense'); d.vote('p','y')
   for (let k = 0; k < 600; k++) d.step(1/60,pair)
   assert.equal(d.now.at,0)
-  d.vote('q','y'); d.step(1/60,pair)
+  d.vote('q','x')
+  // All have: three seconds more, in which one may still change his mind.
+  for (let k = 0; k < 120; k++) d.step(1/60,pair)
+  assert.equal(d.now.at,0)
+  d.vote('q','y')
+  for (let k = 0; k < 170; k++) d.step(1/60,pair)
+  assert.equal(d.now.at,0)
+  for (let k = 0; k < 12; k++) d.step(1/60,pair)
   assert.deepEqual([d.now.choice,d.now.at],['y',2])
+  assert.deepEqual([d.now.tally.at,d.now.tally.by,d.now.tally.counts],[0,'most',[2]])
+  // Who is alone does not wait, and is told of no count.
+  const alone = make()
+  alone.step(1/60,[pair[0]]); alone.vote('p','x'); alone.step(1/60,[pair[0]])
+  assert.deepEqual([alone.now.choice,alone.now.tally],['x',null])
   const slow = make()
   slow.step(1/60,pair)
   slow.vote('p','x')
