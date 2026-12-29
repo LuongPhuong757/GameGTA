@@ -40,3 +40,16 @@ test('a gun taken up right after a grenade is thrown leaves him able to draw and
     assert.equal(arms.gun.id,'smg')
   }
 })
+
+test('whoever comes late has a long gun and two magazines for each, and no more by standing there', () => {
+  const {gear,run} = kitted()
+  gear.strip()
+  gear.equip()
+  assert.ok(gear.rack.armed)
+  for (const s of gear.rack.slots) if (s) assert.ok(s.left >= 2*gear.rack.sizeOf(s.id))
+  const had = gear.rack.slots.map(s => s?.left)
+  gear.rack.held.left = 0
+  run(1)
+  assert.equal(gear.rack.held.left,0)
+  assert.ok(had[gear.rack.now] > 0)
+})

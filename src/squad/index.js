@@ -316,7 +316,7 @@ export function createSquad(env) {
     epoch = e
     hall.tell(epoch)
     if (!m.place.film) env.film()?.past?.()
-    order(beside(motor,spot,spot?.hid ? 0 : self.id),() => { squad.guard = GUARD; if (kit) gear.supply() })
+    order(beside(motor,spot,spot?.hid ? 0 : self.id),() => { squad.guard = GUARD; if (kit) gear.equip() })
     return true
   }
   function hear({who, data:m}) {
