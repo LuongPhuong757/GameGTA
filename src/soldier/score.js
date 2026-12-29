@@ -19,10 +19,18 @@ import {readPack} from './speech.js'
 import {PIECES} from './score-table.js'
 
 // Which piece goes with a mood; where there are two, by turns from chapter to
-// chapter.
+// chapter. For another piece: its name here, and tools/music/cut.py again.
 export const PLAYS = {
-  walk:['the-long-dark','undertow'],tense:['intervention'],fight:['juggernaut','emergent'],boss:['goliath'],riddle:['time-and-space'],
-  tender:['in-this-moment'],sorrow:['she-moved-mountains'],rise:['resolutions'],film:['uprising']}
+  walk:['the-long-dark','undertow'],
+  tense:['intervention'],
+  fight:['juggernaut','emergent'],
+  boss:['goliath'],
+  riddle:['time-and-space'],
+  tender:['in-this-moment'],
+  sorrow:['she-moved-mountains'],
+  rise:['resolutions'],
+  film:['uprising']
+}
 export const pieceOf = (mood, chapter = 1) => { const all = PLAYS[mood]; return all ? all[(chapter-1)%all.length] : null }
 // How loud, all in decibels. VOICE: the voices as they come out of the game,
 // in LUFS (measured: Cắt -18, Vy, by radio, -14, all together -16). The music

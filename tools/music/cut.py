@@ -13,7 +13,12 @@ seconds, each an MP3 of its own with a little of its neighbours at either end
 
 The file: a length, a list as JSON, {parts: [[first byte, bytes, seconds]],
 loop: the part to go on from after the last}, and the parts.
-data/music/CREDITS.md says whose the pieces are and where they are from."""
+data/music/CREDITS.md says whose the pieces are and where they are from.
+
+To put another piece in a mood's place: its name in PLAYS (src/soldier/score.js),
+one line for each mood, this tool again, and its line in CREDITS.md. Only what
+PLAYS names is cut, and files it names no more are taken away. All of them
+together are to stay under 20 MB."""
 import sys,json,hashlib,subprocess,re,os
 from pathlib import Path
 import numpy as np
@@ -28,7 +33,12 @@ PIECES={
  'in-this-moment':[0,48.96,146.29,1.5,0],
  'she-moved-mountains':[0,82.87,187.83,3,0],
  'resolutions':[168.0,206.46,256.85,1,1],
- 'uprising':[15.0,21.97,123.99,.6,1]}
+ 'uprising':[15.0,21.97,123.99,.6,1],
+ # The second choices, not in use: tense, boss, riddle, tender, sorrow, rise, film.
+ 'signal-to-noise':[40.0,62.37,135.28,1,1],'the-endurance':[98.0,113.23,179.73,.6,1],
+ 'horizons':[20.0,57.61,138.55,1,1],'moonlight':[0,35.33,186.45,3,0],
+ 'penumbra':[30.0,84.93,199.59,3,0],'a-kind-of-hope':[20.0,54.90,142.12,1,1],
+ 'nightfall':[125.0,132.04,229.52,1,1]}
 
 def ff(*a,data=None): return subprocess.run(['ffmpeg','-v','error',*a],input=data,capture_output=True,check=True).stdout
 def raw(a): return a.astype('<f4').tobytes()
@@ -65,7 +75,11 @@ def joined(y,a,b,x):
 
 def main(src,repo,kbps):
     out=Path(repo)/'data/music'; out.mkdir(parents=True,exist_ok=True); table={}; total=0
-    for name,(start,a,b,x,beat) in PIECES.items():
+    plays=re.search(r'PLAYS = \{(.*?)\}',(Path(repo)/'src/soldier/score.js').read_text(),re.S)[1]; names=dict.fromkeys(re.findall(r"'([\w-]+)'",plays))
+    for old in out.glob('*.bin'):
+        if old.name[:-15] not in names: old.unlink()
+    for name in names:
+        start,a,b,x,beat=PIECES[name]
         y=np.frombuffer(ff('-i',f'{src}/{name}.mp3','-f','f32le','-ac','2','-ar',str(RATE),'-'),'<f4').reshape(-1,2).astype(np.float64)
         y=np.vstack([np.zeros((RATE,2)),y,np.zeros((RATE,2))]); s,a,b=[int(round((v+1)*RATE)) for v in (start,a,b)]; how=''
         if beat: b,how=fit(y,a,b)
