@@ -11,7 +11,12 @@ def read(path):
         for c,n in enumerate(s.channelnames): out[n.split('ViewLayer.')[-1]] = a[...,c]
         k += 1
     i.close(); g = lambda *w: next((out[n] for n in out if any(n.endswith(x) for x in w)),None)
-    rgb = np.stack([g('Combined.'+c) for c in 'RGB'],-1); m = g('Mist.Z','Mist.X','Mist.V'); return rgb.astype('f4'), (m if m is not None else np.zeros(rgb.shape[:2],'f4'))*4000
+    rgb = np.stack([g('Combined.'+c) for c in 'RGB'],-1); m = g('Mist.Z','Mist.X','Mist.V'); m = (m if m is not None else np.zeros(rgb.shape[:2],'f4'))*4000; z = g('Depth.Z','Depth.V')
+    if z is not None:
+        # Through hair and steam the mist is told too roughly: it stays between the nearest and the farthest seen about it.
+        h, w = z.shape; q = np.pad(np.minimum(z,4000),2,'edge'); q = np.stack([q[i:i+h,j:j+w] for i in range(5) for j in range(5)]); lo, hi = q.min(0), q.max(0); rough = (m < lo*.93)|(m > hi*1.07); m = np.where(rough,np.median(q,0),m)
+        near = np.pad(rough,1); near = sum(near[i:i+h,j:j+w].astype(int) for i in range(3) for j in range(3)) >= 2; p = np.pad(m,2,'edge'); y, x = np.nonzero(near); m[y,x] = np.median(np.stack([p[y+i,x+j] for i in range(5) for j in range(5)]),0) if len(y) else 0
+    return rgb.astype('f4'), m
 def soft(a, r):
     """A round blur, by the Fourier way, its edges carried on."""
     p = int(min(3*r,max(a.shape[:2])//2))+1; b = np.pad(a,((p,p),(p,p),(0,0)),'edge'); h, w = b.shape[:2]; y, x = np.fft.fftfreq(h)[:,None], np.fft.rfftfreq(w)[None]; k = np.exp(-2*(np.pi*r)**2*(x*x+y*y))[...,None]
@@ -26,8 +31,6 @@ LOOK = dict(ev=0.,warm=0.,fog=0.,air=(.55,.60,.68),glow=(1.,.62,.36),lift=0.,to=
 def grade(rgb, far, o={}, frame=0):
     o = {**LOOK,**o}; c = np.nan_to_num(rgb); h, w = far.shape
     if o['fog']:
-        # Through hair and steam some rays tell no distance at all: there the points about it are asked.
-        q = np.pad(far,3,'edge'); y, x = np.nonzero(far > np.min([q[i:i+h,j:j+w] for i in (0,3,6) for j in (0,3,6)],0)*1.25+1); m = np.median(np.stack([q[y+i,x+j] for i in range(7) for j in range(7)]),0) if len(y) else np.zeros(0); far = far.copy(); far[y,x] = np.where(far[y,x] > m*1.25+1,m,far[y,x])
         # The air: `fog` metres till two thirds of a thing are lost in it; brighter towards `to`, a point of the picture (0 to 1).
         # Where a thing stands against the sky, a point of the picture is some of each: as much as its distance is short of the sky's.
         p = np.pad(far,1,'edge'); near = np.min([p[i:i+h,j:j+w] for i in range(3) for j in range(3)],0); part = np.clip((4000-far)/np.maximum(4000-near,1),0,1); part = np.where(np.max([p[i:i+h,j:j+w] for i in range(3) for j in range(3)],0) > 3999.5,part,1); d = np.where(part < 1,near,far); t = 1-np.exp(-np.maximum(d-o['start'],0)/o['fog']); t = (t*part+np.minimum(t if 0 else 1.,o.get('skyfog',.0))*(1-part))*o.get('most',1.); a = np.array(o['air'],'f4')*np.ones((h,w,1),'f4')

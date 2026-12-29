@@ -130,7 +130,7 @@ def glass(lit=0.):
     def vec(op, a, b): v = n.add('VectorMath',operation=op); n.join(a,v.inputs[0]); n.put(v.inputs[3] if op == 'SCALE' else v.inputs[1],b); return v.outputs[0]
     def behind(deep, size, high):   # what stands `deep` metres behind the pane, out of focus: light and dark
         m = n.add('Mapping'); m.inputs['Scale'].default_value = (1/size,1/size,high/size); n.join(vec('SUBTRACT',geo.outputs['Position'],vec('SCALE',geo.outputs['Incoming'],deep)),m.inputs['Vector']); return n.noise(1.,1.,m.outputs[0])
-    hue = n.ramp(behind(6.,5.,.3),.3,.7); room = n.math('MULTIPLY',n.ramp(behind(1.2,.55,.7),.34,.62,.18,1.),n.ramp(behind(4.,2.4,1.),.32,.66,.12,1.2))
+    hue = n.ramp(behind(6.,5.,.3),.3,.7); room = n.math('MULTIPLY',n.ramp(behind(1.4,.8,.6),.25,.75,.45,1.),n.ramp(behind(4.,3.,.8),.28,.72,.35,1.15))
     sep = n.add('SeparateXYZ'); n.join(geo.outputs['Position'],sep.inputs[0]); z = sep.outputs[2]; room = n.math('MULTIPLY',room,n.fmix(n.ramp(z,.3,3.2),.35,1.25))
     warm = n.mix(hue,(1.,.50,.20,1),(1.,.80,.55,1)); q = n.noise(.55,1.)
     # The towers.
@@ -237,5 +237,5 @@ def look(o, where, to, roll=0.): o.location = where; q = (Vector(to)-Vector(wher
 
 def shoot(path, wide=1920, high=804, samples=64, share=1.):
     """One picture, as light (OpenEXR): the picture, how far away each point is; graded by grade.py."""
-    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples; v = s.view_layers[0]; v.use_pass_z = v.use_pass_mist = True; s.world.mist_settings.start = 0; s.world.mist_settings.depth = 4000; s.world.mist_settings.falloff = 'LINEAR'
+    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples; v = s.view_layers[0]; v.use_pass_z = v.use_pass_mist = True; bpy.context.view_layer.use_pass_z = True; s.world.mist_settings.start = 0; s.world.mist_settings.depth = 4000; s.world.mist_settings.falloff = 'LINEAR'
     f = r.image_settings; f.media_type = 'MULTI_LAYER_IMAGE' if hasattr(f,'media_type') else None; f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '16'; f.exr_codec = 'ZIP'; r.filepath = path; import time; t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT',path,'%.1f s'%(time.time()-t),flush=True)
