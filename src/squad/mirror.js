@@ -28,11 +28,14 @@ export function createMirror(ctx, kit) {
     const half = TALL/2, side = half*WIDE/2/HIGH, eye = new T.OrthographicCamera(-side,side,half,-half,.1,20)
     stage = {figure,scene,target,eye,bytes:new Uint8Array(WIDE*HIGH*2)}
   }
-  function show(look) {
+  let asked = 0
+  // `then`: once more when another character has come, who was not here yet.
+  function show(look, then = null) {
     if (!renderer || ctx.lost) return
     if (!stage) build()
     const {target,bytes,figure,scene,eye} = stage, w = WIDE/2, row = w*4, picture = c.createImageData(w,HIGH)
-    figure.adorn(look)
+    const turn = ++asked, late = figure.adorn(look)
+    if (then) late?.then(() => { if (turn === asked) { show(look); then() } })
     const before = renderer.getRenderTarget(), clear = renderer.autoClear, alpha = renderer.getClearAlpha(), was = renderer.getClearColor(new T.Color())
     // Set for a picture of its own, not for the screen: the two differ in it.
     renderer.setRenderTarget(target)

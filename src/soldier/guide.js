@@ -31,7 +31,7 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   const tank = !at && beat.kind === 'break' && tanks?.now
   if (tank) return {x:tank.x,y:tank.y+4.2,z:tank.z,name:beat.goal,arrow:true,way:false}
   if (!at) return null
-  if (beat.kind === 'clear' && (battle.prowl?.engaged || battle.guards?.engaged)) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:false,way:false}
+  if (beat.kind === 'clear' && (battle.prowl?.engaged || battle.guards?.engaged)) return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:!!at.door,way:false}
   // What is held is fought for: the arrow is for whoever has left it.
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}

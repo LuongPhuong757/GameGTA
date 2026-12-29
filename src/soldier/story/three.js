@@ -7,9 +7,11 @@
 // over the river. See one.js and director.js for how a chapter is written;
 // marina.js for the ground. `breaks`: what TNT brings down; a beat of kind
 // 'break' lasts till `what` of it is gone. One of kind 'clear': till those who
-// stand guard at its place (`captors`, ../patrol.js) are down.
+// stand guard at its place (`captors`, ../patrol.js) are down. `houses`: those
+// one can walk into that are this chapter's alone: here the boathouse, where
+// the boatmen are held (houses.js).
 import {HA,LAM} from './saga.js'
-import {BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
+import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
 // What is to be blown up in the yard, by the dice: the first of them unseen
 // if they can, the second with a team after them.
@@ -31,7 +33,7 @@ const raid = (k, a, b) => [
 
 export const three = {
   title:'Bến du thuyền', number:3, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
+  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE], friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
     {kind:'talk',when:HA,lines:[
       ['Vy','Cắt, tin xấu. Chúng biết Lâm mất rồi, nên đang lùng bắt những người từng đo cùng anh ấy.'],
@@ -61,10 +63,11 @@ export const three = {
     {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười hai người, đủ cả! Để chúng tôi tản ra báo tin, anh cứ đi trước.']]},
 
     {kind:'choose',id:'port',save:true,goal:'Chọn việc phải làm ngay',options:[
-      {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ ở bến tây. Họ biết mọi lối đi trên sông.'},
+      {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
       {id:'ship',title:'Đánh chìm tàu đạn',text:'Tàu sắp rời bến. Nó đi được thì các chốt phía sau sẽ đầy đạn.'}]},
-    {kind:'clear',save:true,when:{port:'boatmen'},captors:4,limit:[95,125],goal:'Cứu hai người lái thuyền',place:'boatmen',on:quay(-1,-1950),lines:[
-      ['Vy','Họ ở quảng trường phía tây, giữa mấy bồn cọ. Bốn tên canh, chưa đầy hai phút!']]},
+    {kind:'clear',save:true,when:{port:'boatmen'},captors:4,limit:[110,140],goal:'Cứu hai người lái thuyền',place:'boatmen',indoors:true,lines:[
+      ['Vy','Họ bị nhốt trong nhà thuyền mái xanh, phía tây bến. Theo mũi tên tới cửa, nhanh lên!'],
+      ['Vy','Chúng canh cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{port:'boatmen'},goal:'Cởi trói cho họ',place:'boatmen',time:3,within:3.2,facts:{boatmen:'saved',arms:'loose'},lines:[
       ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan của chúng giữ giấy chuyển tù, hắn đang ra ca nô.',LAM],
       ['Người lái thuyền','Chúng vừa chở một cô kỹ sư đi! Tên sĩ quan giữ giấy chuyển tù, hắn đang ra ca nô.',HA]]},
@@ -98,6 +101,7 @@ export const three = {
       ['Vy','Vậy phải có cuốn sổ. Không có nó, cứu ra cũng chẳng ai tin cô ấy.',HA]]}
   ]
 }
-// They sit bound till someone cuts them loose, and are gone after the talk.
+// They sit bound till someone cuts them loose, and have left by the time he is
+// after the officer.
 const freed = three.beats.findIndex(b => b.kind === 'use' && b.place === 'boatmen')
-for (const f of [three.friend,...three.friends]) Object.assign(f,{hide:three.beats.flatMap((b,k) => k <= freed || b.kind === 'fight' ? [k] : [])})
+for (const f of [three.friend,...three.friends]) Object.assign(f,{hide:three.beats.flatMap((b,k) => k <= freed || b.kind === 'fight' ? [k] : []),gone:three.beats.findIndex(b => b.kind === 'chase'),bound:freed})

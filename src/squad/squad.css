@@ -68,7 +68,7 @@
 .ink-controls .squad-card .dress .hues button[aria-pressed=true] {box-shadow:0 0 0 2px #fff8e6,0 0 0 5px var(--ink);z-index:1}
 .ink-controls .squad-card .dress .hues button:disabled {cursor:not-allowed;opacity:.4;background:linear-gradient(to top right,transparent calc(50% - 2px),var(--ink) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px)),var(--hue)}
 .ink-controls .squad-card .dress .which {display:block;font:600 14px/18px Barlow,sans-serif;color:#5a3340}
-.ink-controls .squad-card .dress .slots {grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ink-controls .squad-card .dress .slots {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ink-controls .squad-card .dress .slot {display:grid;grid-template-columns:24px minmax(0,1fr) 24px}
 .ink-controls .squad-card .dress .slot span {grid-column:1/-1;font:600 14px/20px Barlow,sans-serif;color:#5a3340}
 .ink-controls .squad-card .dress .slot b {box-sizing:border-box;height:40px;border:solid var(--ink);border-width:2px 0;text-align:center;font:italic 800 15.5px/36px 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;white-space:nowrap;overflow:hidden}

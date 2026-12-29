@@ -131,11 +131,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     return (battle.state === 'calm' ? '' : fight()+' · ')+'Đã phá '+all.filter(o => now.broken[o.id]).length+'/'+n+' căn cứ xung quanh'
   }
   // `from`: where men come from, told by which side of the player it is.
-  function say({head, line, time, from}) {
+  // `bad`: what it says is lost, in red.
+  function say({head, line, time, from, bad = false}) {
     if (from) head += ' từ '+side(motor.position,from,lens.yaw)
     text(banner.children[0],head)
     text(banner.children[1],line || ' ')
     hide(banner.children[1],!line)
+    banner.classList.toggle('bad',bad)
     banner.hidden = true
     void banner.offsetWidth
     banner.hidden = false

@@ -115,6 +115,8 @@ const bound = beats.flatMap((b,k) => k < out || b.force ? [k] : [])
 for (const f of [five.friend,...five.friends]) {
   if (f.place === 'captives') Object.assign(f,{hide:beats.map((b,k) => k).filter(k => k <= freed || beats[k].force),gone:solve+1})
   else if (f.place !== 'boatman') f.hide = bound
+  // Till they are cut loose, a round at them is paid for (houses.js).
+  if (f.place !== 'boatman') f.bound = beats.findLastIndex(b => b.kind === 'use' && b.place === f.place)
 }
 
 // Seconds from the word that a bomb goes up till it does, and a little more

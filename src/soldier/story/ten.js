@@ -156,7 +156,7 @@ export const ten = {
 // Bound she keeps low, and is gone from there once she is on her way up; on
 // the second platform she does as long as there is fighting.
 const up = beats.findIndex(b => b.stage === 'lift' || b.stage === 'west')
-Object.assign(ten.friend,{hide:beats.flatMap((b,k) => k <= beats.findLastIndex(b => b.place === 'vy') ? [k] : []),gone:up})
+Object.assign(ten.friend,{hide:beats.flatMap((b,k) => k <= beats.findLastIndex(b => b.place === 'vy') ? [k] : []),gone:up,bound:beats.findLastIndex(b => b.kind === 'use' && b.place === 'vy')})
 ten.friends[0].hide = beats.flatMap((b,k) => b.kind === 'solve' || b.kind === 'boss' ? [k] : [])
 
 // ---- the last card --------------------------------------------------------

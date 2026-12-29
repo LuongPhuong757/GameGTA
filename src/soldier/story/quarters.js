@@ -14,7 +14,7 @@ import {out} from '../posts.js'
 // alone; how far away all is forgotten.
 const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62
 // What one round, or a blast close by, at those they came for costs.
-export const COSTS = 15
+export const COSTS = 10
 const CLOSE = 3.4, GIRTH = .34, AGAIN = 1.3
 
 // From the city's ground to a house's own.
@@ -34,7 +34,9 @@ export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, 
   const rooms = houses.flatMap(h => h.rooms.map(box => {
     const [id,a,b,c,d] = box, mid = out(h,(a+c)/2,(b+d)/2)
     const room = {id,box,house:h,at:mid,n:0,down:new Set(),awake:false,seen:0,clock:0,on:false}
-    room.home = {id:'room-'+id,x:mid.x,z:mid.z,r:3.4,yaw:h.yaw,down:[],quiet() {},killed:man => { room.down.add(man.post) }}
+    room.home = {id:'room-'+id,x:mid.x,z:mid.z,r:3.4,yaw:h.yaw,down:[],quiet() {},killed:man => { room.down.add(man.post) },
+      // They go about it, their eyes on its middle and its doors (../rounds.js).
+      rounds:{r:3.6,stay:0,inward:true,eye:{x:mid.x,z:mid.z},within:(x, z) => inRoom(box,into(h,x,z),-.5)},leash:16}
     return room
   }))
   const by = new Map(rooms.map(r => [r.id,r])), up = new Map(houses.map(h => [h,false]))
@@ -59,8 +61,8 @@ export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, 
     const p = out(h,...spots[k]), role = k === r.n-1 && rush(r.id) ? 'rush' : null
     const m = foes.enlist(p,skill,{home:r.home,post:k,role})
     if (!m) return true
-    Object.assign(m,{range:7,known:0,turn:Math.atan2(p.x-r.at.x,p.z-r.at.z)})
-    if (r.awake) Object.assign(m,{calm:false,turn:null})
+    Object.assign(m,{range:7,known:0,yaw:Math.atan2(p.x-r.at.x,p.z-r.at.z)})
+    if (r.awake) m.calm = false
     return true
   }
   function room(r, dt, loud) {

@@ -4,8 +4,8 @@ import {BufferAttribute,BufferGeometry,LinearMipmapLinearFilter,Texture} from 't
 import {streetFile} from '../render/kit.js'
 import {boatKit} from './afloat/models.js'
 
-// {body, gun, mag: geometries, bones: [{name, parent, rest}], grip, ease}.
-export function readSoldier(buffer) {
+// One part of such a file, by its lists.
+function opened(buffer) {
   const size = new DataView(buffer).getUint32(0,true), base = 4+size
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)))
   const take = (Kind,[at,n]) => new Kind(buffer.slice(base+at,base+at+n*Kind.BYTES_PER_ELEMENT))
@@ -23,8 +23,15 @@ export function readSoldier(buffer) {
     g.computeBoundingSphere()
     return g
   }
+  return {meta,shape}
+}
+// {body, gun, mag: geometries, bones: [{name, parent, rest}], grip, ease}.
+export function readSoldier(buffer) {
+  const {meta,shape} = opened(buffer)
   return {body:shape(meta.body),gun:shape(meta.gun),mag:shape(meta.mag),bones:meta.bones,grip:meta.grip,ease:meta.ease}
 }
+// Another character's body (tools/soldier/cast.py), on the same bones.
+export const readCast = buffer => { const {meta,shape} = opened(buffer); return shape(meta.body) }
 
 // The same three shapes with far fewer triangles (tools/soldier/lighter.mjs):
 // lists of their own into the same vertices.
@@ -41,7 +48,7 @@ export function lighten(kit, buffer) {
   return Object.assign(kit,{light})
 }
 
-async function sheet(name) {
+export async function sheet(name) {
   const answer = await fetch(streetFile(name))
   if (!answer.ok) throw Error(name)
   const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})

@@ -145,5 +145,5 @@ export const six = {
 // Lâm, or Hà, sits till he is freed, and from the shot on; a boat takes him once the
 // court is theirs. One who goes after Khôi leaves him lying there.
 const {beats} = six, shot = beats.findIndex(b => b.scene === 'shot')
-for (const f of [six.friend,...six.friends]) Object.assign(f,{hurt:shot,gone:beats.findLastIndex(b => b.kind === 'fight')+1,
+for (const f of [six.friend,...six.friends]) Object.assign(f,{hurt:shot,gone:beats.findLastIndex(b => b.kind === 'fight')+1,bound:beats.findIndex(b => b.kind === 'use' && b.place === f.place),
   hide:beats.flatMap((b,k) => b.scene === 'khoi' || k >= shot ? [k] : [])})

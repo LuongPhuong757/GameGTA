@@ -3,7 +3,7 @@
 // squad is, and asks `world` for what it needs. One machine runs it; the
 // others are to follow by snapshot() and follow(), which are plain data.
 //
-// world: {pick(beat) → {x, y, z} or null, fight(force, post, done), won() → the
+// world: {pick(beat, lots) → {x, y, z} or null, fight(force, post, done), won() → the
 // men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to,
 // quiet() → no one is after them just now}
 //
@@ -108,6 +108,9 @@ export const IDLE = 40
 // A beat's `gift`: {kind, id}, a box put near them as it begins; `by` a place
 // of the chapter's, or `on` [x, z, y], for one that waits further on.
 // A beat that is `aloft` is so high up that who stands below is not there.
+// A beat that is `indoors` is about people held in a house (houses.js): `lots`
+// of the run's dice say which and where in it; its place has `box`, the house,
+// in which one must be to be there, and `more` seconds for the way.
 // A beat's `back`: where the fallen come back to, {position, yaw, pitch}, when
 // that is not where the squad stood as it began (out in a boat); `post` may be a list.
 export function createDirector(chapter, world, random = Math.random) {
@@ -143,7 +146,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
       const [least,most] = [b.limit,b.limit].flat()
-      now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? b.alone ?? ALONE[b.kind] ?? ALONE.other : 1))
+      now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? b.alone ?? ALONE[b.kind] ?? ALONE.other : 1))+(now.places[b.place]?.more ?? 0)
     }
     else if (!b.timed) now.limit = 0
     // Whoever fell in one of those has so many again, if fewer were left.
@@ -228,14 +231,16 @@ export function createDirector(chapter, world, random = Math.random) {
     const early = now.idle > 0 && now.idle < IDLE || now.riddle?.wait
     if (now.limit > 0 && !solved && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
-      const found = world.pick(b)
+      const found = world.pick(b,[lot(5),lot(6)])
       if (!found) return
-      now.places[b.place] = {x:found.x,y:found.y,z:found.z}
+      const {x,y,z,yaw,house,cell,box,more} = found
+      now.places[b.place] = {x,y,z,...house && {yaw,house,cell,box,more}}
+      if (more && now.limit) now.limit += more
     }
     // Where the rules of a riddle are to be read, if not everywhere.
     if (b.panelOn && !now.places[b.panel]) { const [x,z,y] = b.panelOn; now.places[b.panel] = {x,y:y ?? -19.2,z} }
     if (b.twin && !now.places[b.twin.place]) { const [x,z,y] = b.twin.on; now.places[b.twin.place] = {x,y:y ?? -19.2,z} }
-    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r && (!b.aloft || Math.abs((p.y ?? at.y)-at.y) < 4))
+    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r && (!at.box || p.x > at.box[0] && p.x < at.box[2] && p.z > at.box[1] && p.z < at.box[3]) && (!b.aloft || Math.abs((p.y ?? at.y)-at.y) < 4))
     if (b.open || b.near) abroad(b,squad)
     const quiet = !now.line && !now.queue.length
     let over = false
