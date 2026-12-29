@@ -7,7 +7,7 @@
 //     [--build trial[,before]] [--turns 2] [--secs 15] [--quiet] [--profile out/hill.cpuprofile] [--shot out/hill.png]
 //     [--seen near|all] [--down 4] [--most 4] [--w 1440 --h 900 --dpr 2] [--url '&quality=high'] [--net] [--line wifi|web|poor]
 //
-// Fights: gate and hill (chapter 4), village and yard (6), square (7), staff (9), cage
+// Fights: well (chapter 2, houses full of guards about it), gate and hill (4), village and yard (6), square (7), staff (9), cage
 // and lawn (10). `--as mate`: the real page is a follower, and the room's
 // maker another one, as small and light as a page can be. `--build a,b`:
 // several builds (out/a, out/b), by turns, so that what else the machine does
@@ -37,6 +37,7 @@ const CODE = 'BOTS'
 // `find`: the beat; `at`, where they stand; `wait`, seconds till all of the
 // enemy are there.
 export const FIGHTS = {
+  well:{chapter:2,rolls:{},facts:{},find:b => b.kind === 'clear' && b.place === 'well',at:[-1178,-19,1218],wait:20},
   gate:{chapter:4,rolls:{out:1},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 1,at:[-509,-19.1,-1052],wait:34},
   hill:{chapter:4,rolls:{out:0},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 0,at:[-416,4.9,-944],wait:34},
   village:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.duel?.at === 'village' && !!b.when?.brother?.includes?.('dead'),at:[4109.5,-19,-330],wait:16},
