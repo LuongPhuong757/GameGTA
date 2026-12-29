@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {FLOOR,HIGH,STREET,THICK,doors,openings,parts,place,rooms as open} from './plans.js'
 export {createGarrisons} from './garrison.js'
-export {inside,rooms,solids} from './plans.js'
+export {inside,lagoon,rooms,solids} from './plans.js'
 
 // At most so many lamps and openings to a house.
 export const LAMPS = 8, HOLES = 17

@@ -11,7 +11,8 @@ import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
-const SIT = .3, GIRTH = .5, STEP = .42
+export const SIT = .3
+const GIRTH = .5, STEP = .42
 // One of the city's people by himself: `actor` is how he stands
 // (world/sidewalk/pose.js), `draw(clock)` shows him so; with a `role` and how
 // much of it, 0 to 1, he is that far on his way from the one to the other.
@@ -59,8 +60,8 @@ export function createPerson(ctx, seed, yaw = 0) {
       real.draw(list,1)
     }}
 }
-export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, bound = -1, dx:aside = 0, dz:along = 0}) {
-  const person = createPerson(ctx,seed,own), {actor,shade} = person
+// What they sit on.
+export function suitcase(ctx) {
   const luggage = new T.Mesh(new T.BoxGeometry(.66,.3,.34).translate(0,.15,-.08),new T.ShaderMaterial({name:'Friend luggage',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
     vertexShader:'varying vec3 n_,p_; void main(){ p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_;
@@ -71,6 +72,11 @@ void main(){ vec3 n=normalize(n_); float strap=step(abs(abs(p_.x)-.2),.022),seam
   luggage.visible = false
   luggage.userData.dynamic = true
   ctx.scene.add(luggage)
+  return luggage
+}
+export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt = Infinity, gone = Infinity, bound = -1, dx:aside = 0, dz:along = 0}) {
+  const person = createPerson(ctx,seed,own), {actor,shade} = person
+  const luggage = suitcase(ctx)
   let clock = 0, forward = STEP, hit = 0, yaw = own, facing = null
   const where = now => {
     const spot = now.places[place]

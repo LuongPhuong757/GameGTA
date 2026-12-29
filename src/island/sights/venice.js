@@ -15,6 +15,7 @@ import {bay} from '../city.js'
 import {ground} from '../bay/oldtown.js'
 import {X0,Z0,H,MOAT,BED,BROAD,PATH,RIALTO,GREAT,SPANS,CROSSINGS,bend,plan,islands} from './lagoon.js'
 import {calle} from './calle.js'
+import {STOREY} from '../rooms.js'
 import {Far,Site,STREET,WATER,plant,piece,pad,iron,light} from './kit.js'
 export {RIALTO,MARK,islands} from './lagoon.js'
 
@@ -50,8 +51,10 @@ function arcade(b,u0,u1,y,v,h,n,inside,{pointed = false,stone = istria,out = .5}
 }
 // What stands for a house or a palace: its walls and its roof to land on,
 // and its block from far off.
-function block(S,{w,d,h},wall,tile,rise,over) {
-  S.mass(0,0,0,w,h,d,null); S.far.box(0,h/2,0,w,h,d,wall)
+function block(S,{w,d,h,open},wall,tile,rise,over) {
+  // Over a room that stands open there is a house from its ceiling on.
+  const foot = open ? STOREY : 0
+  S.mass(0,foot,0,w,h-foot,d,null); S.far.box(0,h/2,0,w,h,d,wall)
   const {W,D,l,m} = hip(w,d,over), E = [[-W,D],[W,D],[W,-D],[-W,-D]].map(([x,z]) => [x,h,z]), top = [[-l,m],[l,m],[l,-m],[-l,-m]].map(([x,z]) => [x,h+rise,z])
   for (let k = 0; k < 4; k++) { const n = (k+1)%4; (k%2 ? m : l) < .01 ? S.far.tri(E[k],E[n],top[k],tile) : S.far.quad(E[k],E[n],top[n],top[k],tile) }
   // The two long slopes, as far as the hips leave them.

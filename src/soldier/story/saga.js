@@ -5,6 +5,9 @@
 //   family  'saved' | 'lost'     those who were held in chapter 1
 //   proof   how many pieces of evidence, 0 up
 //   route   'river' | 'road'     which way Lâm was sent in chapter 2
+//   held    'lam' | 'ha'         whom Khôi has in the castle: Lâm, or, he being
+//                                dead by the squad's own fire in chapter 2,
+//                                engineer Hà in his stead; never settled: Lâm
 //   barge   'saved' | 'lost'     the boat with the bomb in chapter 3
 //   boatmen 'saved' | 'lost'     and those who could steer it
 //   arms    'sunk' | 'loose'     the ship with the enemy's ammunition
@@ -12,11 +15,14 @@
 //   brother 'friend' | 'bound' | 'dead'  Vy's brother, a hired soldier
 //   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
 //   safe    'open' | 'shut'      Khôi's orders, in the castle of chapter 6
-//   lam     'alive' | 'dead'     whether they stayed with him there
+//   lam     'alive' | 'dead'     whether they stayed with him there (dead since
+//                                chapter 2 where `held` is 'ha')
+//   ha      'alive' | 'dead'     the same of Hà, where she was the one held
 //   khoi    'hurt' | 'free'      or went after the colonel
 //   bombs   'clear' | 'lost'     the two on the coral island in chapter 5
 //   engineer 'power' | 'radio'   who was got off it: Tín, who knows the city's
-//                                grid, or Hà, who knows transmitters
+//                                grid, or Hà, who knows transmitters (where
+//                                she is `held`: Nguyệt, as good at it)
 //   grid    'lit' | 'dark'       the city's power in chapter 8
 //   deal    'real' | 'fake' | 'refused'  what Khôi was given there for Vy
 //   ally    'brother' | 'boatmen' | 'folk' | 'alone'   who came along in chapter 9
@@ -28,6 +34,9 @@
 //   air     'all' | 'hide'       whether the squad's own page was read out
 //   reach   'far' | 'near'       how many heard it
 //   end     which of the four endings it came to (ten.js)
+// A beat's or a line's `when` (director.js): the story in which Lâm lived to be
+// taken, and the one in which the player shot him.
+export const LAM = {held:['lam',null]}, HA = {held:'ha'}
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }

@@ -7,6 +7,7 @@ import {plan,GREAT,X0,Z0} from '../sights/lagoon.js'
 import {monument,parish} from './marco.js'
 import {Real} from './build.js'
 import {parts,around} from './parts.js'
+import {STOREY} from '../rooms.js'
 import {window,arcade,balustrade,cornice,tiled,quoins,column,eye,rod,surround,head,fill} from './masonry.js'
 
 export const STUCCO = [0xd58c6c,0xe3a877,0xe8c188,0xd99a78,0xeedcb6,0xc67c66,0xe4b894,0xf0e2c4,0xd8b27a,0xdca48e], NOBLE = [0xeee2c8,0xd49078,0xe8c8a4,0xf2e9d6,0xdeb096,0xb0604c]
@@ -24,12 +25,15 @@ function house(R,h,o) {
   const {w,d,floors,rise,k,ends} = h, {plain,low} = o, f = d/2, H = h.h, hue = STUCCO[Math.floor(R.rnd()*10)], shut = SHUT[Math.floor(R.rnd()*4)], skin = R.rnd(), wall = skin < .1 ? 'brick' : skin < .24 ? 'worn' : 'stucco', kind = ['flat','low','round','ogee','flat','low'][Math.floor(R.rnd()*6)]
   const top = 1+Math.floor(R.rnd()*2)*2.6, shop = !plain && R.rnd() < .22, old = wall === 'stucco' && R.rnd() < .5
   const paint = draw => wall === 'stucco' ? R.dye(hue,draw) : draw()
-  paint(() => R.box(wall,w,H,d,{y:H/2,skip:'ud'})); R.shadeBy(w,H,d,{y:H/2})
-  if (old) for (const s of [1,-1]) if (s > 0 || plain) R.face('worn',[[-w/2,0,f+.012],[w/2,0,f+.012],[w/2,top+1.2,f+.012],[-w/2,top+.6,f+.012]])
-  R.dye(0xb9ad9a,() => R.box('marble',w+.1,.55,d+.1,{y:.27,skip:'ud'}))
+  // Over an open room (../rooms.js) it begins at the ceiling, its windows a
+  // little higher, and has some on what was its back too.
+  const foot = h.open ? STOREY : 0, up = h.open ? .5 : 0
+  paint(() => R.box(wall,w,H-foot,d,{y:(H+foot)/2,skip:'ud'})); R.shadeBy(w,H,d,{y:H/2})
+  if (old && !foot) for (const s of [1,-1]) if (s > 0 || plain) R.face('worn',[[-w/2,0,f+.012],[w/2,0,f+.012],[w/2,top+1.2,f+.012],[-w/2,top+.6,f+.012]])
+  if (!foot) R.dye(0xb9ad9a,() => R.box('marble',w+.1,.55,d+.1,{y:.27,skip:'ud'}))
   const n = Math.max(2,Math.round(w/3)), at = Math.floor(R.rnd()*n)
-  const row = (count,wide,z,door,full) => { for (let i = 0; i < floors; i++) for (let j = 0; j < count; j++) {
-    const u = ((j+.5)/count-.5)*wide*.96, y = .95+i*rise
+  const row = (count,wide,z,door,full) => { for (let i = foot ? 1 : 0; i < floors; i++) for (let j = 0; j < count; j++) {
+    const u = ((j+.5)/count-.5)*wide*.96, y = .95+i*rise+up
     if (i) { window(R,u,y+.1,z,.98,i === floors-1 ? 1.5 : 1.85,{kind,shut,flowers:!plain && R.rnd() < .13,...o}); continue }
     if (j === door) {
       R.dye(TRIM,() => plain ? R.box('marble',1.6,2.9,.1,{x:u,y:1.45,z:z+.03,skip:'b'}) : surround(R,'marble',head(1.15,2.55,'low',low),u,.08,z,.22,.18))
@@ -47,13 +51,14 @@ function house(R,h,o) {
     window(R,u,1.25,z,.82,1.3,{kind:'flat',grille:!plain,shut:null,...o})
   } }
   R.dye(TRIM,() => row(n,w,f,at,true))
+  if (foot) R.at(0,0,0,Math.PI,() => R.dye(TRIM,() => row(n,w,f,-1,false)))
   ends.forEach((on,s) => { if (on) R.at(s ? w/2 : -w/2,0,0,s ? Math.PI/2 : -Math.PI/2,() => R.dye(TRIM,() => row(Math.max(2,Math.round(d/3.8)),d,0,-1,false))) })
   R.shadeBy(w+1,.1,d+1,{y:H+.05})
   tiled(R,w,d,H,{...o,ends:'f'+(ends[1] ? 'r' : '')+(ends[0] ? 'l' : ''),tone:.8+R.rnd()*.4})
   if (!plain) {
     if (k%2) R.dye(TRIM,() => cornice(R,w,H-.02,f,{out:.34,low})); else paint(() => cornice(R,w,H-.02,f,{mat:'stucco',out:.36,step:.8,low}))
     if (!low) for (const y of [1+rise,1+(floors-1)*rise]) if (k%3 === 0) R.dye(TRIM,() => R.box('marble',w,.14,.09,{y:y-.12,z:f+.04,skip:'b'}))
-    rod(R,'copper',[w/2-.14,.1,f+.09],[w/2-.14,H-.1,f+.09],.055,{sides:5}); if (!low) for (let y = 2; y < H; y += 3) R.box('iron',.16,.05,.12,{x:w/2-.14,y,z:f+.07})
+    rod(R,'copper',[w/2-.14,foot+.1,f+.09],[w/2-.14,H-.1,f+.09],.055,{sides:5}); if (!low) for (let y = 2+foot; y < H; y += 3) R.box('iron',.16,.05,.12,{x:w/2-.14,y,z:f+.07})
     R.bar('copper',w+.9,.09,{y:H-.02,z:f+.56,sides:4,arc:Math.PI,a0:Math.PI/2,caps:false})
   }
   if (R.rnd() < .6) chimney(R,(R.rnd()-.5)*w*.6,H+.5,-f*.35,hue,o)
