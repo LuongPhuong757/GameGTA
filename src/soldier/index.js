@@ -161,7 +161,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const stance = createStance({low:arms.low,motor,arms}), go = motor.step
   motor.step = (t, dt, input = {}, yaw = 0, pitch = 0) => { if (dt > 0) stance.step(dt,input,yaw); return go(t,dt,input,yaw,pitch) }
   cars.crew = crew
-  rifle.use(motor,lens,marks,foes,battle.hit,(at,power) => tanks.struck(at) || camps?.hit(at,power) || drive.boats.hit(at,power) || wrecks.struck(at,power))
+  rifle.use(motor,lens,marks,foes,battle.hit,(at,power) => tanks.struck(at,power) || camps?.hit(at,power) || drive.boats.hit(at,power) || wrecks.struck(at,power))
   const loud = (name, at, reach) => {
     const eye = ctx.camera.position, d = at.distanceTo(eye), l = Math.hypot(at.x-eye.x,at.z-eye.z) || 1
     if (d < reach) say(name,1-d/reach,((at.x-eye.x)*Math.cos(lens.yaw)-(at.z-eye.z)*Math.sin(lens.yaw))/l*Math.min(1,l/6))
@@ -175,7 +175,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const covers = createCovers({ctx,material,slots:stood,below:(x,y,z) => motor.feet.below(x,y,z,2.4)?.y ?? null,
     free:(x, y, z, yaw) => [-.8,0,.8].every(u => { const a = x+Math.cos(yaw)*u, b = z-Math.sin(yaw)*u; return !motor.geo.query(a-.12,b-.12,a+.12,b+.12,[],y+.3,y+COVER.h).some(s => s.player !== false && motor.geo.overlap(s,a,b,.1)) }),
     burst:c => loud('crash',point.set(c.x,c.y+.6,c.z),60)})
-  // What a rifle does nothing to (tank.js).
+  // What a rifle does little to (tank.js).
   const tanks = createTanks(ctx,armoured,{slots:hulks,geo:motor.geo,crew,foes,wrecks,blaze,marks,loud,covers:() => covers.list,tell:(head,line,time) => { battle.news = {head,line,time} },
     on:t => { if (story) story.now.broken[t.id] = 1; battle.news = {head:'Đã phá hủy xe tăng',line:'',time:3} }})
   foes.felt = (at,man) => covers.struck(at,man.high ? MARKSMAN : ROUND)

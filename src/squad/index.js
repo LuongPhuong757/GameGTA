@@ -185,6 +185,7 @@ export function createSquad(env) {
     shot(man, at, struck) { if (squad.on && squad.lead && crew.list.length > 1 && shots.length < 40) shots.push([man.name,cut(at.x),cut(at.y),cut(at.z),struck]) },
     hit(man, damage, at, part, way) { send(host,{hit:[man.name,man.told],d:cut(damage),p:at.toArray().map(cut),w:way.toArray().map(cut),b:part}) },
     fell(man, at, way, part) { if (squad.lead) all({fell:[man.name,man.gen],by:credit,p:at.toArray().map(cut),w:way.toArray().map(cut),b:part ?? 'body',l:man.march.position.toArray().map(cut)}) }}
+  if (env.tanks) env.tanks.told = (k, damage) => send(host,{tank:[k,damage]})
   if (env.quarry) env.quarry.told = (damage, how) => send(host,{ram:cut(damage),how})
   battle.told = o => { if (squad.lead) all({gain:o}) }
   wrecks.told = o => all({wreck:o})
@@ -290,6 +291,7 @@ export function createSquad(env) {
     if (squad.lead) {
       if (m.hit) struck(who,m)
       if (m.work?.p?.length === 3 && m.work.p.every(fine) && fine(m.work.power) && m.work.power < 30) camps?.hit(new Vector3().fromArray(m.work.p),m.work.power)
+      if (Array.isArray(m.tank) && m.tank.every(fine)) env.tanks?.harm(...m.tank)
       if (fine(m.ram)) env.quarry?.harm(m.ram,m.how)
       if (m.helped && story) story.now.revives[who] = (story.now.revives[who] ?? 0)+1
       if (m.vote) story?.vote(who,m.vote)
