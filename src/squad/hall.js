@@ -40,6 +40,13 @@ export function addressOf(href, mode, code) {
   return url.href.replace(/=(?=&|$)/g,'')
 }
 
+// The one to send to others: without what is this page's own affair.
+export function inviteOf(href, mode, code) {
+  const url = new URL(href)
+  for (const key of ['quality','phim']) url.searchParams.delete(key)
+  return addressOf(url.href,mode,code)
+}
+
 /* `mode`: what this page plays. `env`, for the tests: {link, looks, voice,
    place: what `location` is, stay: {read(), write(code)}, now}. */
 export function createHall({mode, link:dial = createLink, looks:l = null, voice:v = null, place = globalThis.location, stay = tab, now = () => performance.now(), address = url => globalThis.history?.replaceState(null,'',url)}) {

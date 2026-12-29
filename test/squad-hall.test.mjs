@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRooms,pack,passing,unpack,GRACE,ROOM,WAITS} from '../src/squad/room.js'
-import {createHall,addressOf,modeOf} from '../src/squad/hall.js'
+import {createHall,addressOf,inviteOf,modeOf} from '../src/squad/hall.js'
 import {createLooks} from '../src/squad/looks.js'
 import {TITLES,nameOf,wordsFor} from '../src/squad/lobby-words.js'
 import {chapters} from '../src/soldier/story/chapters.js'
@@ -211,6 +211,8 @@ test('the chapters’ names on the page are the chapters’ own; one not come to
   assert.equal(nameOf(2,true),'Chương 2: Nước đứng')
   assert.equal(modeOf({endless:false,chapter:3,trial:true}),'3t')
   assert.equal(addressOf('http://x/?thu&chapter=2','5','ABCD'),'http://x/?chapter=5&phong=ABCD')
+  // How well his own machine draws is not for those he asks in.
+  assert.equal(inviteOf('http://x/?quality=low&chapter=2&phim=0','2','ABCD'),'http://x/?chapter=2&phong=ABCD')
 })
 
 test('what stands by the button: at a glance who is waited for', () => {

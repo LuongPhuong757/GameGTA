@@ -117,7 +117,8 @@ export function createSquad(env) {
     host = hall.host
     Object.assign(squad,{on:true,note:'',lead:host === self.id})
     if (!squad.lead) { follow(true); told = null } else if (!was) follow(false)
-    if (hall.begun) tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
+    // One who came late reads on his card who is there (lobby.js).
+    if (hall.begun && !hall.recap?.length) tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
     if (squad.lead && hall.begun) hall.tell(epoch)
   }
   function led() {
@@ -301,7 +302,7 @@ export function createSquad(env) {
       mate.tell(m.me,now())
       if (lead) heard = now()
     }
-    if (m.away) { mate.away = true; if (lead) { heard = now(); squad.held = squad.following } }
+    if (m.away) { mate.away = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
     if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
     if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
@@ -412,7 +413,8 @@ export function createSquad(env) {
     const inside = kind => squad.mates.filter(m => m.seat?.[0] === kind).map(m => [m.id,m.seat[1],m.seat[2]])
     drive.seated?.(inside('car'))
     drive.boats?.seated(inside('boat'))
-    squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away)
+    // Not so while he only sees a film: his page plays on behind it.
+    squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away && !mateOf(host).watching)
     if (link.open) squad.note = squad.held ? 'Chủ phòng đang tạm dừng' : ''
     assist(dt)
     // Where they were last left in peace, for one who comes late.

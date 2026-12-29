@@ -39,7 +39,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
     root.name = 'Teammate'
     root.visible = false
     ctx.scene.add(root)
-    const mate = {id,name:'',hue:'#fff',me:false,position:new T.Vector3(),velocity:new T.Vector3(),down:false,out:false,away:true,bleed:0,car:false,shots:0,share:1,low:newLow(),
+    const mate = {id,name:'',hue:'#fff',me:false,position:new T.Vector3(),velocity:new T.Vector3(),down:false,out:false,away:true,watching:false,bleed:0,car:false,shots:0,share:1,low:newLow(),
       seat:null,help:null,aid:0,root,figure,clock:createClock(),track:createTrack(TURNS),flags:0,heard:-9,known:false,rounds:[]}
     const flash = marks.flare(), pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0,wind:0,fling:-1}
     let first = true, fallen = false, begin = false, lay = 0, base = 0
@@ -52,7 +52,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       mate.track.push(s.t,s.p)
       mate.heard = now
       mate.known = true
-      mate.away = !!(s.f&F.away)
+      mate.away = mate.watching = !!(s.f&F.away)
       mate.flags = s.f
       mate.last = s
       mate.share = s.h

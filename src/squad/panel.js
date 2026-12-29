@@ -2,7 +2,7 @@
 // code, and the link to send them; from there on the page of those who wait has
 // it (lobby.js). First of all who he is (dress.js).
 import {head} from '../game/input/ink.js'
-import {addressOf} from './index.js'
+import {inviteOf} from './hall.js'
 import {tidy} from './room.js'
 import {voiceSection} from './voice-ui.js'
 import {createDress} from './dress.js'
@@ -39,7 +39,7 @@ export function squadPanel(squad) {
   const dress = createDress(squad)
   const link = () => {
     const own = /^(localhost|127\.)/.test(location.hostname) && bases?.[0] ? new URL(location.pathname+location.search,bases[0]).href : location.href
-    return addressOf(own,squad.mode,squad.code)
+    return inviteOf(own,squad.mode,squad.code)
   }
   function paint() {
     const html = card({code:squad.code,me:squad.looks.look(),others:squad.mates.map(m => squad.looks.look(m.id)),lead:squad.lead,note:squad.note,bases,link:squad.code ? link() : '',said,from})

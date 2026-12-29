@@ -16,7 +16,7 @@ import {createDress} from './dress.js'
 import {voiceSection} from './voice-ui.js'
 import {inkOn} from './looks.js'
 import {MOST} from './crew.js'
-import {addressOf} from './hall.js'
+import {inviteOf} from './hall.js'
 import {createMirror} from './mirror.js'
 import {TITLES,nameOf,wordsFor} from './lobby-words.js'
 import {recall,running} from '../soldier/story/saga.js'
@@ -101,11 +101,12 @@ export function createLobby(hall, {number, endless = false, root = document.body
   function seats() {
     const ids = [hall.id,...hall.here.filter(id => id !== hall.id)].filter(id => hall.seats.has(id)).sort((a,b) => hall.looks.order.indexOf(a)-hall.looks.order.indexOf(b))
     text(get('.seats h2 span'),ids.length+'/'+MOST)
+    const free = rows.map((r,k) => k+1).filter(n => !ids.includes(n))
     rows.forEach((row,k) => {
       const id = ids[k], [badge,view,box,mic] = row.children
       row.classList.toggle('free',!id)
       row.classList.toggle('me',id === hall.id)
-      if (!id) { text(badge,String(k+1)); text(box.children[0],'Chỗ trống'); text(box.children[1],' '); text(mic,''); row.dataset.look = ''; return }
+      if (!id) { text(badge,String(free[k-ids.length] ?? k+1)); text(box.children[0],'Chỗ trống'); text(box.children[1],' '); text(mic,''); row.dataset.look = ''; return }
       const l = hall.looks.look(id), s = hall.seats.get(id), p = id === hall.id ? hall.percent : s.p
       text(badge,String(id))
       row.style.setProperty('--hue',l.hue)
@@ -143,7 +144,7 @@ export function createLobby(hall, {number, endless = false, root = document.body
   }
   const address = () => {
     const own = /^(localhost|127\.)/.test(location.hostname) && bases?.[0] ? new URL(location.pathname+location.search,bases[0]).href : location.href
-    return hall.code ? addressOf(own,hall.mode,hall.code) : ''
+    return hall.code ? inviteOf(own,hall.mode,hall.code) : ''
   }
   function turn(now) {
     const was = open
