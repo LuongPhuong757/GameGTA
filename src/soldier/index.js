@@ -198,12 +198,13 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const locks = endless ? null : createLocks(ctx,{chapter,houses,slots:bolted,crew,motor,foes,ground,battle,say,loud,blaze,loot,pick})
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
+  if (locks) drums.keep((x,z) => !locks.before(x,z))
   const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1
   const story = endless ? null : createDirector(chapter,{
     pick,
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
+    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})

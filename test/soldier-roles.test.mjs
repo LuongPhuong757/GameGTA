@@ -99,6 +99,19 @@ test('without kinds a wave is of riflemen, with them they come and are put down 
   assert.deepEqual([s.battle.state,s.battle.left],['calm',0])
 })
 
+test('a team is there also when no way at all leads to the player, out in the street', () => {
+  const wall = (x, z, w, d) => ({x,y:-17,z,w,h:5,d,tag:'building'}), R = 6
+  const s = stage({walls:[wall(0,R,2*R+1,1),wall(0,-R,2*R+1,1),wall(R,0,1,2*R+1),wall(-R,0,1,2*R+1)]})
+  assert.equal(s.ground.route(.5,.5,40.5,.5,60000),null)
+  s.battle.call({waves:1,team:4,shooters:2,skill:1})
+  let stranded = false
+  s.run(60,() => { stranded ||= s.battle.stranded; return s.alive().length === 4 })
+  assert.equal(s.alive().length,4)
+  assert.ok(stranded && !s.battle.stranded)
+  // Not shut in themselves, nor right upon him.
+  for (const m of s.alive()) { const p = m.march.position; assert.ok(Math.hypot(p.x,p.z) > 30 && s.ground.route(p.x,p.z,p.x > 0 ? p.x-20 : p.x+20,p.z+1,14000)) }
+})
+
 test('one who is hidden beside his place and loses it, his leader being down, does not stop the game', () => {
   const s = stage(), [man] = s.begin([null,0,-30])
   s.run(.1,() => { Object.assign(man,{hid:true,spot:null}) })

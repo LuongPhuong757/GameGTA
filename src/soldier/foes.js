@@ -156,7 +156,9 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
 
   /* A place to come from: a way off, out of sight, with a way to the
      player. Null when this try finds none. `from`, `to`: how far off. */
-  function gate(view, hidden = true, from = 34, to = 62) {
+  // `lost`: there is no way to him from anywhere, a door blocked perhaps: then
+  // from the street all the same, some way off, and not from a yard shut off.
+  function gate(view, hidden = true, from = 34, to = 62, lost = false) {
     const up = crew.up(), prey = up[Math.floor(Math.random()*up.length)] ?? self, {ground} = prey
     const q = prey.position, turn = any(0,Math.PI*2), r = any(from,to)
     const spot = ground.settle(q.x+Math.cos(turn)*r,q.z+Math.sin(turn)*r)
@@ -166,7 +168,9 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
     a.set(x,ground.height(x,z)+1.3,z)
     // Out of all sight: the player may turn round.
     if (hidden && watched(a,view)) return null
-    return ground.route(x,z,q.x,q.z,to > 62 ? 14000 : 7000) ? {x,z,ground} : null
+    if (ground.route(x,z,q.x,q.z,to > 62 ? 14000 : 7000)) return {x,z,ground}
+    const on = lost && ground.settle(x+Math.cos(turn+1.6)*45,z+Math.sin(turn+1.6)*45)
+    return on && ground.route(x,z,on[0]+.5,on[1]+.5,14000) ? {x,z,ground} : null
   }
   const watched = (at, view) => clear(at,view.position) || crew.up().some(c => clear(at,headAt(chest,c.position,c.low)))
   // The same of a man who would be put at (x, z), his feet at y.

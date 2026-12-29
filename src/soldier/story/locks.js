@@ -104,6 +104,8 @@ void main(){
     key.visible = false
     return {...l,first,size,mine,mesh:key,h:null,doors:[],group:null,man:null,gen:-1,told:false,tnt:false,wait:0,off:true}
   })
+  // The doors of every house there may be a lock on, on this map.
+  const gates = (chapter.locks ?? []).flatMap(l => those(l,houses,chapter)).flatMap(doorsOf)
   const flag = (l, what) => l.id+'-'+what
   // Whether anybody is held there as things stand.
   const kept = (l, o = now) => !!o && o.at >= (l.from ?? 0) && !o.done && (typeof l.when === 'function' ? l.when(o) : met(l.when,o.facts))
@@ -282,6 +284,8 @@ void main(){
     // A beat about who stands before a house is done with once one can go in.
     passed:place => !!now && all.some(l => l.step === place && (opened(l) || had(l))),
     blast,
+    // Whether it is right before such a door, where nothing is to stand in the way.
+    before:(x, z) => gates.some(d => gap(d,x,z) < 4),
     // For the hint about TNT (ordnance/).
     near(x, z) { for (const l of all) if (!l.off) for (const d of l.doors) if (!d.state && gap(d,x,z) < WIDE-.8) return d; return null },
     // Where to, for whoever is on his way in: the one with the key, the key, the

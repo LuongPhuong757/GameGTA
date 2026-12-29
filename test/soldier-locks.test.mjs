@@ -11,6 +11,7 @@ import {pickHouse} from '../src/soldier/story/houses.js'
 import {HILLS,HOUSES,PORCH,WORKS} from '../src/soldier/story/isle.js'
 import {doors,lagoon,openings,rooms} from '../src/soldier/rooms/plans.js'
 import {gap} from '../src/soldier/slots.js'
+import {createDrums} from '../src/soldier/drums.js'
 import {createGround} from '../src/soldier/ground.js'
 import {solids,out} from '../src/soldier/posts.js'
 import {into} from '../src/soldier/story/quarters.js'
@@ -356,4 +357,18 @@ test('looked at without a break they still come: on a round from where nobody lo
   if (off > 30) { go(20); assert.equal(there().length,0) }
   go(130)
   assert.equal(there().length,4)
+})
+
+test('no drums are stood before a door that is shut, though it looks like a wall', () => {
+  const w = world(one,{facts:{first:'family'}})
+  w.step()
+  // At every house there may be a lock on, whichever it is this time.
+  for (const r of rooms) for (const d of doorsOf(r)) { assert.ok(w.locks.before(...ahead(d,1.4)),r.plan); assert.ok(!w.locks.before(...ahead(d,9)),r.plan) }
+  const ctx = {scene:new Scene(),u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}}, wall = i => i < 0
+  const ground = {ready:true,known:() => true,open:i => !wall(i),paved:i => !wall(i)}
+  const put = keep => { const drums = createDrums(ctx); drums.use(ground,{below:() => ({y:-19.1})}); if (keep) drums.keep(keep); for (let k = 0; k < 400; k++) drums.step(.02,{x:20,y:-19.1,z:0},() => false); return drums.list.map(t => t.p.z) }
+  const all = put()
+  assert.ok(all.length > 3)
+  const door = z => Math.abs(z-all[0]) < 5
+  assert.ok(put((x,z) => !door(z)).every(z => Math.abs(z-all[0]) > 3))
 })

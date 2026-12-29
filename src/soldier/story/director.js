@@ -5,7 +5,7 @@
 //
 // world: {pick(beat, lots) → {x, y, z} or null, fight(force, post, done), won() → the
 // men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to,
-// quiet() → no one is after them just now}
+// quiet() → no one is after them just now, stranded() → no place is found for the men who are due}
 //
 // A beat with `open` has more places open at once than the one it is about:
 // [{id, lines}, ...], each done with, in any order or never, once `id` is in
@@ -272,9 +272,10 @@ export function createDirector(chapter, world, random = Math.random) {
     const solved = !!now.riddle && !undone().length
     if (b.kind === 'solve' && !solved && riddles().some(r => r.misses >= MISSES)) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
     // In a fight the clock runs only while there is someone to be fought; but
-    // not for ever, for one who hides where nobody comes.
+    // not for ever, for one who hides where nobody comes. While no place at all
+    // is found for those who are due it stands still: that is not his doing.
     now.idle = b.kind === 'fight' && world.waiting?.() ? now.idle+dt : 0
-    const early = now.idle > 0 && now.idle < IDLE || now.riddle?.wait
+    const early = now.idle > 0 && (now.idle < IDLE || world.stranded?.()) || now.riddle?.wait
     if (now.limit > 0 && !solved && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b,[lot(5),lot(6)])

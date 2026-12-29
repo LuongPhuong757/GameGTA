@@ -14,6 +14,9 @@ export function createDrums(ctx) {
   // no one else's number shifts (game/motion/geometry.js).
   const slots = Array.from({length:SITES*EACH},() => ({...away})), before = ctx.movers
   ctx.movers = (t,p) => slots.concat(before ? before(t,p) : [])
+  // `clear(x, z)`: whether there may be any there; a door that is shut looks
+  // like a wall (story/locks.js), and is not to be stood full.
+  let clear = () => true
   let ground = null, feet = null, clock = 0, calm = true, cursor = 0
 
   const shader = {
@@ -109,7 +112,7 @@ void main(){
       if (luck(i,j) > .035 || spent.has(key) || sites.has(key)) continue
       if ([...sites.values()].some(s => Math.hypot(s.x-i,s.z-j) < 24)) continue
       const d = Math.hypot(i-at.x,j-at.z)
-      if (d < 7 || !ground.paved(i,j)) continue
+      if (d < 7 || !ground.paved(i,j) || !clear(i+.5,j+.5)) continue
       const wall = corner(i,j)
       if (!wall || !calm && seen(p.set(i+.5,STREET+1,j+.5))) continue
       const things = place(i,j,wall)
@@ -130,5 +133,5 @@ void main(){
   // The drum a round has struck at `at`, or null.
   const struck = at => list.find(({p,kind}) => Math.hypot(at.x-p.x,at.z-p.z) < kind.r+.08 && at.y > p.y-.05 && at.y < p.y+kind.h+.08) ?? null
   function reset() { sites.clear(); spent.clear(); calm = true; clock = 0; cursor = 0; show() }
-  return {list,slots,step,struck,lose,reset,use(g,f) { ground = g; feet = f }}
+  return {list,slots,step,struck,lose,reset,use(g,f) { ground = g; feet = f },keep(f) { clear = f }}
 }
