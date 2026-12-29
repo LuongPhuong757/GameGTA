@@ -3,7 +3,7 @@
 //
 //   npx vite build --mode trial
 //   node tools/soldier/play.mjs --chapter 5 [--from 3] [--to 7] [--shots out/shots/c5] [--secs 240]
-//     [--pick 1] [--dice 2] [--dull] [--loud] [--facts JSON]
+//     [--pick 1] [--dice 2] [--dull] [--loud] [--facts JSON] [--shoot 9 [--head]]
 //
 // The player is put down at each beat's place; the enemy is felled for him,
 // some at a time; what is to be blown up is blown up. It proves that a
@@ -29,12 +29,12 @@ export async function open(query, {w = 960, h = 540, build = 'trial', url = null
 }
 
 if (import.meta.main) {
-  const {values:{chapter,from,to,shots,secs,pick,dice,dull,loud,facts}} = parseArgs({options:{chapter:{type:'string',default:'1'},from:{type:'string',default:'0'},to:{type:'string',default:'999'},shots:{type:'string'},secs:{type:'string',default:'240'},pick:{type:'string',default:'0'},dice:{type:'string'},dull:{type:'boolean',default:false},loud:{type:'boolean',default:false},facts:{type:'string'}}})
+  const {values:{chapter,from,to,shots,secs,pick,dice,dull,loud,facts,shoot,head}} = parseArgs({options:{chapter:{type:'string',default:'1'},from:{type:'string',default:'0'},to:{type:'string',default:'999'},shots:{type:'string'},secs:{type:'string',default:'240'},pick:{type:'string',default:'0'},dice:{type:'string'},dull:{type:'boolean',default:false},loud:{type:'boolean',default:false},facts:{type:'string'},shoot:{type:'string'},head:{type:'boolean',default:false}}})
   const {page,errors,ev,wait,close} = await open(`?chapter=${chapter}&thu&quality=low`), until = Date.now()+secs*1000
   if (shots) mkdirSync(shots,{recursive:true})
   await wait(1500)
-  // `--pick 1`: the other choice each time; `--dice 2`: that way of every group; `--dull`: riddles are got wrong; `--loud`: every bell rings; `--facts '{"family":"saved"}'`: what was settled before.
-  await ev(([pick,dice,dull,facts,loud]) => { const {story} = __m.soldier; Object.assign(__m,{pick,dull,loud}); if (dice !== undefined) for (const k in story.now.run.rolls) story.now.run.rolls[k] = Math.min(+dice,Math.max(...story.chapter.beats.filter(b => b.roll?.[0] === k).map(b => b.roll[1]))); if (facts) Object.assign(story.now.facts,JSON.parse(facts)) },[+pick,dice,dull,facts,loud])
+  // `--pick 1`: the other choice each time; `--dice 2`: that way of every group; `--dull`: riddles are got wrong; `--loud`: every bell rings; `--facts '{"family":"saved"}'`: what was settled before; `--shoot 9`: the player's own rounds hit whom he is to bring out (ward.js) from beat 9 on, `--head`: in the head.
+  await ev(([pick,dice,dull,facts,loud,shoot,head]) => { const {story} = __m.soldier; Object.assign(__m,{pick,dull,loud,shoot,head}); if (dice !== undefined) for (const k in story.now.run.rolls) story.now.run.rolls[k] = Math.min(+dice,Math.max(...story.chapter.beats.filter(b => b.roll?.[0] === k).map(b => b.roll[1]))); if (facts) Object.assign(story.now.facts,JSON.parse(facts)) },[+pick,dice,dull,facts,loud,shoot === undefined ? null : +shoot,head])
   const look = () => ev(() => { const s = __m.soldier, n = s.story.now, b = s.story.beat; return {at:n.at,done:n.done,kind:b?.kind,goal:b?.goal ?? '',place:n.places[b?.place] ?? null,share:+n.share.toFixed(2),state:s.battle.state,men:s.foes.men.filter(m => m.on && !m.dead).length,health:Math.round(s.battle.health)} })
   // One turn of the helper: to the place, the enemy down, the lines through.
   const help = () => ev(() => {
@@ -53,6 +53,8 @@ if (import.meta.main) {
     // Hard by whoever runs, and the rest is his own way.
     if (b?.kind === 'chase' && s.quarry?.at) { const {x,y,z} = s.quarry.at, boat = b.quarry.who === 'boat'; motor.reset(motor.position.clone().set(x+(boat ? 5 : .9),y+.15,z),s.lens.yaw) }
     if (b?.kind === 'choose') story.vote(0,(b.options[__m.pick] ?? b.options[0]).id)
+    const w = s.ward?.at
+    if (w && typeof __m.shoot === 'number' && now.at >= __m.shoot && now.clock > 1.5 && s.ward.stage !== 'down') { const y = w.y+(__m.head ? s.ward.tall-.1 : s.ward.tall*.5), v = motor.position.clone(); s.marks.shot(v.clone().set(w.x-3,y,w.z),v.clone().set(w.x+2,y,w.z)) }
     if (b?.kind === 'boss' && now.clock > 3) s.scene?.boss && (s.scene.boss.share = 1)
     if (now.clock > 2) { const m = foes.men.find(m => m.on && !m.dead && !m.safe); if (m) { const prey = {man:m,damage:999,at:m.march.position.clone().setY(m.march.position.y+1.2),part:'body'}; battle.hit(prey,foes.wound(prey,motor.position.clone().set(0,0,-1))) } }
   })

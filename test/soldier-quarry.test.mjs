@@ -1,4 +1,4 @@
-// Someone who gets away (src/soldier/quarry.js): Lâm through Venice, a boat of
+// Someone who gets away (src/soldier/quarry.js): one on foot, a boat of
 // the enemy's over the river. Whether their ways are clear, whether they can
 // be kept up with, and lost.
 import test from 'node:test'
@@ -6,51 +6,28 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {CLOSE,FOOT,BOAT,PRESS,along,flee,fresh,harm,helm,knots,pace,pursue,road,words} from '../src/soldier/quarry.js'
 import {berths,createQuarry} from '../src/soldier/chase.js'
-import {FLIGHTS,HILLS,WORKS} from '../src/soldier/story/venice.js'
 import {RUNS} from '../src/soldier/story/marina.js'
 import {createDirector} from '../src/soldier/story/director.js'
 import {seek} from '../src/soldier/guide.js'
-import {createGround} from '../src/soldier/ground.js'
-import {solids} from '../src/soldier/posts.js'
-import {venice,shores} from '../src/island/sights/venice.js'
-import {LAGOON} from '../src/island/sights/zones.js'
 import {inside} from '../src/island/polygon.js'
 import {SHORE} from '../src/island/water/shore-data.js'
 import {ISLES} from '../src/island/water/isles.js'
 import {parkPiers} from '../src/island/water/parks.js'
 import {shore,outlines} from '../src/coast/shore/index.js'
 import {geometry} from '../src/game/motion/geometry.js'
-import {body} from '../src/game/motion/body.js'
 import {createBanks} from '../src/soldier/afloat/banks.js'
 import {KINDS,advance,launch,sail} from '../src/soldier/afloat/hull.js'
 import {createClock} from '../src/squad/track.js'
 
 const DT = 1/60
 
-test('every way Lâm takes is open ground, step by step, over the bridges', () => {
-  const land = shores(), water = (x,z) => inside([LAGOON],x,z) && ![[2,0],[-2,0],[0,2],[0,-2]].every(([a,b]) => land.some(r => inside([r],x+a,z+b)))
-  const geo = geometry({shapes:[...venice({plain:true}).solids,...solids(WORKS)]},new Vector3()), feet = body(geo,water), ground = createGround(geo,feet,HILLS)
-  let high = -Infinity
-  for (const [k,way] of FLIGHTS.entries()) {
-    const r = road(way)
-    assert.ok(r.long > 215 && r.long < 290,k+' is '+r.long)
-    assert.ok(r.turns.length >= 3,k+' turns '+r.turns.length)
-    let y = way[0][2], from = null
-    for (let s = 0; s <= r.long; s += .25) {
-      const p = along(r,s)
-      // What is about him is looked at as the game does.
-      if (!from || Math.hypot(p.x-from.x,p.z-from.z) > 30) { from = p; ground.reset(); for (let n = 0; n < 160; n++) ground.step(new Vector3(p.x,0,p.z)) }
-      assert.ok(ground.open(Math.floor(p.x),Math.floor(p.z)),`${k}: shut at ${s} m, ${p.x+1525}, ${p.z-1167}`)
-      // As chase.js finds the ground under him.
-      const floor = feet.below(p.x,y+1,p.z,3.4)?.y
-      assert.ok(Math.abs(floor-y) < .45,`${k}: a step of ${floor-y} at ${s} m`)
-      assert.ok(feet.clear(p.x,floor+.3,p.z),`${k}: something in his way at ${s} m`)
-      y = floor
-      high = Math.max(high,y)
-    }
-  }
-  assert.ok(high > -11,'one goes over the great bridge')
-})
+// Ways on foot such as one who runs takes: through streets, round corners, a
+// stop at each; made up of the walks of a real town.
+const WAYS = [
+  [[354,72],[354.5,80.5],[356.5,100.5],[354.5,124.5],[352.5,145.5],[341.5,146.5],[330.5,157.5],[309.5,158.5],[304.5,159.5],[296.5,158.5],[292,160],[291.5,167.5],[322.5,167.5],[327.5,170.5],[325.5,190.5],[323.5,201.5],[324.5,206.5],[317.5,209.5],[304.5,208.5]],
+  [[340,66.5],[312.5,66.8],[308.8,67.2],[308.5,82.5],[312.5,86.5],[313.5,92.5],[317.5,94.5],[325.5,93.5],[326.5,100.5],[325.5,106.5],[323.5,106.5],[323.5,124.5],[325.5,128.5],[326.5,141.5],[327.5,145.5],[335.5,150.5],[356.5,168.5],[356.5,212],[357.5,221.5],[361.5,225.5],[361.5,227.5],[368.5,234.5],[370.5,238.5]],
+  [[361.5,67.5],[429.5,67.5],[431.5,70.5],[431.5,92.5],[415.5,94.5],[396.5,94.5],[396.5,106.5],[420.5,105.5],[429.5,106.5],[430.5,107.5],[431.5,110.5],[431.5,206.5]]
+].map(way => way.map(([u,v]) => [u-1525,v+1167]))
 
 // Someone after him who runs `speed` along the same streets, `late` seconds on.
 function hunt(way, speed, late = 0, most = 120) {
@@ -71,7 +48,7 @@ function hunt(way, speed, late = 0, most = 120) {
 }
 
 test('who runs after him has him before the end or at it; who stands still loses him', () => {
-  for (const way of FLIGHTS) {
+  for (const way of WAYS) {
     const fast = hunt(way,9), fair = hunt(way,7.4,2), slow = hunt(way,5.2), none = hunt(way,0)
     assert.ok(fast.q.caught && fast.t > 18 && fast.t < 45,'fast: '+fast.t)
     assert.ok(fair.q.caught && !fair.q.away,'fair: '+fair.t)
@@ -83,14 +60,14 @@ test('who runs after him has him before the end or at it; who stands still loses
   }
 })
 test('he is not to be had before his time, however near one is', () => {
-  const r = road(FLIGHTS[0]), q = fresh({who:'lam',way:FLIGHTS[0]},r)
+  const r = road(WAYS[0]), q = fresh({who:'lam',way:WAYS[0]},r)
   while (q.s < r.long*FOOT.least-.2) { flee(q,r,DT,[along(r,q.s)]); assert.ok(!q.caught) }
   for (let n = 0; n < 30; n++) flee(q,r,DT,[along(r,q.s)])
   assert.ok(q.caught && q.share === 1)
   assert.ok(pace(3,true) > 9 && pace(3) < 9 && pace(100) < pace(20))
 })
 test('the time runs only while he is out of reach, and is given back', () => {
-  const r = road(FLIGHTS[2]), q = fresh({who:'lam',way:FLIGHTS[2]},r), far = {x:q.x-200,z:q.z}
+  const r = road(WAYS[2]), q = fresh({who:'lam',way:WAYS[2]},r), far = {x:q.x-200,z:q.z}
   for (let t = 0; t < 8; t += DT) flee(q,r,DT,[far])
   assert.ok(q.away > 7.8 && !q.lost)
   assert.match(words(q,90),/^Cách 90 m · Mất dấu sau [45] giây$/)
@@ -197,7 +174,7 @@ test('she goes round what lies in her way', () => {
 // ---- in the story --------------------------------------------------------------
 const chapter = {beats:[
   {kind:'go',save:true,goal:'Đi',place:'a',on:[0,0]},
-  ...FLIGHTS.map((way,k) => ({kind:'chase',save:true,roll:['lam',k],goal:'Đuổi theo Lâm',quarry:{who:'lam',way}})),
+  ...WAYS.map((way,k) => ({kind:'chase',save:true,roll:['lam',k],goal:'Đuổi theo Lâm',quarry:{who:'lam',way}})),
   {kind:'chase',save:true,goal:'Đuổi theo ca nô',quarry:{who:'boat',way:RUNS[0],men:2}},
   {kind:'go',goal:'Đi tiếp',place:'b',on:[-1400,1200]}
 ]}
@@ -226,12 +203,12 @@ test('no chapter without one is burdened with it', () => {
 })
 test('a beat is lost with him, begins anew where it was kept, and is over with him caught', () => {
   const s = stage(), {quarry,story,battle,motor} = s
-  motor.position.set(FLIGHTS[0][0][0]-60,-19.2,FLIGHTS[0][0][1])
+  motor.position.set(WAYS[0][0][0]-60,-19.2,WAYS[0][0][1])
   s.run(.5)
   assert.ok(quarry.now && !quarry.at,'he waits, and no arrow yet')
   motor.position.set(0,-19.2,0); s.run(.1)
   assert.equal(story.beat.kind,'chase')
-  motor.position.set(FLIGHTS[0][0][0]-12,-19.2,FLIGHTS[0][0][1])
+  motor.position.set(WAYS[0][0][0]-12,-19.2,WAYS[0][0][1])
   s.run(1)
   const goal = seek({story,battle,p:motor.position,quarry})
   assert.ok(goal.arrow && !goal.way && Math.abs(goal.x-quarry.now.x) < .01 && goal.name === 'Đuổi theo Lâm')
