@@ -355,7 +355,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const feet = [new T.Vector3(),new T.Vector3()], eyes = new T.Vector3(), wrists = [new T.Vector3(),new T.Vector3()]
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
-  const squad = createSquad({hall,film:() => film,start:() => start,ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
+  const squad = createSquad({hall,film:() => film,start:() => start,ctx,kit,ground,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
   // What is shown before the chapter begins (film/); not where chapters are
   // tried out, unless the address asks for it.

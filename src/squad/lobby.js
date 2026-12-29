@@ -44,7 +44,7 @@ export function createLobby(hall, {number, endless = false, root = document.body
       <section class="tale"><ol></ol><p class="load"><u><s></s></u><span> </span></p></section>
       <section class="invite"><p>Gửi link này cho bạn bè, hoặc đọc mã phòng <strong> </strong></p><div><input class="link" readonly aria-label="Link vào phòng"><button type="button" class="go" data-act="copy">Sao chép</button></div><p class="near" hidden>Máy chủ này chỉ mở cho riêng máy bạn. Để người khác vào được, chạy: npm run lan</p></section>
       <section class="seats"><h2>Tổ Chim Cắt <span> </span></h2><ul>${ROW.repeat(MOST)}</ul></section>
-      <section class="chapter"><label for="hall-chapter">Chương</label><select id="hall-chapter">${TITLES.map((_,k) => `<option value="${k+1}">${nameOf(k+1,reached(k+1) || k+1 === number)}</option>`).join('')}</select><button type="button" class="go" data-act="chapter" hidden>Đổi, cả phòng tải lại</button></section>
+      <section class="chapter"><label for="hall-chapter">Chương</label><select id="hall-chapter">${TITLES.map((_,k) => `<option value="${k+1}">${nameOf(k+1,reached(k+1) || k+1 === number)}</option>`).join('')}</select></section>
       <section class="from" hidden><span>Bắt đầu từ</span><div role="group" aria-label="Bắt đầu từ đâu"><button type="button" data-from="on">Chỗ đang dở</button><button type="button" data-from="anew">Đầu chương</button></div></section>
     </div><div class="own"><h2>Bạn là ai?</h2><div data-dress></div><div data-talk></div></div></div>
     <footer><p role="status"> </p><button type="button" class="go" data-act="start"> </button><strong class="wait"> </strong></footer></div>`
@@ -87,8 +87,10 @@ export function createLobby(hall, {number, endless = false, root = document.body
     hide(get('.near'),!bases || bases.length > 0)
     seats()
     for (const b of node.querySelectorAll('[data-from]')) b.setAttribute('aria-pressed',String((b.dataset.from === 'anew') === anew))
-    hide(get('[data-act="chapter"]'),+pick.value === number)
     const w = late ? {line:hall.ready ? 'Vào trận…' : 'Tải xong là bạn vào ngay, đứng cạnh đồng đội.',button:null} : wordsFor({on:hall.on,lead,leader:hall.nameOf(hall.host),mine:hall.percent,slow:hall.slow.map(hall.nameOf),many:hall.here.length,asked,note:hall.note})
+    // Another chapter chosen: the one button does that first, lest they begin
+    // the one he no longer wants.
+    if (other()) Object.assign(w,{line:'Đổi chương thì cả phòng phải tải lại.',button:'Đổi sang chương '+pick.value,off:false,sure:false,wait:null})
     if (hall.going) Object.assign(w,{line:'Đang đổi chương, cả phòng tải lại…',button:null,wait:null})
     text(foot,said || w.line)
     hide(start,!w.button)
@@ -176,7 +178,9 @@ export function createLobby(hall, {number, endless = false, root = document.body
   }
 
   // ---- what is pressed ----------------------------------------------------------
+  const other = () => !hall.begun && hall.on && hall.leading && !endless && +pick.value !== number
   function press() {
+    if (other() && !hall.going) { dress.name(); location.href = hall.go(String(pick.value)); return paint() }
     if (!hall.leading || !hall.ready) return
     if (hall.slow.length && !asked) { asked = true; return paint() }
     dress.name()
@@ -190,7 +194,6 @@ export function createLobby(hall, {number, endless = false, root = document.body
     if (act === 'start') return press()
     asked = false
     if (act === 'leave') { hall.leave(); if (!squad) hall.asked = '' }
-    if (act === 'chapter') { dress.name(); location.href = hall.go(String(pick.value)) }
     if (b.dataset.from) anew = b.dataset.from === 'anew'
     if (act === 'copy') {
       const box = get('.link')
@@ -202,7 +205,7 @@ export function createLobby(hall, {number, endless = false, root = document.body
     paint()
   })
   node.addEventListener('input',() => { typed = performance.now() })
-  pick.addEventListener('change',paint)
+  pick.addEventListener('change',() => { asked = false; paint() })
   // Nothing pressed here is meant for the game behind it.
   const field = t => t?.matches?.('input:not([readonly]),select')
   for (const type of ['keydown','keyup','keypress']) addEventListener(type,e => {

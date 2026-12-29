@@ -19,7 +19,8 @@
 // In a room (../../squad/): `film.squad` {n, names}, how many play and what
 // they are called, the lead first, settled as it begins; film.await(): the
 // lead's is about to begin; film.watch(): once more for the player alone, from
-// the pause menu, `film.alone` meanwhile: the others play on.
+// the pause menu, `film.alone` meanwhile: the others play on; film.past(): the
+// room is past it, for one who comes late.
 import {BRIDGES,OPENING} from './script.js'
 import {BRIDGE,along,cutAt,ways} from './bridges.js'
 import {createScreen} from './screen.js'
@@ -42,7 +43,7 @@ export function createFilm(env) {
   const first = n === 1, screen = createScreen({number:'Chương '+n,title:chapter.title,left:chapter.left},touch)
   let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
   const home = {x:0,y:0,z:0}, eye = [0,0,0], look = [0,0,0], keep = {position:ctx.camera.position.clone(),turn:ctx.camera.quaternion.clone(),fov:50}
-  const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
+  const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,past,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
     get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
     // For the tools: to a moment of it, all before it gone through in steps.
     seek(to) { if (to < t) { part = -1; stage?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
@@ -154,6 +155,8 @@ export function createFilm(env) {
   function expect() { if (env.off || state === 'play') return; state = 'wait'; waited = 0; sure = true; film.on = true; screen.show(true); screen.offer(false); screen.dark(1) }
   // Out of the room while waiting for its lead's.
   function apart() { sure = false; if (state === 'wait') off() }
+  // Come late, into a chapter that plays: there is none to wait for.
+  function past() { sure = false; if (state === 'new' || state === 'wait') { story.titled = true; off() } }
   // For him alone, not from within anything else: whether it is on. To the
   // others he is away as long as it lasts, and nobody goes for him.
   function watch() {

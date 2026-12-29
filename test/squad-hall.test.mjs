@@ -8,6 +8,7 @@ import {createHall,addressOf,inviteOf,modeOf} from '../src/squad/hall.js'
 import {createLooks} from '../src/squad/looks.js'
 import {TITLES,nameOf,wordsFor} from '../src/squad/lobby-words.js'
 import {chapters} from '../src/soldier/story/chapters.js'
+import {nook} from '../src/squad/index.js'
 import {strength} from '../src/squad/crew.js'
 import {createDirector} from '../src/soldier/story/director.js'
 
@@ -234,4 +235,13 @@ test('whoever comes in the middle counts from the next team on, and no vote wait
   d.step(.1,squad); d.vote(1,'a')
   for (let k = 0; k < 40; k++) d.step(.1,squad)
   assert.equal(d.now.facts.way,'a')
+})
+
+test('where all stand in the open, whoever comes late is put behind something near', () => {
+  // A wall along x = 8; east of it nobody sees him; south of it no way round.
+  const ground = {settle:(x,z) => [Math.floor(x),Math.floor(z)],height:() => 0,route:(a,b,x,z) => z > 0 ? [x,z] : null}
+  const to = nook(ground,{x:0,y:0,z:0},p => p.x > 8)
+  assert.ok(to[0] > 8 && to[2] > 0 && Math.hypot(to[0],to[2]) < 14)
+  assert.equal(nook(ground,{x:0,y:0,z:0},() => false),null)
+  assert.equal(nook({...ground,height:() => 9},{x:0,y:0,z:0},() => true),null)
 })

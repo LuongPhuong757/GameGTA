@@ -27,6 +27,8 @@ const cue = {wave:1,rest:1,goal:1}
 // whom none of the enemy sees from nearer than SEEN metres; and so often it is
 // noted where the squad was last left in peace.
 export const GUARD = 5, SEEN = 110
+// So near an enemy, no place is a safe one, seen or not.
+const CLEAR = 12
 const HAVEN = 1
 
 // A place beside `spot` for the k-th of them, on the same ground.
@@ -43,6 +45,19 @@ export function beside(motor, spot, k) {
     return {...spot,position:[u,floor+.03,v]}
   }
   return spot
+}
+
+// Where one can walk to from `about` and nobody sees him (`hidden`), as near as
+// may be, not farther than some thirty metres; null if there is no such place.
+export function nook(ground, about, hidden) {
+  for (let r = 5; r <= 29; r += 4) for (let n = 0; n < 10; n++) {
+    const turn = n*.628+r*.31, s = ground.settle(about.x+Math.cos(turn)*r,about.z+Math.sin(turn)*r)
+    if (!s) continue
+    const x = s[0]+.5, z = s[1]+.5, y = ground.height(x,z)
+    if (!(Math.abs(y-about.y) < 2.5) || !hidden({x,y,z})) continue
+    if (ground.route(about.x,about.z,x,z,1500)) return [x,y+.03,z]
+  }
+  return null
 }
 
 /* `env`: what the soldier is made of (soldier/index.js); `hall`: the room, if
@@ -142,23 +157,32 @@ export function createSquad(env) {
     const film = !!env.film()?.on && !env.film().alone, late = !film && !!story && story.now.at > 0 || !film && battle.state !== 'calm', mate = mateOf(id)
     if (mate) mate.fresh = late
     hall.seats.get(id).e = epoch
-    send(id,{place:{e:epoch,spot:film ? ctx.summit : shelter(),...late && {kit:1}}})
+    send(id,{place:{e:epoch,spot:film ? ctx.summit : shelter(),...film && {film:1},...late && {kit:1}}})
     recap(id)
   }
   const recap = id => { if (!story) send(id,{recap:[]}); else send(id,{recap:recapOf(story.now,story.beat,{number:story.chapter.number,names:hall.company().names,mine:looks.nameOf(id)})}) }
   const eye = new Vector3(), him = new Vector3()
-  const unseen = c => !foes.men.some(m => {
+  const unseen = (at, near = 0) => !foes.men.some(m => {
     if (!m.on || m.dead) return false
-    const from = m.march.position, d = from.distanceTo(c.position)
+    const from = m.march.position, d = Math.hypot(from.x-at.x,from.y-at.y,from.z-at.z)
     if (d > SEEN) return false
-    eye.set(from.x,from.y+1.6,from.z); him.set(c.position.x,c.position.y+1.2,c.position.z)
-    return motor.geo.cast(eye,him,.05,false) >= d-1
+    if (d < near) return true
+    // Past both his shoulders: a lamp post hides nobody.
+    const u = (from.z-at.z)/(d || 1)*.4, v = (at.x-from.x)/(d || 1)*.4
+    eye.set(from.x,from.y+1.6,from.z)
+    return [-1,1].some(k => motor.geo.cast(eye,him.set(at.x+u*k,at.y+1.2,at.z+v*k),.05,false) >= d-1)
   })
   function shelter() {
     const at = c => ({position:c.position.toArray(),yaw:c.me ? lens.yaw : c.low.yaw,pitch:.04})
     const fit = crew.list.filter(c => !c.down && !c.out && !c.away && !c.fresh && !(c.me ? drive.on : c.seat) && (c.me || c.known) && c.velocity.y > -4)
-    const by = fit.find(unseen)
-    return by ? at(by) : haven ?? (fit.length && battle.state === 'calm' ? at(fit[0]) : story?.now.save?.spot ?? ctx.summit)
+    // Nor by one they fire at just now.
+    const by = fit.find(c => !foes.men.some(m => m.on && !m.dead && m.seen && m.prey === c) && unseen(c.position,CLEAR))
+    if (by) return at(by)
+    // All stand in the open: where they last had peace, if no enemy has come
+    // there since, or else a place near them behind something.
+    if (haven && unseen({x:haven.position[0],y:haven.position[1],z:haven.position[2]},CLEAR)) return haven
+    const own = fit.find(c => c.me), to = own && env.ground?.ready ? nook(env.ground,own.position,q => unseen(q,CLEAR)) : null
+    return to ? {position:to,yaw:lens.yaw,pitch:.04,hid:1} : haven ?? (fit.length && battle.state === 'calm' ? at(fit[0]) : story?.now.save?.spot ?? ctx.summit)
   }
   function come(id) {
     if (mateOf(id)) return
@@ -291,7 +315,8 @@ export function createSquad(env) {
     if (!Array.isArray(spot?.position) || !spot.position.every(fine)) return true
     epoch = e
     hall.tell(epoch)
-    order(beside(motor,spot,self.id),() => { squad.guard = GUARD; if (kit) gear.supply() })
+    if (!m.place.film) env.film()?.past?.()
+    order(beside(motor,spot,spot?.hid ? 0 : self.id),() => { squad.guard = GUARD; if (kit) gear.supply() })
     return true
   }
   function hear({who, data:m}) {

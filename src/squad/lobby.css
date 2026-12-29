@@ -91,7 +91,7 @@ body.filming .tale-card {visibility:hidden}
 @media (min-width:861px) {.tale-card {left:auto;right:calc(env(safe-area-inset-right,0px) + 20px);top:calc(env(safe-area-inset-top,0px) + 72px);transform:none;width:360px}}
 @media (min-width:640px) and (max-height:700px) {.tale-card {left:calc(env(safe-area-inset-left,0px) + 16px);right:auto;top:228px;transform:none;width:300px;padding:8px 12px 9px;font-size:14px}}
 /* On a telephone held upright, beside the round buttons, not over them. */
-@media (max-width:639px) {.tale-card {left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 108px);transform:none;width:min(236px,calc(100vw - 154px));padding:8px 11px 10px;font-size:14px;background:rgba(16,18,22,.92)}}
+@media (max-width:639px) {.tale-card {left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 147px);transform:none;width:min(236px,calc(100vw - 154px));padding:8px 11px 10px;font-size:14px;background:rgba(16,18,22,.92)}}
 @media (pointer:coarse) {.hall .own .dress {grid-template-columns:minmax(0,1fr) 200px}}
 
 @media (max-width:860px) {
