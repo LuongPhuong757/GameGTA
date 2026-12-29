@@ -276,7 +276,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (!line) return
     const {who,text,left} = line, long = lengthOf(who,text), here = hereOf(who,text)
     if (!(speech.on && here) && (text || !story.beat?.tune)) say(text ? 'squelch' : 'static')
-    if (long && left > long-.9) speech.say(who,text)
+    if (long && left > long-.35) speech.say(who,text)
   }
   function tell(dt) {
     if (!story) return

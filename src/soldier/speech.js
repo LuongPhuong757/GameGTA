@@ -55,6 +55,14 @@ export function readPack(buffer) {
   return {base:4+size,buffer,list:JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)))}
 }
 const home = name => new URL('voices/'+name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
+// A coded clip begins with up to a seventh of a second of nothing: where it
+// begins to sound, less a breath.
+function lead(buffer) {
+  const wave = buffer.getChannelData?.(0) ?? [], far = Math.min(wave.length,.3*buffer.sampleRate)
+  let i = 0
+  while (i < far && Math.abs(wave[i]) < .003) i++
+  return i < far ? Math.max(0,i/buffer.sampleRate-.025) : 0
+}
 const safe = act => { try { return act() } catch { return null } }
 
 export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url = home, env = globalThis}) {
@@ -112,11 +120,14 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
   function decode(line, p) {
     const bell = ctx(), at = p.list[line.key]
     if (line !== now) return
-    if (!bell || bell.state !== 'running' || !at || env.performance.now()-line.asked > LATE*1000) return over(line)
+    if (!at || env.performance.now()-line.asked > LATE*1000) return over(line)
+    // The sound is only just being let on, by the first tap.
+    if (!bell || bell.state !== 'running') { setTimeout(decode,80,line,p); return }
     const first = p.base+at[0]
     bell.decodeAudioData(p.buffer.slice(first,first+at[1])).then(buffer => {
       if (line !== now) return
       line.buffer = buffer
+      line.from = lead(buffer)
       if (!held) play(line,Math.max(0,OPEN-(env.performance.now()-line.asked)/1000))
     },() => over(line))
   }
