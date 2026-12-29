@@ -51,3 +51,5 @@ The boats (`boats.bin`, `boat.webp`, `ski.webp`, made by `tools/boats/`), both [
 - "Kawasaki 310XUltra Jet Ski" by XOIAL — https://sketchfab.com/3d-models/kawasaki-310xultra-jet-ski-37a2348f02da472d98310fd5621307c6
 
 The coconut palms (`palm.bin`, `palm.webp`, `palm-n.webp`, `palm-cut.webp`, made by `tools/coast/palm.mjs`): "Coconut Palm" by evolveduk, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3 — its two trunks taken apart, drawn out into four trees, simplified and re-packed here.
+
+The opening film (rendered once, by `tools/film/`; none of this is loaded by the game): skies, surfaces and small things from [Poly Haven](https://polyhaven.com), CC0 — the names are in `tools/film/fetch.py`. Its people and their movements: the Microsoft Rocketbox Avatar Library, MIT License, as above.
