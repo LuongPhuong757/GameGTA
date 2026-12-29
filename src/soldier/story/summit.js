@@ -40,6 +40,7 @@ export const BEHIND = 19
 const PACE = 5.2, WORD = 8
 // So long after the last of the others those who never found their way up are waited for.
 const PATIENCE = 30
+const BESIDE = [[0,0],...[2,4].flatMap(r => Array.from({length:8},(_,k) => [r*Math.cos(k*Math.PI/4),r*Math.sin(k*Math.PI/4)]))]
 const flat = (a, x, z) => Math.hypot(a.x-x,a.z-z)
 
 // `tops`: see kyoto.js; `stones`: steps to be drawn, solids of the chapter's.
@@ -84,8 +85,10 @@ export function createSummit(env, guards, {tops, stones = null}) {
   // ---- those at the top --------------------------------------------------
   const post = () => held ??= {x:top.at[0],z:top.at[1],r:14,yaw:top.faces-Math.PI,base:top.at[2]+19.2,team:true,down:[],quiet() {},killed() {},rounds:{r:6,stay:0,eye:top.eye}}
   function man(o) {
-    const {x,z,role = null,plate = false,high = 0,patch = 0} = o.spec, p = top.patches[patch], ground = groundOf(x,z)
-    if (!high && !ground?.open(Math.floor(x),Math.floor(z)) || !free({x,z},1.4)) return
+    const {role = null,plate = false,high = 0,patch = 0} = o.spec, p = top.patches[patch], ground = groundOf(o.spec.x,o.spec.z)
+    // Where something has come to stand on his place, beside it.
+    const [x,z] = (high ? BESIDE.slice(0,1) : BESIDE).map(([a,b]) => [o.spec.x+a,o.spec.z+b]).find(([x,z]) => (high || ground?.open(Math.floor(x),Math.floor(z))) && free({x,z},1.4)) ?? []
+    if (x === undefined) return
     const m = foes.enlist({x,z},SKILL,{home:post(),patch:{x:p.x,z:p.z,r:p.r},high,plate,role})
     if (!m) return
     Object.assign(m,{calm:!roused,wait:Math.random(),known:0,faces:top.faces})

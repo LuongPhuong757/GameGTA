@@ -119,7 +119,7 @@ export const TOPS = WAYS.map((w, k) => {
   const all = list => list.map(([u,v]) => ({x:X+u,z:Z+v})), one = (u, v, o = {}) => ({...all([[u,v]])[0],patch:0,...o})
   return {...w,...k ? {
     at:kyoto(306,-18),faces:Math.atan2(34,-20),eye:all([[330,-34]])[0],patches:all([[305,-16],[317,-24]]).map((p,n) => ({...p,r:n ? 9 : 10})),
-    men:[one(319,-30,{role:'captain',patch:1}),one(303,-24,{plate:true}),one(321,-19.6,{high:DECK,patch:1}),one(311,-27,{role:'bomber',patch:1}),one(311.6,-13),one(306,-31),one(318,-13,{patch:1}),one(303,-10)],
+    men:[one(319,-30,{role:'captain',patch:1}),one(301.5,-23,{plate:true}),one(321,-19.6,{high:DECK,patch:1}),one(311,-27,{role:'bomber',patch:1}),one(311.6,-13),one(306,-31),one(318,-13,{patch:1}),one(303,-10)],
     front:all([[318,-66],[324,-70],[314,-62],[322,-62],[328,-68],[318,-72],[326,-60],[356,-44]]),
     low:all([[262,106],[250,107],[240,108],[268,127],[262,99],[246,100],[256,109],[272,120]]),
     rise:all([[262,66],[294,66],[266,82],[290,84],[260,50],[296,48],[272,96],[284,100]]),trail:all([[278,40],[278,5],[279.4,-3.4]]),mouth:all([[278,2]])[0]

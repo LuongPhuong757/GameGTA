@@ -85,6 +85,14 @@ test('the whole team put down without one of them the wiser: the others are told
   }
 })
 
+test('a place that is shut keeps none of them away: he stands beside it, and all of them are there to be put down', () => {
+  const f = field({k:1}), shut = f.top.men[1]
+  f.list[0].ground.open = (x,z) => x !== Math.floor(shut.x) || z !== Math.floor(shut.z)
+  f.run(3)
+  assert.equal(f.holds().length,TEAM[0])
+  assert.ok(f.holds().every(m => f.top.men.some(s => Math.hypot(s.x-m.march.position.x,s.z-m.march.position.z) < 5)))
+})
+
 test('who is slow about it gets no more of them at the end', () => {
   const f = field({facts:{below:0}})
   f.run(2); f.wake(); f.run(FRONT[1].before+2)
@@ -178,6 +186,9 @@ test('the ground of the hill: every place on it can be stood on, and is reached 
   assert.ok(ground.route(...kyoto(402,182).slice(0,2),...kyoto(401,97).slice(0,2),16000))
   for (const p of [...top.low,...top.rise]) { know(p.x,p.z); assert.ok(ground.open(Math.floor(p.x),Math.floor(p.z)),'no place below: '+(p.x+815)+' '+(p.z+1034)) }
   for (const p of [...TOPS[1].low,...TOPS[1].rise]) { know(p.x,p.z); assert.ok(ground.open(Math.floor(p.x),Math.floor(p.z)),'no place in the garden: '+(p.x+815)+' '+(p.z+1034)) }
+  // Outside the gate nothing of the road-block stands on a man's place.
+  know(TOPS[1].at[0],TOPS[1].at[1])
+  for (const p of TOPS[1].men.filter(m => !m.high)) assert.ok(ground.open(Math.floor(p.x),Math.floor(p.z)),'no place outside: '+(p.x+815)+' '+(p.z+1034))
   assert.ok(WAYS.every((w,k) => TOPS[k].id === w.id))
 })
 
