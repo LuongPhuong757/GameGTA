@@ -49,13 +49,18 @@ swat, skind = take('pos','<f4',3).astype(float), take('kind','u1',1).ravel()
 EYES = np.array([-.004,1.7025,.137])
 
 # ---- reading an avatar ------------------------------------------------------
-def load(name, part):
+def moved(me, v, mien):
+    for name,k in mien.items():
+        q = next(q for q in me.shape_keys.key_blocks if q.name.endswith(name)); a = np.zeros(len(v)); b_ = np.zeros(len(v)); q.data.foreach_get('co',a); me.shape_keys.key_blocks[0].data.foreach_get('co',b_); v = v+(a-b_)*k
+    return v
+def load(name, part, mien=None):
+    """`mien`: a turn of the face, by the avatar's own shapes and how much of each (its _facial.fbx)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=glob.glob(f'{SRC}/{name}/*.fbx')[0])
+    bpy.ops.import_scene.fbx(filepath=f'{SRC}/{name}/{name}{"_facial" if mien else ""}.fbx')
     arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]; o = [o for o in bpy.data.objects if o.type == 'MESH'][0]; me = o.data
     turn = np.array([[1,0,0],[0,0,1],[0,-1,0]],float)
     W = np.array(o.matrix_world); A = np.array(arm.matrix_world)
-    v = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',v); v = (np.c_[v.reshape(-1,3),np.ones(len(me.vertices))]@W.T)[:,:3]@turn.T
+    v = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',v); v = moved(me,v,mien or {}); v = (np.c_[v.reshape(-1,3),np.ones(len(me.vertices))]@W.T)[:,:3]@turn.T
     no = np.zeros(len(me.loops)*3); me.corner_normals.foreach_get('vector',no); no = unit(no.reshape(-1,3)@np.linalg.inv(W[:3,:3]))@turn.T
     uv = np.zeros(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',uv); uv = uv.reshape(-1,2)
     lv = np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',lv)

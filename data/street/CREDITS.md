@@ -46,6 +46,8 @@ The other characters (`cast-*.bin`, `cast-*.webp`, made by `tools/soldier/cast.p
 
 The story's own (`cast-vy`, `cast-lam`, `cast-khoi`, `cast-ut`, `cast-ut-s`, `cast-ha`, `cast-tin`, `cast-nguyet`, made by `tools/soldier/heroes.py`) and the portraits of all who speak (`faces.webp`, `tools/soldier/faces.py` and `faces.mjs`): from the same library, same license — Female_Adult_01, 02, 03, 04, 05 and 11, Sports_Female_02, Male_Adult_01, 02, 03, 07, 09, 10, 13, 16 and 17, Business_Female_03, Business_Male_02, Military_Male_05, Police_Male_02, Wood_Male_01 — dyed, lettering removed; the headset, scarf, cap, glasses, beret, badges, straps and scar are made here.
 
+The old squad (`cast-vac`, `cast-ken`, `cast-nhan`, made by `tools/soldier/flock.py`): from the same library, same license — Gardener_Male_01, Male_Adult_15, Male_Adult_18, Business_Male_04, Military_Male_04, Female_Adult_07, Female_Adult_13, and for the film's green dress Military_Male_02 and 05 and Security_Female_01 — dyed, lettering and flags removed; scarf, plates, straps, sheaths and mask are made here.
+
 The boats (`boats.bin`, `boat.webp`, `ski.webp`, made by `tools/boats/`), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified, re-baked, and with every name, badge and piece of lettering removed here:
 - "bateau RIVA boat" by Configcars / maxipub — https://sketchfab.com/3d-models/bateau-riva-boat-91f0f11ba42b4000abf788d54d73b9b1
 - "Kawasaki 310XUltra Jet Ski" by XOIAL — https://sketchfab.com/3d-models/kawasaki-310xultra-jet-ski-37a2348f02da472d98310fd5621307c6
