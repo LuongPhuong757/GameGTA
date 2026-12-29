@@ -16,6 +16,7 @@ import {MODES} from '../squad/mates.js'
 import {PLATE,createPlates,shielded} from './riot.js'
 import {SHOT,bite,createRoles} from './roles.js'
 import {most,reserve} from './few.js'
+import {strength} from '../squad/crew.js'
 import {OUTING,createFooting,createRounds,leashOf,sally} from './rounds.js'
 
 export const MOST = 8
@@ -851,7 +852,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (foes.following) return shadow(dt)
     const alive = men.filter(m => m.on && !m.dead)
     surround(alive,dt)
-    if ((count -= dt) <= 0) { count = .25; reserve(alive,most(foes,crew.list.length)) }
+    if ((count -= dt) <= 0) { count = .25; reserve(alive,most(foes,strength(crew))) }
     sally(alive.filter(m => !m.spare),dt)
     rounds.step(dt,alive)
     traces.step(dt,targets(),alive.filter(m => !m.home).map(m => m.march.position))

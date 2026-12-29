@@ -39,48 +39,46 @@
 .mates .note {position:absolute;left:50%;top:27%;transform:translateX(-50%);padding:8px 18px 10px;background:rgba(16,18,22,.8);text-shadow:none;font-size:18px;white-space:nowrap}
 @media (max-width:700px) {.mates .roll {bottom:auto;top:calc(env(safe-area-inset-top,0px) + 190px);left:12px;width:190px}.mates .note {white-space:normal;width:80vw;text-align:center}}
 
-.ink-controls .squad-card {outline:none}
-.ink-controls .squad-card header {margin:0;padding-bottom:11px}
-.ink-controls .squad-card h2 {font-size:34px}
-.ink-controls .squad-card header button {height:44px;min-height:44px}
-.ink-controls .squad-card section {margin-top:14px}
-.ink-controls .squad-card p {margin:0 0 8px;font:500 16px/1.4 Barlow,sans-serif;color:#5a3340}
-.ink-controls .squad-card .code {font:italic 800 58px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:var(--ink)}
-.ink-controls .squad-card .link {box-sizing:border-box;width:100%;padding:10px 11px;font:600 15px/1.3 Barlow,sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
-.ink-controls .squad-card form {display:flex;gap:8px}
-.ink-controls .squad-card form input {box-sizing:border-box;width:130px;padding:6px 10px;font:italic 800 26px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
-.ink-controls .squad-card .go {min-height:48px;padding:0 20px;font:italic 800 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--ink);background:var(--sun);border:2px solid var(--ink);cursor:pointer}
-.ink-controls .squad-card .go:is(:hover,:focus-visible) {background:#ffd88f}
-.ink-controls .squad-card .go[data-act=leave] {background:#fff8e6}
-.ink-controls .squad-card ul {display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-.ink-controls .squad-card li {padding:4px 10px;font:italic 800 19px/1.2 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink)}
-.ink-controls .squad-card li.me {background:var(--sun)}
+.squad-card:is(.ink-controls *,.hall *) {outline:none}
+.squad-card:is(.ink-controls *,.hall *) header {margin:0;padding-bottom:11px}
+.squad-card:is(.ink-controls *,.hall *) h2 {font-size:34px}
+.squad-card:is(.ink-controls *,.hall *) header button {height:44px;min-height:44px}
+.squad-card:is(.ink-controls *,.hall *) section {margin-top:14px}
+.squad-card:is(.ink-controls *,.hall *) p {margin:0 0 8px;font:500 16px/1.4 Barlow,sans-serif;color:#5a3340}
+.squad-card:is(.ink-controls *,.hall *) .code {font:italic 800 58px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) .link {box-sizing:border-box;width:100%;padding:10px 11px;font:600 15px/1.3 Barlow,sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
+.squad-card:is(.ink-controls *,.hall *) form {display:flex;gap:8px}
+.squad-card:is(.ink-controls *,.hall *) form input {box-sizing:border-box;width:130px;padding:6px 10px;font:italic 800 26px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
+.squad-card:is(.ink-controls *,.hall *) .go {min-height:48px;padding:0 20px;font:italic 800 22px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--ink);background:var(--sun);border:2px solid var(--ink);cursor:pointer}
+.squad-card:is(.ink-controls *,.hall *) .go:is(:hover,:focus-visible) {background:#ffd88f}
+.squad-card:is(.ink-controls *,.hall *) .go[data-act=leave] {background:#fff8e6}
+.squad-card:is(.ink-controls *,.hall *) ul {display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.squad-card:is(.ink-controls *,.hall *) li {padding:4px 10px;font:italic 800 19px/1.2 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) li.me {background:var(--sun)}
 
 /* Who he is (dress.js): his figure, his name and colour beside it, and what
    he wears under them, three in a row. */
-.ink-controls .squad-card .dress {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px 12px}
-.ink-controls .squad-card .dress .view {display:grid;place-items:center;background:#f6ecd5;border:2px solid var(--ink)}
-.ink-controls .squad-card .dress canvas {display:block;width:100%;aspect-ratio:520/440}
-.ink-controls .squad-card .dress label {display:block;font:600 15px/1.3 Barlow,sans-serif;color:#5a3340}
-.ink-controls .squad-card .dress input {box-sizing:border-box;width:100%;min-width:0;height:44px;margin-top:3px;padding:4px 9px;font:italic 800 23px/1.2 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
-.ink-controls .squad-card .dress .hues {display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:11px 0 6px}
-.ink-controls .squad-card .dress .hues button {position:relative;box-sizing:border-box;width:100%;min-width:0;height:34px;min-height:0;padding:0;background:var(--hue);border:2px solid var(--ink);cursor:pointer}
-.ink-controls .squad-card .dress .hues button[aria-pressed=true] {box-shadow:0 0 0 2px #fff8e6,0 0 0 5px var(--ink);z-index:1}
-.ink-controls .squad-card .dress .hues button:disabled {cursor:not-allowed;opacity:.4;background:linear-gradient(to top right,transparent calc(50% - 2px),var(--ink) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px)),var(--hue)}
-.ink-controls .squad-card .dress .which {display:block;font:600 14px/18px Barlow,sans-serif;color:#5a3340}
-.ink-controls .squad-card .dress .slots {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.ink-controls .squad-card .dress .slot {display:grid;grid-template-columns:24px minmax(0,1fr) 24px}
-.ink-controls .squad-card .dress .slot span {grid-column:1/-1;font:600 14px/20px Barlow,sans-serif;color:#5a3340}
-.ink-controls .squad-card .dress .slot b {box-sizing:border-box;height:40px;border:solid var(--ink);border-width:2px 0;text-align:center;font:italic 800 15.5px/36px 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;white-space:nowrap;overflow:hidden}
-.ink-controls .squad-card .dress .slot button {box-sizing:border-box;width:24px;height:40px;min-height:0;padding:0 0 4px;font:800 24px/1 Barlow,sans-serif;color:var(--ink);background:var(--sun);border:2px solid var(--ink);cursor:pointer}
+.squad-card:is(.ink-controls *,.hall *) .dress {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px 12px}
+.squad-card:is(.ink-controls *,.hall *) .dress .view {display:grid;place-items:center;background:#f6ecd5;border:2px solid var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) .dress canvas {display:block;width:100%;aspect-ratio:520/440}
+.squad-card:is(.ink-controls *,.hall *) .dress label {display:block;font:600 15px/1.3 Barlow,sans-serif;color:#5a3340}
+.squad-card:is(.ink-controls *,.hall *) .dress input {box-sizing:border-box;width:100%;min-width:0;height:44px;margin-top:3px;padding:4px 9px;font:italic 800 23px/1.2 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}
+.squad-card:is(.ink-controls *,.hall *) .dress .hues {display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:11px 0 6px}
+.squad-card:is(.ink-controls *,.hall *) .dress .hues button {position:relative;box-sizing:border-box;width:100%;min-width:0;height:34px;min-height:0;padding:0;background:var(--hue);border:2px solid var(--ink);cursor:pointer}
+.squad-card:is(.ink-controls *,.hall *) .dress .hues button[aria-pressed=true] {box-shadow:0 0 0 2px #fff8e6,0 0 0 5px var(--ink);z-index:1}
+.squad-card:is(.ink-controls *,.hall *) .dress .hues button:disabled {cursor:not-allowed;opacity:.4;background:linear-gradient(to top right,transparent calc(50% - 2px),var(--ink) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px)),var(--hue)}
+.squad-card:is(.ink-controls *,.hall *) .dress .which {display:block;font:600 14px/18px Barlow,sans-serif;color:#5a3340}
+.squad-card:is(.ink-controls *,.hall *) .dress .slots {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.squad-card:is(.ink-controls *,.hall *) .dress .slot {display:grid;grid-template-columns:24px minmax(0,1fr) 24px}
+.squad-card:is(.ink-controls *,.hall *) .dress .slot span {grid-column:1/-1;font:600 14px/20px Barlow,sans-serif;color:#5a3340}
+.squad-card:is(.ink-controls *,.hall *) .dress .slot b {box-sizing:border-box;height:40px;border:solid var(--ink);border-width:2px 0;text-align:center;font:italic 800 15.5px/36px 'Barlow Condensed',sans-serif;color:var(--ink);background:#fff8e6;white-space:nowrap;overflow:hidden}
+.squad-card:is(.ink-controls *,.hall *) .dress .slot button {box-sizing:border-box;width:24px;height:40px;min-height:0;padding:0 0 4px;font:800 24px/1 Barlow,sans-serif;color:var(--ink);background:var(--sun);border:2px solid var(--ink);cursor:pointer}
 @media (max-width:480px) {
-  .ink-controls .squad-card .dress .slots {grid-template-columns:1fr}
-  .ink-controls .squad-card .dress .slot {grid-template-columns:52px 44px minmax(0,1fr) 44px;align-items:center}
-  .ink-controls .squad-card .dress .slot span {grid-column:auto}
-  .ink-controls .squad-card .dress .slot button {width:44px}
-  .ink-controls .squad-card .dress .slot b {font-size:18px}
+  .squad-card:is(.ink-controls *,.hall *) .dress .slots {grid-template-columns:1fr}
+  .squad-card:is(.ink-controls *,.hall *) .dress .slot {grid-template-columns:52px 44px minmax(0,1fr) 44px;align-items:center}
+  .squad-card:is(.ink-controls *,.hall *) .dress .slot span {grid-column:auto}
+  .squad-card:is(.ink-controls *,.hall *) .dress .slot button {width:44px}
+  .squad-card:is(.ink-controls *,.hall *) .dress .slot b {font-size:18px}
 }
-.ink-controls .squad-card .enter .go {width:100%;min-height:54px;font-size:26px}
-.ink-controls .squad-card .enter p {margin:8px 0 0}
-.ink-controls .squad-card li {display:flex;align-items:center;gap:7px}
-.ink-controls .squad-card li i {display:grid;place-items:center;width:22px;height:22px;font:800 15px/1 Barlow,sans-serif;color:var(--on,#17131f);background:var(--hue);border:2px solid var(--ink)}
+.squad-card:is(.ink-controls *,.hall *) li {display:flex;align-items:center;gap:7px}
+.squad-card:is(.ink-controls *,.hall *) li i {display:grid;place-items:center;width:22px;height:22px;font:800 15px/1 Barlow,sans-serif;color:var(--on,#17131f);background:var(--hue);border:2px solid var(--ink)}

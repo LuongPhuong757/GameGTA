@@ -18,7 +18,7 @@ export function keyOf(store = globalThis.sessionStorage) {
   return key
 }
 
-export function createLink({code, mode, key = keyOf(), place = location, on}) {
+export function createLink({code, mode, key = keyOf(), place = globalThis.location, on}) {
   const link = {inbox:[],open:false,over:null,tried:0,send,raw,close,
     // Whether so much is still on its way that a word of the moment is better
     // not sent now, but anew a little later (room.js).

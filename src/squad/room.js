@@ -19,6 +19,9 @@ export const SIZE = SEATS, ROOM = 255, LONGEST = 32768
 // How long the place of one who has gone is kept, while his page loads the
 // next chapter; and how much one page may say in a second.
 export const GRACE = 25000, RATE = 240
+// While they wait for the beginning (hall.js) whoever has gone is off the list
+// sooner, unless the chapter was changed just now and all pages load anew.
+export const WAITS = 8000
 // Bytes: after so many more it is said how many have come; and with so many
 // still on their way a word of the moment is left out, and a voice sooner.
 export const SAYS = 4096, LATE = 28672, LATE_VOICE = 20480
@@ -48,7 +51,7 @@ export function createRooms({most = 40} = {}) {
   const put = (s, bytes, full) => { if (s.conn.send(bytes,full) !== false) s.sent += bytes.length }
   function pass(s, bytes, voice, moment) {
     const way = s.got === null ? 0 : s.sent-s.got
-    if (way > (voice ? LATE_VOICE : moment ? LATE : Infinity)) return
+    if (way > (voice ? LATE_VOICE : moment ? LATE : Infinity) || moment && s.idle) return
     // A voice is not queued behind what a page has yet to be sent.
     put(s,bytes,voice ? BEHIND : undefined)
   }
@@ -74,7 +77,7 @@ export function createRooms({most = 40} = {}) {
     let room = rooms.get(code)
     if (!room) {
       if (rooms.size >= most) { conn.close(1013,'busy'); return null }
-      rooms.set(code,room = {code,host:1,mode,came:0,seats:Array(SIZE).fill(null)})
+      rooms.set(code,room = {code,host:1,mode,begun:false,moved:-GRACE,came:0,seats:Array(SIZE).fill(null)})
     }
     let seat = room.seats.find(s => s?.key === key)
     // The same page twice: the newer one has it.
@@ -84,10 +87,10 @@ export function createRooms({most = 40} = {}) {
       if (k < 0) { conn.close(1013,'full'); return null }
       seat = room.seats[k] = {id:k+1,key,conn:null,gone:0,said:0,talk:0,since:now,came:++room.came}
     }
-    Object.assign(seat,{conn,sent:0,got:null,took:0,owned:0})
+    Object.assign(seat,{conn,sent:0,got:null,took:0,owned:0,idle:false})
     lead(room)
     if (seat.id === room.host) room.mode = mode
-    put(seat,pack(0,{welcome:seat.id,host:room.host,mode:room.mode,here:ids(room),order:order(room)}))
+    put(seat,pack(0,{welcome:seat.id,host:room.host,mode:room.mode,begun:room.begun,here:ids(room),order:order(room)}))
     say(room,{joined:seat.id,order:order(room)},seat)
     const own = () => seat.conn === conn
     return {id:seat.id,
@@ -99,7 +102,10 @@ export function createRooms({most = 40} = {}) {
         if (voice ? bytes.length > LONGEST_VOICE || ++seat.talk > VOICE_RATE || to > SIZE : ++seat.said > RATE) return
         if (to === ROOM) {
           const data = unpack(bytes)?.data
-          if (data?.mode && MODE.test(data.mode) && seat.id === room.host) room.mode = data.mode
+          if (data?.mode && MODE.test(data.mode) && seat.id === room.host) { room.mode = data.mode; room.moved = now }
+          if (data?.begun && seat.id === room.host) room.begun = true
+          // Its city is still loading: nothing of the moment is for it yet.
+          if (data && 'idle' in data) seat.idle = !!data.idle
           if (Number.isInteger(data?.got) && data.got >= (seat.got ?? 0) && data.got <= seat.sent) seat.got = data.got
           if (data?.bye) { seat.bye = true; conn.close(1000,'bye') }
           return
@@ -123,7 +129,8 @@ export function createRooms({most = 40} = {}) {
   // Now and then: places kept long enough are given up.
   function tend(now) {
     for (const room of rooms.values()) {
-      for (const [k,s] of room.seats.entries()) if (s && !s.conn && now-s.gone > GRACE) { room.seats[k] = null; say(room,{left:s.id,back:false}) }
+      const kept = room.begun || now-room.moved < GRACE ? GRACE : WAITS
+      for (const [k,s] of room.seats.entries()) if (s && !s.conn && now-s.gone > kept) { room.seats[k] = null; say(room,{left:s.id,back:false}) }
       lead(room)
       if (!room.seats.some(Boolean)) rooms.delete(room.code)
     }

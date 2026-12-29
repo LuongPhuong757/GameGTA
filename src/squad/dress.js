@@ -42,7 +42,8 @@ export function createDress(squad) {
     text(get('.which'),COLOURS[look.colour].name)
     for (const [k,s] of SLOTS.entries()) text(node.querySelectorAll('.slot b')[k],WEARS[s][look[s]])
     const now = [look.colour,look.who,look.head,look.face,look.back,look.id].join()
-    if (now === seen) return
+    // Before the city is there his figure cannot be drawn (lobby.js).
+    if (now === seen || !squad.mirror) return
     mirror ??= squad.mirror(createMirror)
     if (!mirror.canvas.isConnected) get('.view').append(mirror.canvas)
     seen = now

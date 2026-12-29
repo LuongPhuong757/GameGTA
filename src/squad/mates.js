@@ -12,7 +12,7 @@ import {newLow} from '../soldier/stance.js'
 
 export const MODES = ['ground','land','air','jump','swim']
 // What is told of him, as bits.
-export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128,torch:256}
+export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:128,torch:256,away:512}
 // Those of the numbers sent that turn: which way he faces, and looks.
 const TURNS = [3,4], wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
@@ -52,7 +52,7 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       mate.track.push(s.t,s.p)
       mate.heard = now
       mate.known = true
-      mate.away = false
+      mate.away = !!(s.f&F.away)
       mate.flags = s.f
       mate.last = s
       mate.share = s.h
