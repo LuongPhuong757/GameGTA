@@ -83,15 +83,16 @@ export const two = {
       ['Vy','Chúng cần Lâm sống nên sẽ không bắn anh ấy. Chỉ có đạn của anh là nguy hiểm thôi.']]})),
     lam({kind:'use',goal:'Cởi trói cho Lâm',place:'held',time:3,lines:[
       ['Cắt','Lâm? Vy cử tôi tới. Ngồi yên, tôi cắt dây.'],
-      ['Lâm','Vy à? ...Anh ăn sáng chưa?'],
-      ['Cắt','...Chưa.']]}),
+      ['Lâm','Suỵt! Chúng đi lấy kìm, sắp quay lại đấy. Nhanh lên!'],
+      ['Lâm','Sáng nay tôi không gọi được cho Vy. Cô ấy có sao không? ...Ăn sáng chưa?'],
+      ['Cắt','Chưa. Đi đã.']]}),
 
     lam({kind:'clear',save:true,patrol:1,captors:4,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm tới cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
-      ['Lâm','Tới cổng kênh đi, mở được nước thì thuyền mới vào. Cuốn sổ chúng hỏi, ra khỏi đây tôi nói.'],
+      ['Lâm','Cổng kênh, chạy đi! Có nước thuyền mới vào được. Chúng chỉ hỏi một cuốn sổ... ra khỏi đây tôi nói.'],
       ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy ở đâu trước khi bắn.']]}),
     lam({kind:'solve',save:true,riddle:'locks',level:1,limit:[150,185],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:2,size:3,shooters:1,skill:.8},gift:{kind:'grenade',id:'two-s'},facts:{canal:'open'},
       stake:{name:'Cổng kênh',won:'Thuyền vào đón được Lâm, về sau có người chở đồ cho bạn.',lost:'Chỉ còn đường bộ, và lính ở Bến du thuyền chặn sẵn lối vào.',later:'chương 3, 4'},lines:[
-      ['Lâm','Lính đang tới! Cứ theo sơ đồ này, Hà vẽ đấy. Cô ấy cãi tôi từng số lẻ, lần nào cũng đúng.']],
+      ['Lâm','Chúng tới kìa! Sơ đồ đây, Hà vẽ, cô ấy chưa sai số lẻ nào đâu. Nhanh lên, tôi không quay lại đó nữa!']],
       fail:{facts:{canal:'shut',route:'road'},lines:[['Lâm','Kẹt cứng rồi! Không thuyền nào qua được nữa.'],['Vy','Vậy chỉ còn đường bộ. Đi ngay!']]}}),
     lam({kind:'choose',id:'route',when:{canal:'open'},save:true,goal:'Chọn đường đưa Lâm đi',options:[
       {id:'river',title:'Đường sông',text:'Kín hơn. Bạn ở lại trên bờ, bắn yểm trợ cho thuyền.'},
@@ -105,11 +106,11 @@ export const two = {
       ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]}),
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
-      ['Lâm','Báo cáo khí độc là giả. Số đo thật tôi chép tay trong một cuốn sổ, giấu ở khu Kyoto.'],
+      ['Lâm','Nghe này, lỡ chúng bắt được tôi: khí độc là giả! Số đo thật ở trong cuốn sổ, tôi giấu ở khu Kyoto.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Tôi với Lâm xuôi sông về phía nam, gặp nhau ở Bến du thuyền nhé, Cắt.']]}),
     lam({kind:'talk',cut:true,when:{route:'road'},facts:{held:'lam'},lines:[
-      ['Lâm','Báo cáo khí độc là giả. Số đo thật tôi chép tay trong một cuốn sổ, giấu ở khu Kyoto.'],
+      ['Lâm','Nghe này, lỡ chúng bắt được tôi: khí độc là giả! Số đo thật ở trong cuốn sổ, tôi giấu ở khu Kyoto.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),
 
