@@ -252,11 +252,13 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     hide(veil,dark <= 0)
     if (dark > 0) veil.style.opacity = dark.toFixed(2)
     hide(line,!now.line || down || now.done)
+    // What asks for a key keeps clear of it (status.css).
+    document.body.classList?.toggle('line-up',!line.hidden)
     if (now.line) { const [who,said] = line.lastChild.children; face(now.line.who); text(who,now.line.who); text(said,now.line.text) }
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
-      const left = Math.ceil(now.limit)
-      text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+beat.goal)
+      const goal = beat.kind === 'chase' && guide?.quarry?.goal || beat.goal, left = Math.ceil(now.limit)
+      text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()

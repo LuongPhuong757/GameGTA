@@ -67,6 +67,18 @@ test('the fallen keep their guns with a full magazine and lose a third of the sp
   assert.equal(r.slots[2].left,Math.floor(GUNS.pistol.left*.65))
 })
 
+test('back at the start of a task he has the rounds he had then, and the gun he has come by since', () => {
+  const r = createRack()
+  r.take({id:'ak',rounds:12,left:100})
+  const had = r.slots.map(s => s && {...s})
+  r.slots[0].left = 3
+  r.take({id:'awm',rounds:1,left:6})
+  r.back(had)
+  assert.deepEqual(r.slots[0],{id:'ak',rounds:30,left:100})
+  assert.equal(r.slots[1].id,'awm')
+  assert.equal(r.slots[1].left,6)
+})
+
 test('the guns are there again in the next chapter, whatever was written down', () => {
   const store = box(), r = createRack(store)
   r.take({id:'awm',rounds:3,left:12}); r.save()

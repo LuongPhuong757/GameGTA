@@ -18,7 +18,7 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   if (!beat || now.done) return null
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
   // Someone who runs is where he is; no line is drawn to him (`runs`).
-  if (beat.kind === 'chase') { const q = quarry?.at; return q ? {x:q.x,y:q.y+2.5,z:q.z,name:beat.goal,arrow:true,way:false,runs:true} : null }
+  if (beat.kind === 'chase') { const q = quarry?.at; return q ? {x:q.x,y:q.y+2.5,z:q.z,name:quarry.goal ?? beat.goal,arrow:true,way:false,runs:true} : null }
   // Up a tower: the next stairs on the way there, as the chapter knows them.
   const up = story.ahead?.(p)
   if (up) return {x:up.x,y:up.y+2.6,z:up.z,name:up.name ?? beat.goal,arrow:true,way:false}

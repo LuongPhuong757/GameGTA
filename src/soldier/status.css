@@ -102,6 +102,8 @@
 /* Who speaks, over what they say. */
 .war .line {--face:clamp(84px,14vh,128px);--who:#ffc83d;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);width:max-content;max-width:min(620px,88vw);
   display:flex;flex-direction:column;align-items:center;text-align:center}
+/* A key asked for while someone speaks: above his portrait. */
+.line-up .dash:not(.in):not(.touch) button,.line-up .riddle button.near {top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 184px + clamp(84px,14vh,128px))}
 .war .line[hidden] {display:none}
 .war .line i {position:relative;width:var(--face);height:var(--face);overflow:hidden;border-radius:6px 6px 0 0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--who) 30%,#2b323b),#12151a 78%);box-shadow:0 0 0 2px color-mix(in srgb,var(--who) 75%,transparent),0 6px 18px rgba(0,0,0,.45);animation:war-face .22s ease-out}
 .war .line u {position:absolute;inset:0;background-repeat:no-repeat}

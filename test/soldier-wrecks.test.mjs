@@ -76,3 +76,14 @@ test('the soldier runs faster than he jogs, and no faster than the city can stop
   assert.equal(PACE.jog,5.2)
   assert.equal(PACE.sprint,9)
 })
+
+test('back at the start of a task a wreck is still a wreck, and one that burned has burnt out', () => {
+  const {wrecks,cars,harmed,run} = stage()
+  wrecks.hurt(cars[2],CAR)
+  assert.equal(wrecks.book.get(cars[2]).state,'fire')
+  wrecks.reset(true)
+  run(6)
+  assert.ok(cars[2].burnt && !harmed.length)
+  wrecks.reset()
+  assert.ok(!cars[2].burnt)
+})

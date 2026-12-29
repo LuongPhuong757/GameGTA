@@ -9,10 +9,11 @@ import {createGround} from '../src/soldier/ground.js'
 import {solids} from '../src/soldier/posts.js'
 import {createPatrols} from '../src/soldier/patrol.js'
 import {createDirector} from '../src/soldier/story/director.js'
-import {another,createSnipers} from '../src/soldier/story/snipers.js'
+import {createSnipers,posts} from '../src/soldier/story/snipers.js'
 import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
 import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
 import {six} from '../src/soldier/story/six.js'
+import {hunters} from '../src/soldier/story/six-scene.js'
 import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,YARD,castle} from '../src/soldier/story/castle.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
@@ -76,21 +77,26 @@ test('every perch is stood on, sees where they have to pass, and hides him who h
     assert.ok(still === 0,`${name} ${k}: seen ${still} times drawn back, ${open} up`)
   }
 })
-test('the next perch is another one, free, and within his reach of someone', () => {
-  const squad = [{x:4109,z:-335}]
-  for (let k = 0; k < 40; k++) {
-    const n = another(VILLAGE,3,[1,5],squad,k/40), d = Math.hypot(VILLAGE[n].x-4109,VILLAGE[n].z+335)
-    assert.ok(![1,3,5].includes(n) && d > 16 && d < 118)
+test('every marksman has a perch to himself, the same for the same dice, and enough of them for four players', () => {
+  const dice = seed => { let n = seed; return () => (n = (n*16807+11)%2147483647)/2147483647 }
+  const sets = new Set()
+  for (let seed = 1; seed < 40; seed++) {
+    const mine = posts(VILLAGE.length,6,dice(seed))
+    assert.equal(new Set(mine).size,6)
+    assert.deepEqual(posts(VILLAGE.length,6,dice(seed)),mine)
+    // With more of them the first keep theirs.
+    assert.deepEqual(posts(VILLAGE.length,7,dice(seed)).slice(0,6),mine)
+    sets.add(mine.join())
   }
-  assert.ok(new Set(Array.from({length:40},(_,k) => another(VILLAGE,3,[],squad,k/40))).size >= 4)
-  // No one is near: still one of them.
-  assert.ok(another(BRIDGE,0,[1],[{x:0,z:0}],.5) > 1)
+  assert.ok(sets.size > 30)
+  const room = {village:VILLAGE,bridge:BRIDGE,...WALLS}
+  for (const b of six.beats) if (b.duel) assert.ok(room[b.duel.at].length >= hunters(b.duel.men,4),b.duel.at)
 })
 const field = () => {
   const men = [], foes = {men,enlist({x,z},skill,more) { const m = {on:true,dead:false,gen:men.length,hp:150,mag:24,seen:true,yaw:0,x,z,...more,march:{position:new Vector3(x,0,z),velocity:new Vector3(),action:{}}}; men.push(m); return m },dismiss(m) { m.on = false }}
-  return {men,foes,crew:{up:() => [{position:new Vector3(4109,-19,-250)}],list:[{}]}}
+  return {men,foes,crew:{up:() => [{position:new Vector3(4109,-19,-360)}],list:[{}]}}
 }
-test('a marksman fires once, draws back, comes up elsewhere as badly hurt as he was, and does not rise again', () => {
+test('a marksman fires once, draws back, comes up at the same place as badly hurt as he was, and does not rise again', () => {
   const {men,foes,crew} = field(), now = {broken:{},run:{seed:7}}, left = [], told = [], s = createSnipers({foes,crew,tell:t => told.push(t)}), up = () => men.filter(m => m.on), go = t => { for (let k = 0; k < t*60; k++) { s.step(1/60); for (const m of men) if (m.on) m.aboard?.(m) } }
   s.begin({name:'village',perches:VILLAGE,men:2,after:1},now,n => left.push(n))
   go(.5)
@@ -105,7 +111,7 @@ test('a marksman fires once, draws back, comes up elsewhere as badly hurt as he 
   assert.ok(!a.on,'gone from there')
   go(5)
   const b = up().find(m => m !== men[1] && m.gen > 1)
-  assert.ok(b && b.hp === 90 && (b.x !== a.x || b.z !== a.z))
+  assert.ok(b && b.hp === 90 && b.x === a.x && b.z === a.z)
   b.dead = true
   b.home.killed(b)
   assert.deepEqual([left,s.left,Object.keys(now.broken).length,b.aboard],[[1],1,1,null])
@@ -117,6 +123,19 @@ test('a marksman fires once, draws back, comes up elsewhere as badly hurt as he 
   assert.equal(up().filter(m => !m.dead).length,1)
   go(30)
   assert.ok(told.length && told.every(t => /^(Hắn|Ngẩng)/.test(t)))
+})
+
+test('no more than four are up at a time against one player, and he who is far off waits', () => {
+  const {men,foes,crew} = field(), now = {broken:{},run:{seed:5}}, s = createSnipers({foes,crew})
+  let most = 0
+  s.begin({name:'bridge',perches:BRIDGE,men:5,after:1},now)
+  const go = t => { for (let k = 0; k < t*60; k++) { s.step(1/60); most = Math.max(most,men.filter(m => m.on).length); for (const m of men) if (m.on && !m.calm && k%200 === 0) m.mag-- } }
+  go(20)
+  assert.equal(most,0,'nobody within reach')
+  crew.up = () => [{position:new Vector3(4280,-19,-425)}]
+  go(60)
+  assert.equal(most,4)
+  assert.equal(new Set(men.map(m => m.x+' '+m.z)).size,5,'each has his turn')
 })
 
 // ---- the traps ---------------------------------------------------------------
@@ -229,7 +248,7 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
     assert.equal(out.played.filter(b => b.kind === 'clear' && b.place === 'court')[0].bar,way ? YARD : PASS)
   }
   assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
-  assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 3 : 4)))
+  assert.ok(six.beats.filter(b => b.duel?.at === 'village').every(b => b.duel.men === (b.when.brother === 'friend' ? 5 : 6)))
 })
 test('Khôi speaks while Lâm is cut loose, and Lâm is seen lying there or gone, as it went', () => {
   const {beats,friend} = six, at = f => beats.findIndex(f), last = f => beats.findLastIndex(f)
