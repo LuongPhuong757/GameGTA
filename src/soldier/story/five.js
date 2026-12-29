@@ -40,15 +40,23 @@ const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,enginee
   [says,word],
   ...WHO.filter(o => o.id !== id).map(o => ['Vy',bombs === 'clear' ? 'Ca nô chở '+o.name+' vừa rời đảo. Còn sống, nhưng ta không đuổi kịp.' : 'Còn '+o.name+'... tôi nghe thấy tiếng súng ở nhà bên kia. Muộn rồi.',o.when]),
   ['Cắt','Đi thôi. Chuyện đó tôi mang theo.']]})
-// Off the island: through those who shut the way to the shore, and then, with
-// the same clock running, to a boat hidden behind the bar, or to the jetty.
+// Who comes where he was done sooner than anyone would think (`wake`, director.js).
+const HEARD = {goal:'Đánh lui toán chạy lên từ bờ',force:{waves:1,size:4,shooters:2,skill:.88,roles:['rush']},lines:[
+  ['Vy','Chúng nghe tiếng súng rồi, một toán đang chạy lên từ bờ! Hạ chúng đã rồi hãy vào nhà giam!']]}
+const TRACED = {goal:'Giữ ca nô, hạ toán đuổi theo',force:{waves:1,size:4,shooters:2,skill:.9,roles:['rush','bomber']},lines:[
+  ['Cắt','Toán trong trại bám tới nơi rồi. Hạ chúng, không thì chúng bắn thủng ca nô.']]}
+// Off the island: through those who shut the way to the shore, and then to a
+// boat hidden behind the bar, which they have found; or, with the same clock
+// running, to the jetty.
 const ring = loose => ({kind:'fight',save:true,when:{arms:loose ? 'loose' : ['sunk',null]},limit:[195,225],alone:1.15,goal:'Phá vòng vây, mở đường ra bờ',gift:{kind:loose ? 'rocket' : 'grenade',id:'isle-out'+loose},
   force:{waves:2,size:loose ? 6 : 5,shields:1,shooters:2,skill:.9,roles:loose ? ['captain','rush','bomber','bomber','medic'] : ['captain','rush','medic']},lines:[
     ['Vy','Chúng chặn hết lối ra bờ, và sắp phá ca nô! Đánh thủng một phía mà ra!'],
     ...loose ? [['Cắt','Lựu đạn ở đâu ra lắm thế?'],['Vy','Từ con tàu đạn ta để thoát ở bến.']] : []]})
-const flight = (k, loose) => ({kind:'go',save:true,timed:60,roll:['off',k],when:{arms:loose ? 'loose' : ['sunk',null]},goal:k ? 'Chạy ra đầu cầu tàu' : 'Chạy dọc doi cát tới ca nô giấu',place:k ? 'pier' : 'hidden',on:k ? PIER : HIDDEN,within:k ? 9 : 12,
+const flight = (k, loose) => k === 0 ? {kind:'clear',save:true,roll:['off',0],when:{arms:loose ? 'loose' : ['sunk',null]},limit:[160,190],captors:loose ? 5 : 4,shields:loose ? 1 : 0,goal:'Chiếm ca nô giấu ở doi cát, rời đảo',place:'hidden',on:HIDDEN,wake:TRACED,gift:{kind:'grenade',id:'isle-h'+loose},lines:[
+  ['Vy','Chúng phá ca nô ở cầu tàu rồi! Cuối doi cát phía tây còn hai chiếc giấu sẵn. Chạy!'],
+  ['Vy','Có một toán vừa tìm ra chỗ đó. Hạ chúng trước khi chúng đục thuyền!']]} : ({kind:'go',save:true,timed:60,roll:['off',k],when:{arms:loose ? 'loose' : ['sunk',null]},goal:'Chạy ra đầu cầu tàu',place:'pier',on:PIER,within:9,
   force:{waves:1,size:loose ? 5 : 4,shooters:2,skill:.9,roles:loose ? ['rush','bomber'] : ['rush']},lines:[
-    k ? ['Vy','Còn ca nô ở đầu cầu tàu. Chạy, đừng đứng lại đánh!'] : ['Vy','Chúng phá ca nô ở cầu tàu rồi! Cuối doi cát phía tây còn hai chiếc giấu sẵn. Chạy!']]})
+    ['Vy','Còn ca nô ở đầu cầu tàu. Chạy, đừng đứng lại đánh!']]})
 
 export const five = {
   title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:'b', held:true, start:START, boats:BOATS, knows:['grenade','rocket'],
@@ -71,7 +79,7 @@ export const five = {
     {kind:'talk',when:{brother:'bound'},lines:[
       ['Vy','Em trai tôi không chịu nói thêm gì. Hai tốp canh trên bờ, tự anh lo.']]},
     ...WAYS.map(([goal,line,within],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,lines:[line]})),
-    {kind:'clear',save:true,watch:true,captors:4,shields:1,patrol:1,goal:'Hạ toán gác trước nhà giam',place:'gate',on:GATE,gift:{kind:'grenade',id:'isle'},lines:[
+    {kind:'clear',save:true,watch:true,captors:4,shields:1,patrol:1,goal:'Hạ toán gác trước nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle'},lines:[
       ['Vy','Nhà giam ở giữa đảo, tường bê tông, không mái. Một toán gác cửa trước, một toán đi tuần.'],
       ['Vy','Đi khom tới sau lưng chúng mà hạ từng tên, hoặc đánh thẳng.']]},
     {kind:'break',save:true,what:PRISON_ROOMS,part:'Còn phòng',goal:'Dọn nhà giam, từng phòng một',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
@@ -96,7 +104,7 @@ export const five = {
     ...WHO.flatMap(p => ['clear','lost'].map(b => left(p,b))),
     ring(false),ring(true),
     ...[0,1,2].flatMap(k => [flight(k,false),flight(k,true)]),
-    {kind:'go',save:true,roll:['off',0],back:ashore(HIDDEN),goal:'Lấy ca nô, rời đảo',place:'sea',on:SEA,within:44,lines:[
+    {kind:'go',timed:true,roll:['off',0],goal:'Chiếm ca nô giấu ở doi cát, rời đảo',place:'sea',on:SEA,within:44,lines:[
       ['Cắt','Lên thuyền! Cúi đầu xuống!']]},
     ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Chặn ca nô của chỉ huy đảo',quarry:{who:'boat',way,least:.6},lines:[
       ['Vy','Chỉ huy đảo phóng ca nô đi báo tin cho lâu đài! Lấy ca nô, chặn hắn lại!'],

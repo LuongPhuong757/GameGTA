@@ -21,7 +21,7 @@ import {createTrack} from '../squad/track.js'
 import {along,flee,fresh,harm,helm,pursue,road,wing,words} from './quarry.js'
 
 // Beats before which he may stand and wait; how far off he is let go of once
-// it is over; Lâm's own looks (story/two.js); the enemy's colours.
+// it is over; the looks of one on foot who was given none; the enemy's colours.
 const QUIET = ['go','use','talk','choose','break'], GONE = 75, AFAR = 150, LAM = 21, COAT = [.05,.055,.065]
 // What the player is told as each sets out, and once he is had.
 const OFF = {boat:['Đuổi theo ca nô','Bắn vào nó, hoặc bám sát để ép nó dừng'],khoi:['Đuổi theo Khôi','Bắn vào ông ta, hoặc áp sát'],lam:['Bám theo anh ấy','Đừng để mất dấu']}

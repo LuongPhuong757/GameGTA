@@ -19,6 +19,8 @@
 // ring while it lasts (stealth.js): from then on, as soon as its name is in
 // `now.broken`, the beat is over as it stands, and passed over ever after;
 // `loud`: played only if that bell has rung.
+// `without`: a beat that is about someone, over and passed over as with `quiet`
+// once that one is lost (ward.js); the men who came with it are then nobody's.
 // `unless`: a beat passed over once that is broken. `alone`: how much more
 // time one who plays by himself has in it, where that is not the usual.
 // A chapter's `temper(force, now, beat)`: the men of a beat as they come once
@@ -35,8 +37,6 @@
 // unless all of it is so; a value of null stands for what never came about.
 // A line may have such a `when` of its own, [who, text, when]: what is said
 // otherwise in another story, in a beat that is the same for all.
-// `timed`: the clock of the beat before runs on in this one; as a number, the
-// seconds whoever falls here and comes back has at the least.
 // `facts`: {fact: value, or '+1' or '-1' to count} put on record once the beat is done with. The facts
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
@@ -52,6 +52,22 @@
 // be kept up with (../quarry.js), `quarry` {who, way, ...}; world.quarry(b)
 // → {share, lost, caught}. A beat of kind 'go' with a `force` is a flight:
 // the men are after them on the way, and need not be put down.
+//
+// No task is over in a moment (LEAST): a fight lasts so many seconds however
+// quickly its men fall, by further teams that come while it is younger
+// (../battle.js), and ends once it is older and the last of them is down.
+// `least`: another number of seconds, 0 for none; in a beat of another kind it
+// is how long the men of its `force` keep coming, on a flight for instance.
+// Never so many that the `limit` could not be kept (ROOM). For a thing to be
+// blown up with men about it is the usual number.
+// `wake`: {goal, lines, force}: what follows within the same beat and under the
+// same clock if its own work was done sooner than that: the enemy comes to win
+// it back, and it is over once they are down. From then on `beat` is a fight
+// with that goal (`now.woke`), also for one who falls in it and comes back.
+// `timed`: a beat that goes on under the clock of the one before, its limit and
+// how long it has lasted, both being one task: only the first of them is one
+// to come back to (`save`). As a number, one with a start of its own all the
+// same: whoever falls there and comes back has so many seconds at the least.
 
 import {TEAM,besides,teamOf} from '../growth.js'
 import {RIDDLES} from '../riddle/index.js'
@@ -71,6 +87,13 @@ export const ALONE = {solve:1.5,other:1.25}
 export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => [v].flat().includes(facts[k] ?? null))
 // Of some lines those that are said, as things stand.
 export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts)).map(([who,text]) => [who,text])
+
+// The least a task takes, in seconds; how long before the time is up the last
+// men set out at the latest; and how near the least it is let be.
+export const LEAST = 120, ROOM = 45, NEARLY = 5
+// How long the men of a beat keep coming. A riddle goes on beside them, or,
+// for one who is alone, after them.
+export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
@@ -116,7 +139,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,idle:0,late:false,solved:null,facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,broken:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -129,16 +152,25 @@ export function createDirector(chapter, world, random = Math.random) {
   // its several uses apart.
   const lot = what => seeded(now.run.seed+now.at*7919+what*104729)()
   const now = {said:0,...fresh()}
-  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || b.quiet && now.broken[b.quiet] || b.loud && !now.broken[b.loud] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
-  const beat = () => beats[now.at] ?? null
+  const skipped = b => b.if && b.if !== now.choice || now.broken[b.unless] || now.broken[b.without] || b.quiet && now.broken[b.quiet] || b.loud && !now.broken[b.loud] || b.roll && now.run.rolls[b.roll[0]] !== b.roll[1] || !met(b.when,now.facts)
+  // What a beat has become once its men have come to win it back.
+  const woken = new Map()
+  const beat = () => {
+    const b = beats[now.at] ?? null
+    if (!now.woke || !b?.wake) return b
+    if (!woken.has(b)) woken.set(b,{...b,kind:'fight',place:null,post:null,what:null,patrol:0,captors:0,sides:null,bar:null,hounds:null,quarry:null,open:null,near:null,at:null,gift:null,...b.wake})
+    return woken.get(b)
+  }
   const place = () => now.places[beat()?.place] ?? null
   const say = (...lines) => { now.queue.push(...spoken(lines,now.facts)) }
 
   function begin(at, squad, again = false) {
-    // Past what is for those who chose otherwise.
-    while (beats[at] && skipped(beats[at])) at++
+    // Past what is for those who chose otherwise; what comes then is new to them.
+    while (beats[at] && skipped(beats[at])) { at++; again = false }
+    if (!again || at !== now.at) now.woke = 0
     now.at = at
-    now.clock = now.share = now.told = now.way = 0
+    now.share = now.told = now.way = 0
+    if (again || !beats[at]?.timed) now.clock = now.woke
     if (!again) now.beaten = 0
     const b = beat()
     if (!b) { now.done = true; now.queue = []; now.line = null; return }
@@ -149,16 +181,30 @@ export function createDirector(chapter, world, random = Math.random) {
       now.limit = Math.round((least+(most-least)*lot(1))*(squad < 2 ? b.alone ?? ALONE[b.kind] ?? ALONE.other : 1))+(now.places[b.place]?.more ?? 0)
     }
     else if (!b.timed) now.limit = 0
-    // Whoever fell in one of those has so many again, if fewer were left.
-    else if (again) now.limit = Math.max(now.limit,Number(b.timed)*(squad < 2 ? b.alone ?? ALONE.other : 1))
+    // Whoever fell in one with a start of its own has so many again, if fewer were left.
+    else if (again && b.timed !== true) now.limit = Math.max(now.limit,Number(b.timed)*(squad < 2 ? b.alone ?? ALONE.other : 1))
     now.late = false
     // Lines once heard are not told again to someone who comes back.
     if (!again) say(...b.lines ?? [])
     now.riddle = b.kind === 'solve' ? pose(b,squad) : null
     now.twin = b.twin ? pose(b,squad,4) : null
     if (b.kind === 'choose') now.votes = {}
-    if (b.save && !again) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
-    if (b.force) world.fight({...forceFor(chapter.temper?.(b.force,now,b) ?? b.force,squad),seed:Math.floor(lot(3)*1e9)},b.post ?? null,now.beaten)
+    // Under the clock of the one before there is no start of its own.
+    if (b.save && !again && !(b.timed === true && !b.limit && now.limit > 0)) { now.save = {at,spot:b.back ?? world.spot(),facts:{...now.facts}} }
+    if (b.force) send(b,squad)
+  }
+  // The men of a beat, and for how long there are more of them.
+  function send(b, squad) {
+    const least = Math.min(leastOf(b,squad)-now.clock,now.limit > 0 ? now.limit-ROOM : Infinity)
+    world.fight({...forceFor(chapter.temper?.(b.force,now,b) ?? b.force,squad),seed:Math.floor(lot(now.woke ? 7 : 3)*1e9),...least > 0 && {least}},b.post ?? null,now.beaten)
+  }
+  // Done too soon: they come to win it back, and this is where to begin again.
+  function wake(b, squad) {
+    now.woke = Math.max(.01,now.clock)
+    now.beaten = now.share = 0
+    if (now.save?.at === now.at) now.save = {at:now.at,spot:world.spot(),facts:{...now.facts}}
+    say(...b.wake.lines ?? [])
+    send(beat(),squad)
   }
   // Another riddle of its kind in every run. One by himself does one thing after
   // the other: `wait` till the men who came with it are down.
@@ -221,7 +267,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) return
     now.clock += dt
     if (now.late) return
-    if (now.broken[b.quiet]) { now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
+    if (now.broken[b.quiet] || now.broken[b.without]) { if (b.without && b.force) world.ease?.(); now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
     if (now.riddle?.wait && world.won()) for (const r of riddles()) r.wait = false
     const solved = !!now.riddle && !undone().length
     if (b.kind === 'solve' && !solved && riddles().some(r => r.misses >= MISSES)) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
@@ -288,6 +334,7 @@ export function createDirector(chapter, world, random = Math.random) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
+    if (over && b.wake && !now.woke && now.clock < leastOf(b,squad.length)-NEARLY) return wake(b,squad.length)
     // `sets`: what is on record as done with once this is, one or several.
     if (over && b.sets) for (const id of [b.sets].flat()) now.broken[id] = 1
     if (over) put(now.facts,b.facts)
@@ -308,10 +355,10 @@ export function createDirector(chapter, world, random = Math.random) {
       // What was settled since then is open again.
       if (now.save.facts) now.facts = {...now.save.facts}
       // Waves already down stay so, and what was said of them.
-      const same = now.at === now.save.at, told = same ? now.told : 0
+      const from = now.save.at, same = now.at === from, told = same ? now.told : 0
       if (!same) now.beaten = 0
       begin(now.save.at,squad,true)
-      now.told = told
+      if (now.at === from) now.told = told
     },
     restart,act,
     // The next right move, for trying things out (tools/soldier/play.mjs).

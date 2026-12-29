@@ -27,7 +27,7 @@ import {Vector3} from 'three'
 
 // A squad that goes where it is sent, in a city that gives way.
 function stage(chapter = one, random = undefined) {
-  const log = [], squad = [{x:0,z:0,down:false}], state = {fighting:false,n:0,waves:0,beaten:0,played:[]}
+  const log = [], squad = [{x:0,z:0,down:false}], state = {fighting:false,lasts:3,n:0,waves:0,beaten:0,played:[]}
   const director = createDirector(chapter,{
     pick:() => ({x:50*++state.n,y:-19.2,z:0}),
     fight(f,post,done = 0) { log.push(f); Object.assign(state,{fighting:true,waves:f.waves,beaten:done,clock:0}) }, progress:() => ({beaten:state.beaten,share:state.beaten/state.waves}),won:() => !state.fighting,ease() { state.fighting = false },quarry:() => ({share:Math.min(1,director.now.clock/2),caught:director.now.clock > 2,lost:false}),held:() => director.now.clock > 3,cleared:() => director.now.clock > 2,
@@ -36,7 +36,7 @@ function stage(chapter = one, random = undefined) {
     while (!until() && most-- > 0) {
       const at = director.place
       if (at) squad[0].x = at.x
-      if (state.fighting && (state.clock += 1/60) > 3) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
+      if (state.fighting && (state.clock += 1/60) > state.lasts) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,director.beat.options.find(o => [state.wish].flat().includes(o.id))?.id ?? director.beat.options[0].id)
       if (director.beat?.kind === 'break' && director.now.clock > 2) for (const id of [director.beat.what].flat()) director.now.broken[id] = 1
       // Each beat as it comes up, for what is to be counted.
@@ -52,6 +52,8 @@ function stage(chapter = one, random = undefined) {
 
 test('the chapter can be played from its first line to its end', () => {
   const {director,log,state,run} = stage()
+  // Long enough for all that is said in it.
+  state.lasts = 25
   run(() => director.now.done)
   assert.equal(log.length,state.played.filter(b => b.force).length)
   assert.equal(director.now.said,state.played.reduce((n,b) => n+(b.lines?.length ?? 0)+(b.at?.length ?? 0),0))
@@ -216,7 +218,7 @@ test('chapter 4 can be walked through Kyoto, to each place the ledger may be in,
   walk([SETS[1].on,kyoto(268,120),kyoto(300,130),dance,kyoto(290,190),stair.foot])
   walk([kyoto(180,170),kyoto(200,110),kyoto(226,60),north.foot,kyoto(278,60),north.bar])
   walk([dance,kyoto(300,130),north.foot])
-  const beats4 = chapterOf(4).beats.filter(b => b.on)
+  const beats4 = chapterOf(4).beats.filter(b => b.on && b.place !== 'kerb')
   for (const {place,on:[x,z,y]} of beats4) if (y !== 4.8) { know(x,z); assert.ok(open(x,z),place+' '+x+' '+z); assert.ok(Math.abs(ground.height(x,z)-y) < .25,place+' '+ground.height(x,z)+' '+y) }
   for (const s of SETS) { know(s.sheet[0],s.sheet[1]); assert.ok(open(...s.sheet)) }
   // Every guard's beat, and the way of the one who lets him go.

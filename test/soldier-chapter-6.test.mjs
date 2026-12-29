@@ -203,7 +203,7 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
     const story = createDirector(six,{pick:b => ({x:b.on[0],y:b.on[2],z:b.on[1]}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},won:() => true,cleared:() => true,held:() => true,progress:() => ({beaten:1,share:1}),quarry:() => ({share:Math.min(1,ran += .001),caught:ran > .62}),saga:() => facts,run:of => of ? undefined : {seed:5,rolls}},() => .4)
     const said = [], played = []
     for (let k = 0; k < 60*900 && !story.now.done; k++) {
-      const b = story.beat, p = story.place
+      const b = six.beats[story.now.at], p = story.place
       if (b && b !== played.at(-1)) played.push(b)
       if (b?.kind === 'choose') story.vote(1,pick)
       if (b?.kind === 'solve' && story.now.riddle) { if (solve) story.act(1,story.hint()); else story.now.riddle.misses = 3 }

@@ -7,6 +7,7 @@ import {STREET,WATER} from '../water/kit.js'
 import {LAGOON} from './zones.js'
 import {bay} from '../city.js'
 import {town,BIG} from '../bay/oldtown.js'
+import {opened} from '../rooms.js'
 
 export const [X0,Z0] = LAGOON, H = 637, MOAT = 11, BED = WATER-3
 export const bend = v => 222+70*Math.sin(2*Math.PI*v/H), BROAD = 17
@@ -119,7 +120,8 @@ export function plan() {
     if (campo && c.side !== 'salute') campi.push({u:campo[0],v:campo[1],yaw:rnd() < .5 ? 0 : Math.PI,church:campi.length%2 === 0,k:k++})
     c.lines = lines
   }
-  houses.splice(0,houses.length,...cut(houses))
+  // Those that stand open below (../rooms.js) have no wall there, nor a lamp.
+  houses.splice(0,houses.length,...cut(houses).map(h => opened(h.u,h.v) ? {...h,open:true,lamp:false} : h))
   // In the city on the bay the old town goes on past the lagoon.
   if (bay) {
     const more = town(), here = o => { const {x,z,...h} = o; return {...h,u:x-X0,v:z-Z0,k:k++} }

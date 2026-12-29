@@ -134,13 +134,14 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
     const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
     assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
     assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
-    // Out through a ring of them, and on to the boats by the same clock.
-    assert.ok(end.force && end.timed && shut.kind === 'fight' && shut.limit)
+    // Out through a ring of them, and on to the jetty by the same clock, or to
+    // the hidden boat, which others have found.
+    assert.ok(shut.kind === 'fight' && shut.limit && (off ? end.force && end.timed : end.captors >= 4 && end.limit && end.wake.force))
     assert.ok(run.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
-    assert.ok(run.filter(b => ['fight','break','clear'].includes(b.kind)).every(b => (b.force?.waves ?? 0)*(b.force?.size ?? 0) >= 4 || b.captors && b.patrol))
+    assert.ok(run.filter(b => ['fight','break','clear'].includes(b.kind)).every(b => (b.force?.waves ?? 0)*(b.force?.size ?? 0) >= 4 || b.captors && (b.patrol || b.wake)))
     // Whoever is saved tells of the wall that chapter 6 needs.
     assert.ok(free.lines.some(([,l]) => /tường nứt, dấu vàng/.test(l)))
-    assert.equal(run.filter(b => b.force).length,bombs === 'lost' ? 6 : 5)
+    assert.equal(run.filter(b => b.force).length,(bombs === 'lost' ? 6 : 5)-(off ? 0 : 1))
   }
 })
 

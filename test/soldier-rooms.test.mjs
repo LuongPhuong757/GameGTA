@@ -8,7 +8,7 @@ import {hollow,lifted,ROOMS,within} from '../src/island/rooms.js'
 import {cleared} from '../src/island/clearings.js'
 import {decodeTile} from '../src/island/format.js'
 import {buildTile} from '../src/island/build.js'
-import {doors,openings,parts,rooms} from '../src/soldier/rooms/plans.js'
+import {doors,lagoon,openings,parts,rooms} from '../src/soldier/rooms/plans.js'
 import {BOATHOUSE} from '../src/soldier/story/marina.js'
 import {LAMPS,HOLES} from '../src/soldier/rooms/index.js'
 import {createGarrisons} from '../src/soldier/rooms/garrison.js'
@@ -30,7 +30,7 @@ test('every open house is a real one that still stands, with its own plan', () =
   assert.equal(new Set(rooms.map(r => r.plan)).size,rooms.length)
 })
 test('from any door the men find every other, their own places and the box', () => {
-  for (const r of [...rooms,BOATHOUSE]) {
+  for (const r of [...rooms,BOATHOUSE,...lagoon]) {
     const list = parts(r).filter(p => p[6] !== 6), [x0,z0] = r.box
     // As the map of squares sees it (soldier/ground.js): a metre each.
     const shut = (i, j) => { const x = i+.5-x0, z = j+.5-z0; return list.some(([a,b,w,d,h,y]) => y+.13 < 1.75 && y+h+.13 > .25 && Math.abs(x-a) < w/2+.42 && Math.abs(z-b) < d/2+.42) }

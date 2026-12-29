@@ -33,7 +33,7 @@ const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy',n >= ENOUGH ? 'Cần '+ENOUGH+' là không ai chối được. Đủ rồi, miễn là cột phát còn nguyên!' : 'Cần ít nhất '+ENOUGH+' mới làm cả nước tin. Thiếu... nhưng còn nhân chứng: chính Khôi.']]}))
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
-const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],when,limit:[95,120],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
+const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
   ['Vy',when.arms === 'loose' ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, coi chừng lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
 
 const freed = (deal, line, more) => ({kind:'use',save:true,when:{deal},goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
@@ -57,22 +57,22 @@ const beats = [
   {kind:'go',save:true,roll:['lawn',0],goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'}},
   stormed({arms:['sunk',null]},['captain','rush','medic']),stormed({arms:'loose'},['captain','bomber','bomber','medic']),
   {kind:'go',save:true,roll:['lawn',0],goal:'Tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t',by:'arch'}},
-  {kind:'go',save:true,roll:['lawn',1],patrol:2,shields:1,goal:'Lẻn tới bãi vật liệu giữa bãi cỏ',place:'lawn',on:tower(196,2),within:9,gift:{kind:'flash',id:'six-f'},lines:[
+  {kind:'go',save:true,roll:['lawn',1],patrol:2,shields:1,goal:'Lẻn qua bãi cỏ tới chân tháp',place:'lawn',on:tower(196,2),within:9,gift:{kind:'flash',id:'six-f'},lines:[
     ['Vy','Hai tốp đang rà bãi cỏ. Đi thấp, nấp sau bao cát, để chúng đi qua. Đừng nổ súng.']]},
-  {kind:'go',save:true,roll:['lawn',1],patrol:1,goal:'Lẻn qua nốt tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t2',by:'arch'},lines:[
+  {kind:'go',save:true,roll:['lawn',1],patrol:1,timed:true,goal:'Lẻn qua bãi cỏ tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t2',by:'arch'},lines:[
     ['Vy','Còn một tốp nữa trước cổng trại. Chưa ai biết anh ở đây đâu.']]},
-  {kind:'post',save:true,goal:'Lấy thẻ mở cầu thang tháp',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
+  {kind:'post',save:true,timed:true,goal:'Lấy thẻ mở cầu thang tháp',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
     ['Vy','Cầu thang bị khóa. Chỉ huy trại giữ thẻ. Cổng bên trái phá được bằng TNT.']],
     at:[[.5,['Vy','Có thẻ rồi! Còn hai máy phá sóng ở hai chân tháp phía đông, cắt liền tay cả hai đi!']]]},
 
   // Up, one stage after another.
-  {kind:'clear',save:true,cut:true,stage:'a',goal:'Đánh lên giàn thép tầng dưới',place:'a',on:tower(0,0,LEVEL.a),lines:[
+  {kind:'clear',save:true,cut:true,stage:'a',goal:'Đánh lên hai tầng giàn thép',place:'a',on:tower(0,0,LEVEL.a),lines:[
     ['Vy','Chúng treo hai tầng giàn thép trong lòng tháp. Có lính bắn từ trên xuống, bám lan can mà lên!']]},
-  {kind:'clear',save:true,stage:'b',limit:[110,140],goal:'Chiếm giàn trên trước khi chúng cắt cầu thang',place:'b',on:tower(0,-9.5,LEVEL.b),lines:[
+  {kind:'clear',save:true,timed:true,stage:'b',limit:[150,180],goal:'Chiếm giàn trên trước khi chúng cắt cầu thang',place:'b',on:tower(0,-9.5,LEVEL.b),lines:[
     ['Khôi','Cắt cầu thang phía trên đi. Để cậu ta đứng đó mà nhìn.'],
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
-  ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],captors:4,shields:1,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
-    ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bốn tên.`]]})),
+  ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],timed:true,captors:6,shields:2,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
+    ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bảy tên, hai tên cầm khiên.`]]})),
   freed('fake','Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
   freed('real','Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Sổ thì chép lại được. Đi được không?']]),
   freed(['refused',null],'Tôi cứ nghĩ giọng anh già hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']]),
@@ -95,11 +95,11 @@ const beats = [
 
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
     ['Khôi','Đủ rồi. Để tôi.'],['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']]},
-  {kind:'boss',phase:2,save:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Vòng ra chỗ khuất của tháp canh',gift:{kind:'rocket',id:'six-k2'},lines:[
+  {kind:'boss',phase:2,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Vòng ra chỗ khuất của tháp canh',gift:{kind:'rocket',id:'six-k2'},lines:[
     ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']]},
-  {kind:'boss',phase:3,save:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
+  {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
     ['Khôi','Chỉ còn thầy với trò.'],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']]},
-  {kind:'boss',phase:3,save:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
+  {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
     ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Vòng đỏ là lựu đạn, tránh ra!']]},
 
   // The two votes.

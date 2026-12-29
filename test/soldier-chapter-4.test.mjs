@@ -12,6 +12,8 @@ import {createStealth,notice,CALL} from '../src/soldier/story/stealth.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {WORKS,HILLS,HIDES,SETS,WATCH,WAYS,brother} from '../src/soldier/story/kyoto.js'
 
+// Those who come though no bell has rung: at the gate, for the half page, after the brother.
+const UNBID = four.beats.filter(b => b.wake && !b.loud).map(b => b.wake.goal)
 const said = b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1])].map(l => l[1]).join(' ')
 
 // The chapter from its start to its end: `rolls` as the dice give, `wish` for
@@ -34,7 +36,7 @@ function play({rolls = {road:0,set:0,hide:0,out:0}, facts = {}, wish = 'friend',
     d.step(1/60,squad)
   }
   assert.ok(d.now.done && !d.now.late,'it came to its end: '+d.now.at)
-  return {played,facts:d.now.facts,broken:d.now.broken,fights:played.filter(b => b.kind === 'fight').length}
+  return {played,facts:d.now.facts,broken:d.now.broken,fights:played.filter(b => b.kind === 'fight' && !UNBID.includes(b.goal)).length}
 }
 
 test('no post to take or hold; no more than four or five at once with one shield, told of when first met', () => {
@@ -57,7 +59,7 @@ test('unseen there is no fight at all; every bell brings one against time, and m
   // More men by the ledger for who was loud before.
   assert.ok(HIDES.every((_,k) => WATCH.some(t => t.roll?.[1] === k && t.when?.kyoto === 'loud')))
   // What sank in chapter 3 they do without.
-  const throwers = arms => play({facts:{arms},rings:['bell']}).played.find(b => b.kind === 'fight').force.roles.includes('bomber')
+  const throwers = arms => play({facts:{arms},rings:['bell']}).played.find(b => b.kind === 'fight' && b.loud).force.roles.includes('bomber')
   assert.ok(throwers('loose') && !throwers('sunk'))
 })
 
@@ -86,7 +88,7 @@ test('what is done with the brother is felt on the way out, by either way, and a
     assert.ok(men(friend) < men(bound) && men(bound) < men(dead))
     for (const [k,p] of [friend,bound,dead].entries()) {
       assert.equal(p.facts.brother,['friend','bound','dead'][k])
-      assert.ok(p.played.length >= 12 && p.played.length <= 19,'beats: '+p.played.length)
+      assert.ok(p.played.length >= 12 && p.played.length <= 21,'beats: '+p.played.length)
       assert.match(said(p.played.at(-1)),/Hà.*Tín.*Đảo San Hô/)
       assert.ok(p.played.at(-2).place !== 'hold' && p.played.filter(b => b.limit).length >= 2)
     }

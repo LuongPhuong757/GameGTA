@@ -2,7 +2,8 @@
 // about in it, its lamps, who holds it and what is found there. All in the
 // room's own measure: x east from its west side, z south from its north one,
 // y up from its floor. Plain data and sums.
-import {ROOMS} from '../../island/rooms.js'
+import {LAGOON_ROOMS,ROOMS} from '../../island/rooms.js'
+import {LAGOON} from '../../island/sights/zones.js'
 
 export const STREET = -19.2, FLOOR = .13, HIGH = 4.9, THICK = .4
 const UP = HIGH-FLOOR
@@ -93,6 +94,32 @@ export const PLANS = {
     lamps:[[5,7],[13.4,5],[22.4,7],[9,12.6],[22.4,12.6]],
     watch:[[[15.8,11.4],[6.6,7.2],[22,7.6]]],stash:[8.4,13.6],holds:{grenade:3,rocket:2},
     cells:[cell([0,0,9.3,10.4],[[6.6,8.6],[3,8.6],[7,2.4]],[2.6,2,.5]),cell([9.3,0,18.4,10.4],[[11,3],[16.8,4],[16.6,8]]),cell([0,10.4,9.4,15.3],[[6,11.6],[2,12.6]],[4.4,13.6,Math.PI]),cell([9.4,10.4,18.4,15.3],[[16.2,11.6],[12.4,12.4],[16.6,13.6]]),cell([18.4,0,27.1,7.8],[[20,7.4],[24.8,4.4],[20,2]],[24.4,1.8,-.4]),cell([18.4,7.8,27.1,15.3],[[20.2,9.2],[25,9.6],[23,13.4]])]},
+  // Three houses of Venice, all on the market's square: a glassmaker's with his
+  // furnace, a wine house, a printer's with two presses. No men of their own.
+  vetreria:{name:'Xưởng thuỷ tinh',sign:'VETRERIA MORETTI',back:'N',look:{wall:[.50,.43,.35],panel:[.20,.13,.09],cloth:[.12,.30,.34],front:[.62,.55,.45],floor:3},
+    S:[door(5.2,7.8),win(8.8,10.6),win(12.2,14.8),door(16.2,18.8),win(19.8,22)],N:[door(10.2,12.8),win(17.2,19.6)],E:[win(6.4,9.4)],W:[],
+    things:[...[[THICK,4.6],[6.8,12.4],[14.6,18.6],[20.8,22.7]].flatMap(([a,b]) => wall((a+b)/2,4.7,b-a)),...wall(8.6,2.5,4.2,1),...wall(15.8,1.3,1.8,1),...wall(11.2,5.7,1.8,1),...wall(11.2,9.94,1.86,1),
+      box(2.1,9.2,2.4,2,1.6,0,0),box(2.1,9.2,1.6,1.4,1.3,1.6,0),box(2.1,9.2,.7,.7,1.87,2.9,3),[3.32,9.2,.05,.7,.5,.55,6],...tipped(3.4,6.5),...shelf(9.2,5.18,2.6),...crates(1.1,5.8).slice(0,1),
+      ...counter(15,7.6,3.2),...shelf(16.6,5.18,2.8),...table(20.8,8.2,2.2,1.1,.9),box(20.4,8.2,.7,.7,.34,.9,4),...tipped(13.4,9.8),...cabinet(22.3,5.6,1),
+      ...crates(9.6,3.6).slice(0,1),...shelf(14.6,.75,1.8),...cabinet(7.8,.9),...tipped(5.4,2.4),...cabinet(16.7,.9),...crates(21.8,3.6).slice(0,1)],
+    lamps:[[3.6,2.6],[12,2.6],[19.4,2.4],[9.6,8.6],[5.4,7.6],[14.6,6.4],[20,6.4]],watch:[],stash:[10.4,1.3],holds:{},
+    cells:[cell([0,0,8.6,4.7],[[5.6,4],[7.4,2.8],[3.4,3.6]],[2.6,1.5,.5]),cell([8.6,0,15.8,4.7],[[11.4,2.2],[13.6,2.6],[13.4,3.9]]),cell([15.8,0,23.1,4.7],[[17.4,3.4],[19.6,3.8],[17.6,2]],[20.6,1.5,-.4]),
+      cell([0,4.7,11.2,11.27],[[5.8,6],[9.4,8.4],[6.4,9.6],[4.8,8]]),cell([11.2,4.7,23.1,11.27],[[13.4,6.1],[18.6,9.8],[12.4,8],[19.4,6.4]])]},
+  osteria:{name:'Quán rượu',sign:'OSTERIA DEL POZZO',back:'S',look:{wall:[.52,.40,.27],panel:[.19,.09,.05],cloth:[.33,.05,.05],front:[.55,.45,.36],floor:1},
+    W:[win(1,3.2),door(4.4,7),win(8.2,10.4)],S:[win(2,5),door(6.8,9.4),win(13,15.4)],
+    things:[...wall(11.4,1.2,1.6,1),...wall(11.4,5.8,3.2,1),...wall(11.4,10.24,1.27,1),...wall(13.57,5.6,4.07),...wall(18.27,5.6,.93),
+      ...counter(9.1,3.2,3.6,1),...booth(3.2,2.3),...booth(3.2,9),...table(6.2,2.6,1.1,1.1),...tipped(6.2,8.4,1),
+      box(13.3,4.9,3,.9,.95,0,3),...cabinet(12.4,.9),...cabinet(18.2,3.4,1),...tipped(15,3.4),...crates(12.4,6.5),...shelf(18.4,8,2,1),box(12.3,10.2,.9,.9,1.1,0,1)],
+    lamps:[[15.4,3],[5,3.4],[15,8.4],[9.6,7],[5,8.4],[13,3]],watch:[],stash:[10.5,10.2],holds:{},
+    cells:[cell([0,0,11.4,5.6],[[5,4.6],[7.8,1.5],[10.3,3]]),cell([0,5.6,11.4,11.27],[[7.4,6.8],[10.2,8.6],[4.9,9.7]]),cell([11.4,0,19.13,5.6],[[12.7,3],[16.9,3.9],[17,2.4]],[15.2,1.5,.15]),cell([11.4,5.6,19.13,11.27],[[13.2,8.4],[16.6,7],[14.2,10]],[16.3,9.8,Math.PI])]},
+  tipografia:{name:'Nhà in',sign:'TIPOGRAFIA SAN POLO',back:'S',look:{wall:[.46,.45,.38],panel:[.13,.17,.15],cloth:[.12,.14,.22],front:[.58,.50,.40],floor:3},
+    N:[win(1.2,3.6),door(5,7.6),win(9,11.4),door(14,16.6),win(18,20.8)],S:[door(9.2,11.8),win(16,18.6)],E:[win(1.6,4.8)],W:[win(1.8,4.6)],
+    things:[...[[THICK,2.6],[4.8,9.2],[11.4,16],[18.2,21.66]].flatMap(([a,b]) => wall((a+b)/2,6.7,b-a)),...wall(12.6,1.3,1.8,1),...wall(12.6,5.6,1.95,1),...wall(7.2,8.85,4.04,1),...wall(14.4,7.6,1.55,1),
+      box(3.5,3.2,2.6,1.3,1.15,0,3),box(3.5,3.2,1.2,1.5,.7,1.15,3),box(9.4,3.2,1.6,2.2,1.2,0,3),box(9.4,3.2,1.8,.9,.7,1.2,3),...shelf(7,6.22,3),...crates(1.1,5.6).slice(0,1),
+      ...table(16.8,3.3,3,1.2,.92),box(16.2,3.3,1.1,.9,.3,.92,5),...cabinet(21.3,5.8,1),...crates(20,5.8).slice(0,1),...shelf(13.9,6.22,2),
+      ...tipped(5.2,9.7,1),...tipped(12.9,8.1,1),...table(21,7.8,1.1,.8),...tipped(17.3,9.9,1)],
+    lamps:[[3.6,8.8],[6.4,3.4],[18.6,8.8],[11,5.2],[10.4,9],[16.8,3.2]],watch:[],stash:[13.2,10.2],holds:{},
+    cells:[cell([0,0,12.6,6.7],[[6.4,2],[11.2,5.2],[6.4,4.8],[1.6,1.5]]),cell([12.6,0,22.06,6.7],[[14,3.4],[18.2,5.2],[19.4,1.7]]),cell([0,6.7,7.2,11.27],[[3.7,8.1],[5.9,8.2]],[2.4,9.9,Math.PI-.2]),cell([7.2,6.7,14.4,11.27],[[10.3,8],[8.6,9.6],[11.6,10.2]]),cell([14.4,6.7,22.06,11.27],[[16,9.6],[17,7.6],[19.4,7.9]],[19.6,9.9,Math.PI+.2])]},
   // On the quay of the marina, for a chapter alone (../story/marina.js): a
   // hall with a launch on trestles, the nets, the sails, and an office.
   boathouse:{name:'Nhà thuyền',sign:'NHÀ THUYỀN',skin:1,look:{wall:[.47,.47,.43],panel:[.10,.20,.27],cloth:[.50,.47,.38],front:[.74,.74,.69],floor:1},
@@ -112,6 +139,9 @@ export const furnish = r => {
   return {top:STREET+HIGH,...r,...plan,w:x1-x0,d:z1-z0,middle:{x:(x0+x1)/2,z:(z0+z1)/2},at:([x,z]) => ({x:x0+x,z:z0+z})}
 }
 export const rooms = ROOMS.map(furnish)
+// Those of Venice, on the lagoon's own corner: nobody's till a chapter puts
+// someone there (../story/two.js).
+export const lagoon = LAGOON_ROOMS.map(({plan,box:[a,b,c,d]}) => furnish({plan,box:[LAGOON[0]+a,LAGOON[1]+b,LAGOON[0]+c,LAGOON[1]+d]}))
 const SIDES = {S:r => u => [u,r.d],N:() => u => [u,0],E:r => u => [r.w,u],W:() => u => [0,u]}
 export const openings = r => Object.keys(SIDES).flatMap(side => (r[side] ?? []).map(o => {
   const [x,z] = SIDES[side](r)((o[0]+o[1])/2)

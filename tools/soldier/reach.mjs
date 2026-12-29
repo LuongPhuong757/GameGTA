@@ -49,7 +49,7 @@ for (const n of chapters) {
   }
   // People held in a house: from where they sit one can walk out by every door
   // of it to the street, and so in; casts at the knee and at the chest.
-  const held = await ev(() => { const s = __m.soldier, {chapter} = s.story; return !chapter.beats.some(b => b.indoors) ? [] : s.open.list.filter(o => !chapter.houses || chapter.houses.some(h => h.plan === o.r.plan)).flatMap(({r}) => (r.cells ?? []).flatMap((c,k) => c.hold ? [{plan:r.plan,k,...r.at(c.hold),mx:r.middle.x,mz:r.middle.z}] : [])) })
+  const held = await ev(() => { const s = __m.soldier, {chapter} = s.story; return !chapter.beats.some(b => b.indoors) ? [] : s.open.list.filter(o => { const own = chapter.beats.flatMap(b => b.house ?? []); return own.length ? own.includes(o.r.plan) : !chapter.houses || chapter.houses.some(h => h.plan === o.r.plan) }).flatMap(({r}) => (r.cells ?? []).flatMap((c,k) => c.hold ? [{plan:r.plan,k,...r.at(c.hold),mx:r.middle.x,mz:r.middle.z}] : [])) })
   let house = null
   for (const o of held) {
     if (house !== o.plan) { house = o.plan; await ev(o => { const {motor} = __m.soldier; motor.reset(motor.position.clone().set(o.mx,-18.9,o.mz),0) },o); await wait(3500) }

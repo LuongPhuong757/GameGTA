@@ -119,7 +119,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
 
   // How a fight stands: which wave, or how long till the next; and at a post
   // which team of its guards.
-  const fight = () => battle.state === 'gap' ? 'Tiếp viện sau '+Math.max(1,Math.ceil(battle.gap))+' giây' : battle.state === 'fight' ? (battle.parts > 1 ? 'Đợt '+battle.part+'/'+battle.parts+' · ' : '')+'Còn '+battle.left+' địch' : ' '
+  // While further teams may still set out he is told for how long, and then
+  // that this is the last of them.
+  const mins = s => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+  const which = () => battle.more > 0 ? 'Đợt '+(battle.part+battle.extra)+' · ' : battle.extra ? 'Tốp cuối · ' : battle.parts > 1 ? 'Đợt '+battle.part+'/'+battle.parts+' · ' : ''
+  const fight = () => battle.state === 'gap' ? 'Tiếp viện sau '+Math.max(1,Math.ceil(battle.gap))+' giây' : battle.state === 'fight' ? which()+'Còn '+battle.left+' địch'+(battle.more > 0 ? ' · viện binh còn kéo tới trong '+mins(Math.ceil(battle.more)) : '') : ' '
   const guard = c => { const n = c.all; return 'Cụm '+(n-c.teams+1)+'/'+n+' · Còn '+c.few+' lính' }
   // The team that is next, or those who came to win it back, and the task.
   const siege = c => !c ? ' ' : (battle.state === 'fight' || battle.state === 'gap' ? fight()+' · ' : c.guards ? guard(c)+' · ' : '')+battle.camps.ask(c)
@@ -237,7 +241,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
       const left = Math.ceil(now.limit)
-      text(wave.children[0],(now.limit > 0 ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · ' : '')+beat.goal)
+      text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+beat.goal)
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()

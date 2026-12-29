@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {doors,parts,rooms} from '../src/soldier/rooms/plans.js'
+import {doors,lagoon,parts,rooms} from '../src/soldier/rooms/plans.js'
 import {BOATHOUSE,BREAKS,PORT} from '../src/soldier/story/marina.js'
 import {AGAIN,CLOSE,PRICE,REACH,WARN,createHeld,doorOf,pickHouse,posts} from '../src/soldier/story/houses.js'
 import {createDirector} from '../src/soldier/story/director.js'
@@ -17,7 +17,7 @@ import {seek} from '../src/soldier/guide.js'
 import {one} from '../src/soldier/story/one.js'
 import {three} from '../src/soldier/story/three.js'
 
-const all = [...rooms,BOATHOUSE], START = {x:32,z:22}
+const all = [...rooms,BOATHOUSE,...lagoon], START = {x:32,z:22}
 // The ground about a house: flat, with nothing in it but the house itself.
 function land(r) {
   const list = solids([r]).filter(s => s.h > .8 || s.y-s.h/2 > -18.9), floor = (x,z) => x > r.box[0] && x < r.box[2] && z > r.box[1] && z < r.box[3]

@@ -204,24 +204,26 @@ def sheets(o, body, head, limb):
     for name,a in (('',colour),('-n',detail)): (np.clip(a,0,1)*255+.5).astype('u1').tofile(f"{OUT}/cast-{o['id']}{name}.raw")
 
 # ---- one after the other ----------------------------------------------------
-os.makedirs(OUT,exist_ok=True)
-for o in CAST:
-    if ONLY and o['id'] not in ONLY: continue
-    print('##',o['id']); parts = []
-    for part in ('body','head'):
-        m = load(o[part],part); m['fit'],m['turned'] = refit(m,o['scale'],o.get('slim',1.)); parts.append(m)
-        print('  ',part,len(m['pos']),'verts',len(m['tri']),'tris',m['fit'].min(0).round(3),m['fit'].max(0).round(3))
-    body, head = parts
-    hands = [k for n_,k in BONES.items() if n_.split('_')[0] in ('hand',*(('lowerarm','upperarm') if o.get('bare') else ()),'thumb','index','middle','ring','pinky','neck')]
-    sheets(o,body,head,(body['w'][:,hands].sum(1) > .5).astype(float))
-    acc = {k:[] for k in ('pos','nor','uv','joints','weights','kind','index')}; at = 0
-    for m,kind,(x,y,s) in ((body,0,(0,0,2048)),(head,4,(2048,0,1024))):
-        w = m['w']; jo = np.argsort(-w,1)[:,:4]; we = np.take_along_axis(w,jo,1); we = np.round(we/we.sum(1,keepdims=True)*255).astype(int); we[:,0] += 255-we.sum(1)
-        uv = (np.array([x,y])+np.clip(m['uv'],0,1)*s)/np.array([3072,2048])
-        for k,v in (('pos',m['fit'].astype('<f4')),('nor',np.round(np.c_[m['turned'],np.zeros(len(w))]*127).astype('i1')),('uv',np.round(uv*65535).astype('<u2')),('joints',jo.astype('u1')),('weights',we.astype('u1')),('kind',np.full(len(w),kind,'u1')),('index',(m['tri'].ravel()+at).astype('<u2'))): acc[k].append(v)
-        at += len(w)
-    blob = b''; meta = {}
-    for k,v in acc.items():
-        a = np.concatenate(v); blob += b'\0'*(-len(blob)%4); meta[k] = [len(blob),int(a.size)]; blob += a.tobytes()
-    text = json.dumps(dict(body=meta),separators=(',',':')).encode(); text += b' '*(-(len(text)+4)%4)
-    open(f"{OUT}/cast-{o['id']}.bin",'wb').write(struct.pack('<I',len(text))+text+blob); print('  bytes',len(blob))
+def main():
+  os.makedirs(OUT,exist_ok=True)
+  for o in CAST:
+      if ONLY and o['id'] not in ONLY: continue
+      print('##',o['id']); parts = []
+      for part in ('body','head'):
+          m = load(o[part],part); m['fit'],m['turned'] = refit(m,o['scale'],o.get('slim',1.)); parts.append(m)
+          print('  ',part,len(m['pos']),'verts',len(m['tri']),'tris',m['fit'].min(0).round(3),m['fit'].max(0).round(3))
+      body, head = parts
+      hands = [k for n_,k in BONES.items() if n_.split('_')[0] in ('hand',*(('lowerarm','upperarm') if o.get('bare') else ()),'thumb','index','middle','ring','pinky','neck')]
+      sheets(o,body,head,(body['w'][:,hands].sum(1) > .5).astype(float))
+      acc = {k:[] for k in ('pos','nor','uv','joints','weights','kind','index')}; at = 0
+      for m,kind,(x,y,s) in ((body,0,(0,0,2048)),(head,4,(2048,0,1024))):
+          w = m['w']; jo = np.argsort(-w,1)[:,:4]; we = np.take_along_axis(w,jo,1); we = np.round(we/we.sum(1,keepdims=True)*255).astype(int); we[:,0] += 255-we.sum(1)
+          uv = (np.array([x,y])+np.clip(m['uv'],0,1)*s)/np.array([3072,2048])
+          for k,v in (('pos',m['fit'].astype('<f4')),('nor',np.round(np.c_[m['turned'],np.zeros(len(w))]*127).astype('i1')),('uv',np.round(uv*65535).astype('<u2')),('joints',jo.astype('u1')),('weights',we.astype('u1')),('kind',np.full(len(w),kind,'u1')),('index',(m['tri'].ravel()+at).astype('<u2'))): acc[k].append(v)
+          at += len(w)
+      blob = b''; meta = {}
+      for k,v in acc.items():
+          a = np.concatenate(v); blob += b'\0'*(-len(blob)%4); meta[k] = [len(blob),int(a.size)]; blob += a.tobytes()
+      text = json.dumps(dict(body=meta),separators=(',',':')).encode(); text += b' '*(-(len(text)+4)%4)
+      open(f"{OUT}/cast-{o['id']}.bin",'wb').write(struct.pack('<I',len(text))+text+blob); print('  bytes',len(blob))
+if __name__ == '__main__': main()
