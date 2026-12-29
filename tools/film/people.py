@@ -40,9 +40,11 @@ def dyed(o, body, head):
 heroes.dyed = dyed
 
 # ---- who is made here and not there --------------------------------------------------
-CROWD = ['Male_Adult_02','Female_Adult_02','Male_Adult_07','Female_Adult_05','Male_Adult_13','Female_Adult_11','Male_Adult_17','Business_Female_03','Business_Male_01','Female_Adult_08','Male_Adult_08','Female_Adult_09','Business_Male_02','Female_Adult_12','Male_Adult_06','Female_Adult_15','Male_Adult_11','Business_Female_01','Male_Adult_20','Female_Adult_14']
+CROWD = ['Male_Adult_02','Female_Adult_02','Male_Adult_07','Female_Adult_05','Male_Adult_13','Female_Adult_11','Male_Adult_17','Business_Female_03','Business_Male_03','Female_Adult_03','Male_Adult_12','Female_Adult_09','Business_Male_02','Female_Adult_12','Male_Adult_14','Business_Female_02','Male_Adult_18','Business_Female_01','Male_Adult_20','Female_Adult_14']
 heroes.HEROES += [dict(id=f'd{i:02d}',body=n,head=n,street=True,plain=True) for i,n in enumerate(CROWD)]
 heroes.HEROES += [dict(id=f'v{i}',body=n,head=n,street=True,plain=True) for i,n in enumerate(('Military_Male_04','Police_Male_03','Military_Male_02'))]   # men with guns, dark against the light
+for o in flock.WHO:
+    if o['id'] in ('ken-q','nhan-q'): o['extra'] = []   # bareheaded, that their faces are seen
 # One who plays: the squad's green and its cap, no face that need be known.
 flock.WHO += [dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]) for i,(h,g) in enumerate((('Male_Adult_16',.98),('Male_Adult_08',1.02),('Male_Adult_14',.95),('Male_Adult_05',1.),('Male_Adult_12',1.04)))]
 

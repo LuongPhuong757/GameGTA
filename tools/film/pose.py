@@ -97,12 +97,12 @@ class Actor:
         if hand is not None: self.hand(side,hand,palm,world)
         return self
     def hand(self, side, fingers, palm=None, world=True):
-        w = lambda v: unit(np.asarray(v,float)@self.Q if world else v); H = f'{side} Hand'; y = w(fingers); m, i, p = (self.bone(f'{side} Finger{x}') for x in ('2','1','4')); a = unit(m-self.bone(H)); s = unit(i-p); n = unit(np.cross(a,s))*(1 if side == 'R' else -1); s = np.cross(n,a)
+        w = lambda v: unit(np.asarray(v,float)@self.Q if world else v); H = f'{side} Hand'; y = w(fingers); m, i, p = (self.bone(f'{side} Finger{x}') for x in ('2','1','4')); a = unit(m-self.bone(H)); s = unit(i-p); n = unit(np.cross(s,a))*(1 if side == 'R' else -1); s = np.cross(n,a)
         z = w(palm) if palm is not None else n; z = unit(z-y*(z@y)); D = np.stack([y,z,np.cross(y,z)],1)@np.stack([a,n,np.cross(a,n)],1).T; k = self.at_[H]
         for j in self.kids[k]: self.R[j] = D@self.R[j]
         # Part of the turning is the forearm's.
         return self.solve()
-    def palm(self, side): m, i, p, h = (self.bone(f'{side} {x}') for x in ('Finger2','Finger1','Finger4','Hand')); return unit(np.cross(unit(m-h),unit(i-p)))*(1 if side == 'R' else -1)
+    def palm(self, side): m, i, p, h = (self.bone(f'{side} {x}') for x in ('Finger2','Finger1','Finger4','Hand')); return unit(np.cross(unit(i-p),unit(m-h)))*(1 if side == 'R' else -1)
     def curl(self, side, fingers=(30,30,30,30), thumb=0.):
         """How far each finger is bent, all its joints, in degrees more than it is."""
         for f,d in enumerate(fingers,1):

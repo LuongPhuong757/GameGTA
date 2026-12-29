@@ -18,6 +18,8 @@ def begin():
     c = s.cycles; c.device = 'GPU'; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
     c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 16; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 0; c.blur_glossy = .6
     r = s.render; r.fps = 24; r.use_motion_blur = True; r.motion_blur_shutter = .5; r.use_persistent_data = True; s.view_settings.view_transform = 'Raw' if 'Raw' in [i.name for i in type(s.view_settings).bl_rna.properties['view_transform'].enum_items] else s.view_settings.view_transform
+    if os.environ.get('FILM_FAST'):   # the quick drawing, for drafts: Eevee, light bounced on the screen alone
+        s.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [i.identifier for i in type(s.render).bl_rna.properties['engine'].enum_items] or True else s.render.engine; e = s.eevee; e.use_raytracing = True; e.taa_render_samples = int(os.environ['FILM_FAST']); e.use_shadows = True
     s.unit_settings.system = 'METRIC'; return s
 def link(ob, home=None): (home or bpy.context.scene.collection).objects.link(ob); return ob
 def pick(nodes, kind): return next(n for n in nodes if n.type == kind)
