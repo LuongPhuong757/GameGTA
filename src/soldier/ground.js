@@ -113,6 +113,9 @@ export function createGround(geo, feet, hills = []) {
       }
     }
   }
+  // Something there has just come or gone, a door for one: what is known of it
+  // is looked at again at once.
+  function relook(x0, z0, x1, z1) { for (let i = Math.floor(x0); i <= x1; i++) for (let j = Math.floor(z0); j <= z1; j++) if (at(i,j)) scan(i,j) }
   const reset = () => { storey = null; label.fill(0x7fffffff); ready = false; ring = along = known = 0; cx = cz = 1e6 }
 
   // Whether the straight way between two points stays on open squares.
@@ -214,5 +217,5 @@ export function createGround(geo, feet, hills = []) {
     }
     return way
   }
-  return {step,reset,open,height,known:known_,paved,straight,route,settle,get storey() { return storey },get ready() { return ready }}
+  return {step,reset,relook,open,height,known:known_,paved,straight,route,settle,get storey() { return storey },get ready() { return ready }}
 }

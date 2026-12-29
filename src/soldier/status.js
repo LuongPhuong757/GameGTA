@@ -236,11 +236,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   // The chapter's name over black, who speaks, what to do and where.
   // Who speaks: the face over the name, in their colour. For the players it is
   // the lead's, the same on every machine.
-  let shown = ''
+  let faced = ''
   function face(who) {
     const {looks} = squad ?? {}, look = who === 'Cắt' ? looks?.look(squad.on ? looks.order[0] : undefined) : null, key = who+'|'+(look ? look.who+look.hue : '')
-    if (key === shown) return
-    shown = key
+    if (key === faced) return
+    faced = key
     const {x,y,colour,style} = faceOf(who,look), i = line.firstChild
     line.style.setProperty('--who',colour)
     i.className = style
@@ -261,8 +261,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
       text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
-        : beat.part && now.share < 1 ? beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
-        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet ? battle.guards?.words() ?? ' ' : now.note || ' ')
+        : beat.part && now.share < 1 ? now.note || beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
+        : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet && battle.guards?.words ? battle.guards.words() : now.note || ' ')
     }
     lead(down)
     ask()

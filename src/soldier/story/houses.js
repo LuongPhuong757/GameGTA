@@ -63,8 +63,9 @@ export function posts(r, cell, n, ground, within = false) {
   best ??= stand(at.x,at.z)
   if (!best) return null
   put([best],{x:best[0],z:best[1],r:2.4},{stays:true,yaw:Math.atan2(at.x-best[0],at.z-best[1])})
-  const around = outside(r,ground,stand), go = k => { if (around.length > 1) put([...around.slice(k),...around.slice(0,k)].map(p => [...p,1.5]),{x:around[k][0],z:around[k][1],r:7}) }
-  if (n > 2 && !within) go(0)
+  const around = outside(r,ground,stand), go = (k, more) => { if (around.length > 1) put([...around.slice(k),...around.slice(0,k)].map(p => [...p,1.5]),{x:around[k][0],z:around[k][1],r:7},more) }
+  // The first of those outside leads them, and has the key (locks.js).
+  if (n > 2 && !within) go(0,{role:'captain'})
   if (n > 5 && !within) go(Math.floor(around.length/2))
   // The rooms by how far they are from that one, the next ones first; theirs
   // comes last.
@@ -97,6 +98,8 @@ export function keepers(r, n, ground) {
     if (k%2 && around.length > 1) { const from = Math.floor(m*around.length*2/n)%around.length; put([...around.slice(from),...around.slice(0,from)].map(p => [...p,1.5])) }
     else { const near = beside(o,s,.9), off = beside(o,s,3.4); put([near && [...near,5],off && [...off,3]].filter(Boolean)) }
   }
+  // One of them leads the rest, and has the key (locks.js).
+  if (out.length) out[0].role = 'captain'
   return out
 }
 // `n` who go about a square, spread along one way round it, [[x, z], ...].

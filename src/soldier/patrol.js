@@ -16,6 +16,12 @@
 // from the outermost to the one beside those who are held. One with a `round`,
 // [[x, z], ...], goes about on that and comes after whom it finds; the last is
 // in the house; any other keeps its doors.
+//
+// Those who hold a place that is locked up (story/locks.js) are there before
+// any beat asks for them, `ahead`: [{place, at: {x, y, z, ...}, captors or
+// groups, shields}], as soon as the squad comes that way, and not before its
+// eyes. Whom it has shot stays down, also if it goes off and comes back. One
+// of those outside is their leader (roles.js, captain).
 import {TEAM,teamOf} from './growth.js'
 import {createCrew} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
@@ -26,9 +32,16 @@ import {keepers,posts,strollers} from './story/houses.js'
 // heard; and from which doubt one goes to look.
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
 const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
+// How near they are at last put in place though it is in sight, and how long
+// that is waited for while the squad is farther off than FAIR; how far off one
+// of those before a house may give way to another, and how near they are put.
+const PLAIN = 30, FAIR = 52, PATIENT = 4, FIELD = 112, ASIDE = 44, HERE = 70
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
+  // Of a place's men, who are down by now; and when it is looked at again.
+  const lost = new Map(), tries = new Map()
+  let ahead_ = []
   let at = -2, wait = 0, clock = 0, last = null, turn = 0
   // Teams that had met him and were not all down when he fell: he meets them
   // again, whole, though the story has gone on to another beat since.
@@ -39,13 +52,15 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   const tell = (head, line = '', cue = null, time = 2.6) => { const news = {head,line,time}; battle.news = news; if (cue) say(cue); battle.told?.({news,...cue && {cue}}) }
 
   function raise(places, more) {
-    const t = {men:[],n:places.length,all:places.length,mode:'walk',way:null,next:0,ends:[],seen:0,t:0,doubt:new Map(),beat:at,...more}
-    t.home = {x:places[0].x,z:places[0].z,r:t.place ? 7 : ROUND,yaw:places[0].yaw ?? 0,down:[],chase:false,quiet:() => fell(t)}
+    const gone = lost.get(more.place)
+    const t = {men:[],n:gone ? places.filter((p,k) => !gone.has(k)).length : places.length,all:places.length,mode:'walk',way:null,next:0,ends:[],seen:0,t:0,doubt:new Map(),beat:at,...more}
+    t.home = {x:places[0].x,z:places[0].z,r:t.place ? 7 : ROUND,yaw:places[0].yaw ?? 0,down:[],chase:false,quiet:man => fell(t,man)}
     t.home.killed = t.home.quiet
     for (const [k,p] of places.entries()) {
-      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0),...p.patch && {patch:p.patch}})
+      if (gone?.has(k)) continue
+      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0) && !p.role,...p.role && {role:p.role},...p.patch && {patch:p.patch}})
       if (!man) { t.n--; continue }
-      Object.assign(man,{range:14,known:0,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
+      Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
       t.men.push(man)
     }
     if (!t.men.length) return null
@@ -55,8 +70,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // Those round a place go about it, one of them always close by; in a fight
   // too it is the place they hold, and not where one of them stands.
   function guard(t, {x, z}) { if (t) Object.assign(t.home,{x,z,r:8,rounds:{r:8,stay:3.6,at:{x,z}},band:t.men.some(m => m.bound) ? {x,z,r:8} : null}); return t }
-  function fell(t) {
+  function fell(t, man) {
     t.n--
+    if (t.place && man?.slot !== undefined) { if (!lost.has(t.place)) lost.set(t.place,new Set()); lost.get(t.place).add(man.slot) }
     if (t.n > 0) return
     teams.splice(teams.indexOf(t),1)
     if (t.of) {
@@ -128,17 +144,22 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
   // There are only so many men: those who watch a post far from the squad, and
   // know nothing of it, make room (camps.js puts them back when there is some).
+  // So do those in the rooms of a house he is not at (quarters.js), and then
+  // those before one, the farthest first.
   function yieldTo(n) {
     const spare = foes.men.filter(m => (!m.on || m.dead) && !m.kept).length, off = m => crew.off(m.march.position.x,m.march.position.z)
-    for (const m of foes.men.filter(m => m.on && !m.dead && m.camp && m.calm && !m.seen && off(m) > AFAR).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare))) foes.dismiss(m)
+    for (const m of foes.men.filter(m => m.on && !m.dead && (m.camp && off(m) > AFAR || m.home?.lends && off(m) > ASIDE) && m.calm && !m.seen).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare))) foes.dismiss(m)
+    const away = t => { const m = alive(t)[0]?.march.position; return m ? crew.off(m.x,m.z) : 0 }
+    const others = teams.filter(t => t.led && t.mode === 'walk' && away(t) > ASIDE && !alive(t).some(m => m.seen)).sort((a,b) => away(b)-away(a))
+    while (others.length && foes.men.filter(m => (!m.on || m.dead) && !m.kept).length < n) drop(others.shift())
   }
   // Round a place, their backs to it; or in the house where it is, one by those
   // who are held, one or two round it outside, the rest from room to room.
-  function captors(place, name, n, shields) {
+  function captors(place, name, n, shields, led = false) {
     const house = place.house && rooms.find(r => r.plan === place.house)
     if (house) {
       const all = posts(house,place.cell,n,ground)
-      if (!all || all.length < Math.min(n,3)) return null
+      if (!all || all.length < Math.min(n,3) || plain(name,all)) return null
       yieldTo(all.length)
       return raise(all,{place:name,shields})
     }
@@ -148,18 +169,33 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (!ground.open(x,z) || Math.abs(ground.height(x+.5,z+.5)-place.y) > .8 || places.some(q => Math.hypot(q.x-x-.5,q.z-z-.5) < 2)) continue
       places.push({x:x+.5,z:z+.5,yaw:Math.atan2(-(x+.5-place.x),-(z+.5-place.z))})
     }
-    return places.length >= Math.min(n,3) ? raise(places,{place:name,shields}) : null
+    if (places.length < Math.min(n,3) || led && plain(name,places)) return null
+    // The one who leads them has no shield.
+    if (led) places[Math.min(shields ?? 0,places.length-1)].role = 'captain'
+    if (led) yieldTo(places.length)
+    return raise(places,{place:name,shields,led})
   }
+  // Whether the squad would see them come out of nothing: then a little later,
+  // but not for ever.
+  function plain(name, places) {
+    if (!foes.watched || !camera) return false
+    const p = places[0], d = crew.off(p.x,p.z), s = tries.get(name) ?? {since:clock,next:0}
+    tries.set(name,s)
+    if (d < PLAIN || d > FAIR && clock-s.since > PATIENT || !places.some(p => foes.watched(p.x,ground.height(p.x,p.z),p.z,camera))) { tries.delete(name); return false }
+    s.next = clock+.4
+    return true
+  }
+  const later = name => (tries.get(name)?.next ?? 0) > clock
   // Several who hold one place: each of the usual size, but no more in all
   // than there are bodies for; then the outer ones are fewer.
-  function hold(place, {place:of, groups, shields}) {
-    const house = rooms.find(r => r.plan === place.house), all = groups.map((g,k) => of+' '+k), n = size(), most = foes.men.length || Infinity
+  function hold(place, {place:of, groups, shields}, spare = 0) {
+    const house = rooms.find(r => r.plan === place.house), all = groups.map((g,k) => of+' '+k), n = size(), most = (foes.men.length || Infinity)-spare
     const outer = groups.length > 1 ? Math.min(n,Math.floor((most-n)/(groups.length-1))) : n
     for (const [k,g] of groups.entries()) {
       const name = all[k], last = k === groups.length-1
-      if (cleared.has(name) || teams.some(t => t.place === name)) continue
+      if (cleared.has(name) || teams.some(t => t.place === name) || later(name)) continue
       const at = g.round ? strollers(g.round,outer,ground) : !house ? null : last ? posts(house,place.cell,n,ground,true) : keepers(house,outer,ground)
-      if (!at?.length) continue
+      if (!at?.length || plain(name,at)) continue
       yieldTo(at.length)
       const t = raise(at,{place:name,of,all,told:g.told,roams:!!g.round,...last && {shields}})
       // Those of one house hold it together; who goes about a square follows.
@@ -259,7 +295,26 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (v > .06 || sure) shown.push({name:m.name,at:m.march.position,share:sure ? 1 : v,sure})
     }
   }
+  // Those of a place that is held, if it is time for them.
+  function garrison(place, o, spare = 0) {
+    if (!place || cleared.has(o.place) || !ground.ready || crew.off(place.x,place.z) >= NEAR) return
+    if (o.groups) return hold(place,o,spare)
+    if (!o.captors || teams.some(t => t.place === o.place) || later(o.place) || spare && o.led && crew.off(place.x,place.z) > HERE) return
+    guard(captors(place,o.place,o.captors+size()-TEAM+1,o.shields,!!o.led),place)
+  }
   const patrols = {teams,cleared,shown,
+    get ahead() { return ahead_ },set ahead(list) { ahead_ = list },
+    // The house they keep has been broken into: all of them are up, and those
+    // who are outside come in after him.
+    alarm(name) {
+      for (const t of teams.filter(t => t.place === name || t.of === name)) {
+        const m = alive(t)[0]?.march.position, q = m && crew.nearest(m.x,m.z).position
+        if (!q) continue
+        if (!t.men.some(m => m.bound)) t.roams = true
+        rouse(t,{x:q.x,z:q.z},true)
+        t.last = {x:q.x,z:q.z}
+      }
+    },
     // One of the walking teams has him, or the captors.
     get engaged() { return teams.some(t => t.mode === 'chase') },
     // `now`: the story's; `beat`: what it is at; `place`: where that is.
@@ -274,13 +329,16 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       // Those of a beat that is over go once no one can see them; captors
       // of a place still ahead stay.
       for (const t of [...teams]) {
-        if (t.place && t.place === beat?.bar?.name) t.beat = at
+        if (t.place && (t.place === beat?.bar?.name || ahead_.some(o => o.place === t.place || o.place === t.of))) t.beat = at
         const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
-        if (d > GONE || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side) spent.delete(t.key); drop(t) }
+        if (d > GONE || t.place && d > FIELD && t.mode !== 'chase' || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side) spent.delete(t.key); drop(t) }
       }
       wait -= dt
-      if (beat?.captors && place && !cleared.has(beat.place) && !teams.some(t => t.place === beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) guard(captors(place,beat.place,beat.captors+size()-TEAM+1,beat.shields),place)
-      if (beat?.groups && place && !cleared.has(beat.place) && ground.ready && crew.off(place.x,place.z) < NEAR) hold(place,beat)
+      // Those of the beat itself, then those who are there whatever it is; of
+      // these no more than leaves room for the men of the beat.
+      const mine = beat?.captors || beat?.groups ? ahead_.find(o => o.place === beat.place) : null
+      if (beat?.captors || beat?.groups) garrison(place,{...mine,...beat})
+      for (const o of ahead_) if (o !== mine) garrison(o.at,o,8)
       const bar = beat?.bar
       if (bar && !cleared.has(bar.name) && !teams.some(t => t.place === bar.name) && ground.ready && crew.off(bar.at[0],bar.at[1]) < NEAR) guard(captors({x:bar.at[0],z:bar.at[1],y:bar.at[2]},bar.name,bar.n+size()-TEAM,bar.shields),{x:bar.at[0],z:bar.at[1]})
       if (owed.length && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
@@ -328,7 +386,10 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       owed = fresh ? [] : fell ? [...left(),...owed].slice(0,2) : owed
       for (const t of [...teams]) drop(t)
       spent.clear()
-      if (fresh) cleared.clear()
+      // Where some are left, all are back.
+      lost.clear()
+      tries.clear()
+      if (fresh) { cleared.clear(); ahead_ = [] }
       at = -2
       wait = 2
       shown.length = 0

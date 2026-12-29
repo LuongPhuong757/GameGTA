@@ -148,7 +148,7 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
 // ---- the rooms at work ----------------------------------------------------------
 function barracks(n = 1) {
   const men = [], h = HOUSES[1], motor = {position:new Vector3(h.x,-20.7,h.z+60),velocity:new Vector3()}, told = [], list = Array.from({length:n},(_,id) => ({id,me:!id,position:motor.position,down:false,shots:0}))
-  const crew = {list,up:() => list}, battle = {told:m => told.push(m)}, marks = {shot() {},trace() {}}, wrecks = {bangs:0,felt() {}}
+  const crew = {list,up:() => list,off:(x,z) => Math.min(...list.map(c => Math.hypot(c.position.x-x,c.position.z-z)))}, battle = {told:m => told.push(m)}, marks = {shot() {},trace() {}}, wrecks = {bangs:0,felt() {}}
   const foes = {men,following:false,enlist({x,z},skill,{home,post,role}) { const m = {on:true,dead:false,calm:true,stung:false,seen:false,away:99,home,post,role,march:{position:new Vector3(x,-20.7,z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
   const held = {x:0,y:0,z:0}, rooms = createQuarters({foes,crew,battle,say() {},marks,wrecks,motor},{houses:HOUSES,held:() => [held]})
   const now = {broken:{},limit:100}, beat = {kind:'break',what:WEST}, story = {beat,next:1,chapter:{beats:[beat]}}
@@ -183,9 +183,11 @@ test('men are put in their rooms, know of no one till he is in the door, and one
   // Too long over one, and the next comes to help.
   w.step(14)
   assert.ok([...w.alive('w2'),...w.alive('w4')].some(m => !m.calm && m.home.chase))
-  // The beat over, no one is left behind.
+  // Rooms done with: no one is left behind, but nobody goes before his eyes.
   Object.assign(w.now.broken,{w2:1,w3:1,w4:1}); w.step()
-  assert.ok(w.men.every(m => m.dead || !m.on))
+  assert.equal(w.alive('w3').length,2)
+  w.alive('w3')[0].seen = false; w.step()
+  assert.ok(WEST.every(id => !w.alive(id).length))
 })
 test('for a squad there are more to a room, never more than there is room for', () => {
   const w = barracks(3)
@@ -193,7 +195,10 @@ test('for a squad there are more to a room, never more than there is room for', 
   const h = HOUSES[0], p = out(h,0,16)
   w.crew.list[0].position.set(p.x,-20.7,p.z)
   w.step(3)
-  assert.ok(w.men.length > 11 && w.men.length <= 14,String(w.men.length))
+  const there = () => w.men.filter(m => m.on && !m.dead)
+  assert.equal(there().length,14)
+  // Those at the other end give way to those of the prison he is before.
+  assert.ok(PRISON_ROOMS.reduce((n,id) => n+w.alive(id).length,0) >= 13,there().map(m => m.home.id).join())
 })
 test('a round through those they came for, or a grenade beside them, costs time; one past them does not', () => {
   const at = {x:0,y:0,z:0}, p = (x,y,z) => new Vector3(x,y,z)

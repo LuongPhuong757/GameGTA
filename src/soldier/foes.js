@@ -169,6 +169,8 @@ export function createFoes(ctx, kit, {ground, player, marks, say, steel = null, 
     return ground.route(x,z,q.x,q.z,to > 62 ? 14000 : 7000) ? {x,z,ground} : null
   }
   const watched = (at, view) => clear(at,view.position) || crew.up().some(c => clear(at,headAt(chest,c.position,c.low)))
+  // The same of a man who would be put at (x, z), his feet at y.
+  const plain = (x, y, z, view) => watched(a.set(x,y+1.3,z),view)
   // Whether a place found a while ago will still do: no one sees it, and the
   // squad has neither come upon it nor gone far off.
   function fits({x, z, ground}, view, least, most) {
@@ -1040,7 +1042,7 @@ void main(){
     for (const r of rays) r.visible = false
     for (const man of men) { man.on = man.dead = false; man.figure.root.visible = false }
   }
-  const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
+  const foes = {men,aides:[],special,hardy:HARDY,step,gate,fits,watched:plain,traces,enlist,meet,wound,daze,clear:clearAll,MOST,
     following:false,told:null,felt:null,pack,follow,shoot,veil:() => false,
     // How dark it is about a place, 0 to 1 (blackout.js).
     gloom:() => 0,hot:() => false,

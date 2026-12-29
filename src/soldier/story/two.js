@@ -31,6 +31,9 @@ const lam = b => ({...b,without:'lam-down'}), lost = b => ({loud:'lam-down',...b
 export const two = {
   title:'Nước đứng', number:2, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
   works:WORKS,
+  // The house is shut from the start (locks.js); a team is done with before its
+  // time if the squad went straight there.
+  locks:[{id:'held',place:'held',look:'wood',key:'held 1',hint:'Toán trưởng canh cửa giữ chìa'}],
   ward:{id:'lam',name:'Lâm',seed:21,place:'held',rest:{place:'locks',dx:-1.6,dz:.9},hurt:[
     ['Vy','Cắt, anh bắn trúng Lâm rồi! Anh ấy còn sống. Nhìn kỹ rồi hãy bóp cò!'],
     ['Lâm','Tôi... vẫn đi được. Thêm một phát nữa thì không đâu.']]},
@@ -50,16 +53,17 @@ export const two = {
       ['Vy','Chúng sắp khoá cầu vào Venice! Hơn một cây số, chưa tới bốn phút. Lấy xe mà đi!'],
       ['Vy','Có một tốp chặn ngay đầu cầu. Đừng lao thẳng vào.']]},
 
-    {kind:'clear',save:true,patrol:1,captors:3,goal:'Dẹp tốp gác ở quảng trường giếng',wake:RETURN,place:'well',on:venice(352.5,56.8),gift:{kind:'grenade',id:'two-w'},lines:[
+    {kind:'clear',save:true,patrol:1,captors:3,quiet:'held-clear',goal:'Dẹp tốp gác ở quảng trường giếng',wake:RETURN,place:'well',on:venice(352.5,56.8),gift:{kind:'grenade',id:'two-w'},lines:[
       ['Vy','Từ đây phải đi bộ. Lỡ rơi xuống kênh thì tìm bậc đá có đèn mà lên.'],
       ['Cắt','Quảng trường nhỏ phía trước có tốp gác. Chúng phải biết Lâm ở đâu.']]},
-    {kind:'use',goal:'Xem bảng phân ca lính để lại trên miệng giếng',place:'well',time:3},
-    ...HOUSES.map(({told},k) => ({kind:'talk',cut:true,roll:['house',k],lines:[
+    {kind:'use',unless:'held-clear',goal:'Xem bảng phân ca lính để lại trên miệng giếng',place:'well',time:3},
+    ...HOUSES.map(({told},k) => ({kind:'talk',cut:true,unless:'held-clear',roll:['house',k],lines:[
       ['Cắt','Bảng phân ca của chúng: một tốp quanh chợ, một tốp giữ cửa, một tốp trong '+told+'.'],
-      ['Vy','Ba tốp cho một người. Lâm ở đó! Hạ từng tốp một, và đừng bắn bừa trong nhà.']]})),
+      ['Vy','Ba tốp cho một người. Lâm ở đó! Cửa khoá, toán trưởng của tốp giữ cửa cầm chìa. Đừng bắn bừa trong nhà.']]})),
 
     ...HOUSES.map(({house,goal},k) => lam({kind:'clear',save:true,roll:['house',k],indoors:true,house,place:'held',goal,wake:RELIEF,gift:{kind:'grenade',id:'two-h'+k},groups:[
       {told:'Đã hạ tốp quanh chợ',round:MARKET},{told:'Đã hạ tốp giữ cửa'},{told:'Đã hạ tốp trong nhà'}],lines:[
+      ['Cắt','Lấy chìa của toán trưởng canh cửa thì êm. Dùng TNT phá cửa thì nhanh, mà cả ba tốp đều nghe.'],
       ['Vy','Chúng cần Lâm sống nên sẽ không bắn anh ấy. Chỉ có đạn của anh là nguy hiểm thôi.']]})),
     lam({kind:'use',goal:'Cởi trói cho Lâm',place:'held',time:3,lines:[
       ['Cắt','Lâm? Vy cử tôi tới. Ngồi yên, tôi cắt dây.'],

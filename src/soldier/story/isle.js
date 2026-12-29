@@ -32,13 +32,15 @@ function wall(side, on, from, to, ...gaps) {
 }
 // Its measure from the middle, on its own ground, x along its front, z out of
 // it; `rooms`: [id, x0, z0, x1, z1], and in `men` where they stand in each,
-// the first two for one player alone; `mirror`: the other way round.
+// the first two for one player alone; `ways`:
+// the doors from outside, [x, z, 1 along z] (locks.js); `mirror`: the other way round.
 const PRISON = {
   id:'prison',name:'Nhà giam',u:4,v:-17,X:16,Z:10.5,
   slabs:[...wall('x',10.5,-16.25,16.25,0),...wall('x',-10.5,-16.25,16.25,12),...wall('z',-16,-10.25,10.25,6.6),...wall('z',16,-10.25,10.25,3.4),
     ...wall('x',0,-15.75,15.75,-13.4,2.8,10.6),...wall('z',-5.4,-10.25,-.25,-7.4),...wall('z',-5.4,.25,10.25,3.2),...wall('z',5.4,-10.25,-.25,-3.2),...wall('z',5.4,.25,10.25,7.6)],
   walls:[[0,5,3.4],[10.8,4.8,3.2],[.2,-5.6,3.2],[-10.6,4.6,3]],bags:[[11,-5.4,2.8,1],[-14.2,9.2,2.6],[2.2,8.6,2.4,1]],crates:[[14,8.8],[-3.8,-1.8],[14.2,-1.8]],
   lamps:[[-15,1.2],[4.6,.9],[15.2,9.6],[-6.2,-9.7],[4.6,-9.7],[6.2,-.9]],nets:[[-10.7,2.6,6.4,4.6],[10.7,-7.6,6.4,4.6]],
+  ways:[[0,10.5],[-16,6.6,1],[16,3.4,1],[12,-10.5]],
   rooms:[['r1',-16,0,-5.4,10.5],['r2',-5.4,0,5.4,10.5],['r3',5.4,0,16,10.5],['r4',-16,-10.5,-5.4,0],['r5',-5.4,-10.5,5.4,0],['r6',5.4,-10.5,16,0]],
   men:{r1:[[-14.4,2],[-7,8.6],[-10.6,6.4]],r2:[[-4,1.6],[3.8,1.8],[-3.6,8.8]],r3:[[14.4,1.4],[7,1.6],[7.2,4.6]],r4:[[-7,-2]],r5:[[-3.8,-4.2],[3.8,-8.8],[3.6,-1.6]],r6:[[7,-9],[14.4,-5],[7.2,-1.6]]}
 }
@@ -47,12 +49,13 @@ const GUARDHOUSE = {X:11,Z:8,
     ...wall('x',0,-10.75,10.75,-3,8.4),...wall('z',0,-7.75,-.25,-5.6),...wall('z',0,.25,7.75,5.8)],
   walls:[[-6.6,3.4,3],[5.8,3,3]],bags:[[-4.6,-4.4,2.6,1],[3.6,6.8,2.2]],crates:[[-9.4,-2],[9.4,.98]],
   lamps:[[-10.2,.8],[10.2,7.2],[-10.2,-7.2],[10.2,-7.2]],nets:[[-7.4,-5,5,4.4]],
+  ways:[[-6.4,8],[11,5,1],[-7,-8]],
   rooms:[['1',-11,0,0,8],['2',0,0,11,8],['3',-11,-8,0,0],['4',0,-8,11,0]],
   men:{1:[[-9.6,1.4],[-1.6,1.6],[-9.4,6.4]],2:[[9.4,2.8],[1.6,1.4],[2,4.8]],3:[[-9.6,-4.6],[-1.6,-1.6],[-2.4,-6]],4:[[1.8,-1.8]]}
 }
 const turned = (h, id, more) => {
   const s = more.mirror ? -1 : 1, flip = list => list.map(([x,...rest]) => [x*s,...rest])
-  return {...h,id,...more,slabs:flip(h.slabs),walls:flip(h.walls),bags:flip(h.bags),crates:flip(h.crates),lamps:flip(h.lamps),nets:flip(h.nets),
+  return {...h,id,...more,slabs:flip(h.slabs),walls:flip(h.walls),bags:flip(h.bags),crates:flip(h.crates),lamps:flip(h.lamps),nets:flip(h.nets),ways:flip(h.ways),
     rooms:h.rooms.map(([k,a,b,c,d]) => [id+k,Math.min(a*s,c*s),b,Math.max(a*s,c*s),d]),men:Object.fromEntries(Object.entries(h.men).map(([k,m]) => [id+k,flip(m)]))}
 }
 // Told on the map: x, z and yaw as a post has them, so that `out` (posts.js)
@@ -64,6 +67,8 @@ const inHouse = (h, x, z) => isle(h.u+x,h.v+z)
 // Before the prison's side door; the bomb in its cell, and those shut in with
 // it; the other bomb by the measuring station; who is held at either end.
 export const GATE = inHouse(HOUSES[0],0,15), CELL = inHouse(HOUSES[0],-10.6,-5.6), CAPTIVES = inHouse(HOUSES[0],-13.6,-8.6), STATION = isle(-22,17.6)
+// Before the front door of either guardhouse, where their guards stand.
+export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}
 
 const work = (id, u, v, more) => { const [x,z] = world(u,v); return {id,name:'Đảo '+id,x,z,y:SAND,yaw:PLACE.yaw,bare:true,watch:[],bags:[],barriers:[],tents:[],crates:[],lamps:[],stack:false,...more} }

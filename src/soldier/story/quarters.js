@@ -11,8 +11,10 @@ import {out} from '../posts.js'
 // How near they are put in place, how many at the most are about at once, how
 // near a door one must come to be seen from within, how long till that is so,
 // while all is quiet and once there has been a shot; how long a room holds out
-// alone; how far away all is forgotten.
-const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62
+// alone; how far away all is forgotten, and they are not there any more; from
+// where on it does not matter that they come where one could see it; and how
+// much nearer a room has to be for the men of another to give way to its own.
+const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24
 // What one round, or a blast close by, at those they came for costs.
 export const COSTS = 10
 const CLOSE = 3.4, GIRTH = .34, AGAIN = 1.3
@@ -29,19 +31,22 @@ export function grazes(from, to, p) {
 
 /* `houses`: {name, x, z, yaw, rooms: [[id, x0, z0, x1, z1]], men: {id: [[x, z]]}},
    on their own ground (isle.js); `held(now)`: where those are who must not be
-   hit, [{x, y, z}]; `rush(id)`: whether one there comes at him with a shotgun. */
-export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, skill = .92}) {
+   hit, [{x, y, z}]; `rush(id)`: whether one there comes at him with a shotgun;
+   `left(now, house)`: whether they have gone from there. Otherwise they are in
+   it whatever the story is at. */
+export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, left = () => false, skill = .92}) {
   const rooms = houses.flatMap(h => h.rooms.map(box => {
     const [id,a,b,c,d] = box, mid = out(h,(a+c)/2,(b+d)/2)
     const room = {id,box,house:h,at:mid,n:0,down:new Set(),awake:false,seen:0,clock:0,on:false}
-    room.home = {id:'room-'+id,x:mid.x,z:mid.z,r:3.4,yaw:h.yaw,down:[],quiet() {},killed:man => { room.down.add(man.post) },
+    room.home = {id:'room-'+id,x:mid.x,z:mid.z,r:3.4,yaw:h.yaw,down:[],quiet() {},killed:man => { room.down.add(man.post) },lends:true,
       // They go about it, their eyes on its middle and its doors (../rounds.js).
       rounds:{r:3.6,stay:0,inward:true,eye:{x:mid.x,z:mid.z},within:(x, z) => inRoom(box,into(h,x,z),-.5)},leash:16}
     return room
   }))
   const by = new Map(rooms.map(r => [r.id,r])), up = new Map(houses.map(h => [h,false]))
+  const live = () => foes.men.filter(m => m.on && !m.dead), stop = r => { for (const m of here(r)) foes.dismiss(m); r.awake = r.home.chase = false }
   const fired = () => crew.list.reduce((n,c) => n+(c.shots || 0),0), here = r => foes.men.filter(m => m.on && !m.dead && m.home === r.home)
-  let shots = fired(), bangs = wrecks?.bangs, now = null, asked = [], struck = 0, clock = 0
+  let shots = fired(), bangs = wrecks?.bangs, now = null, struck = 0, clock = 0
   const off = (h, c) => { const [x,z] = into(h,c.position.x,c.position.z), X = h.X ?? 0, Z = h.Z ?? 0; return Math.hypot(Math.max(0,Math.abs(x)-X),Math.max(0,Math.abs(z)-Z)) }
   const far = h => crew.list.reduce((d,c) => Math.min(d,off(h,c)),Infinity)
   const tell = (news, cue) => { battle.news = news; if (cue) say(cue); battle.told?.({news:{...news},...cue && {cue}}) }
@@ -52,22 +57,37 @@ export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, 
     if (!up.get(r.house)) { up.set(r.house,true); tell({head:'Chúng nghe thấy bạn',line:'Từng phòng một · ném lựu đạn choáng trước khi vào',time:2.8},'wave') }
     for (const m of here(r)) if (m.calm) Object.assign(m,{calm:false,aim:false,turn:null,way:null,wait:0,aware:.25,range:7})
   }
+  // Whether someone of the squad would see him come out of nothing.
+  const plain = (h, p) => !!ctx?.camera && !!foes.watched?.(p.x,h.floor ?? -20.7,p.z,ctx.camera)
+  // The men of a room far off, whom nobody sees, give way to those of one he
+  // is at.
+  function lend(r) {
+    if (live().length < MOST) return true
+    const d = o => crew.off(o.at.x,o.at.z), o = rooms.filter(o => o !== r && o.on && !o.awake && here(o).length && !here(o).some(m => m.seen) && d(o) > d(r)+NEARER).sort((a,b) => d(b)-d(a))[0]
+    if (o) stop(o)
+    return !!o
+  }
   function put(r) {
     const h = r.house, spots = h.men[r.id]
     r.n ||= Math.min(spots.length,crew.list.length > 1 ? 3 : 2)
-    if (foes.men.filter(m => m.on && !m.dead).length >= MOST) return
     const mine = here(r), k = spots.findIndex((_,k) => k < r.n && !r.down.has(k) && mine.every(m => m.post !== k))
     if (k < 0) return
-    const p = out(h,...spots[k]), role = k === r.n-1 && rush(r.id) ? 'rush' : null
+    const p = out(h,...spots[k])
+    // Nobody turns up before his eyes.
+    if (far(h) < FAR && plain(h,p) || !lend(r)) return
+    const role = k === r.n-1 && rush(r.id) ? 'rush' : null
     const m = foes.enlist(p,skill,{home:r.home,post:k,role})
     if (!m) return true
     Object.assign(m,{range:7,known:0,yaw:Math.atan2(p.x-r.at.x,p.z-r.at.z)})
     if (r.awake) m.calm = false
     return true
   }
+  const inIt = r => crew.up().some(c => inRoom(r.box,into(r.house,c.position.x,c.position.z)))
   function room(r, dt, loud) {
     const men = here(r), h = r.house, away = far(h)
-    if (men.length < r.n-r.down.size || !r.n) { if (away < NEAR && put(r)) return }
+    // Those who were not there as he came in do not come any more.
+    if (inIt(r)) { if (!men.length) return done(r) }
+    else if ((men.length < r.n-r.down.size || !r.n) && away < NEAR && put(r)) return
     if (r.n && r.down.size >= r.n) return done(r)
     if (loud && away < 45) up.set(h,up.get(h) || 'heard')
     if (!men.length) return
@@ -84,8 +104,9 @@ export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, 
   }
   function done(r) {
     now.broken[r.id] = 1
-    const left = asked.filter(id => by.has(id) && !now.broken[id]).length
-    tell({head:'Phòng đã sạch',line:left ? 'Còn '+left+' phòng' : '',time:2},'rest')
+    const more = rooms.filter(o => o.house === r.house && !now.broken[o.id]).length
+    if (!more) now.broken[r.house.id+'-clear'] = 1
+    tell({head:'Phòng đã sạch',line:more ? 'Còn '+more+' phòng' : '',time:2},'rest')
     r.awake = false
   }
   // One of those they came for has been hit, or as good as.
@@ -118,17 +139,20 @@ export function createQuarters({foes, crew, battle, say, marks, wrecks, motor}, 
   return {rooms,
     get engaged() { return rooms.some(r => r.awake && here(r).some(m => m.away < FIELD)) },
     toward,
-    step(dt, state, story) {
+    // The door has been blown in: all of the house are up.
+    alarm(id) { for (const r of rooms) if (r.house.id === id && now && !now.broken[r.id]) { up.set(r.house,true); wake(r) } },
+    step(dt, state) {
       clock += dt
       now = state
-      const all = fired(), loud = all !== shots || wrecks?.bangs !== bangs, ids = b => b?.kind === 'break' ? [b.what].flat() : []
+      const all = fired(), loud = all !== shots || wrecks?.bangs !== bangs
       shots = all; bangs = wrecks?.bangs
-      const {beat} = story, coming = story.chapter?.beats[story.next], want = new Set([...ids(beat),...ids(coming)])
-      asked = ids(beat)
       let busy = 0
-      for (const r of rooms) {
-        if (!want.has(r.id) || state.broken[r.id]) { if (r.on) { for (const m of here(r)) foes.dismiss(m); r.on = r.awake = false } continue }
-        r.on = true
+      for (const r of [...rooms].sort((a,b) => crew.off(a.at.x,a.at.z)-crew.off(b.at.x,b.at.z))) {
+        // Too far off to matter, or gone from there: but no one sees them go.
+        const is = !state.broken[r.id] && !left(state,r.house), men = here(r)
+        if (men.length && !men.some(m => m.seen) && (far(r.house) > OFF || !is && !men.some(m => plain(r.house,m.march.position)))) stop(r)
+        r.on = is
+        if (!is) { r.awake = false; continue }
         room(r,dt,loud)
         if (r.awake && here(r).length) busy++
       }
