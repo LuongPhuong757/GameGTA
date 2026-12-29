@@ -69,7 +69,7 @@ export const four = {
     {kind:'talk',lines:[
       ['Vy','Tôi thả anh ở sau lưng Chốt B, chúng không biết đâu. Kyoto ở cuối đại lộ này.'],
       ['Cắt','Lâm giấu cuốn sổ ở chỗ nào trong đó?',LAM],
-      ['Cắt','Trước khi mất, Lâm chỉ kịp nói cuốn sổ ở Kyoto. Chỗ nào trong đó?',HA],
+      ['Cắt','Lâm chỉ kịp để lại cho ta một chỗ: khu Kyoto. Nằm đâu trong đó?',HA],
       ['Vy','Chỉ có một máy mã trong khu ghi lại. Và chúng cũng đang tìm nó để đốt.']]},
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Tôi chở thêm cho anh một thùng đây. Mạng tôi còn là nhờ anh.']]},
