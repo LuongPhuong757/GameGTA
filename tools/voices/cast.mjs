@@ -12,7 +12,7 @@ export const CAST = {
 }
 // One person under another name. The soldier's voice of chapter 4 is Vy's
 // brother before she knows him; the voice on the enemy's radio is the colonel's.
-export const SAME = {'Vy (băng ghi)':'Vy','Phát thanh viên':'Vy','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy'}
+export const SAME = {'Vy (băng ghi)':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy'}
 export const personOf = who => SAME[who] ?? who
 // Another of the same name: the colonel has more than one soldier.
 const OTHER = [['Lính Khôi','Đại tá không trả lời','Thanh Bình'],['Lính Khôi','Đúng ám hiệu','Thanh Bình'],['Lính Khôi','Xe đưa thư','Thanh Bình']]
@@ -98,7 +98,8 @@ export const MOOD = [
   ['Vy','Tôi giữ trang cuối','sad'],['Vy','Không có ngọn đèn','sad'],['Cô Thảo','...tám trăm','glad'],['Em trai Vy','Chị! Em','glad'],['Vy','Bảy tầng thì','glad'],['Vy','Nghe không? Sai','startled'],['Cắt','Sai một nốt','sad'],['Vy','Nó toàn sai','grave'],
   ['Cắt','Phong bì lợp','sad'],['Lâm','Hôm nay tôi gọi','glad'],['Lâm','Vậy về đi','glad'],['Vy','Qua sáu giờ','sad'],['Cắt','...Ăn sáng chưa','sad'],['Cắt','Số đo hôm nay','sad'],['Vy','Chưa. Về thôi','sad'],['Hà','Đúng tới số lẻ','calm'],
   // The film
-  ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Trên bến còn mười hai đôi dép. Tôi','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng nay Vy','sad'],['Cắt','Suốt đường xuống núi','sad']
+  ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Trên bến còn mười hai đôi dép. Tôi','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng nay Vy','sad'],['Cắt','Suốt đường xuống núi','sad'],
+  ['Cắt','Lâm nằm lại','sad'],['Cắt','Hà nằm lại','sad'],['Cắt','Trong căn nhà kia','sad'],['Cắt','Sáu người không kịp','sad'],['Cắt','Tôi đã chạy qua','sad'],['Cắt','Kỹ sư Tín giữ','sad'],['Cắt','Kỹ sư Hà giữ','sad'],['Cắt','Kỹ sư Nguyệt giữ','sad'],['Cắt','Trong túi tôi có phong bì','sad']
 ]
 
 // Said otherwise than written, where the rules (spoken.mjs) do not do: [who,

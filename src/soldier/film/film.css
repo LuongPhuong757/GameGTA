@@ -1,0 +1,25 @@
+/* The films (index.js): nothing but the picture, the bars and the words. */
+body.filming > :is(.ink-route,.ink-controls,.ink-radio,.rifle-aim,.rifle-rounds,.rifle-scope,.war,.gear,.gear-blind,.dash,.mates,.riddle,#made-with) {visibility:hidden!important}
+.film {--pale:#f4f3ee;position:fixed;inset:0;z-index:2;overflow:hidden;color:var(--pale);font:500 18px/1.4 Barlow,sans-serif;pointer-events:none;user-select:none;-webkit-user-select:none}
+.film[hidden] {display:none}
+.film .dark {position:absolute;inset:0;background:#000;opacity:0}
+.film .bar {position:absolute;left:0;right:0;top:0;height:11.5vh;background:#000;transform:translateY(-100%);transition:transform .7s ease}
+.film .bar.low {top:auto;bottom:0;transform:translateY(100%)}
+.film.playing .bar {transform:none}
+.film p,.film h1 {margin:0}
+.film .said {position:absolute;left:50%;bottom:calc(11.5vh + 14px);transform:translateX(-50%);width:max-content;max-width:min(880px,88vw);text-align:center;text-wrap:balance;font-size:clamp(17px,1.75vw,25px);opacity:0;transition:opacity .16s;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 14px rgba(0,0,0,.75)}
+.film .said b {display:block;font:italic 800 .72em/1.2 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#d9c48f}
+.film .name {position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .8s}
+.film .name small {font-size:19px;letter-spacing:.16em;text-transform:uppercase;color:#d9c48f}
+.film .name h1 {font:italic 800 clamp(48px,7.4vw,104px)/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.film .name p {font-size:20px}
+.film .name.plain {left:max(5vw,28px);right:auto;top:auto;bottom:calc(11.5vh + 100px);transform:none;text-align:left;text-shadow:0 1px 3px #000,0 0 22px rgba(0,0,0,.7)}
+.film .name.plain h1 {font-size:clamp(38px,5vw,70px)}
+.film .skip {position:absolute;right:max(26px,env(safe-area-inset-right,0px));bottom:3.6vh;padding:5px 12px;overflow:hidden;font-size:15px;opacity:0;transition:opacity .25s;background:rgba(244,243,238,.10)}
+.film :is(.skip,.offer) u {position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%;background:rgba(217,196,143,.42)}
+.film :is(.skip,.offer) span {position:relative}
+.film .gate {position:absolute;left:0;right:0;top:50%;text-align:center;font-size:20px;opacity:0;transition:opacity .5s}
+.film .offer {position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);padding:9px 18px;border:0;overflow:hidden;color:var(--pale);font:500 16px/1.3 Barlow,sans-serif;background:rgba(16,18,22,.78);opacity:0;visibility:hidden}
+.film .offer.on {pointer-events:auto;visibility:visible}
+.film .on {opacity:1}
+@media (max-height:480px) {.film :is(.bar) {height:8vh}.film .said {bottom:calc(8vh + 8px)}.film .name.plain {bottom:calc(8vh + 70px)}}

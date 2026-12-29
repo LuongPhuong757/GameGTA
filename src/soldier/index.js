@@ -54,6 +54,7 @@ import {createGearHud} from '../ordnance/hud.js'
 import {gradeOf,hardyOf} from './growth.js'
 import {createEase} from './ease.js'
 import {trial} from './trial.js'
+import {createFilm} from './film/index.js'
 import {createCrew} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
 import {createSquad,modeOf} from '../squad/index.js'
@@ -130,7 +131,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   // Told of every round he fires: where it went.
   const fired = [], shoot = marks.shot
   marks.shot = (muzzle, at) => { shoot(muzzle,at); for (const f of fired) f(at,muzzle) }
-  const player = {motor,down:false,struck:(damage,man,how) => { gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
+  const player = {motor,down:false,struck:(damage,man,how) => { if (film?.on) return; gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
   const ground = createGround(motor.geo,motor.feet,HILLS), material = steel(ctx)
   const loot = createLoot(ctx,material,{first:{gun:figure.shapes.gun,steel:figure.steel},plain})
   // What heals, among what lies about, as the fight and the marks have it.
@@ -205,7 +206,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   if (locks) drums.keep((x,z) => !locks.before(x,z))
   const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,figure:() => figure,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
-  let start = null, spoken = 0, beat = -1
+  let start = null, spoken = 0, beat = -1, film = null
+  const begun = !endless && !!running(chapter.number)
   const story = endless ? null : createDirector(chapter,{
     pick,
     boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
@@ -291,7 +293,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     // One machine runs the story; the others are told of it.
     battle.duel = story.beat?.kind === 'boss'
     const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away}))
-    if (!squad.following && !crew.idle) { story.step(dt,us); appoint(story,us) }
+    if (!squad.following && !crew.idle && !film?.on) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null
     if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
@@ -349,8 +351,13 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
   const feet = [new T.Vector3(),new T.Vector3()], eyes = new T.Vector3(), wrists = [new T.Vector3(),new T.Vector3()]
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
-  const squad = createSquad({ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
+  const squad = createSquad({film:() => film,ctx,kit,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
     within:() => inside,clock:() => tick})
+  // What is shown before the chapter begins (film/); not where chapters are
+  // tried out, unless the address asks for it.
+  const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
+  if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
+    play:act => voice.play?.(act),speech:() => voice.speech ?? null,facts:() => recall(chapter.number-1),look:() => squad.looks.look()})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   const dipped = [true,true]
@@ -359,7 +366,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
 
   function update(t, dt, speed, first, action) {
     tick = t
-    if (dt) squad.step(dt)
+    if (dt) { squad.step(dt); film?.tick(dt) }
     // Helped up, he starts from where he lies.
     if (!player.down && !up) { rest.on = false; first = true; lens.fallen = false }
     up = !player.down
@@ -420,7 +427,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     pose.impact = hit && !landed ? action.impact : 0
     landed = hit
     pose.point = arms.ready ? root.worldToLocal(point.copy(arms.point)) : null
-    const out = figure.step(pose,dt,first)
+    if (film?.on) film.pose(pose)
+    root.updateMatrixWorld(true)
+    const out = figure.step(pose,dt,first || !!film?.fresh)
     arms.up = out.state.ready*(1-out.state.tuck*.0)
     root.updateMatrixWorld(true)
     if (dt) {
@@ -455,6 +464,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (lens.close || within) figure.mag.visible = false
     figure.shade.visible = !within
     if (dt) { gear.step(dt,out); squad.send(dt) }
+    if (film?.on) film.show(dt)
   }
   const actor = {root,update,wear() {},feet,eyes,wrists,action:motor.action,limits:null,wallContacts:undefined,
     cadence:0,pace:{peak:0,reward:0},outfit:null,dancing:false,toggleDance() {},playDance() {},flipDance:() => 0,travel:0,pattern:() => null}
@@ -467,10 +477,11 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {breath:ease.frame,get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {breath:ease.frame,get film() { return film },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
+      film?.read(next)
       // Down, a fresh press once the card is up starts again (status.js).
       const press = !!next.trigger
       const over = battle.state === 'lost' || !!story?.now.done || battle.state === 'won'
@@ -518,6 +529,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1} = 
       gear.reset(won,down && !won,again)
       up = true
       squad.reset()
+      film?.reset(!!done)
       quarry?.reset()
       locks?.reset(!!done || !!story && story.now.at < 0)
       if (!story) return
