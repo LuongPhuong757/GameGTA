@@ -257,8 +257,25 @@ def stuffs(o):
         weave2 = soft(2); put('mask',np.where(pale[...,None],g3([.72,.71,.67])*(.85+.15*weave2[...,None]),g3([.036,.037,.043])*(.75+.4*weave2[...,None])*(1-.4*seam[...,None])),weave2*.6-seam*1.5,.86)
     return c, d
 
+# Real flags, names, ranks and badges of units on the library's uniforms: x0, x1, y0, y1 on the sheet, and how far off plain cloth lies.
+MARKS = {
+  'Military_Male_04': [(264,424,1078,1300,-162,30),(1624,1784,1078,1300,162,30),(1134,1200,1890,1946,-70,0)],
+  'Military_Male_05': [(262,424,1032,1246,-160,62),(1626,1788,1032,1246,160,62),(996,1064,1200,1268,76,0),(808,950,1114,1168,20,-62)],
+}
+def unmarked(name, *sheets):
+    """The same cloth with nothing on it: shaded as what lies round about, woven as what lies beside."""
+    out = [a.copy() for a in sheets]; S = out[0].shape[0]; ys, xs = np.mgrid[0:S,0:S]; k = S/2048
+    for x0,x1,y0,y1,dx,dy in MARKS.get(name,[]):
+        x0, x1, y0, y1, dx, dy = [int(v*k) for v in (x0,x1,y0,y1,dx,dy)]; m = 90; Y, X = slice(y0-m,y1+m), slice(x0-m,min(S,x1+m)); inside = np.minimum.reduce([ys[Y,X]-y0,y1-ys[Y,X],xs[Y,X]-x0,x1-xs[Y,X]]); on = np.clip(inside/8+1,0,1)[...,None]; free = (inside < -4).astype('f4')[...,None]
+        for a in out:
+            here = a[Y,X].astype('f4'); there = a[y0-m+dy:y1+m+dy,x0-m+dx:min(S,x1+m)+dx].astype('f4'); low = np.zeros_like(here); done = np.zeros_like(free)
+            for r in (10,22,48): w = blur(free,r); q = np.clip((w-.02)/.10,0,1)*(1-done); low += blur(here*free,r)/np.maximum(w,1e-4)*q; done = done+q
+            a[Y,X] = here+(low/np.maximum(done,1e-4)+there-blur(there,20)-here)*on
+    return out
+
 def cloth(o, who, body, col, nor):
     """The dress of one of them: what was there dyed, its marks off it."""
+    col, nor = unmarked(o['body'],col,nor)
     S = col.shape[0]; at = np.nan_to_num(spread(body['uv'],body['tri'],body['fit'],S)); l = light(col); on = (at[...,1] != 0).astype('f4'); hand = o['hand']; U, V = np.meshgrid((np.arange(S)+.5)/S,(np.arange(S)+.5)/S); rough = np.full((S,S),.86,'f4'); alpha = np.ones((S,S),'f4'); y = at[...,1]; c3 = lambda c: np.array(c,'f4')
     mean = lambda a, k=24: blur((a*on)[...,None],k)[...,0]/np.maximum(blur(on[...,None],k)[...,0],.2); fine = l-mean(l,24); skin = is_skin(col)*step(.05,.3,hand); big, mid_, tiny = noise(at*[7,5,7]+3), noise(at*[19,13,19]+9), noise(at*[60,46,60])
     if who == 'vac':
