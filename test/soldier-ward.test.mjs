@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {BURST,createWard,struck} from '../src/soldier/story/ward.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {PATIENCE,createDirector} from '../src/soldier/story/director.js'
 import {two} from '../src/soldier/story/two.js'
 import {GATE,HILLS,MARKET,WORKS,venice as spot} from '../src/soldier/story/venice.js'
 import {createPatrols} from '../src/soldier/patrol.js'
@@ -110,7 +110,7 @@ test('loose he comes along, keeps out of the line of fire, and waits where he is
   assert.ok(Math.hypot(ward.at.x-21,ward.at.z-21) < 1.6,'at his place')
 })
 
-test('the others have him where the lead has; what is done to him stays so after a fall', () => {
+test('the others have him where the lead has; if they went on without him he lies there after a fall', () => {
   const a = field(), b = field(true)
   a.now.at = b.now.at = 1
   a.me.position.set(0,0,20)
@@ -128,22 +128,38 @@ test('the others have him where the lead has; what is done to him stays so after
   a.mine(1.65)
   assert.equal(a.ward.stage,'down')
   const {x,z} = a.ward.at
+  // They went on without him: he lies where he fell, whoever falls later.
+  a.now.save = {ward:['lam-hurt','lam-down']}
   a.ward.reset(); a.me.position.set(-30,0,-30); a.run(1)
   assert.equal(a.ward.stage,'down')
   assert.ok(Math.hypot(a.ward.at.x-x,a.ward.at.z-z) < .1,'he lies where he fell')
 })
+test('his task over again: he stands by them, or is bound once more, on every machine', () => {
+  for (const following of [false,true]) for (const at of [0,1]) {
+    const f = field(following), {ward,now,me} = f
+    now.at = 1; now.save = {at}; me.position.set(0,0,20); f.run(1)
+    Object.assign(now.broken,{'lam-hurt':1,'lam-down':1}); f.run(1)
+    assert.equal(ward.stage,'down')
+    // The machine is told to begin anew; the bells are taken back right after.
+    ward.reset(); now.at = at; now.broken = {}; me.position.set(30,0,30); f.run(1)
+    assert.equal(ward.stage,at ? 'loose' : 'bound')
+    if (at && !following) assert.ok(Math.hypot(ward.at.x-30,ward.at.z-30) < 7,'by them')
+    assert.ok(ward.at.low < .1)
+  }
+})
 
 // ---- in the story -------------------------------------------------------------
 // Played by one who goes where he is sent; `fall(now, beat)`: what befalls Lâm.
-function play(rolls, route, befall = () => {}) {
+// `asked(d)`: what is said to whether his task is to be done over.
+function play(rolls, route, befall = () => {}, asked = () => 'on') {
   let fighting = false, left = 0, k = 0
   const p = {x:0,z:0,down:false}, seen = []
-  const d = createDirector(two,{pick:() => ({x:50*++k,y:0,z:0}),fight() { fighting = true; left = 1 },ease() { fighting = false },won:() => !fighting,progress:() => ({beaten:0,share:0}),cleared:() => d.now.clock > 1,spot:() => ({position:[p.x,0,0],yaw:0}),run:of => of ? undefined : {seed:5,rolls}})
+  const d = createDirector(two,{pick:() => ({x:50*++k,y:0,z:0}),fight() { fighting = true; left = 1 },ease() { fighting = false },won:() => !fighting,progress:() => ({beaten:0,share:0}),cleared:() => d.now.clock > 1,spot:() => ({position:[p.x,0,0],yaw:0}),run:of => of ? undefined : {seed:5,rolls},again:() => d.back(1,false)})
   let most = 60*900
   while (!d.now.done && !d.now.late && most-- > 0) {
     if (d.place) p.x = d.place.x
     if (fighting && (left -= DT) < 0) fighting = false
-    if (d.beat?.kind === 'choose') d.vote(0,route)
+    if (d.beat?.kind === 'choose') d.vote(0,d.beat.loud ? asked(d) : route)
     const m = d.hint(0); if (m) d.act(0,m)
     if (d.beat && seen.at(-1) !== d.beat) seen.push(d.beat)
     befall(d.now,d.beat,d)
@@ -181,14 +197,92 @@ test('shot at any time while he is about, the story goes on without him, once an
     assert.ok(after.every(b => b.loud),'nothing more of him')
     assert.ok(after.some(b => b.lines?.some(([who]) => who === 'Lâm')) === !mute,'a last word, if he had time')
     assert.equal(after.filter(b => b.lines?.some(([,l]) => /Kyoto/.test(l))).length,1,'where the ledger is, told once')
-    d.back(1); assert.ok(d.now.broken['lam-down'],'dead he stays')
+    d.back(1); assert.ok(d.now.broken['lam-down'],'dead he stays, they having gone on')
+    assert.equal(d.now.facts.lam,'dead')
     d.restart(); assert.deepEqual(d.now.broken,{}); assert.equal(d.now.facts.lam,undefined,'but for a new start')
   }
 })
-test('a fall before he was shot, at a beat about him, does not bring him back', () => {
-  let fell = false
-  const {d} = play({road:0,house:0},'road',(now,b,d) => { if (!fell && b?.kind === 'solve' && now.clock > .3) { now.broken['lam-down'] = 1; fell = true; d.back(1) } })
-  assert.equal(d.now.facts.held,'ha')
+const bells = now => Object.keys(now.broken).filter(k => k.startsWith('lam-'))
+const over = (d, task) => {
+  assert.equal(d.now.at,task.at); assert.deepEqual(d.now.save,task)
+  assert.deepEqual(bells(d.now),task.ward ?? []); assert.deepEqual(d.now.facts,task.facts)
+  assert.equal(d.now.log.length,task.log); assert.equal(d.now.line,null); assert.equal(d.now.queue.length,0)
+}
+test('his task over again: he lives, nothing of his death is left, and it is no fall', () => {
+  for (const mute of [false,true]) for (const route of ['river','road']) for (const at of about) {
+    const k = two.beats.indexOf(at)
+    if (at.when?.route && at.when.route !== route || two.ward.gone.includes(k) || two.ward.safe.includes(k)) continue
+    let task = null, shot = 0
+    const {d,seen} = play({road:0,house:at.roll?.[1] ?? 1},route,(now,b,d) => {
+      if (task && !shot && !b.loud) { shot = 1; over(d,task); assert.equal(now.falls,0); if (b.limit) assert.ok(now.limit > 100,'its clock is whole') }
+      if (b === at && !task && !shot) { now.broken['lam-hurt'] = now.broken['lam-down'] = 1; if (mute) now.broken['lam-mute'] = 1 }
+    },d => { task = structuredClone(d.now.save); assert.ok(task.at <= k); assert.equal(d.now.facts.lam,undefined,'not before it is settled'); return 'again' })
+    assert.ok(shot,'asked at '+at.goal)
+    assert.equal(d.now.facts.held,'lam'); assert.equal(d.now.facts.lam,undefined); assert.deepEqual(bells(d.now),[])
+    assert.equal(seen.filter(b => b.loud && b.kind !== 'talk').length,1,'one question and no way out without him')
+  }
+})
+test('a fall brings him back as he was when the task began, before and at the question', () => {
+  for (const at of ['solve','choose']) {
+    let fell = false, task = null
+    const {d} = play({road:0,house:0},'road',(now,b,d) => {
+      if (fell) { if (task) { over(d,task); assert.equal(now.falls,1); task = null } return }
+      if (b?.kind === 'solve' && now.clock > .3) now.broken['lam-down'] = 1
+      if (at === 'solve' ? now.broken['lam-down'] : b?.kind === 'choose' && b.loud) { fell = true; task = structuredClone(now.save); d.back(1) }
+    })
+    assert.ok(fell); assert.equal(d.now.facts.held,'lam')
+  }
+})
+test('wounded in an earlier task he is wounded still; wounded in this one he is whole', () => {
+  const tasks = about.filter(b => b.save && !b.when && !b.roll)
+  let asked = 0
+  play({road:0,house:0},'road',(now,b) => {
+    if (b === tasks[0] && now.clock > .3 && !asked) now.broken['lam-hurt'] = 1
+    if (b === tasks[1] && now.clock > .1 && !asked) now.broken['lam-down'] = 1
+    if (asked === 1 && !b.loud) { asked = 2; assert.equal(b,tasks[1]); assert.deepEqual(bells(now),['lam-hurt']) }
+  },() => { asked = 1; return 'again' })
+  assert.equal(asked,2)
+  let fell = 0
+  play({road:0,house:0},'road',(now,b,d) => {
+    if (b === tasks[0] && now.clock > .1 && !fell) { now.broken['lam-hurt'] = 1; d.back(1); fell = 1; assert.deepEqual(bells(now),[]) }
+  })
+  assert.ok(fell)
+})
+// The question itself, before `n` of them.
+function question(n, ask = () => {}) {
+  let again = 0
+  const d = createDirector(two,{pick:() => ({x:0,y:0,z:0}),fight() {},ease() {},won:() => true,progress:() => ({beaten:0,share:0}),spot:() => ({position:[0,0,0],yaw:0}),run:of => of ? undefined : {seed:5,rolls:{road:0,house:0}},again:() => { again++; ask(d) }})
+  const at = two.beats.findIndex(b => b.kind === 'choose' && b.loud), squad = Array.from({length:n},(_,id) => ({id,x:0,z:0,down:false})), task = two.beats.findIndex(b => b.kind === 'solve')
+  d.step(DT,squad)
+  Object.assign(d.now,{at,clock:0,votes:{},sure:0,choice:null,queue:[],line:null,facts:{...d.now.facts}})
+  d.now.broken['lam-down'] = 1
+  d.now.save = {at:task,spot:{position:[0,0,0],yaw:0},facts:{...d.now.facts},log:0,stake:null}
+  const run = s => { for (let t = 0; t < s; t += DT) d.step(DT,squad) }
+  return {d,squad,run,at,task,get again() { return again }}
+}
+test('while nobody chooses he is not given up, however long; a vote settles it, level ones as ever', () => {
+  for (const n of [1,3]) {
+    const q = question(n); q.run(PATIENCE*5)
+    assert.equal(q.d.now.at,q.at); assert.equal(q.again,0); assert.equal(q.d.now.facts.lam,undefined)
+  }
+  let q = question(2,d => d.back(2,false))
+  q.d.vote(0,'on'); q.d.vote(1,'again'); q.d.now.revives = {1:2}; q.run(3)
+  assert.equal(q.again,1); assert.equal(q.d.now.at,q.task); assert.equal(q.d.now.tally.choice,'again'); assert.deepEqual(bells(q.d.now),[])
+  q = question(2); q.d.vote(0,'on'); q.d.vote(1,'again'); q.d.now.revives = {0:2}; q.run(3)
+  assert.equal(q.d.now.facts.lam,'dead'); assert.equal(q.d.now.facts.held,'ha'); assert.equal(q.again,0)
+  assert.deepEqual(q.d.now.save.ward,['lam-down'],'and so for whoever falls from there on')
+  // Asked for, and the page has not yet begun anew: it stands, and asks again.
+  q = question(1); q.d.vote(0,'again'); q.run(1)
+  assert.ok(q.again > 1); assert.equal(q.d.now.at,q.at); assert.equal(q.d.now.facts.lam,undefined)
+})
+test('another leads in the midst of the question: with what he was told he begins the task, and he lives', () => {
+  const q = question(3), next = createDirector(two,{pick:() => null,fight() {},won:() => true,progress:() => ({}),spot:() => null,run:of => of ? undefined : {seed:5,rolls:{}}})
+  q.d.vote(0,'on'); q.run(.2)
+  next.follow(JSON.parse(JSON.stringify(q.d.snapshot())))
+  next.back(2)
+  assert.equal(next.now.at,q.task); assert.deepEqual(bells(next.now),[]); assert.equal(next.now.facts.lam,undefined)
+  // What is kept of him is a few bytes, and only if there is something.
+  assert.equal(q.d.now.save.ward,undefined)
 })
 test('every beat with men and a clock has the time for it', () => {
   for (const [k,b] of two.beats.entries()) {
