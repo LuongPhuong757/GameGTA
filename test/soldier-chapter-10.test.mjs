@@ -198,7 +198,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /hết đường chối/ : /phải có người của chúng nói ra/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
+    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /ai cãi được nữa/ : /Phải có người của chúng nói ra/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {

@@ -73,7 +73,7 @@ const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+
 // And from where the player himself looks, behind the shoulder: a low wall or a
 // bush right before the man hides more from there. In a narrow place the
 // picture is drawn in to him, and his own eyes are all there is to go by.
-const BACK = 2.6, UP = 1.3
+const BACK = 2.6, UP = 1.15
 function shown(f, x, z, t) {
   if (!sees(f,x,z,t)) return false
   const c = charge(t), l = Math.hypot(x-c.x,z-c.z), y = f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y
@@ -118,6 +118,8 @@ function faults(f, number, zone, t, route) {
     for (let k = 2; k < route.length; k += 2) { const d = Math.hypot(route[k]-x,route[k+1]-z); for (let s = .5; s < d; s += .5) line.push([x+(route[k]-x)*s/d,z+(route[k+1]-z)*s/d,l+s]); l += d; x = route[k]; z = route[k+1]; line.push([x,z,l]) }
     const by = line.reduce((p,q) => Math.hypot(q[0]-t.x,q[1]-t.z) < Math.hypot(p[0]-t.x,p[1]-t.z) ? q : p)
     if (Math.hypot(by[0]-t.x,by[1]-t.z) < (t.w ?? 0)/2+6) { if ([SEEN,7,5.5].some(d => { const from = line.findLast(p => p[2] <= by[2]-d); return from && !shown(f,from[0],from[1],t) })) bad.push('not seen along the usual way') }
+    // Off the way: from the side one would turn to it from.
+    else for (const turn of [0,-.26,.26]) { const k = Math.atan2(by[1]-t.z,by[0]-t.x)+turn, x = t.x+Math.cos(k)*SEEN, z = t.z+Math.sin(k)*SEEN; if (free(f,x,t.y,z) && !shown(f,x,z,t)) { bad.push('not seen from the side of the usual way'); break } }
   }
   return bad
 }

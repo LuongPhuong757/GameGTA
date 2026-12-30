@@ -250,3 +250,21 @@ test('the brother stands till that very moment; the rifle is up by itself, and i
   other.by = 0; other.step(.1,one); one.dead = true; other.step(.1,one)
   assert.ok(other.done && shots.length === 1)
 })
+
+test('the rifle is that of one who was for it, however near the others stand', () => {
+  const shot = (votes, up = [0,1,2]) => {
+    const men = [], list = [1,4,9].map((z,id) => ({id,position:new Vector3(0,0,z),velocity:new Vector3()}))
+    const crew = {self:{id:0},list,up:() => list.filter(p => up.includes(p.id)),off:() => 5,nearest:() => list.find(p => up.includes(p.id))}
+    const foes = {men,hunters:0,dismiss() {},enlist({x,z},skill,more) { const m = {name:0,gen:1,on:true,dead:false,gone:0,march:{position:new Vector3(x,0,z)},...more}; men.push(m); return m },wound({man}) { man.dead = true }}
+    const s = createStealth({motor:{position:list[0].position,velocity:new Vector3()},player:{down:false},foes,battle:{heard() {}},ground:null,say() {},crew},{teams:[],spares:() => ({from:[0,-2],stand:[0,0],away:[[0,-9]],fate:'brother',shot:'brother-shot'})})
+    const now = {at:5,said:4,queue:[],broken:{},votes,facts:{},run:{rolls:{}}}, story = {beat:{spares:true}}
+    s.step(1/60,now,story); now.facts.brother = 'dead'; now.at = 6; s.step(1/60,now,story)
+    return s.pack().find(p => p[0] === -2)[1]
+  }
+  assert.equal(shot({0:'friend',1:'dead',2:'dead'}),1)
+  assert.equal(shot({0:'friend',1:'bound',2:'dead'}),2)
+  assert.equal(shot({0:'dead',1:'dead',2:'dead'}),0)
+  // He has fallen meanwhile: the next who was for it, and with none left the nearest.
+  assert.equal(shot({0:'friend',1:'dead',2:'dead'},[0,2]),2)
+  assert.equal(shot({0:'friend',1:'dead',2:'friend'},[0,2]),0)
+})

@@ -25,7 +25,7 @@ const WAYS = [
 // how the code calls them).
 const HAS = {id:'radio',when:LAM,why:'Dựng được máy phát từ đồ bỏ đi. Cô ấy đã cãi với Lâm từng số đo một.',name:'kỹ sư Hà',says:'Kỹ sư Hà',place:'ha',word:'Tôi dựng được máy phát từ đồ bỏ đi. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Câu đó của Lâm mà. Chuyện gì tôi cũng cãi anh ấy, trừ câu đó.'}
 const NGUYET = {id:'radio',when:HA,why:'Máy phát hỏng mấy cũng sửa được. Cô ấy đã đo cùng Lâm suốt bốn năm.',name:'cô kỹ sư sóng',says:'Kỹ sư sóng',place:'nguyet',word:'Máy phát hỏng đến mấy tôi cũng làm cho nó chạy được. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Chưa. Ngày trước Lâm cũng hay hỏi câu đó.'}
-const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',place:'tin',word:'Lưới điện là tôi vẽ. Có cái cầu dao tôi đặt tên Mướp, theo con mèo của con gái tôi.',ate:'Chưa. Anh nói y như Lâm.'}
+const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',place:'tin',word:'Lưới điện cả thành phố là tôi vẽ. Con gái tôi đem khoe khắp lớp.',ate:'Chưa. Anh nói y như Lâm.'}
 // What he is told of them on the way over: by Vy, or, she having nothing to say
 // to him, by himself.
 const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
@@ -105,8 +105,9 @@ export const five = {
     {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[
       ['Vy','Út đó. Em lại sợ à?',null,{for:4}],
       ['Em trai Vy','Có một tí. Anh Cắt, em cho tốp thứ hai nghỉ rồi, trên bờ còn một tốp thôi.']]},
+    // Why she still speaks to the man who shot him: once, and in plain words.
     {kind:'talk',when:{brother:'dead'},lines:[
-      ['Cắt','Hôm nay cô không hát.'],[null,'',null,{for:3}],['Vy','Hai tốp canh trên bờ. Hết.']]},
+      ['Cắt','Hôm nay cô không hát.'],[null,'',null,{for:3}],['Vy','Tôi chỉ đường là vì những người trên đảo, không vì anh. Hai tốp canh trên bờ. Hết.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
       ['Vy','Tôi gọi Út ba lần, lần nào nó cũng tắt máy. Hai tốp canh trên bờ, tự anh lo.']]},
     // The six of chapter 3: gone, there is no one on the river to say who comes.
@@ -148,7 +149,9 @@ export const five = {
       [null,'',null,{for:3}],
       ['Cắt','Tôi còn cầm cây bút chì của bác ấy.'],
       [null,'',null,{for:6}]]},
-    ...[HAS,NGUYET].map(p => ({kind:'choose',id:'engineer',save:true,quiet:'engineer-early',when:p.when,goal:'Chọn kỹ sư để cứu, chỉ kịp một người',options:[
+    ...[HAS,NGUYET].map(p => ({kind:'choose',id:'engineer',save:true,quiet:'engineer-early',when:p.when,goal:'Chọn kỹ sư để cứu, chỉ kịp một người',lines:[
+      // Two bombs they have just seen to at once: why not two houses.
+      ['Vy','Đừng chia ra: mỗi nhà phải cả tổ mới hạ nổi. Động một nhà là nhà kia đưa người đi ngay.',{many:'yes'}]],options:[
       {id:'radio',title:'Cứu '+p.name,text:p.why},
       {id:'power',title:'Cứu kỹ sư điện',text:'Người vẽ lưới điện cho cả thành phố. Anh ấy có một cô con gái đang đợi.'}]})),
     ...WHO.flatMap(p => [0,1].flatMap(k => rescue(p,k))),

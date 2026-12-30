@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {IDLE,createDirector,forceFor,reckon,unwiped,verdict} from '../src/soldier/story/director.js'
+import {HALF,IDLE,PATIENCE,createDirector,forceFor,reckon,unwiped,verdict} from '../src/soldier/story/director.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
@@ -358,6 +358,33 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   slow.vote('p','x')
   for (let k = 0; k < 60*31; k++) slow.step(1/60,pair)
   assert.equal(slow.now.choice,'x')
+})
+
+test('the time for a vote runs from the first vote on, and not before the options are there; one of five settles nothing while the others read', () => {
+  const chapter = {beats:[{kind:'choose',lines:[['A','Một câu dài để nghe cho hết đã rồi hãy chọn.']],options:[{id:'x'},{id:'y'}]},{kind:'talk',lines:[['A','z']]}]}
+  const start = n => { const d = createDirector(chapter,{spot:() => null}), squad = Array.from({length:n},(_,id) => ({id,x:0,z:0,down:false})); return {d,run(s) { for (let t = 0; t < s; t += 1/60) d.step(1/60,squad) }} }
+  // Nobody has voted: nothing, however long. A vote that comes while it is still being said waits for that.
+  for (const n of [1,2,5]) { const {d,run} = start(n); run(300); assert.deepEqual([d.now.at,d.now.clock],[0,0],n+'') }
+  const {d,run} = start(5)
+  run(.1); d.vote(0,'x'); run(1); assert.equal(d.now.clock,0)
+  run(10); assert.ok(d.now.clock > 0)
+  run(PATIENCE+5); assert.deepEqual([d.now.at,d.now.wait],[0,HALF])
+  // Three of the five, and then the last two have had their time.
+  d.vote(1,'y'); d.vote(2,'y'); run(.1)
+  assert.deepEqual([d.now.at,d.now.choice],[1,'y'])
+  // Half of them at once: the usual time for the others.
+  const e = start(5); e.run(10); for (const id of [0,1,2]) e.d.vote(id,'x')
+  e.run(PATIENCE-1); assert.equal(e.d.now.at,0); e.run(1.2); assert.equal(e.d.now.at,1)
+  // Four who never do keep nobody for ever.
+  const f = start(5); f.run(10); f.d.vote(3,'y'); f.run(HALF-1); assert.equal(f.d.now.at,0); f.run(1.2); assert.equal(f.d.now.choice,'y')
+})
+
+test('the seventy-two hours are over at six in the morning, and every chapter keeps to it', () => {
+  const hour = c => (((6-Number(c.left.match(/Còn (\d+) giờ/)[1]))%24)+24)%24, at = Object.fromEntries(chapters.map(c => [c.number,hour(c)]))
+  assert.deepEqual([at[1],at[3],at[6],at[7]],[6,6,5,15],'as it is said in them')
+  for (const c of chapters) if (c.dark) assert.ok(at[c.number] >= 19 || at[c.number] <= 5,c.number+' is by night: '+at[c.number])
+  const left = chapters.map(c => Number(c.left.match(/\d+/)[0]))
+  assert.ok(left.every((n,k) => !k || n < left[k-1]))
 })
 
 test('every place a task names can be found by the game itself (index.js, pick)', () => {

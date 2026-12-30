@@ -30,7 +30,7 @@ const WHO = {
   brother:{id:'brother',title:'Em trai Vy và hai lính bỏ hàng ngũ',text:'Ba tay súng. Cậu ấy mở được cổng tây từ bên trong.'},
   boatmen:{id:'boatmen',title:'Hai người lái thuyền',text:'Hai tay súng, thêm đạn. Họ biết đường cống vào sân trong.'},
   folk:{id:'folk',title:'Bảy người trên xe buýt',text:'Không cầm súng. Họ tiếp đồ, rồi kéo lính sân ngoài ra xa.'},
-  alone:{id:'alone',title:'Không gọi ai',text:'Không ai phải chết vì mình. Tự phá cổng tây bằng TNT.'}}
+  alone:{id:'alone',title:'Không gọi ai',text:'Không kéo thêm ai vào chỗ có súng. Tự phá cổng tây bằng TNT.'}}
 const KINDS = ['brother','boatmen','folk']
 // What one of those who live says over the radio, or else he himself.
 const COMPANY = (theirs, his = theirs) => [['Lâm',theirs,{lam:'alive'}],['Hà',theirs,{ha:'alive'}],['Cắt',his,{lam:['dead',null],ha:['dead',null]}]]

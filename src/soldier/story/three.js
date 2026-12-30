@@ -54,14 +54,15 @@ const SIX = 'Gỡ bom cứu 6 người trên sà lan'
 const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
-  title:'Bến du thuyền', number:3, temper:overheard, left:'Còn 50 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
+  title:'Bến du thuyền', number:3, temper:overheard, left:'Còn 48 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
   works:WORKS, traces:TRACES, breaks:BREAKS, houses:[BOATHOUSE], scene,
   // The boathouse is shut (locks.js); to break in is to choose them.
   locks:[{id:'boatmen',place:'boatmen',look:'wood',key:'boatmen',when:{port:['boatmen',null]},
     early:{bell:'boatmen-early',before:now => (now.facts.port ?? null) === null,facts:() => ({port:'boatmen'}),lines:() => [['Vy','Hai người lái thuyền bị nhốt trong đó! Đã động tới thì phải cứu họ, tàu đạn đành để nó đi.']]}}],
   friend:{place:'boatmen',yaw:.3,seed:33}, friends:[{place:'boatmen',yaw:-.5,seed:47,dx:1.5,dz:.4}],
   beats:[
-    // Six in the morning: he rang her every day at this hour (one.js, SIX).
+    // Six in the morning: he rang her every day at this hour (one.js, SIX),
+    // and it is the hour at which the seventy-two are over: `left` of every chapter counts to it.
     {kind:'talk',when:HA,lines:[
       ['Vy','Sáu giờ sáng rồi.'],
       [null,'',null,{for:5}],
