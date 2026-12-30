@@ -99,7 +99,7 @@ export const MOOD = [
   // The doors
   ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Xóa hết','brisk'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Cô Thảo','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],['Khôi','Cậu ghi xong','cold'],
   ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Nhà nào từng','soft'],
-  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Bốn mươi lính của ông ta','sad'],['Cắt','Thầy Khôi đứng','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Điện chỉ đủ','cold'],
+  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Bốn mươi lính của ông ta','sad'],['Cắt','Thầy Khôi đứng','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Đêm lụt, điện','cold'],['Khôi','Bốn mươi lính của tôi','cold'],['Vy','Trang cuối là báo','sad'],
   // Headquarters
   ['Cắt','...Để tôi tự tìm','sad'],['Cắt','Không ai cãi nhau','sad'],['Cắt','Lâm, Hà. Khóa','sad'],['Cắt','Không thêm ai','sad'],['Cắt','Vậy là Vy còn','glad'],['Bà con','Bấm còi','urgent'],
   // The tower
@@ -145,7 +145,7 @@ export const THERE = [
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác Mẫn'],[5,'Kỹ sư Hà'],[5,'Kỹ sư Nguyệt'],[5,'Kỹ sư Tín'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],
   [7,'Lâm',(b,t) => /^Thuyền cập/.test(t)],[7,'Hà',(b,t) => /^Thuyền cập/.test(t)],[8,'Khôi',b => b.scene === 'khoi'],[8,'Vy',b => b.scene === 'khoi' && !b.riddle],[9,'Em trai Vy',b => b.kind === 'go'],[9,'Người lái thuyền',b => b.kind === 'go'],[9,'Bà con',(b,t) => /^Anh kéo chúng tôi/.test(t)],
-  [10,'Khôi',b => b.kind === 'boss' || b.kind === 'talk'],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
+  [10,'Khôi',(b,t) => b.kind === 'boss' || b.kind === 'talk' && !/^(Đêm lụt|Bốn mươi lính)/.test(t)],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
   ...['Người đàn ông','Người mẹ','Người phụ nữ','Cô gái','Ông cụ'].map(who => [10,who]),[10,'Người lái thuyền',(b,t) => /^Bà ngoại/.test(t)]
 ]
 

@@ -226,8 +226,8 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.match(gone({bombs:'lost',engineer:'power'}),/bác Mẫn, kỹ sư Hà/)
   assert.match(gone({fallen:'tin',engineer:'dead'}),/kỹ sư Tín/)
   assert.match(gone({fallen:'nguyet',engineer:'dead',held:'ha'}),/kỹ sư Nguyệt/)
-  assert.match(gone({folk:'lost',bus:'stay'}),/cô Thảo và năm người/)
-  assert.match(gone({folk:'lost',bus:'on'}),/hai mươi ba người/)
+  assert.match(gone({folk:'lost',bus:'stay'}),/cô Thảo và hai người/)
+  assert.match(gone({folk:'lost',bus:'on'}),/bảy người/)
   // Never both at home and not.
   const all = {end:'truth',brother:'friend',family:'saved',barge:'saved',boatmen:'saved',bombs:'clear',engineer:'radio',folk:'saved',lam:'alive',proof:8,signal:'strong'}
   assert.equal(rowOf(all,'Không về nữa'),'')

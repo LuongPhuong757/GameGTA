@@ -330,7 +330,8 @@ function drawSender(ctx) {
 }
 // Those who come to the tower at the end, each with a light in his hand: up
 // the avenue and over the lawn from the east, as far as one sees from up
-// there; many, a few, or no one at all.
+// there; many, a few, or no one at all. Where all of it is told a few blink
+// blue among them: the police.
 const COME = {truth:260,heroes:260,witness:26,silence:0}
 // Whether one of the squad is on the floor of `at`, and about there.
 export const reached = (up, at) => !!at && up.some(c => Math.abs(c.position.y-at.y) < 4 && Math.hypot(c.position.x-at.x,c.position.z-at.z) < 34)
@@ -339,21 +340,23 @@ export const reached = (up, at) => !!at && up.some(c => Math.abs(c.position.y-at
 export const due = f => f.end ?? (f.reach === 'far' ? f.air === 'hide' ? 'heroes' : 'truth' : f.reach === 'near' ? f.colonel === 'kill' ? 'silence' : 'witness' : null)
 function drawCrowd(ctx) {
   const n = 260, spots = Array.from({length:n},(_,k) => { const a = Math.sin(k*12.9898)*43758.5453, b = Math.sin(k*78.233)*12543.21; return {u:a-Math.floor(a),v:b-Math.floor(b)} })
-  const uniforms = {time:{value:0},power:{value:0}}
+  const uniforms = {time:{value:0},power:{value:0},police:{value:0}}
   const glow = ctx.beam ?? (m => Object.assign(m,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   const g = new T.InstancedBufferGeometry(), plane = new T.PlaneGeometry(2,2)
   g.index = plane.index
   g.setAttribute('position',plane.attributes.position)
   g.setAttribute('spot',new T.InstancedBufferAttribute(new Float32Array(spots.flatMap(({u,v}) => [u,v,u*7+v*3])),3))
+  g.setAttribute('blue',new T.InstancedBufferAttribute(new Float32Array(spots.map((_,k) => +(k%52 === 7))),1))
   g.instanceCount = 0
-  const mesh = new T.Mesh(g,glow(new T.ShaderMaterial({name:'Those who come',uniforms,vertexShader:`attribute vec3 spot; uniform float time; varying vec2 at_; varying float k_;
+  const mesh = new T.Mesh(g,glow(new T.ShaderMaterial({name:'Those who come',uniforms,vertexShader:`attribute vec3 spot; attribute float blue; uniform float time,police; varying vec2 at_; varying float k_,blue_;
 void main(){ at_=position.xy;
   // From far down the avenue to the feet of the tower, at a walk.
   float along=min(1.,time/32.+spot.x*.5), u=mix(350.,70.+spot.x*215.,along), side=(spot.y-.5)*mix(30.,120.,smoothstep(.3,1.,along));
   vec3 p=vec3(${TOWER.x.toFixed(1)}+u,-19.2+1.35+.05*sin(time*5.+spot.z*9.),${TOWER.z.toFixed(1)}+side+sin(time*.4+spot.z)*.8);
   k_=smoothstep(spot.x*7.,spot.x*7.+3.,time)*(.75+.25*sin(time*3.+spot.z*20.));
-  vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*max(.2,-m.z*.0085); gl_Position=projectionMatrix*m; }`,
-    fragmentShader:`uniform float power; varying vec2 at_; varying float k_; void main(){ float r=length(at_),a=power*k_*(exp(-r*r*16.)*2.2+.42*max(0.,1.-r)*max(0.,1.-r)); gl_FragColor=vec4(vec3(1.5,1.12,.62)*a,a); }`})))
+  blue_=blue*police; if(blue_>.5) k_*=2.2*step(0.,sin(time*11.+spot.z));
+  vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*max(.2,-m.z*.0085)*(1.+.8*blue_); gl_Position=projectionMatrix*m; }`,
+    fragmentShader:`uniform float power; varying vec2 at_; varying float k_,blue_; void main(){ float r=length(at_),a=power*k_*(exp(-r*r*16.)*2.2+.42*max(0.,1.-r)*max(0.,1.-r)); gl_FragColor=vec4(mix(vec3(1.5,1.12,.62),vec3(.25,.55,2.),blue_)*a,a); }`})))
   mesh.name = 'Those who come'
   mesh.frustumCulled = false
   mesh.userData.dynamic = true
@@ -361,6 +364,7 @@ void main(){ at_=position.xy;
   return {mesh,step(dt, end) {
     const many = COME[end] ?? 0
     if (!end) { uniforms.time.value = 0; uniforms.power.value = 0 } else { uniforms.time.value += dt; uniforms.power.value = Math.min(1,uniforms.power.value+dt*.5) }
+    uniforms.police.value = +(end === 'truth')
     g.instanceCount = many
     mesh.visible = many > 0 || !end
   }}
