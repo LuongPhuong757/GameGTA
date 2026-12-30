@@ -34,7 +34,8 @@ export const one = {
       ['Cắt','Tắt máy đi. Ở đây có khí độc.'],
       ['Vy','Tôi mở cửa sổ hai ngày nay rồi. Khí nào?'],
       ['Cắt','Cô là ai?'],
-      ['Vy','Tên tôi là Vy. Anh xem một thứ đã, rồi tôi nói tiếp.']]},
+      ['Vy','Tên tôi là Vy. Còn anh?'],
+      ['Cắt','Cứ gọi tôi là Cắt.']]},
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
       ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
