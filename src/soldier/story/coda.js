@@ -38,7 +38,7 @@ export const SCENES = {
       ['Vy','Lúc ta giữ xe thùng, chúng chở ba người nhà này đi. ...Không ai tìm thấy họ nữa.',null,{wait:1.4}]]}
   ],
   3:[
-    {id:'mooring',when:{boatmen:'saved'},...WARM,a:'mooring-a',about:[1330,300],glow:[1450,250,900,700],steam:[[1050,560,100,200]],sound:'water',lines:[
+    {id:'mooring',when:{boatmen:'saved'},...WARM,a:'mooring-a',about:[1330,300],glow:[1450,250,900,700],steam:[[1042,470,90,180],[1106,540,90,180]],sound:'water',lines:[
       ['Vy','Hai người lái thuyền thoát rồi. Đêm nay đèn thuyền họ lại sáng.']]},
     {id:'boat',when:{boatmen:'saved'},...SAD,a:'boat-a',b:'boat-b',light:'die',about:[820,380],steam:[[800,400,130,300]],sound:'water',lines:[
       ['Vy','Tàu đạn chạy thoát, bắn quét cả khúc sông. Bà Sáu bán cháo mất rồi.',null,{wait:1.2}]]},
@@ -60,9 +60,9 @@ export const SCENES = {
   ],
   // From here to the end of 7 she is not to be heard: he says it himself.
   6:[
-    {id:'cot-lam',when:{...LAM,lam:'alive'},...WARM,a:'cot-lam-a',about:[760,430],glow:[1500,240,900,700],steam:[[600,400,110,240]],sound:'water',lines:[
+    {id:'cot-lam',when:{...LAM,lam:'alive'},...WARM,a:'cot-lam-a',about:[760,430],glow:[1240,170,900,700],steam:[[556,498,110,240]],sound:'water',lines:[
       ['Cắt','Lâm sống rồi. Anh ấy ngủ trên thuyền cứu thương, ngoài hồ.']]},
-    {id:'cot-ha',when:{...HA,ha:'alive'},...WARM,a:'cot-ha-a',about:[760,430],glow:[1500,240,900,700],steam:[[600,400,110,240]],sound:'water',lines:[
+    {id:'cot-ha',when:{...HA,ha:'alive'},...WARM,a:'cot-ha-a',about:[760,430],glow:[1240,170,900,700],steam:[[556,498,110,240]],sound:'water',lines:[
       ['Cắt','Hà sống rồi. Cô ấy ngủ trên thuyền cứu thương, ngoài hồ.']]},
     {id:'car',when:{khoi:'free'},...SAD,a:'car-a',b:'car-b',light:'fail',about:[1260,330],sound:'wind',lines:[
       ['Cắt','Khôi thoát, ra lệnh bắn mọi xe trên đại lộ.',null,{wait:.8}],
