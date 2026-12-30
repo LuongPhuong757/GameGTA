@@ -335,7 +335,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on && !coda?.on && !last?.on) speech.stop()
     speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
-    if (now.at !== beat) { const late = beat < 0; beat = now.at; played(); if (back) { back = false; if (!hall?.code) squad.told?.(recapOf(now,story.beat,{number:chapter.number,back:true})) } if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null); last?.begin(now.facts,{late}); coda?.begin(now.facts,{late}) } else if (story.beat?.goal) say('goal') }
+    if (now.at !== beat) { const late = beat < 0; beat = now.at; played(); if (back) { back = false; if (!hall?.code) squad.told?.(recapOf(now,story.beat?.goal ? story.beat : chapter.beats.find(b => typeof b.goal === 'string'),{number:chapter.number,back:true})) } if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null); last?.begin(now.facts,{late}); coda?.begin(now.facts,{late}) } else if (story.beat?.goal) say('goal') }
     // The card waits for the last passage (story/last.js), his own: that the
     // lead has done with his is no matter.
     last?.tick(dt)
