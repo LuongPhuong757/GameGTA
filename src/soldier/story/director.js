@@ -148,6 +148,12 @@ export const LEAST = 120, ROOM = 45, NEARLY = 5
 export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force && !b.free ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
 
 export const NEAR = 2.6
+// Of a squad half of those on their feet have to have come where a beat of kind
+// 'go' leads, or it is over so many seconds after the first of them has:
+// nobody is dragged along by one who runs ahead, nor kept by one who does not
+// come. Whoever has been there counts, though he may have driven on.
+export const WAITS = 20
+export const needed = up => Math.ceil(up/2)
 // How long a line stays: long enough to read.
 export const span = text => Math.min(7,1.5+text.length*.056)
 // How long a line stands: till it is read, and said to its end (speech.js), on
@@ -208,7 +214,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null,meet:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -245,6 +251,20 @@ export function createDirector(chapter, world, random = Math.random) {
   // For how long into the beat its men are held back (`after`), or 0.
   let held = 0
   let many = null
+  // Who has been where the beat leads, by name, and for how long the first of
+  // them waits; `now.meet` {n, of, left} is what all are told of it.
+  const been = new Set()
+  let waited = 0
+  function meet(squad, there, dt) {
+    const up = squad.map((p,k) => [p.id ?? k,p]).filter(([,p]) => !p.down)
+    for (const [id,p] of up) if (there(p)) been.add(id)
+    const n = up.filter(([id]) => been.has(id)).length, of = needed(up.length)
+    if (n && n < of) waited += dt
+    const left = Math.ceil(WAITS-waited)
+    if (n >= of || left <= 0 || !n) { now.meet = null; return n > 0 }
+    if (now.meet?.n !== n || now.meet.of !== of || now.meet.left !== left) now.meet = {n,of,left}
+    return false
+  }
   // The beat whose men have been told that there is nothing left to come for.
   let enough = -1
   const told = lines => spoken(lines,many ? {...now.facts,many} : now.facts)
@@ -255,6 +275,9 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!again || at !== now.at) now.woke = 0
     now.at = at
     enough = -1
+    been.clear()
+    waited = 0
+    now.meet = null
     now.share = now.told = now.way = 0
     if (again || !beats[at]?.timed) now.clock = now.woke
     if (!again) now.beaten = 0
@@ -379,7 +402,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // not for ever, for one who hides where nobody comes. While no place at all
     // is found for those who are due it stands still: that is not his doing.
     now.idle = b.kind === 'fight' && world.waiting?.() ? now.idle+dt : 0
-    const early = now.idle > 0 && (now.idle < IDLE || world.stranded?.()) || now.riddle?.wait
+    const early = now.idle > 0 && (now.idle < IDLE || world.stranded?.()) || now.riddle?.wait || now.meet
     if (now.limit > 0 && !solved && !last && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b,[lot(5),lot(6)])
@@ -391,13 +414,13 @@ export function createDirector(chapter, world, random = Math.random) {
     // Where the rules of a riddle are to be read, if not everywhere.
     if (b.panelOn && !now.places[b.panel]) { const [x,z,y] = b.panelOn; now.places[b.panel] = {x,y:y ?? -19.2,z} }
     if (b.twin && !now.places[b.twin.place]) { const [x,z,y] = b.twin.on; now.places[b.twin.place] = {x,y:y ?? -19.2,z} }
-    const at = place(), near = r => squad.some(p => !p.down && Math.hypot(p.x-at.x,p.z-at.z) < r && (!at.box || p.x > at.box[0] && p.x < at.box[2] && p.z > at.box[1] && p.z < at.box[3]) && (!b.aloft || Math.abs((p.y ?? at.y)-at.y) < 4))
+    const at = place(), there = (p, r) => Math.hypot(p.x-at.x,p.z-at.z) < r && (!at.box || p.x > at.box[0] && p.x < at.box[2] && p.z > at.box[1] && p.z < at.box[3]) && (!b.aloft || Math.abs((p.y ?? at.y)-at.y) < 4), near = r => squad.some(p => !p.down && there(p,r))
     if (b.open || b.near) abroad(b,squad)
     const quiet = !now.line && !now.queue.length
     let over = false
     if (b.kind === 'talk') over = quiet
     else if (b.kind === 'go') {
-      over = near(b.within ?? NEAR)
+      over = meet(squad,p => there(p,b.within ?? NEAR),dt)
       // What is said on the way there, by how much of it is behind him.
       if (b.at) {
         const d = Math.min(...squad.filter(p => !p.down).map(p => Math.hypot(p.x-at.x,p.z-at.z)))
