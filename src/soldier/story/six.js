@@ -58,7 +58,7 @@ const TAKEN = [['anh ấy',LAM],['cô ấy',HA]].flatMap(([him,when]) => [['Ngư
 const CALLS = {20:['Vạc','Hai mươi mét. Khỏi cần đo gió.'],40:['Vạc','Bốn mươi mét. Gió lặng.'],60:['Vạc','Sáu mươi mét. Gió lặng.'],80:['Vạc','Tám mươi mét. Gió tạt nhẹ sang trái.'],100:['Vạc','Một trăm mét. Gió ba mét, từ hồ lên.']}
 
 export const six = {
-  title:'Đường lên núi', number:6, left:'Còn 27 giờ', next:'Chương 7: Đường máu', post:'c', start:{position:[3700,-19.05,101.4],yaw:-Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
+  title:'Đường lên núi', number:6, left:'Còn 25 giờ', next:'Chương 7: Đường máu', post:'c', start:{position:[3700,-19.05,101.4],yaw:-Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, friend:{place:'lam',yaw:-Math.PI/2,seed:21}, friends:[{place:'ha',yaw:-Math.PI/2,seed:58},{place:'oar',yaw:-Math.PI/2,seed:33},{place:'oar-2',yaw:-Math.PI/2,seed:91}], boats:[SKIFF], scene,
   beats:[
     {kind:'talk',when:{book:['read',null]},lines:[

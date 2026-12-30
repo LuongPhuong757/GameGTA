@@ -45,10 +45,10 @@ const doors = (k, more) => ({kind:'wipe',save:true,timed:true,cut:true,roll:['ni
 // him at another station; `last`: what is heard of them if it is lost.
 const HELP = [
   {when:{engineer:'power'},who:'tin',level:1,limit:[150,170],reader:'Kỹ sư điện đọc qua bộ đàm',first:[
-    ['Kỹ sư điện','Cắt, tôi giữ cái cầu dao Mướp ở trạm bắc, ngắt bớt nhánh cho anh rồi.'],
+    ['Kỹ sư điện','Cắt, tôi giữ cầu dao ở trạm bắc, ngắt bớt nhánh cho anh rồi.'],
     ['Kỹ sư điện','Số trên từng đoạn dây phải bằng hoặc lớn hơn mức tải của khu đó.']],
-    last:['Kỹ sư điện','Cháy tủ rồi, điện dội về đây! Tôi giữ con Mướp lại, anh chạy đi—'],
-    after:[['Cắt','Trạm bắc? Trả lời đi.'],SILENT(3),['Cắt','Trạm bắc tắt đèn rồi.']],well:['Kỹ sư điện','Mướp sáng rồi. Sáng cả thành phố rồi!']},
+    last:['Kỹ sư điện','Cháy tủ rồi, điện dội về đây! Tôi còn giữ được, anh chạy đi—'],
+    after:[['Cắt','Trạm bắc? Trả lời đi.'],SILENT(3),['Cắt','Trạm bắc tắt đèn rồi.']],well:['Kỹ sư điện','Sáng cả thành phố rồi! Giá mà con gái tôi được thấy.']},
   {when:{engineer:'radio',...LAM},who:'ha',level:2,limit:[155,180],reader:'Kỹ sư Hà đọc qua bộ đàm',first:[
     ['Kỹ sư Hà','Hà đây. Tôi giữ cầu dao ở trạm bắc cho anh. Cầu chì chịu được 3,5 giây, không phải 4.']],
     last:['Kỹ sư Hà','Cháy tủ rồi, điện dội về đây! Tôi giữ được 3,5 giây. Chạy ra khỏi trạm đi—'],
@@ -75,7 +75,7 @@ const PIER = ['Cắt','Còn trang cũ này... "Bến số bốn: ngắt đèn. T
 // From the island, if it is still there to send anything; and who would have known.
 const ISLE = ['Bác ghi sổ','Dò ngược từ đường ra về tủ thì nhanh hơn. Thùng thuốc là của cả đảo gửi.'], HOLE = ['Cắt','Để tôi dò từng đoạn bằng cây bút chì của bác ấy.']
 // Whoever was not got off the island was made to work for them, here.
-const HANDS = [['Cắt','Nhãn này mới viết: "Mướp". Anh kỹ sư điện từng bị đưa tới đây.',{engineer:'radio'}],['Cắt','Máy chỉnh tới số lẻ thứ hai. Hà từng bị đưa tới đây.',{engineer:'power',...LAM}],
+const HANDS = [['Cắt','Sơ đồ trong cánh tủ mới vẽ lại. Anh kỹ sư điện từng bị đưa tới đây.',{engineer:'radio'}],['Cắt','Máy chỉnh tới số lẻ thứ hai. Hà từng bị đưa tới đây.',{engineer:'power',...LAM}],
   ['Cắt','Trong nắp máy có dòng chữ: "Đo cùng Lâm, bốn năm." Cô kỹ sư sóng từng bị đưa tới đây.',{engineer:'power',...HA}]]
 const MORE = ['Cắt','Toán Khôi gọi thêm tới rồi. Nửa cuốn sổ thì không giữ chân được ông ta.',{book:'lost'}]
 // Who has not given it away.
@@ -168,16 +168,16 @@ export const eight = {
     // With the whole of it in the squad's hands he has to pay something first.
     ...[['read',['Cả cuốn sổ, lấy Vy. Tôi trả giá trước: tốp gác quanh cậu rút rồi, thùng đồ để lại.',['Cắt','Ông mà phải mặc cả thì cuốn sổ này đáng giá lắm.'],'Ngã tư phía nam công viên. Chỉ có tôi và cô ấy.'],{gift:{kind:'grenade',id:'eight-k'}}],
       [null,['Đổi nhé. Cuốn sổ, lấy Vy. Ngã tư phía nam công viên, chỉ có tôi và cô ấy.']]].map(([book,lines,more]) => offer(book,lines,[
-      {...REAL,text:'Đêm nay không ai bắn bạn nữa. Nhưng mất bằng chứng, và chưa biết ông ta giữ lời đến đâu.'},
+      {...REAL,text:'Giao xong là không ai bắn bạn nữa. Nhưng mất bằng chứng, và chưa biết ông ta giữ lời đến đâu.'},
       {...FAKE,text:'Giữ được bằng chứng. Nhưng ông ta mà nhận ra thì cả trại sẽ kéo đến, và về sau không nương tay.'},
       {...REFUSED,text:NO}],more)),
     offer('lost',['Nửa cuốn thì tôi không mặc cả. Đưa đây, lấy Vy. Ngã tư phía nam công viên.','Tôi gọi thêm một toán rồi, để cậu nghĩ cho nhanh.'],[
-      {...REAL,title:'Đưa nửa cuốn sổ thật',text:'Đêm nay không ai bắn bạn nữa. Nhưng đó là tất cả những gì bạn còn giữ được.'},
+      {...REAL,title:'Đưa nửa cuốn sổ thật',text:'Giao xong là không ai bắn bạn nữa. Nhưng đó là tất cả những gì bạn còn giữ được.'},
       {...FAKE,title:'Đưa nửa cuốn sổ giả',text:'Giữ được nửa cuốn thật. Nhưng ông ta đã đọc nửa kia, sẽ nhận ra rất nhanh.'},
       {...REFUSED,text:NO}]),
 
     // The real one: no shot is fired, and he keeps half of his word.
-    fetch('real','Cuốn sổ tôi giấu dưới thùng đạn trong công viên. Lấy nó trước, rồi mới gặp ông ta.'),
+    fetch('real','Lúc vào công viên tôi đã giấu cuốn sổ dưới thùng đạn, phòng khi bị bắt. Phải lấy đã.'),
     {kind:'use',timed:true,when:{deal:'real'},goal:HIDE.real,place:'giau',time:4},
     {kind:'go',save:true,timed:true,when:{deal:'real'},scene:'khoi',goal:'Mang cuốn sổ đến chỗ Khôi, đổi lấy Vy',place:'trao',on:DEAL,within:6,lines:[
       ['Cắt','Tôi mang đến đây. Để tôi thấy cô ấy trước.']]},
@@ -191,7 +191,7 @@ export const eight = {
       ['Khôi','Đêm nay không ai bắn cậu. Lính ở trại tôi rút hết rồi, vào mà tìm.']]},
 
     // A false one: it goes well for as long as it takes him to turn the pages.
-    fetch('fake','Cuốn sổ thật giấu dưới thùng đạn trong công viên. Tôi lấy cái bìa, ruột thì tráo.'),
+    fetch('fake','Lúc vào công viên tôi đã giấu cuốn sổ, phòng khi bị bắt. Giờ lấy cái bìa ra, tráo ruột.'),
     {kind:'use',timed:true,when:{deal:'fake'},goal:HIDE.fake,place:'giau',time:4},
     ...[[NONE,[]],[{lam:'alive'},[
       ['Lâm','Tôi chép vội cho anh một cuốn, số sai hết. Chữ của tôi thì ông ta tin, sẽ gọi lính muộn.']]],[{ha:'alive'},[

@@ -31,7 +31,6 @@ export const APART = [
   [8,/Trả lời đi\./,'tense'],
   [9,/Lần này không còn ai để gọi/,'sorrow'],
   [10,/[Hh]ọ trói tôi ở tầng một/,'tense'],
-  [10,/Chim\.\.\. về tổ rồi/,'sorrow'],
   [10,/Tòa à\?|Cậu vẫn nhìn bên phải/,'tender'],
   [10,/tiếng gì tích tắc/,'tense'],
   [10,/mà họ hỏi giấy tờ đâu/,'tender'],

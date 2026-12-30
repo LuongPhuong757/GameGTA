@@ -112,7 +112,7 @@ export const ASKS = {
   sister:['Người mẹ','Anh cứu cả nhà tôi. Còn anh trai tôi lái thuyền ở bến, anh có gặp không?'],
   uncle:['Người lái thuyền','Nhà em gái tôi ở khu phố trống, không ai về cả. Tôi nói sao với bà ngoại đây?'],
   wife:['Người phụ nữ','Chồng tôi lái xe đi đón người còn ở lại. Anh có thấy xe anh ấy không?'],
-  daughter:['Cô gái','Bố tôi vẽ lưới điện thành phố. Con Mướp vẫn đợi ở cửa. Anh có gặp bố tôi không?'],
+  daughter:['Cô gái','Bố tôi vẽ lưới điện thành phố. Tối nào tôi cũng để cửa. Anh có gặp bố tôi không?'],
   thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
 }
 // Who it is that takes a picture down, for him who comes near enough to see it:
@@ -138,11 +138,14 @@ export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nob
 
 // So for all but one who asked her to hide that page and to whom she owes
 // nothing (ten.js, `trust`): she stays where she is. In the order of the above.
-const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE]
-const APART = PARTING.map(({lines:[one,two,three]}, k) => [[one,['Vy','Chưa.',null,HERE],three],[one,two,three,ALONE],[one,SILENT(3),three],[one,two,three,ALONE]][k])
-// Where the city is lost nobody goes home from here: the last line is another.
+const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE], LATER = ['Vy','Anh đi chuyến trước đi. Tôi đi chuyến sau.',null,HERE]
+const apart = (lines, alone, more = []) => lines.map(([one,two,three], k) => [[one,['Vy','Chưa.',null,HERE],three,...more],[one,two,three,alone],[one,SILENT(3),three,...more],[one,two,three,alone]][k])
+// Where the city is lost nobody goes home from here: the last line is another;
+// and one to whom she owes nothing she does not go with (`LATER`).
 const LEAVING = ['Vậy lên thuyền đi. Tôi để phần cà phê cho cả hai.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Ba cốc.','Đúng đến số lẻ. Đi thôi, thuyền đợi ngoài bến.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Bốn cốc.']
 const STAYS = ['truth','heroes','witness',null]
-export const WORDS = PARTING.flatMap(({when, lines}, k) => [
-  {when:{...when,end:'silence'},lines:lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l)},
-  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines})),{when:{...when,trust:'gone',air:'hide',end:STAYS},lines:APART[k]}])
+const home = PARTING.map(p => p.lines), away = home.map((lines,k) => lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l))
+const APART = apart(home,ALONE), LOST = apart(away,LATER,[LATER])
+export const WORDS = PARTING.flatMap(({when}, k) => [
+  {when:{...when,...WITH[0],end:'silence'},lines:away[k]},{when:{...when,trust:'gone',end:'silence'},lines:LOST[k]},
+  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines:home[k]})),{when:{...when,trust:'gone',air:'hide',end:STAYS},lines:APART[k]}])
