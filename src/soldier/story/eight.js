@@ -217,7 +217,7 @@ export const eight = {
     // Who gave what was asked finds the camp left open for that hour, and nobody
     // fires: from tent to tent, and out again at a walk. Else with all of them
     // after him, or through one last team.
-    {kind:'wipe',save:true,when:{deal:'real'},goal:'Tìm dấu của Vy trong hai lều ở trại của Khôi',place:'leu',spots:TENTS,time:9,lines:[
+    {kind:'wipe',save:true,when:{deal:'real'},goal:'Tìm dấu của Vy trong hai lều ở trại của Khôi',place:'leu',of:'lều',spots:TENTS,time:9,lines:[
       ['Cắt','Không ai nổ súng thật. Ông ta giữ đúng một nửa lời hứa.']]},
     ...[{when:{deal:'real'},timed:true},{when:{deal:KEPT},save:true}].map(so => ({kind:'use',...so,goal:'Tìm dấu của Vy trong trại của Khôi',post:'d',spot:[-1.6,-10],place:'radio',prop:'mast',time:6,lines:[
       ['Cắt','Ghế còn ấm. Dây trói vứt dưới sàn. Và một tờ lệnh chuyển người.']],

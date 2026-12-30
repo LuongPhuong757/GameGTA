@@ -58,7 +58,7 @@
 // several at once by a squad; `now.hands` {id: 0 to 1} says how far each is,
 // and `now.broken` which are done. Under a `limit` it is done over like any
 // other task, all of them. `last`: what is said once hands are on the last of
-// them. `visit`: the men who come there by that clock (../patrol.js); once they
+// them. `of`: what they are called on the screen. `visit`: the men who come there by that clock (../patrol.js); once they
 // are down there is no hurry any more.
 //
 // No task is over in a moment (LEAST): a fight lasts so many seconds however

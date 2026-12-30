@@ -140,9 +140,9 @@ test('who has no time left does it over, with what has fallen down for good', ()
 
 test('what the riddles before have come to is felt here', () => {
   const said = facts => { const {seen,d} = walk({facts,rolls:{end:0}}); return {seen,all:seen.flatMap(b => [...b.lines ?? [],...b.wake?.lines ?? [],...linesOf(b)]).filter(l => met(l[2],d.now.facts)).map(l => l.join(': ')).join('\n')} }
-  // The ledger: he bargains, and leaves a box; or sends a team more.
-  assert.ok(/đặt cọc/.test(said({book:'read'}).all) && said({book:'read'}).seen.some(b => b.gift?.id === 'nine-k'))
-  assert.ok(!/đặt cọc/.test(said({book:'read',deal:'real'}).all) && !/đặt cọc/.test(said({}).all))
+  // The ledger: he asks once more; or sends a team more.
+  assert.ok(/vẫn đổi được cô ấy/.test(said({book:'read'}).all) && said({book:'read'}).seen.some(b => b.gift?.id === 'nine-k'))
+  assert.ok(!/vẫn đổi được cô ấy/.test(said({book:'read',deal:'real'}).all) && !/vẫn đổi được cô ấy/.test(said({}).all))
   const {force,...sent} = nine.beats.find(b => b.when?.wing === 'fuel' && b.wake).wake
   assert.deepEqual([{},{book:'read'},{book:'lost'},{book:'lost',engineer:'radio'}].map(facts => temper(force,{broken:{fuel:1},facts},sent).waves),[1,1,2,2])
   assert.ok(/chẳng ai mặc cả/.test(said({book:'lost'}).all) && !/chẳng ai mặc cả/.test(said({}).all))
@@ -468,7 +468,7 @@ test('all that is asked for lies clear of what is built, and off the guards till
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf).filter(l => l[0])) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư điện','Kỹ sư Hà','Hà','Kỹ sư sóng','Em trai Vy','Người lái thuyền','Bà con','Lính Khôi','Nhạn','Vy'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư điện','Kỹ sư Hà','Hà','Kỹ sư sóng','Em trai Vy','Người lái thuyền','Người trên xe','Lính Khôi','Nhạn','Vy'].includes(who),who)
   }
   // She is not there: it is out of the loudspeaker that he hears her, and she is not drawn.
   for (const b of nine.beats) if (linesOf(b).some(l => l[0] === 'Vy')) assert.equal(b.place,'mic')

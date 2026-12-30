@@ -106,7 +106,7 @@ test('the tune: hers as it begins; his behind the houses and again round the cor
     if (wish !== 'dead') continue
     const lines = after.flatMap(b => spoken(b.lines,{brother:'dead',book:dull ? 'lost' : 'read'})), cut = lines.findIndex(l => /ch—$/.test(l[1])), next = lines.findIndex((l,k) => k > cut && l[0] === 'Vy')
     assert.ok(next > cut+6)
-    assert.ok(lines.slice(cut+1).findIndex(l => l[0] === 'Giọng lạ') > 4 && lines.slice(cut+1,cut+6).reduce((n,l) => n+(l[2]?.for ?? 0),0) >= 6,'quiet before it goes on')
+    assert.ok(lines.slice(cut+1).findIndex(l => l[0] === 'Lính Hoàn Cầu') > 4 && lines.slice(cut+1,cut+6).reduce((n,l) => n+(l[2]?.for ?? 0),0) >= 6,'quiet before it goes on')
     assert.ok(lines.filter((l,k) => k > cut && l[0] === 'Vy').every(l => l[1].length < 85))
     assert.ok(lines.some(l => /phong bì tiền/.test(l[1])))
   }

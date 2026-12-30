@@ -105,6 +105,8 @@ export function tend(site, c, dt, up, busy, on) {
     const p = out(site,x,z)
     if (!near(p.x,p.z,REACH)) { c.work[k] = Math.max(0,c.work[k]-dt/t.time*.5); continue }
     c.doing = k
+    // Of a pair they come once the first is cut; of one alone as it is begun.
+    if (t.limit && t.at.length < 2) rush()
     if ((c.work[k] += dt/t.time) < 1) continue
     c.work[k] = 1
     c.doing = -1

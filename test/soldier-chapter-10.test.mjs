@@ -172,7 +172,9 @@ test('the four endings follow from the proof, the transmitter, Khôi and what is
   const rows = [], {truth,heroes,witness,silence} = Object.fromEntries(Object.keys(ENDINGS).map(k => [k,k]))
   for (const proof of [undefined,0,3,ENOUGH,8]) for (const solve of [true,false]) for (const engineer of ['radio','power',undefined]) for (const colonel of ['spare','arrest','kill']) for (const air of ['all','hide']) {
     const {facts} = play({proof,engineer},{solve,votes:{colonel,air}}), far = (proof ?? 0) >= ENOUGH && (solve || engineer === 'radio')
-    const want = far ? air === 'all' ? truth : heroes : colonel === 'kill' ? silence : witness
+    // Arrested he tells all of it: nothing is asked of the page then, it is read.
+    const want = far ? air === 'all' || colonel === 'arrest' ? truth : heroes : colonel === 'kill' ? silence : witness
+    assert.equal(facts.air,colonel === 'arrest' ? 'all' : air)
     assert.equal(facts.end,want,JSON.stringify({proof,solve,engineer,colonel,air}))
     // Those who come set out before the last words are said.
     assert.equal(due({...facts,end:undefined}),want)
@@ -189,7 +191,7 @@ test('whatever was settled before, each way through is whole and of the length i
     const count = f => beats.filter(f).length, doing = count(b => b.kind !== 'talk')
     assert.ok(doing >= 13 && doing <= 17,doing+' beats of doing: '+beats.map(b => b.kind))
     assert.equal(count(b => b.kind === 'solve'),1)
-    assert.equal(count(b => b.kind === 'choose'),2)
+    assert.equal(count(b => b.kind === 'choose'),n%3 === 1 ? 1 : 2)
     assert.equal(count(b => b.kind === 'post'),1)
     assert.equal(count(b => b.kind === 'hold'),0)
     assert.equal(count(b => b.kind === 'use'),1,'she is freed once')
@@ -213,9 +215,9 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.match(card.title,/^Kết cục 2\/4: /)
   assert.match(rowOf(f,'Về nhà'),/^Lâm, gia đình/)
   assert.match(rowOf(f,'Không về nữa'),/^Em trai Vy, Khôi\.$/)
-  assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 4: hụt ở chương 1, 4. Cột phát còn chạy.')
+  assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 5: hụt ở chương 1, 4. Cột phát còn chạy.')
   assert.equal(card.rows.at(-1).well,true)
-  assert.deepEqual(ending({...f,proof:3}).rows.at(-1).well,false)
+  assert.deepEqual(ending({...f,proof:ENOUGH-1}).rows.at(-1).well,false)
   assert.equal(rowOf({end:'silence'},'Không về nữa'),'Lâm.')
   assert.equal(ending({}),null)
   assert.ok(ten.ending === ending)
@@ -244,11 +246,12 @@ test('the card after a chapter counts the evidence, says how much is wanted, and
   }
   assert.equal(evidence(undefined).well,false)
 })
-test('whoever loses two or three riddles can still have proof enough', () => {
+test('three riddles lost can be made up for; who chooses people each time may lose one, or give the ledger away', () => {
   const riddles = ['book','bombs','safe','grid','order'], had = (lost, more) => riddles.length-lost+more
   // The officer's case is always there; the lorry's papers and Vy's tape by choice.
   assert.equal(had(0,3),MOST)
-  assert.ok(had(3,3) >= ENOUGH && had(2,1) >= ENOUGH,'three lost, and two by one who saves everyone')
+  assert.ok(had(3,3) >= ENOUGH && had(1,1) >= ENOUGH && had(0,1)-1 >= ENOUGH,'three lost; one by him who saves everyone')
+  assert.ok(had(2,1) < ENOUGH && had(4,3) < ENOUGH,'and it is not to be had for nothing')
 })
 const WISH = {colonel:'arrest',air:'all'}
 test('the orders of chapter 9: fewer wires, or a wave more and time for it; a mast that breaks is one no one mends', () => {

@@ -76,7 +76,7 @@ test('the canal\'s gates jammed, they stand in the way into the marina; else it 
 })
 
 test('what is said on the way waits till no one is after them', () => {
-  const calm = play(two,{},{rolls:{road:1,house:0}}), never = play(two,{},{rolls:{road:1,house:0},quiet:() => false}), told = run => run.said.filter(l => /cà phê anh ấy pha|cõng Út/.test(l.text)).length
+  const calm = play(two,{},{rolls:{road:1,house:0}}), never = play(two,{},{rolls:{road:1,house:0},quiet:() => false}), told = run => run.said.filter(l => /cà phê anh ấy pha|Thầy Khôi túm/.test(l.text)).length
   assert.equal(told(calm),2); assert.equal(told(never),0)
 })
 
@@ -88,7 +88,7 @@ test('his last words wait till the shooting is over, but not for ever', () => {
 })
 
 // ---- the people ---------------------------------------------------------------------
-test('told of before they are met: the seven, six o\'clock, the brother and his roof, the coffee, the lift, the tune', () => {
+test('told of before they are met: the seven, six o\'clock, the brother and his roof, the coffee, the tune', () => {
   for (const rolls of ways[1]) for (const pick of [0,1]) {
     const {said} = play(one,{},{rolls,pick}), at = re => said.findIndex(l => re.test(l.text)), order = [/số bảy nào cũng gạch hai gạch/,/lúc sáu giờ/,/"Ăn sáng chưa\?"/,/thằng Út/,/Là Lâm,/]
     const found = order.map(at)
@@ -96,7 +96,7 @@ test('told of before they are met: the seven, six o\'clock, the brother and his 
     assert.equal(said.findIndex(l => /Lâm/.test(l.text)),found.at(-1),'no name before she knows the voice')
   }
   const {said} = play(two), at = re => said.findIndex(l => re.test(l.text))
-  assert.ok(at(/cà phê anh ấy pha/) < said.findIndex(l => l.who === 'Lâm') && at(/sợ thang máy/) > 0 && at(/không gọi được cho Vy.*Ăn sáng chưa/) > 0)
+  assert.ok(at(/cà phê anh ấy pha/) < said.findIndex(l => l.who === 'Lâm') && at(/không gọi được cho Vy.*Ăn sáng chưa/) > 0)
   assert.ok(play(three).played.some(b => b.tune === 'vy'))
 })
 test('of the brother nothing hints before chapter 4 at where he is', () => {

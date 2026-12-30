@@ -151,7 +151,7 @@ test('chapter 10 over every mixture: trust, the last vote, the ending, the card 
   for (const f of all) for (const air of ['all','hide']) for (const reach of ['far','near']) {
     const facts = {...f,trust:trust(f),proof:reach === 'far' ? 8 : 0,signal:undefined,lam:f.held === 'ha' || f.court === 'go' ? 'dead' : 'alive',...f.held === 'ha' && {ha:f.court === 'go' ? 'dead' : 'alive'},nhan:'home',engineer:'power'}
     delete facts.signal
-    const r = play(ten,facts,{votes:{colonel:'arrest',air}}), gone = facts.trust === 'gone', n = why({...f,air,reach})
+    const r = play(ten,facts,{votes:{colonel:'spare',air}}), gone = facts.trust === 'gone', n = why({...f,air,reach})
     assert.equal(r.facts.reach,reach,n)
     const against = gone && air === 'hide', given = REASONS.map((x,k) => x.test(r.all) ? k : -1).filter(k => k >= 0)
     assert.equal(given.length,against ? 1 : 0,n+given)
@@ -184,10 +184,17 @@ test('chapter 10 over every mixture: trust, the last vote, the ending, the card 
   for (const key of ['heroesnearhide','heroeswaryhide','truthnearall','truthwaryall','truthgoneall','truthgonehide']) assert.ok(ends.has(key),key)
   assert.ok(![...ends.keys()].some(k => k.startsWith('heroesgone')))
 })
+test('Khôi arrested: the page is not asked about, whoever Vy is to him, for he will tell of it himself', () => {
+  for (const f of all.slice(0,40)) {
+    const r = play(ten,{...f,trust:trust(f),proof:8,lam:'alive',nhan:'home',engineer:'power'},{votes:{colonel:'arrest',air:'hide'}})
+    assert.deepEqual([r.played.filter(b => b.kind === 'choose').map(b => b.id),r.facts.air,r.facts.end],[['colonel'],'all','truth'],why(f))
+    assert.ok(!/Tên đầu tiên: Cắt/.test(r.all) && /Đọc hết/.test(r.all))
+  }
+})
 test('whoever begins in the middle of it all is told what he always was', () => {
   const rolls = {lawn:0,cell:0,way:0,bomb:0}
   for (const air of ['all','hide']) for (const held of [null,'ha']) {
-    const none = play(ten,held ? {held,proof:8} : {proof:8},{votes:{air},rolls}), near = play(ten,{...held && {held},proof:8,trust:'near'},{votes:{air},rolls})
+    const none = play(ten,held ? {held,proof:8} : {proof:8},{votes:{colonel:'spare',air},rolls}), near = play(ten,{...held && {held},proof:8,trust:'near'},{votes:{colonel:'spare',air},rolls})
     assert.equal(none.all,near.all)
     assert.equal(none.facts.end,air === 'all' ? 'truth' : 'heroes')
   }
