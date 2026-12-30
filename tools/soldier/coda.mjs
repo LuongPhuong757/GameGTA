@@ -9,6 +9,7 @@ import {mkdirSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {chromium} from 'playwright-core'
 import {serve} from '../../scripts/serve.mjs'
+import {attach} from '../../scripts/squad.mjs'
 import {open} from './play.mjs'
 
 // Ways to have settled things that show every scene.
@@ -62,7 +63,8 @@ if (how === 'time') {
 }
 if (how === 'room') {
   mkdirSync(dir,{recursive:true})
-  const server = await serve('trial',0,'127.0.0.1',{}), url = `http://127.0.0.1:${server.address().port}/`, seat = () => open('?chapter=1&thu&quality=low&phong=CODA',{w:960,h:540,url})
+  const server = await serve('trial',0,'127.0.0.1',{}); attach(server,{})
+  const url = `http://127.0.0.1:${server.address().port}/`, seat = () => open('?chapter=1&thu&quality=low&phong=CODA',{w:960,h:540,url})
   const a = await seat(), b = await seat(), show = async (what, ...p) => console.log(what.padEnd(26),(await Promise.all(p.map(q => q.ev(there)))).map(s => JSON.stringify(s)).join('  ')), held = async (g, ms) => { await g.page.keyboard.down('Enter'); await g.wait(ms); await g.page.keyboard.up('Enter') }
   await a.wait(2500); await show('before',a,b)
   await a.ev(over,{family:'saved'}); await a.wait(3000); await show('3 s on',a,b)
