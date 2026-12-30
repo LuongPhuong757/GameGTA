@@ -42,7 +42,7 @@ test('what the enemy has put up on the island stands in nothing, and on its sand
 test('the island can be walked from every landing to the prison, both bombs, both houses and off again', () => {
   const g = lay(BREAKS.map(shut)), gate = GATE.slice(0,2)
   const west = world(-68,8), east = world(78,8), bar = [[-60,22],[-100,20],[-140,22],[-170,34],[-200,48]].map(([u,v]) => world(u,v))
-  const ways = [[world(20,60),LANDINGS[0],gate],[LANDINGS[1],world(-46,20),gate],[LANDINGS[2],world(50,14),gate],[gate,STATION],[gate,CELL],[gate,world(26,14),SIRENS[0].on,world(-4,38),SIRENS[1].on,world(-30,-8),world(-24,-34),SIRENS[2].on,CELL],[gate,west,HELD.w],[gate,world(44,6),east,HELD.e],[HELD.w,west,...bar,HIDDEN],[HELD.e,east,world(44,14),LANDINGS[0],world(20,66),world(20,100)]]
+  const ways = [[world(20,60),LANDINGS[0],gate],[LANDINGS[1],world(-46,20),gate],[LANDINGS[2],world(50,14),gate],[gate,STATION],[gate,CELL],[gate,world(32,14),SIRENS[0].on,world(-4,38),SIRENS[1].on,world(-30,-8),world(-24,-34),SIRENS[2].on,CELL],[gate,west,HELD.w],[gate,world(44,6),east,HELD.e],[HELD.w,west,...bar,HIDDEN],[HELD.e,east,world(44,14),LANDINGS[0],world(20,66),world(20,100)]]
   for (const [n,way] of ways.entries()) for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k]
     know(g,(x0+x1)/2,(z0+z1)/2)

@@ -74,7 +74,7 @@ export const MAN = [CAPTIVES[0]+1.3,CAPTIVES[1]+.5,CAPTIVES[2]], DOORWAY = inHou
 // to the west past the measuring station, and behind the prison. All three are
 // heard from the prison; RUNOFF is the way of those who believe them: down to
 // the jetty, and out to its head.
-export const SIRENS = [['coi-1',38,28,-20.82],['coi-2',-48,30,-20.7],['coi-3',9,-42,-20.85]].map(([id,u,v,y]) => ({id,on:isle(u,v,y)}))
+export const SIRENS = [['coi-1',46,26,-20.76],['coi-2',-48,30,-20.7],['coi-3',9,-42,-20.85]].map(([id,u,v,y]) => ({id,on:isle(u,v,y)}))
 // Before the front door of either guardhouse, where their guards stand.
 export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}
