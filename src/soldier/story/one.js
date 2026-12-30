@@ -32,13 +32,15 @@ export const one = {
     {kind:'talk',lines:[
       ['Vy','Có ai nghe không? Tám triệu người đi hết rồi, mà tôi vẫn thấy anh đứng đó.'],
       ['Cắt','Tắt máy đi. Ở đây có khí độc.'],
-      ['Vy','Tôi mở cửa sổ hai ngày nay rồi. Khí nào?']]},
+      ['Vy','Tôi mở cửa sổ hai ngày nay rồi. Khí nào?'],
+      ['Cắt','Cô là ai?'],
+      ['Vy','Tên tôi là Vy. Anh xem một thứ đã, rồi tôi nói tiếp.']]},
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
       ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
       ['Vy','Không. Cướp sạch mà chừa lại khẩu súng, lạ thật. Họ vẫn quanh đây.']],
       at:[[.45,['Cắt','Ba người trong tổ đi chuyến xe trước. Gọi mãi không ai trả lời.']]]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],['Vy','Bản tin bảo cả thành phố phải đi... là tôi đọc đấy.']]},
+    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],['Vy','Tôi đọc bản tin trên đài. Cái tin bảo cả thành phố phải đi... là tôi đọc đấy.']]},
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy thì có thể hỏng. Số đo cả tháng nằm trong tủ lưu ở phố bên, chúng đang tới dọn nó đi. Tới đó trước!']]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'store',time:3,lines:[

@@ -52,6 +52,11 @@ function stage(chapter = one, random = undefined) {
   return {director,log,squad,state,run}
 }
 
+test('she gives her name before anything is asked of him, and says at the first meter what she is', () => {
+  const [talk] = one.beats, at = l => talk.lines.findIndex(([who,text]) => who === l[0] && l[1].test(text)), meter = one.beats.find(b => b.kind === 'use' && b.place === 'meter')
+  assert.ok(at(['Cắt',/là ai/]) > 0 && at(['Vy',/tôi là Vy/]) === at(['Cắt',/là ai/])+1)
+  assert.match(meter.lines.at(-1)[1],/Tôi đọc bản tin/)
+})
 // Not those said only when several play.
 const alone = l => !l[2]?.many
 test('the chapter can be played from its first line to its end', () => {
