@@ -10,6 +10,8 @@ import { count as phrases } from './src/sound/phrases.js'
 import { headersFile, uploadable } from './worker/files.js'
 import { squeeze } from './scripts/shelf.mjs'
 import { folded, walkers } from './scripts/fold.mjs'
+import { pieces } from './scripts/pieces.mjs'
+import { PIECES } from './src/soldier/score-table.js'
 
 // How links to the game look when shared. Crawlers read only the static
 // HTML and need absolute URLs, so the page head is written for one address:
@@ -313,8 +315,16 @@ export default defineConfig(({command,mode})=>{
             writeFileSync(file,folded(name,readFileSync(file)))
           }
         }
+        // The music, half a minute to a file (scripts/pieces.mjs).
+        if(existsSync('data/music')){
+          const cut=new Set(Object.values(PIECES).map(p=>p.file))
+          mkdirSync(out+'/music',{recursive:true})
+          for(const name of readdirSync('data/music'))if(!name.endsWith('.md')){
+            const bytes=readFileSync('data/music/'+name)
+            for(const [file,part] of cut.has(name)?pieces(name,bytes):[[name,bytes]])writeFileSync(out+'/music/'+file,part)
+          }
+        }
         // What the characters say (tools/voices).
-        if(existsSync('data/music'))cpSync('data/music',out+'/music',{recursive:true,filter:src=>!src.endsWith('.md')})
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
         // Saigon's, made by tools/saigon from OpenStreetMap.

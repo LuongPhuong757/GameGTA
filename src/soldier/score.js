@@ -8,7 +8,8 @@
 // the one after it are decoded, a few megabytes, and laid end to end on the
 // sound's own clock. No more than two pieces sound at a time, the one that
 // goes and the one that comes. A piece is fetched when it is first wanted, or
-// a little before, after everything else the page asks for.
+// a little before, after everything else the page asks for; and half a minute of
+// it at a time (scripts/pieces.mjs), for the friends all load it over one home's line.
 //
 // score.step(dt, {mood, talk, said, quiet}) each tick: `mood`, what mood.js
 // says; `talk`, someone has something to say; `said`, a voice is heard, or
@@ -55,6 +56,9 @@ export const FADE = {in:2.5,out:2.5,fight:1.5,after:3,sorrow:3,gone:.8}, STILL =
 // time; a piece goes on where it was if that is not longer ago than BACK; and
 // LINGER after the last word the player's radio may be heard again.
 const PAD = .15, JOIN = .04, AHEAD = 5, BACK = 90, LINGER = 4, KEPT = 5
+// The next file of a piece is fetched so many parts before its first is decoded.
+const EARLY = 2
+export const pieceFile = (file, k) => file.replace(/\.bin$/,'-'+k+'.bin')
 // What is about to be wanted, soon after the start.
 const SOON = ['fight','tense','tender']
 const home = name => new URL('music/'+name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
@@ -67,24 +71,27 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
   const score = {on:false,step,hold,shot() { fired = FIRES },ready:bring,
     get playing() { return now?.name ?? null },get mood() { return mood ?? null },get level() { return now ? now.want*dip : 0 },
     // For the tools: how many recordings are held, decoded or not, in bytes.
-    get kept() { let packed = 0, open = 0; for (const p of packs.values()) packed += p.pack?.buffer.byteLength ?? 0; for (const v of [now,...going]) for (const s of v?.parts ?? []) open += s.buffer.length*s.buffer.numberOfChannels*4; return {packed,open} },
+    get kept() { let packed = 0, open = 0; for (const p of packs.values()) for (const f of p.files.values()) packed += f.buffer.byteLength; for (const v of [now,...going]) for (const s of v?.parts ?? []) open += s.buffer.length*s.buffer.numberOfChannels*4; return {packed,open} },
     get voices() { return [now,...going].filter(Boolean) }}
 
   // ---- the files -------------------------------------------------------------
   function bring(name) {
     let p = packs.get(name)
     if (!p) {
-      p = {pack:null,at:0,busy:true,again:0}
+      p = {pack:null,files:new Map(),at:0,busy:false,again:0}
       packs.set(name,p)
-      fetchIt(name,p)
-    } else if (!p.pack && !p.busy && time > p.again) fetchIt(name,p)
+    }
+    if (!p.pack) fetchIt(name,p,0)
     p.at = time
     return p.pack
   }
-  function fetchIt(name, p) {
+  // One file of it, `k`, unless it is here or on its way.
+  function fetchIt(name, p, k) {
+    if (p.busy || p.files.has(k) || time < p.again) return
     p.busy = true
-    get(url(table[name].file)).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() }).then(b => {
-      p.pack = readPack(b)
+    get(url(pieceFile(table[name].file,k))).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() }).then(b => {
+      if (k) p.files.set(k,{buffer:b,base:-p.pack.parts[k*p.pack.each][0]})
+      else { const {buffer,base,list} = readPack(b); p.files.set(0,{buffer,base}); p.pack = list }
       p.busy = false
       // Those not heard for longest are let go; the browser has them still.
       const old = [...packs].filter(([n,o]) => o.pack && n !== now?.name && o !== p).sort((a,b) => a[1].at-b[1].at)
@@ -113,18 +120,28 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
     const [k,into] = was && time-was.time < BACK ? was.at : [0,0]
     gain.gain.value = 0
     gain.connect(words)
-    now = {name,pack,gain,bell,want:level,rise,turn:++turn,parts:[],next:k,into,at:null,busy:false}
+    now = {name,pack,files:packs.get(name),gain,bell,want:level,rise,turn:++turn,parts:[],next:k,into,at:null,busy:false}
     decode(now)
   }
-  function decode(v) {
-    const [first,count] = v.pack.list.parts[v.next]
-    v.busy = true
-    v.bell.decodeAudioData(v.pack.buffer.slice(v.pack.base+first,v.pack.base+first+count)).then(buffer => { v.busy = false; if (!v.over) lay(v,buffer) },() => { v.busy = false; if (!v.over) onward(v) })
+  // Part `k` as it came, or null while its file is not here: then it is asked for.
+  function coded(v, k) {
+    const p = v.files, n = Math.floor(k/v.pack.each), f = p.files.get(n)
+    if (!f) { fetchIt(v.name,p,n); return null }
+    const [first,count] = v.pack.parts[k]
+    return f.buffer.slice(f.base+first,f.base+first+count)
   }
-  const onward = v => { v.next = v.next+1 < v.pack.list.parts.length ? v.next+1 : v.pack.list.loop }
+  function decode(v) {
+    const part = coded(v,v.next), now = v.bell.currentTime
+    if (!part) return
+    // Its file came late: on from where the music stopped.
+    if (v.at !== null && v.at < now) v.at = now+.05
+    v.busy = true
+    v.bell.decodeAudioData(part).then(buffer => { v.busy = false; if (!v.over) lay(v,buffer) },() => { v.busy = false; if (!v.over) onward(v) })
+  }
+  const after = (v, k) => k+1 < v.pack.parts.length ? k+1 : v.pack.loop, onward = v => { v.next = after(v,v.next) }
   // A part in its place after the one before it, both heard over JOIN.
   function lay(v, buffer) {
-    const {bell} = v, long = v.pack.list.parts[v.next][2], source = bell.createBufferSource(), gain = bell.createGain(), g = gain.gain, t = bell.currentTime+.05, first = v.at === null
+    const {bell} = v, long = v.pack.parts[v.next][2], source = bell.createBufferSource(), gain = bell.createGain(), g = gain.gain, t = bell.currentTime+.05, first = v.at === null
     if (first) { v.at = t-v.into; v.gain.gain.setValueAtTime(0,t); v.gain.gain.setTargetAtTime(v.want,t,v.rise/3) }
     // Late: from where it would be by now, softly.
     const start = Math.max(v.at-(first ? 0 : JOIN/2),t), end = v.at+long+JOIN/2
@@ -194,7 +211,10 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
     }
     if (pack && !now && time >= from) begin(name,pack,levelOf(mood),mood === 'fight' || mood === 'boss' ? FADE.fight : mood === 'sorrow' ? FADE.sorrow : FADE.in)
     if (now) {
-      if (!now.busy && now.at !== null && now.at-bell.currentTime < AHEAD) decode(now)
+      if (!now.busy && (now.at === null || now.at-bell.currentTime < AHEAD)) decode(now)
+      let k = now.next
+      for (let i = 0; i < EARLY; i++) k = after(now,k)
+      fetchIt(now.name,now.files,Math.floor(k/now.pack.each))
       const under = spoken > 0, less = gainOf((under ? UNDER.words-UNDER.still-DIPPED : 0)+(fired > 0 ? UNDER.shot : 0)), words = under ? UNDER.dip : 0
       if (less !== dip) { desk.all.gain.setTargetAtTime(less,bell.currentTime,(less < dip ? FALL : RISE)/3); dip = less }
       if (words !== cut) { cut = words; desk.words.gain.setTargetAtTime(words,bell.currentTime,(words ? FALL : RISE)/3) }
