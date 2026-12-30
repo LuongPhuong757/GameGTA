@@ -390,6 +390,15 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       if (watch) for (const g of list) if (here(g) && g !== call?.g && (g.sure > 0 || g.doubt > .06 && !awake.has(g.team)) )
         shown.push({name:g.man.name,at:g.man.march.position,share:awake.has(g.team) ? 1 : g.doubt,sure:g.sure > 0})
     },
+    // Something of theirs rang at (x, z) (traps.js): the teams within `r` of it
+    // look about there, as where they have lost someone.
+    stir(x, z, r) {
+      for (const g of list) {
+        if (!here(g) || awake.has(g.team) || Math.hypot(g.x-x,g.z-z) > r) continue
+        hunt.set(g.team,{t:0,x,z})
+        for (const o of g.all) if (here(o)) { o.going = o.looked = 0; o.doubt = Math.min(o.doubt,.3); Object.assign(o.man,{way:null,halt:false,turn:null,wait:0}); o.off = true }
+      }
+    },
     // What his hands do without him (../index.js).
     hands:input => deed.hands(input),
     // Everyone back at his place; a team wholly down stays down when the

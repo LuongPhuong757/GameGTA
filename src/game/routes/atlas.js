@@ -431,6 +431,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     const fading = names(dt)
     for (const m of seen) if (m.kind === 'post') shield(m)
       else if (m.kind === 'foe' || m.kind === 'tank') dot(m)
+      else if (m.kind === 'trap') snare(m)
       else if (m.kind === 'raid') raid(m)
       else if (m.kind === 'shut') stick([m.x,m.z],m.weak ? '#ffb02e' : '#ff3b30',m.name,11)
     for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
@@ -663,6 +664,18 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.globalAlpha = 1
   }
 
+  // One of their traps, once someone has come by it.
+  function snare(m) {
+    const [x,y] = project(v,m.x,m.z)
+    c.beginPath()
+    c.moveTo(x,y-6); c.lineTo(x+6,y); c.lineTo(x,y+6); c.lineTo(x-6,y)
+    c.closePath()
+    c.lineWidth = 3
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = quest
+    c.fill()
+  }
   // Those who play with him (minimap.js), kept in sight at the edge.
   function mates(all, quests) {
     if (!all.length) return

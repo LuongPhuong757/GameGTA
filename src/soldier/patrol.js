@@ -398,6 +398,21 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         t.last = {x:q.x,z:q.z}
       }
     },
+    // Something of theirs rang at (x, z) (story/traps.js): those on their round
+    // within `r` of it come and look about there; who keeps a place only looks.
+    // Nobody new: these are about already.
+    stir(x, z, r) {
+      for (const t of teams) {
+        const men = alive(t), p = men[0]?.march.position
+        if (!p || t.mode === 'chase' || t.over || t.side || Math.hypot(p.x-x,p.z-z) > r) continue
+        if (t.place && !t.roams || t.visit) { for (const m of men) t.doubt.set(m,{v:Math.max(.7,t.doubt.get(m)?.v ?? 0),calm:2.5,t:0,last:{x,z}}); continue }
+        t.mode = 'search'
+        t.t = 0
+        t.doubt.clear()
+        Object.assign(t.home,{x,z})
+        for (const m of men) Object.assign(m,{way:null,halt:false,turn:null,wait:Math.random()*.6})
+      }
+    },
     // One of the walking teams has him, or the captors.
     get engaged() { return teams.some(t => t.mode === 'chase') },
     // `now`: the story's; `beat`: what it is at; `place`: where that is.

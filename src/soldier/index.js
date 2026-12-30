@@ -33,6 +33,8 @@ import {createProps} from './story/props.js'
 import {createLast} from './story/last.js'
 import {createChalk} from './story/chalk.js'
 import {createTraces} from './story/traces.js'
+import {createTraps} from './story/traps.js'
+import {ZONES} from './story/trap-zones.js'
 import {createLastShot} from './story/last-shot.js'
 import {remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
@@ -215,6 +217,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
   const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear,last:chapter.lastShot ? createLastShot({voice,lens}) : null}) : null
+  // What the enemy has laid on the way there (story/traps.js, trap-zones.js).
+  const traps = !endless && ZONES[chapter.number]?.length ? createTraps(ctx,{zones:ZONES[chapter.number],beats:chapter.beats,crew,marks,wrecks,battle,foes,say,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null, last = null
   const begun = !endless && !!running(chapter.number)
@@ -241,7 +245,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Who is to be brought out, and may be lost by the squad's own fire.
   const ward = story && chapter.ward ? createWard(ctx,chapter.ward,{motor,crew,foes,battle,marks,wrecks,fired,geo:motor.geo,say}) : null
   const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry,seen:() => scene?.seen?.(story.now) ?? []})
-  radar.read = () => [...breaks.marks(motor.position),...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...ward?.marks() ?? [],...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
+  radar.read = () => [...breaks.marks(motor.position),...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...ward?.marks() ?? [],...tanks.marks(),...camps?.marks() ?? [],...traps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
   function grow() {
@@ -333,6 +337,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     blackout?.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
+    traps?.step(dt,now,!squad.following)
     bolt(now)
     if (barricades.length) barricades[0].time.value += dt
   }
@@ -511,7 +516,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {lessons,breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks,lessons); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {lessons,breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && battle.clock > 1 },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,traps,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks,lessons); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -564,6 +569,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       if (done && chapter.number === 1 && !squad.following) gear.strip()
       if (!again) task = null
       gear.reset(won,down && !won,again)
+      traps?.reset()
       up = true
       squad.reset()
       film?.reset(!!done)
