@@ -117,7 +117,7 @@ export const MOOD = [
   ['Nhạn','Em ở dưới bến','glad'],['Cắt','Khoan. Để anh','soft'],['Vy','Đèn trên này','soft'],['Cắt','Để đó. Còn','sad'],
   // The film
   ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Sáu người trên sà lan để','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng mai máy','sad'],['Cắt','Suốt đường xuống núi','sad'],
-  ['Cắt','Tôi đã đặt máy gọi','sad'],['Cắt','Tôi đã đặt bảng số','sad'],['Cắt','Ba người không kịp','sad'],['Cắt','Kỹ sư Tín giữ','sad'],['Cắt','Kỹ sư Hà giữ','sad'],['Cắt','Kỹ sư Nguyệt giữ','sad'],['Cắt','Trong túi tôi có phong bì','sad']
+  ['Cắt','Tôi đã đặt máy gọi','sad'],['Cắt','Tôi đã đặt bảng số','sad'],['Cắt','Nắm cơm của bà mẹ','soft'],['Cắt','Xe của bác tài đây','sad'],['Cắt','Cửa dán kín từ bên trong','sad'],['Người lái thuyền','Tôi thấy thuyền bà Sáu','sad'],['Cắt','Ba người không kịp','sad'],['Cắt','Kỹ sư Tín giữ','sad'],['Cắt','Kỹ sư Hà giữ','sad'],['Cắt','Kỹ sư Nguyệt giữ','sad'],['Cắt','Trong túi tôi có phong bì','sad']
 ]
 
 // Said otherwise than written, where the rules (spoken.mjs) do not do: [who,

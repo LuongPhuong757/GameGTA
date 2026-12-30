@@ -212,7 +212,7 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
     if (now === line) return
     line = now
     screen.say(line)
-    if (line && t-line.at < .4) speech?.say(line.who,line.text,{radio:line.radio})
+    if (line && t-line.at < .4) speech?.say(line.who,line.text,{radio:false})
   }
 
   function read(input) {
