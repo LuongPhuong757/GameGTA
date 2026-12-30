@@ -77,7 +77,7 @@ test('the grid of chapter 8 lost: who held the switch dies at it, once, and nobo
     // The beat of it stands by itself, with no force; there is a way to go before the next fight.
     const k = lost.played.findIndex(b => b.when?.fallen === fallen)
     assert.ok(!lost.played[k].force && lost.played[k].lines.at(-1)[3].for >= 6 && lost.played[k+1].kind === 'go' && lost.played[k+1].rival)
-    assert.match(won.all,new RegExp(name+': (Mướp|3,2|Nó chạy)'))
+    assert.match(won.all,new RegExp(name+': (Mướp|3,2|Điện chạy)'))
   }
   // With no engineer it costs no one.
   const none = play(8,{},{dull:true})

@@ -30,7 +30,8 @@ const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',
 // to him, by himself.
 const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
 const OF_THEM = VOICE.flatMap(([who,when]) => [
-  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]]])
+  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]],
+  [.12,[who,'Cô kỹ sư sóng từng trèo lên nóc đài giữa bão, buộc lại mỗi một sợi dây.',{...when,...HA}]]])
 // Someone on the enemy's wave, whom he knows by how he speaks.
 const DEEP = [[.5,['Giọng trầm','Gió đông, ba mét. Biển lặng. Chưa thấy ai.']],[.52,['Vy','Sóng của chúng đấy. Anh quen giọng này à?',VOICE[0][1]]],[.54,['Cắt','...Lo lái thuyền đã.',VOICE[0][1]]],[.54,['Cắt','...Đọc gió bằng miệng.',VOICE[1][1]]]]
 const WHO = [HAS,NGUYET,TIN], here = (p, facts) => met(p.when,facts)
