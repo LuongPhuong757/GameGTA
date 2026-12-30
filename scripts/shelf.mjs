@@ -1,0 +1,155 @@
+// The files of a build as one's own server sends them (scripts/serve.mjs): the
+// friends load all of it over the room maker's home line, so as few bytes as
+// can be, and never in the way of a game that is being played.
+//
+// - Read from disk once, however many ask for it at a time, and kept.
+// - Squeezed: the build leaves each file that gains by it a second time, as
+//   out/<build>/_sent/<its hash>.br and .gz (squeeze, below), and whoever can
+//   read that gets it. It goes by what is in the file: a stale one is never
+//   sent. Not there, the file goes as it is.
+// - With a mark (ETag) by what is in it, so that a second visit asks and is
+//   told "the same" in place of the whole file.
+// - While a room plays, all files together go no faster than its messages
+//   allow (createLine).
+import {createHash} from 'node:crypto'
+import {mkdir,readFile,stat,writeFile} from 'node:fs/promises'
+import {promisify} from 'node:util'
+import {brotliCompress,constants,gzip} from 'node:zlib'
+
+const SENT='_sent/'
+export const hashOf=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,20)
+
+// What may be smaller squeezed. Pictures, sound and type are already.
+export const gains=name=>/\.(?:js|css|html|json|bin|webmanifest|ico)$/.test(name)
+const LEAST=512
+
+// For the build: `files` as [name, bytes], written beside it. A file that
+// hardly gains is left out. Hands back [before, after] in bytes.
+export async function squeeze(files,home){
+  const br=promisify(brotliCompress),gz=promisify(gzip),sum=[0,0]
+  await mkdir(new URL(SENT,home),{recursive:true})
+  await Promise.all(files.map(async([name,bytes])=>{
+    if(!gains(name)||bytes.length<LEAST)return
+    const made=await Promise.all([
+      br(bytes,{params:{[constants.BROTLI_PARAM_QUALITY]:11,[constants.BROTLI_PARAM_LGWIN]:24,[constants.BROTLI_PARAM_SIZE_HINT]:bytes.length}}),
+      gz(bytes,{level:9})])
+    if(made[0].length>.97*bytes.length)return
+    sum[0]+=bytes.length;sum[1]+=made[0].length
+    const at=SENT+hashOf(bytes)
+    await Promise.all([writeFile(new URL(at+'.br',home),made[0]),writeFile(new URL(at+'.gz',home),made[1])])
+  }))
+  return sum
+}
+
+// Which of the two a browser reads (Accept-Encoding), the better one first.
+// Over plain http, as on a home's wifi, browsers offer gzip alone.
+export function reads(accept){
+  const no=new Set(),yes=new Set()
+  for(const part of String(accept??'').toLowerCase().split(',')){
+    const [name,...how]=part.trim().split(';')
+    ;(how.some(h=>/^\s*q=0(?:\.0*)?\s*$/.test(h))?no:yes).add(name.trim())
+  }
+  return ['br','gzip'].filter(n=>yes.has(n)&&!no.has(n))
+}
+
+// `home`: the build's folder. `most`: bytes kept.
+export function createShelf(home,{most=96e6,read=readFile,look=stat}={}){
+  const kept=new Map()
+  let held=0
+  function drop(key){
+    const one=kept.get(key)
+    if(one){held-=one.size;kept.delete(key)}
+  }
+  // Those who ask while it is being read wait for the same reading.
+  function once(key,make){
+    const had=kept.get(key)
+    if(had){kept.delete(key);kept.set(key,had);return had.what}
+    const one={size:0,what:null}
+    one.what=make().then(what=>{
+      one.size=what?.bytes?.length??0
+      if(kept.get(key)===one)held+=one.size
+      for(const old of kept.keys()){if(held<=most||old===key)break;drop(old)}
+      return what
+    },error=>{if(kept.get(key)===one)kept.delete(key);throw error})
+    kept.set(key,one)
+    return one.what
+  }
+  const names=new Map()
+  return {
+    get held(){return held},
+    // {bytes, mark}, or a failure where there is no such file. One built anew
+    // while the server runs is read anew.
+    async take(name){
+      const at=new URL(name,home),{mtimeMs,size}=await look(at),key=name+' '+mtimeMs+' '+size
+      if(names.get(name)!==key){drop(names.get(name));names.set(name,key)}
+      return once(key,async()=>{const bytes=await read(at);return {bytes,mark:hashOf(bytes)}})
+    },
+    // The same for one who reads `accept`: {bytes, mark, way}.
+    async best(file,accept){
+      for(const way of reads(accept)){
+        const at=SENT+file.mark+(way==='br'?'.br':'.gz')
+        const squeezed=await once(at,async()=>{try{return {bytes:await read(new URL(at,home))}}catch{return null}})
+        if(squeezed)return {...file,bytes:squeezed.bytes,way}
+      }
+      return {...file,way:null}
+    }
+  }
+}
+
+// Whether the page already has it (If-None-Match).
+export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().replace(/^W\//,'')==='"'+mark+'"')
+
+// ---- the line ------------------------------------------------------------------
+// A piece at a time. While a room plays (`playing()`), all files to those who
+// come over the internet share one allowance, in bytes a second. It begins at
+// START and follows how much longer than usual a word to the players' pages and
+// back takes (late(ms), scripts/squad.mjs): by more than SLOW, and the files
+// give way at once; not, and they get a little more. Nobody telling, it stays.
+export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80
+export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
+  let rate=START,had=0,at=now(),timed=false,was=false
+  const waiting=new Set()
+  const line={send,playing,get rate(){return rate},get waiting(){return waiting.size},
+    late(ms){rate=ms>SLOW?Math.max(LEAST_RATE,rate*.6):Math.min(MOST_RATE,rate*1.1)}}
+  function turn(){
+    const slow=line.playing(),t=now()
+    if(slow&&!was){rate=START;had=0;at=t}
+    was=slow
+    had=Math.min(Math.max(PIECE,rate*.1),had+rate*(t-at)/1000)
+    at=t
+    for(;;){
+      // What is nearly over goes first: a small file is not behind a large one.
+      let next=null
+      for(const o of waiting)if(!o.full&&(!next||o.left<next.left))next=o
+      if(!next)return
+      const n=Math.min(PIECE,next.left)
+      if(slow&&had<n){
+        if(!timed){timed=true;later(()=>{timed=false;turn()},Math.max(5,1000*(n-had)/rate))}
+        return
+      }
+      had-=slow?n:0
+      const from=next.bytes.length-next.left,room=next.res.write(next.bytes.subarray(from,from+n))
+      next.left-=n
+      if(!next.left){waiting.delete(next);next.res.end()}
+      else if(!room)wait(next)
+    }
+  }
+  function wait(o){o.full=true;o.res.once('drain',()=>{o.full=false;turn()})}
+  // `far`: over the internet, and not this computer or the same wifi.
+  function send(res,bytes,far){
+    if(!far||!bytes.length)return void res.end(bytes)
+    const o={res,bytes,left:bytes.length,full:false}
+    waiting.add(o)
+    res.once('close',()=>waiting.delete(o))
+    turn()
+  }
+  return line
+}
+
+// Whether a request came over the internet: through a tunnel, which says so,
+// or from an address that is not a home's.
+export function abroad(req){
+  if(['cf-ray','cf-connecting-ip','x-forwarded-for'].some(h=>req.headers[h]))return true
+  const a=String(req.socket?.remoteAddress??'').replace(/^::ffff:/,'')
+  return !/^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|::1$|f[cde])/i.test(a)&&a!==''
+}

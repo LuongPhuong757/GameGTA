@@ -4,6 +4,9 @@
 .gear button{all:unset;display:flex;align-items:center;gap:8px;padding:4px 8px;border-right:3px solid transparent}
 .gear[hidden],.gear [hidden]{display:none!important}
 .gear button.none{opacity:.42}
+/* Only what he has is in the list, and what is in his hands; his dagger too while
+   it lies somewhere, for how far off that is. */
+.gear button.none:not(.on):not(.dagger){display:none!important}
 .gear .pair{display:flex;gap:4px;justify-content:flex-end}
 .gear .gun{min-width:112px;justify-content:flex-end}
 .gear .gun small{font:700 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;opacity:.95}

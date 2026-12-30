@@ -260,7 +260,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     q.identity()
     covers?.step(dt)
     // What stands before him that it would bring down.
-    gear.mark = breaks?.near(motor.position.x,motor.position.z) ?? (pouch.now.tnt ? tanks?.near(motor.position.x,motor.position.z) : null) ?? null
+    // Not in a duel, where the gate behind the other is for afterwards.
+    gear.mark = battle.duel && story?.beat?.kind !== 'break' ? null : breaks?.near(motor.position.x,motor.position.z) ?? (pouch.now.tnt ? tanks?.near(motor.position.x,motor.position.z) : null) ?? null
   }
   // A grenade of this kind, or the dagger, in his hand, as another gun would
   // be; asked for again it is put away. The left button then aims it, and

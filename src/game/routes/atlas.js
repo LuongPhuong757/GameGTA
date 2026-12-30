@@ -54,7 +54,7 @@ const looks = {
 // itself, once confirmed; `mark(x, z, name)`, marking it to swing to;
 // `marked()`, the spot marked now, or null, and `unmark()`. `routes()`, the course
 // raced now, when it is not the city's own.
-export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null }) {
+export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, told=false }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
   let frame = 0, again = 0, size = [0,0,1], drawn = 0, list = [], ways = [], picked = ''
@@ -96,7 +96,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       </aside>
       </div>
       <p class="how"></p>`
-    host.querySelector('h2').textContent = cityName()
+    host.querySelector('h2').textContent = told ? 'Bản đồ' : cityName()
     sheet = host.querySelector('.sheet')
     canvas = sheet.querySelector('canvas')
     how = host.querySelector('.how')
@@ -111,7 +111,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   async function prepare() {
     const began = perf.now()
     const chart = race.chart()
-    const [names,ground] = await Promise.all([placesOf(mapName),chart.ground()])
+    const [names,ground] = await Promise.all([placesOf(mapName,told),chart.ground()])
     const waited = perf.now()
     list = named(names.places)
     ways = names.ways ?? []

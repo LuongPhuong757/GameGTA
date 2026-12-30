@@ -4,6 +4,7 @@
 // place that shows them and let go behind.
 import {DataArrayTexture,LinearFilter,LinearMipmapLinearFilter,NoColorSpace,RepeatWrapping,Vector4} from 'three'
 import {streetFile} from '../../render/kit.js'
+import {again} from '../../again.js'
 import {feed,feeds} from '../../render/feed.js'
 import {LAYERS,WIDTH,RELIEF,WORLD,UV,KIND} from './layers.js'
 import {UNDER,ABOUT} from '../../coast/isle/sea.js'
@@ -91,7 +92,7 @@ export function pictures(ctx,material,places,{near = 1300,far = 1700} = {}) {
   const side = ctx.low ? [WIDTH/2,RELIEF/2] : [WIDTH,RELIEF]
   let state = 'none', turn = 0, held = [], again = 0
   async function bytes(name,n) {
-    const answer = await fetch(streetFile(name))
+    const answer = await again(streetFile(name))
     if (!answer.ok) throw Error(name)
     const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none',resizeWidth:n,resizeHeight:n,resizeQuality:'medium'})
     const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(n,n) : Object.assign(document.createElement('canvas'),{width:n,height:n})

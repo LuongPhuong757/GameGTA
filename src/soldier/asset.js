@@ -1,7 +1,8 @@
 // The soldier's model and its two sheets (tools/soldier/pack.py tells the
 // format): the body with its bones, the rifle, and the rifle's magazine.
 import {BufferAttribute,BufferGeometry,LinearMipmapLinearFilter,Texture} from 'three'
-import {streetFile} from '../render/kit.js'
+import {packed,streetFile} from '../render/kit.js'
+import {again} from '../again.js'
 import {boatKit} from './afloat/models.js'
 
 // One part of such a file, by its lists.
@@ -50,7 +51,7 @@ export function lighten(kit, buffer) {
 }
 
 export async function sheet(name) {
-  const answer = await fetch(streetFile(name))
+  const answer = await again(streetFile(name))
   if (!answer.ok) throw Error(name)
   const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
   const map = new Texture(image)
@@ -63,8 +64,7 @@ export async function sheet(name) {
 }
 
 export async function soldierKit() {
-  const bytes = name => fetch(streetFile(name)).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() })
-  const [buffer,light,colour,detail,boats] = await Promise.all([bytes('soldier.bin'),bytes('soldier-light.bin'),
+  const [buffer,light,colour,detail,boats] = await Promise.all([packed('soldier.bin'),packed('soldier-light.bin'),
     sheet('soldier.webp'),sheet('soldier-n.webp'),boatKit()])
   return Object.assign(lighten(readSoldier(buffer),light),{colour,detail,boats})
 }

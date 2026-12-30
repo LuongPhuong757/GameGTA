@@ -61,7 +61,7 @@ body.making .ink-radio, body:has(>#open-full) .ink-radio {display:none!important
 .ink-radio .radio-bar {display:flex;align-items:center;gap:2px;width:100%;height:44px;container:radio/inline-size}
 /* With its tuner open, the bar steps back with the rest of the HUD: the
    tuner has its own switch. */
-.ink-radio.open .radio-bar {visibility:hidden}
+.ink-radio.open .radio-bar, .ink-radio.stowed .radio-bar {visibility:hidden}
 .ink-radio .radio-bar button {
   position:relative;
   isolation:isolate;
