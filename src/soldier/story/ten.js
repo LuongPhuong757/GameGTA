@@ -42,18 +42,24 @@ const FAR = {proof:MANY,signal:'strong'}, WITH = {trust:['near','wary',null]}, G
 const PAPERS = [['sổ đo của Lâm',{book:'read',deal:['fake','refused',null]},{book:['lost',null]},{book:'read',deal:'real'}],['lệnh trong két',{safe:'open'},{safe:['shut',null]}],['lệnh gài bom',{order:'got'},{order:['lost',null]}]]
 const PROOFS = [['nhật ký trạm điện',{grid:'lit'},{grid:['dark',null]}],['băng cô ghi',{tape:'kept'},{tape:['lost',null]}],['số đo ngoài đảo',{bombs:'clear'},{bombs:['lost',null]}]]
 const ways = things => things.reduce((all,[name,has,...not]) => all.flatMap(([names,when]) => [[[...names,name],{...when,...has}],...not.map(n => [names,{...when,...n}])]),[[[],{}]])
+// The officer's papers of chapter 3 he always has.
+const ALWAYS = 'giấy chuyển người'
 const none = things => ways(things).filter(([names]) => !names.length).map(w => w[1])
-const named = things => ways(things).filter(([names]) => names.length).map(([names,when]) => ['Cắt','Có '+(names.length > 1 ? names.slice(0,-1).join(', ')+' và ' : '')+names.at(-1)+'.',when])
-const EMPTY = none(PAPERS).flatMap(a => none(PROOFS).map(b => ['Cắt','Chỉ có mấy tờ giấy chuyển người.',{...a,...b}]))
+const said = (names, when) => ['Cắt','Có '+(names.length > 1 ? names.slice(0,-1).join(', ')+' và ' : '')+names.at(-1)+'.',when]
+const some = things => ways(things).filter(([names]) => names.length)
+const HAS = [...some(PAPERS).map(([names,when]) => said([ALWAYS,...names],when)),
+  ...none(PAPERS).flatMap(a => some(PROOFS).map(([,b]) => said([ALWAYS],{...a,...b}))),
+  ...none(PAPERS).flatMap(a => none(PROOFS).map(b => ['Cắt','Chỉ có mấy tờ giấy chuyển người.',{...a,...b}])),
+  ...some(PROOFS).map(([names,when]) => said(names,when))]
 const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
-  ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Hết giờ thì tôi phải đọc bản tin cuối.',{trust:['near',null]}],
-  ['Vy','Họ trói tôi trên tầng một của tháp. Hết giờ thì tôi phải đọc bản tin cuối.',{trust:['wary','gone']}],
-  ['Vy','Đọc xong, thành phố này là của Hoàn Cầu. Không ai được về nữa.'],
-  ['Vy','Tôi giấu được cái máy nhỏ. Nói nhanh nhé. Anh có gì trong tay?'],
-  ...named(PAPERS),...named(PROOFS),...EMPTY,
+  ['Vy','Cắt, họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['near',null]}],
+  ['Vy','Họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['wary','gone']}],
+  ['Vy','Bản tin đó là: không còn ai ở lại. Tôi đọc xong là họ được nhận thành phố.'],
+  ['Vy','Tôi vừa lấy trộm được bộ đàm của tên gác. Nói nhanh nhé. Anh có gì trong tay?'],
+  ...HAS,
   // The plainest of all, and out of the lorry of chapter 1.
   ['Cắt','Có cả phiếu giao thùng: "Đặt quanh trạm đo, đợi lệnh".',{family:'lost'}],
-  ['Vy',n === MANY ? 'Đủ bốn thứ rồi, chúng hết đường chối. Giờ chỉ cần cột phát còn đứng đó.' : 'Chưa đủ bốn. Chừng này chúng sẽ bảo ta bịa, phải có người của chúng nói ra.']]}))
+  ['Vy',n === MANY ? 'Đủ năm thứ rồi, chúng hết đường chối. Giờ chỉ cần cột phát còn đứng đó.' : 'Chưa đủ năm. Chừng này chúng sẽ bảo ta bịa, phải có người của chúng nói ra.']]}))
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
@@ -91,9 +97,9 @@ const beats = [
     ['Vy','Tôi xin đọc là để được cầm micro, để bảo họ đừng mở cửa. ...Anh tắt mất rồi.'],SILENT(2)]},
   ...counted,
   {kind:'talk',when:{ken:'spared'},gift:{kind:'medkit',id:'ten-ken'},lines:[['Kền','Cắt! Tôi gửi lên một thùng thuốc với nửa cái bánh mì. Nửa to đấy.']]},
-  {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé, đi thang bộ ấy.']]},
+  {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé.']]},
   {kind:'talk',when:{ally:'boatmen'},gift:{kind:'rocket',id:'ten-ally-2'},lines:[['Người lái thuyền','Bọn tôi chờ dưới sông, anh Cắt. Có thùng tên lửa cạnh anh đấy, đừng khách sáo.']]},
-  {kind:'talk',when:{ally:'folk'},gift:{kind:'grenade',id:'ten-ally-3'},lines:[['Người dân','Anh kéo bảy người chúng tôi ra khỏi xe buýt. Thùng lựu đạn đó chúng tôi nhặt cho anh.']]},
+  {kind:'talk',when:{ally:'folk'},gift:{kind:'grenade',id:'ten-ally-3'},lines:[['Người trên xe','Anh kéo bảy người chúng tôi ra khỏi xe buýt. Thùng lựu đạn đó chúng tôi nhặt cho anh.']]},
 
   // Over the lawn: through them against the clock, or past them unseen.
   {kind:'go',save:true,roll:['lawn',0],goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'}},
@@ -103,22 +109,22 @@ const beats = [
     ['Vy','Hai tốp đang rà bãi cỏ. Đi thấp, nấp sau bao cát, để chúng đi qua. Đừng nổ súng.']]},
   {kind:'go',save:true,roll:['lawn',1],patrol:1,timed:true,goal:'Lẻn qua bãi cỏ đến chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t2',by:'arch'},lines:[
     ['Vy','Còn một tốp nữa trước cổng trại. Chưa ai biết anh ở đây đâu.']]},
-  {kind:'post',save:true,timed:true,goal:'Mở cầu thang tháp: lấy thẻ, tắt hai máy phá sóng',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
+  {kind:'post',save:true,timed:true,goal:'Mở cầu thang tháp: lấy thẻ, tắt máy phá sóng',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
     ['Vy','Cầu thang bị khóa. Chỉ huy trại giữ thẻ. Cổng bên trái phá được bằng TNT.']],
-    at:[[.5,['Vy','Thẻ chỉ mở được khi tắt hai máy phá sóng ở hai chân tháp phía đông! Tắt ngay cả hai!']]]},
+    at:[[.5,['Vy','Thẻ chỉ mở được khi tắt máy phá sóng ở chân tháp phía đông! Tắt nó đi!']]]},
 
   // Up, one stage after another.
   {kind:'clear',save:true,cut:true,stage:'a',goal:'Đánh lên hai tầng giàn thép',place:'a',on:tower(0,0,LEVEL.a),lines:[
     ['Vy','Chúng treo hai tầng giàn thép trong lòng tháp. Lính bắn từ trên xuống, bám lan can mà lên!']]},
   {kind:'clear',save:true,timed:true,stage:'b',limit:[150,180],goal:'Chiếm giàn trên trước khi chúng cắt cầu thang',place:'b',on:tower(0,-9.5,LEVEL.b),lines:[
-    ['Khôi','Cưa cầu thang phía trên đi. Để cậu ta đứng đó mà nhìn.'],
+    ['Khôi','Còn bốn mươi lăm phút. Cưa cầu thang đi, để cậu ta đứng đó mà nhìn.'],
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
   ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],timed:true,captors:6,shields:2,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
     ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bảy tên, hai tên cầm khiên.`]]})),
   freed({deal:'fake',...WITH},'Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
-  freed({deal:'real',...WITH},'Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Sổ thì chép lại được. Đi được không?']]),
+  freed({deal:'real',...WITH},'Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Để nói sau. Đi được không?']]),
   // Who sent Lâm by road in chapter 2 saw her then, from afar.
-  ...[{route:['river',null]},{route:'road',...HA}].map(by => freed({deal:['refused',null],...WITH,...by},'Tôi cứ nghĩ giọng anh già hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']])),
+  ...[{route:['river',null]},{route:'road',...HA}].map(by => freed({deal:['refused',null],...WITH,...by},'Trên camera anh trông cao hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']])),
   freed({deal:['refused',null],...WITH,route:'road',...LAM},'Hôm ở Venice tôi chỉ kịp thấy lưng anh.',[['Cắt','Tôi thì chỉ thấy đèn xe cô. Đi được không?']]),
   freed(GONE,'Cởi dây đi. Đừng nói gì cả.',[SILENT(2),['Cắt','Đi được không?']]),
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
@@ -132,29 +138,31 @@ const beats = [
     ['Vy','Thang máy hàng ở phía đông! Hai tên bắn tỉa trên lưới sắt, nấp dưới mái che mà bắn lên!']]},
   {kind:'clear',save:true,roll:['way',1],by:'stairs',stage:'west',limit:[165,195],goal:'Leo cầu thang ngoài lên tầng hai',place:'top',on:tower(-19,3,LEVEL.two),gift:{kind:'grenade',id:'six-g2'},lines:[
     ['Vy','Thang máy mất điện rồi. Còn cầu thang ngoài phía tây, chúng chặn ở chiếu nghỉ giữa đường!']]},
-  {kind:'talk',cut:true,place:'up',on:UP,lines:[['Vy','Tôi leo bộ lên. Thang máy thì nó có bao giờ chịu đi đâu.',{brother:'dead'}],['Vy','Tôi lên tới rồi. Khoan... tiếng gì tích tắc thế?']]},
+  {kind:'talk',cut:true,place:'up',on:UP,lines:[['Vy','Tôi lên tới rồi. Còn nửa tiếng. ...Khoan, tiếng gì tích tắc thế?']]},
 
   ...bomb(0,2,[150,180],'phía nam'),...bomb(1,3,[190,220],'phía bắc'),
   // The engineer who mends what is broken, or makes it stronger still.
-  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Cột gãy à? Cho tôi hai phút. ...Xong. Thử nói đi, Vy.',LAM],
-    ['Kỹ sư sóng','Cột gãy à? Cho tôi hai phút. ...Xong. Thử nói đi, Vy.',HA]]},
+  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Bỏ cột đó đi. Tôi chuyển sang ăng-ten trạm bắc rồi. Nói đi, Vy.',LAM],
+    ['Kỹ sư sóng','Bỏ cột đó đi. Tôi chuyển sang ăng-ten trạm bắc rồi. Nói đi, Vy.',HA]]},
   // Vy does not know: she was shut up already.
-  ...[['ha','Gọi Hà đi, cô ấy sửa được!','Hà giữ cầu dao ở trạm bắc. Cô ấy không về.'],['nguyet','Gọi cô kỹ sư sóng đi, máy nào cô ấy dỗ cũng chạy!','Cô ấy giữ cầu dao ở trạm bắc. Cô ấy không về.']].map(([fallen,call,word]) => ({kind:'talk',when:{fallen,signal:'weak'},lines:[
+  ...[['ha','Gọi Hà đi, cô ấy sửa được!','Hà giữ cầu dao ở trạm bắc. Cô ấy không về.'],['nguyet','Gọi cô kỹ sư sóng đi, cô ấy sửa được!','Cô ấy giữ cầu dao ở trạm bắc. Cô ấy không về.']].map(([fallen,call,word]) => ({kind:'talk',when:{fallen,signal:'weak'},lines:[
     ['Vy',call],SILENT(2.6),['Cắt',word],SILENT(3),['Vy','...Vậy thì còn bao nhiêu sóng, phát bấy nhiêu.']]})),
   {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Sáng nay ngoài khơi cũng nghe được.',LAM],
     ['Kỹ sư sóng','Tôi nối thêm bộ khuếch đại rồi. Sáng nay ngoài khơi cũng nghe được.',HA]]},
 
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
-    ['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']],
+    // He whom all of it is about comes on with a word of his own.
+    ['Khôi','Tôi dạy cậu gõ cửa rồi hãy vào, Cắt.'],
+    ['Vy','Hai tên cầm khiên che cho ông ta kìa! Hạ chúng trước!']],
     // What he has to say of the three, a word to each part.
     at:[[.5,['Khôi','Kền bỏ tôi để đi chèo đò. Mà cậu ta hứa với tôi trước.',{ken:'spared'}]],[.5,['Khôi','Kền chết vì sáu người lạ. Tôi dạy cậu ta khôn hơn thế.',{ken:'dead'}]]]},
   {kind:'boss',phase:2,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Bắn Khôi trên tháp canh, từ phía khuất',gift:{kind:'rocket',id:'six-k2'},lines:[
-    ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
+    ['Vy','Ông ta lên tháp canh! Thấy tia ngắm thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
     at:WHY(.36)},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
-    ['Khôi','Chỉ còn thầy với trò.',{many:null}],['Khôi','Chỉ còn thầy với mấy trò.',{many:'yes'}],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']]},
+    ['Khôi','Chỉ còn thầy với trò.',{many:null}],['Khôi','Chỉ còn thầy với mấy trò.',{many:'yes'}],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Lựu đạn lăn tới là chạy ngay!']]},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
-    ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Vòng đỏ là lựu đạn, tránh ra!']],
+    ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Lựu đạn lăn tới thì tránh ra!']],
     at:WHY(.6)},
 
   // He kneels, his rifle down (boss.js), and nobody shoots: what he is to be
@@ -166,8 +174,9 @@ const beats = [
     ['Khôi','Đại tá mà đuổi cả thành phố đi thì phải ra tòa. Người chết thì không.'],
     ['Cắt','Còn tờ báo cáo? Sao lại là tổ tôi ký?'],
     ['Khôi','Vì các cậu không bao giờ hỏi. Tôi dạy các cậu thế mà.'],
+    ['Cắt','Còn thành phố này? Sao thầy bán?'],
     // The lamp and the forty he has told already, in chapter 9.
-    ['Khôi','Bốn mươi lính của tôi chết, chỉ Hoàn Cầu nuôi vợ con họ. Rồi họ đòi một thành phố.'],
+    ['Khôi','Vợ con bốn mươi người đó, chỉ Hoàn Cầu nuôi. Rồi họ đòi trả bằng một thành phố.'],
     ['Khôi','Đèn bến là tôi tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
     ['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}],
     ['Khôi','Trang cuối cuốn sổ có tên cậu. Để xem cậu có đọc không.']]},
@@ -178,22 +187,24 @@ const beats = [
     ['Vy','Còn mười phút, Cắt. Bằng chứng đủ, sóng mạnh: không có ông ta, cả nước vẫn tin. Anh quyết đi.',FAR],
     ['Vy','Còn mười phút, Cắt. Bằng chứng còn thiếu. Người ta có tin hay không là ở ông ta. Anh quyết đi.',{proof:FEW}],
     ['Vy','Còn mười phút, Cắt. Sóng yếu quá. Người ta có tin hay không là ở ông ta. Anh quyết đi.',{proof:MANY,signal:['weak',null]}]],options:[
-    {id:'arrest',title:'Bắt ông ta',text:'Ông ta biết hết. Đưa về, bắt ông ta khai trước tòa.'},
+    {id:'arrest',title:'Bắt ông ta',text:'Ông ta sẽ khai hết trước tòa, kể cả chữ ký của tổ bạn. Không giấu được trang đó nữa.'},
     {id:'spare',title:'Thả ông ta đi',text:'Ngày đầu ra phố, ông ta cứu mạng bạn. Thả là hết nợ, nhưng không ai bắt ông ta khai được nữa.'},
     {id:'kill',title:'Bắn',text:'Ông ta sẽ không hại được ai nữa. Nhưng cũng không khai được gì nữa.'}]},
   {kind:'talk',when:{colonel:'arrest'},lines:[['Khôi','Tòa à? Được. Bốn mươi người của tôi cũng đáng được nhắc tên.']]},
   {kind:'talk',when:{colonel:'spare'},lines:[['Khôi','Cậu vẫn nhìn bên phải trước. ...Cảm ơn, Cắt.']]},
   {kind:'talk',when:{colonel:'kill',lam:'alive'},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Chuyến này, tôi không quay lại đón thầy.']]},
-  {kind:'talk',when:{colonel:'kill',lam:['dead',null]},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Cái này là cho Lâm.',LAM],
+  {kind:'talk',when:{colonel:'kill',lam:['dead',null]},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Sáng đó Lâm chưa gọi xong.',LAM],
     // Not for Lâm: that round was his own.
     ['Cắt','Cái này là cho Hà. Phần của Lâm, tôi tự mang.',{...HA,ha:['dead',null]}],['Cắt','Lâm chết vì tôi. Mọi thứ khác là vì ông.',{...HA,ha:'alive'}]]},
-  {kind:'choose',id:'air',save:true,goal:'Chọn: đọc cả trang tổ mình đã ký, hay giấu đi',lines:[
-    ['Vy','Cuốn sổ còn trong áo Khôi, đủ cả trang cuối.',{deal:'real'}],
-    ['Vy','Cả nước sắp nghe. Họ nghĩ gì về các anh là ở trang này. Đọc lên chứ?',FAR],
+  // Who has him brought in cannot hide the page as well: one vote the less.
+  {kind:'talk',when:{colonel:'arrest'},facts:{air:'all'},lines:[['Vy','Ông ta sẽ khai cả tên anh. Tôi đọc luôn nhé?']]},
+  {kind:'choose',id:'air',when:{colonel:['spare','kill']},save:true,goal:'Chọn: đọc cả trang tổ mình đã ký, hay giấu đi',lines:[
+    ['Vy','Trang cuối còn trong áo Khôi. Ruột sổ thì ông ta đốt rồi.',{deal:'real'}],
+    ['Vy','Cả nước sắp nghe. Trang cuối có chữ ký tổ anh. Đọc luôn, hay bỏ?',FAR],
     ['Vy','Trang có chữ ký của tổ anh đây. Ít người nghe thấy thôi. Đọc lên chứ?',{proof:FEW}],
     ['Vy','Trang có chữ ký của tổ anh đây. Ít người nghe thấy thôi. Đọc lên chứ?',{proof:MANY,signal:['weak',null]}]],options:[
     {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt. Rồi cả tổ phải trả lời trước mọi người.'},
-    {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình. Chỉ bạn và Vy biết còn một trang.'}]},
+    {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình. Vy sẽ biết, và bạn cũng biết.'}]},
   {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Tôi định đọc, dù anh bảo không. ...Cảm ơn anh.',GONE],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
   {kind:'talk',cut:true,when:{air:'hide',...WITH},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
   // She does not: and he is told why, by the one thing that weighs most. As
@@ -205,7 +216,7 @@ const beats = [
     ['Vy','Anh bỏ Lâm nằm đó mà chạy theo Khôi.',{...OTHER,...LAM,mic:['on',null]}],
     ['Vy','Hôm đó họ bảo đọc, tôi đọc. Giờ anh bảo giấu. ...Không.'],
     ['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.'],['Vy','Tên đầu tiên: Cắt.'],SILENT(2)]},
-  {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe đến đón thật.']]},
+  {kind:'talk',cut:true,lines:[['Cắt','Vòng phấn đó tôi khoanh. Cứ ở yên, tôi tự đến gõ cửa.']]},
 
   heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',WITH],['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',{...GONE,air:'all'}],
     ['Vy','Cả nước đang nghe. Không ai chối được nữa. Cả anh.',{...GONE,air:'hide'}]]),
@@ -226,19 +237,19 @@ const beats = [
     ['Cắt','Còn cô gọi là gì?'],['Vy','Tôi giữ trang cuối. Tôi sẽ không nói. Nhưng tôi biết.',LAM],['Vy','Tôi giữ trang cuối, giữ cả chuyện của Lâm. Tôi sẽ không nói. Nhưng tôi biết.',HA]]),
   last('witness',{reach:'near',colonel:'arrest'},[
     ['Vy','Chỉ có vài ngọn đèn dưới kia. Mấy khu phố gần đây thôi.'],
-    ['Khôi','Đưa máy cho tôi. Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc.'],['Cắt','Tám triệu người đi vì một giọng nói. Về cũng thế.']]),
+    ['Khôi','Đưa máy cho tôi. Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc.'],['Cắt','Nói chậm thôi, thầy. Cho người ta kịp ghi.']]),
   last('witness',{reach:'near',colonel:'spare'},[
     ['Vy','Chỉ có vài ngọn đèn dưới kia. Khoan... có người chen vào kênh này.'],
-    ['Khôi','Tôi là đại tá Khôi. Tôi ra lệnh dựng chuyện khí độc. Cậu tha tôi, Cắt. Tôi trả lại đây.'],['Cắt','Tám triệu người đi vì một giọng nói. Về cũng thế.']]),
+    ['Khôi','Tôi là đại tá Khôi. Tôi ra lệnh dựng chuyện khí độc. Cậu tha tôi, Cắt. Tôi trả lại đây.'],['Cắt','Nói chậm thôi, thầy. Cho người ta kịp ghi.']]),
   last('silence',{reach:'near',colonel:'kill'},[
     ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.'],
-    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Gõ nốt mấy cánh cửa, đưa họ ra cùng. Rồi ta quay lại.']]),
+    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ, không còn ai ở lại. Thành phố thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Vẫn còn người, mà không ai tin. Gõ nốt mấy cánh cửa, đưa họ ra. Rồi ta quay lại.']]),
   // The last one home puts out the lamp (chapter 1).
   {kind:'talk',when:{nhan:'home'},lines:[['Nhạn','Em ở dưới bến đây. Tắt đèn đi anh, về cả rồi.'],['Cắt','Khoan. Để anh đếm lại đã.']]},
   {kind:'talk',when:{nhan:'lost'},lines:[['Vy','Đèn trên này, tắt nhé?'],SILENT(2.4),['Cắt','Để đó. Còn người chưa về.'],SILENT(2.6)]},
   // Who speaks last up here: her brother, or his tune. He who rang at six every
   // day does so only after the wall (passage.js, WORDS).
-  {kind:'talk',tune:'ut',when:{brother:'friend'},place:'met',on:MET,lines:[[null,'',null,{for:3.9}],[brother,'Chị! Em leo bộ lên đấy, thang máy sợ quá.'],['Vy','Bảy tầng thì chị còn cõng được. Lại đây.']]},
+  {kind:'talk',tune:'ut',when:{brother:'friend'},place:'met',on:MET,lines:[[null,'',null,{for:3.9}],[brother,'Chị! Em tập mãi, vẫn sai một nốt.'],['Vy','Cứ sai đi. Lại đây.']]},
   {kind:'talk',tune:'ut',when:{brother:'bound'},lines:[[null,'',null,{for:3.9}],['Vy','Nghe không? Sai một nốt. ...Nó ở dưới kia.']]},
   {kind:'talk',tune:'ut',when:{brother:'dead'},lines:[['Vy','♪ ♪ ♪',null,{for:4}],['Cắt','Sai một nốt.'],['Vy','Nó toàn sai đúng chỗ đó.'],SILENT(3),
     ['Cắt','Phong bì lợp mái, tôi vẫn giữ. Chỉ nhà cho tôi, tôi biết lợp.']]}
@@ -264,7 +275,7 @@ export const ENDINGS = {
 // Read out against his will.
 const AGAINST = 'Cả nước tin. Hoàn Cầu phải ra tòa. Người dân trở về nhà. Vy đọc cả trang cuối, nên tổ Chim Cắt cũng ra tòa.'
 // And of Khôi, where he was brought in and nobody had need of his word.
-const TRIED = {truth:'Khôi khai trước tòa, nhắc đủ bốn mươi cái tên.',heroes:'Khôi khai trước tòa, nhắc đủ bốn mươi cái tên.'}
+const TRIED = {arrest:'Khôi khai trước tòa, nhắc đủ bốn mươi cái tên.',spare:'Khôi đi rồi, không ai tìm thấy.'}
 // What it comes to besides for one who shot Lâm himself (`held`: 'ha').
 export const GUILT = {
   truth:'Ở tòa, Cắt tự khai viên đạn đã giết Lâm.',
@@ -279,7 +290,7 @@ export function fates(f) {
   const put = (v, yes, no, name) => { if (v === yes) home.push(name); else if (v === no) gone.push(name) }
   put(f.lam ?? 'dead','alive','dead','Lâm')
   if (f.held === 'ha') put(f.ha ?? 'dead','alive','dead','kỹ sư Hà')
-  put(f.brother,'friend','dead','em trai Vy')
+  put(f.brother === 'bound' ? 'friend' : f.brother,'friend','dead','em trai Vy')
   put(f.family,'saved','','gia đình ở khu phố trống')
   if (f.family === 'lost') sought.push('gia đình ở khu phố trống')
   put(f.barge,'saved','','sáu người trên sà lan')
@@ -307,13 +318,13 @@ export function fates(f) {
 }
 const big = t => t[0].toUpperCase()+t.slice(1)
 // The chapters in which a piece of evidence was to be had and is not in hand.
-const missed = f => [[1,f.family === 'saved'],[4,f.book === 'lost'],[5,f.bombs === 'lost'],[6,f.safe === 'shut'],[7,f.tape === 'lost'],[8,f.grid === 'dark' || f.deal === 'real'],[9,f.order === 'lost']].filter(m => m[1]).map(m => m[0])
+const missed = f => [[1,f.family === 'saved'],[4,f.book === 'lost'],[5,f.bombs === 'lost'],[6,f.safe === 'shut'],[7,f.tape === 'lost'],[8,f.grid === 'dark' || f.deal === 'real' && f.book !== 'lost'],[9,f.order === 'lost']].filter(m => m[1]).map(m => m[0])
 // `rows`: who comes home, who does not, and what it hung on (../status.js).
 export function ending(f = {}) {
   const e = ENDINGS[f.end]
   if (!e) return null
   const {home,gone,sought} = fates(f), seen = endings(f.end).length, n = Math.min(MOST,Number(f.proof) || 0), out = missed(f)
   const why = `Bằng chứng ${n}/${MOST}, cần ${ENOUGH}`+(out.length ? ': hụt ở chương '+out.join(', ') : '')+'. '+(f.signal === 'strong' ? 'Cột phát còn chạy.' : 'Cột phát gãy.')
-  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[f.end === 'truth' && f.air === 'hide' ? AGAINST : e.text,TRIED[f.end] && f.colonel === 'arrest' && TRIED[f.end],f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
+  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[f.end === 'truth' && f.air === 'hide' ? AGAINST : e.text,['truth','heroes'].includes(f.end) && TRIED[f.colonel],f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
     rows:[{name:'Về nhà',well:true,text:home.join(', ')},{name:'Không về nữa',well:false,text:gone.join(', ')},{name:'Chưa tìm thấy',well:false,text:sought.join(', ')},{name:'Vì sao',well:n >= ENOUGH && f.signal === 'strong',text:why}].filter(r => r.text).map(r => ({...r,text:big(r.text)+(r.text.endsWith('.') ? '' : '.')}))}
 }

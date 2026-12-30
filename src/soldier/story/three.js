@@ -93,7 +93,7 @@ export const three = {
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:SIX,place:'bomb',prop:'bomb',on:quay(63,-1977),folk:'aboard',within:3.4,lines:[
       ['Vy','Cắt! Sáu người không chịu đi, chúng bắt từng nhà, dồn lên sà lan. Cạnh đó có bom!'],
-      ['Vy','Hết bảy mươi hai giờ mà còn một người ở lại, chúng không được nhận thành phố.'],
+      ['Vy','Hết bảy mươi hai giờ không còn ai, đất cả thành phố về tay họ, chẳng phải đền ai một đồng.'],
       ['Vy','Trên đó có ông cụ lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ đi!']]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:SIX,place:'bomb',folk:'aboard',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
       stake:{name:'Bom ở sà lan',won:'Sáu người trên sà lan sống, họ tiếp tế cho bạn về sau.',lost:'Sáu người trên sà lan chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
@@ -137,7 +137,7 @@ export const three = {
     // took people home.
     {kind:'go',save:true,rival:'wait',mood:'tense',goal:'Ra cầu tàu, chặn tên sĩ quan giữ giấy tờ',place:'quayside',on:quay(78,-1958),within:9,lines:[
       ['Vy','Bến vắng hẳn. Trước cầu tàu chỉ còn một người, to như cái cửa.'],
-      ['Giọng cười','Cắt! Biết ngay là cậu mà. Đói không? Tôi còn nửa cái bánh mì.'],
+      ['Giọng cười','Cắt! Biết ngay là cậu chưa chết mà. Đói không? Tôi còn nửa cái bánh mì.'],
       ['Cắt','...Kền.']]},
     {kind:'talk',rival:'wait',mood:'tense',lines:[
       ['Cắt','Người của tổ tôi. Ăn chung mâm tám năm. Tôi tưởng anh ấy chết rồi.'],
@@ -160,8 +160,7 @@ export const three = {
     {kind:'talk',when:{barge:'saved'},rival:'down',mood:'tender',lines:[
       ['Cắt','Tôi gỡ bom kịp. Sáu người về cả rồi, ông lái đò đếm hai lần.'],
       ['Kền','Thế thì tôi không giữ cầu cho chúng nữa. Thằng sĩ quan ở sau cái cổng kia.'],
-      // Who it was the player is not to hear yet.
-      ['Kền','Ai sai tôi thì đừng hỏi. Nghe tên, cậu không bắn nổi nữa đâu.'],
+      ['Kền','Ai sai tôi thì đừng hỏi. Tôi thề là không nói rồi.'],
       ['Kền','Tôi đi tìm mấy người đó đây. Chắc họ còn đói.']]},
     {kind:'talk',when:{barge:'saved'},rival:'gone',mood:'tender',facts:{ken:'spared'},lines:[[null,'',null,{for:1.6}]]},
     {kind:'talk',when:{barge:'lost'},rival:'down',mood:'sorrow',lines:[
