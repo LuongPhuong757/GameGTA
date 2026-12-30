@@ -253,7 +253,7 @@ def coal_stove(where, turn=0.):
     lathe('pail',[(.098,0),(.103,.004),(.112,.10),(.114,.104),(.114,.110),(.113,.114),(.124,.250),(.128,.254),(.128,.260),(.123,.262)],where,iron,72); lathe('lining',[(.123,.258),(.119,.268),(.092,.268),(.080,.258),(.074,.10),(0,.10)],where,clay,72)
     for a in (90,210,330): b = math.radians(a+turn); lathe('knob',[(0,.0),(.014,.0),(.012,.020),(.007,.025),(0,.026)],(x+.105*math.cos(b),y+.105*math.sin(b),z+.264),clay,20)
     ash = stuff('coal ash','plastered_wall_03',.25,(.80,.72,.65,1),bump=.004,keep=.1,stain=.35,rough=.98); coal = stuff('coal','plastered_wall_03',.25,(.045,.044,.046,1),bump=.004,keep=.05,rough=.75); briquette((x,y,z+.222),ash,dark)
-    q = math.radians(turn-90); d = Vector((math.cos(q),math.sin(q),0)); u = Vector((-d.y,d.x,0)); c = Vector(where)+d*.1075+Vector((0,0,.030)); box('mouth',(.066,.012,.042),c,dark,turn,bevel=.004); box('hatch',(.070,.004,.046),c+u*.062+d*.012,iron,turn+38,bevel=.002); box('ash',(.085,.060,.006),c+d*.040-Vector((0,0,.030)),ash,turn+6,bevel=.003)
+    q = math.radians(turn-90); d = Vector((math.cos(q),math.sin(q),0)); u = Vector((-d.y,d.x,0)); c = Vector(where)+d*.1075+Vector((0,0,.030)); box('mouth',(.066,.012,.042),c,dark,turn,bevel=.004); box('hatch',(.070,.004,.046),c+u*.062+d*.012,iron,turn+38,bevel=.002)
     tube('bail',[Vector(where)+u*.128*math.cos(t)+d*(.128*math.sin(t)*.96)+Vector((0,0,.244-.050*math.sin(t))) for t in np.linspace(0,math.pi,14)],.0026,wire)
     briquette((x+.215,y+.03,z),coal,dark); briquette((x+.222,y+.022,z+.083),coal,dark)
 @scene

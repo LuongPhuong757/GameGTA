@@ -76,7 +76,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const post = get('.post'), take = get('.take'), star = get('.chief'), badges = all('.role')
   onward.tabIndex = -1
   onward.onclick = endless
-  addEventListener('keydown',e => { if (e.code === 'Enter' && !onward.hidden && !card.hidden && !root.hidden) endless() })
+  addEventListener('keydown',e => { if (e.code === 'Enter' && !e.repeat && !onward.hidden && !card.hidden && !root.hidden) endless() })
   if (story) {
     text(veil.children[0],'Chương '+story.chapter.number)
     text(veil.children[1],story.chapter.title)
