@@ -14,9 +14,13 @@ import {strength} from '../squad/crew.js'
 
 export const HEALTH = 100
 // With others about, one who is shot down can be got back on his feet for so
-// many seconds, with so much health; later he comes back by himself, once
-// the fight about is over.
-export const BLEED = 30, RISEN = 45, BACK = 4
+// many seconds, with so much health; later he comes back by himself, with a
+// little more: so long after his fall (awayFor), or as soon as the fight about
+// has been over for BACK seconds.
+export const BLEED = 30, RISEN = 45, BACK = 4, SPARE = 60
+// The n-th time in one task: a quarter of a minute longer each time, so that
+// it is no way through; at the start of the next all is forgotten.
+export const awayFor = n => Math.min(90,45+15*(n-1))
 // So many bodies there are for them (foes.js, MOST).
 const BODIES = 8
 // While one after another comes, the word of a new direction at most so often,
@@ -48,10 +52,11 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const battle = {health:HEALTH,more:0,extra:0,tough:trial.tough,shots:3,part:0,parts:0,gap:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,arcs:[],best,record:false,
     news:null,camp:null,inside:null,camps,round:1,time:0,get down() { return player.down },last:{way:new Vector3()},step,struck,hit,reset,call,heard,
     // Playing together (squad/): `bleed`, seconds he can still be helped up;
-    // `out`, past that; `told`, by which the others hear of what is for all.
+    // `out`, past that, and back by himself in `due` seconds of `long`, the
+    // `falls`-th time of this task; `told`, by which the others hear of what is for all.
     // `raid`: a team on its way: where from, how many, in how many seconds.
     // `guns`: how many fire at a time, where the story has men of its own.
-    raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,enough,gain,felled,rise,follow,pack,lose,prowl:null,
+    raid:null,guns:null,marks,crew,bleed:0,out:false,due:0,long:1,falls:0,following:false,told:null,ease,enough,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     // No place at all has been found yet for those who are due, and none of them is there.
@@ -74,7 +79,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   function reset({fell = false, won = false} = {}) {
     const kept = camps && !story ? {score:Math.round(battle.score*(fell ? .8 : 1)),kills:battle.kills,heads:battle.heads,time:won ? 0 : battle.time,
       wave:won ? 0 : Math.max(0,battle.wave-(battle.state === 'fight' ? 1 : 0)),round:battle.round+(won ? 1 : 0)} : null
-    Object.assign(battle,{health:HEALTH,more:0,extra:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,record:false,news:null,again:false,part:0,parts:0,gap:0,bleed:0,out:false})
+    Object.assign(battle,{health:HEALTH,more:0,extra:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,record:false,news:null,again:false,part:0,parts:0,gap:0,bleed:0,out:false,due:0,falls:0})
     battle.arcs.length = 0
     player.down = awake = false
     coming = since = tries = wait = fails = moved = 0
@@ -311,15 +316,19 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   function rise(health = RISEN) {
     if (!player.down || battle.state === 'lost') return
     player.down = lens.fallen = battle.out = false
-    battle.bleed = 0
+    battle.bleed = battle.due = 0
     battle.health = health
     say('heal')
   }
-  // Down, with the others still in the fight. Whether he is to come back.
+  // Down, with the others still in the fight. Whether he is to come back: with
+  // nobody by to help him he does so by himself, whatever goes on, but the
+  // longer after the oftener he falls; and soon, once there is peace.
   function fallen(dt) {
-    if (battle.bleed > 0 && !crew.list.some(c => !c.me && c.help === crew.self.id) && (battle.bleed = Math.max(0,battle.bleed-dt)) <= 0) battle.out = true
-    calm = battle.out && battle.state !== 'fight' && !camps?.engaged && !battle.indoors && !battle.duel ? calm+dt : 0
-    if (calm > BACK && crew.list.some(c => !c.me && !c.down && !c.away)) { calm = 0; battle.back?.(); rise(60) }
+    if (battle.bleed > 0 && !crew.list.some(c => !c.me && c.help === crew.self.id) && (battle.bleed = Math.max(0,battle.bleed-dt)) <= 0) { battle.out = true; battle.due = battle.long = awayFor(++battle.falls)-BLEED }
+    if (!battle.out) return
+    calm = battle.state !== 'fight' && !camps?.engaged && !battle.indoors && !battle.duel ? calm+dt : 0
+    battle.due = Math.max(0,Math.min(battle.due-dt,calm > 0 ? BACK-calm : Infinity))
+    if (battle.due <= 0 && crew.list.some(c => !c.me && !c.down && !c.away)) { calm = 0; rise(SPARE); battle.back?.() }
   }
   // Whether all are down, or as good as gone.
   const over = () => crew.list.length > 1 && crew.list.some(c => c.down) && crew.list.every(c => c.down || c.away)

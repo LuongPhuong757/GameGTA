@@ -45,6 +45,8 @@ export function withBoats(cars, boats) {
     // What the button beside him says (../dash.js).
     words:get(() => boats.on ? boats.words : cars.near || cars.on ? null : boats.words),
     toggle:value(() => boats.on || !cars.on && !cars.near && boats.near ? boats.toggle() : cars.toggle()),
+    // Into the one of that kind he is by, whatever else lies about.
+    ride:value(kind => (kind === 'boat' ? boats : cars).toggle()),
     swap:value(() => which().swap()),leave:value(() => which().leave()),
     struck:value((damage, man) => which().struck(damage,man)),
     step:value(dt => { cars.step(dt); boats.step(dt) }),

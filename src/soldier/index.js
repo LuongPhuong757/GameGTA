@@ -306,7 +306,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away,fresh:c.fresh}))
     if (!squad.following && !crew.idle && (!film?.on || film.alone && crew.list.length > 1)) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null
-    if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
+    if (from !== task && !now.done) { task = from; battle.falls = 0; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on) speech.stop()
