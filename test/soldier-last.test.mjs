@@ -216,3 +216,13 @@ test('what stands by the way hangs on the same as what is said of it', async () 
     assert.ok(said.length && said.every(l => l[1].length <= 90),part)
   }
 })
+
+test('a picture no one has drawn yet is left out, and all else stays as long as it was', page, () => {
+  for (const f of every) {
+    const p = passage(f), q = lastly.drawnOnly(p,() => false), half = lastly.drawnOnly(p,id => id === p.pictures[0]), sum = lastly.sequence(q).filter(o => o.kind !== 'word').reduce((s,o) => s+o.long,0)
+    assert.deepEqual([q.pictures,q.wall,q.asker,q.hands],[[],p.wall,p.asker,p.hands])
+    assert.ok(Math.abs(sum-q.seconds) < 1e-9 && lastly.sequence(q).every(o => o.long > 0),JSON.stringify(f))
+    assert.equal(lastly.sequence(q).find(o => o.kind === 'walk').long > 10,true)
+    assert.deepEqual(half.pictures,p.pictures.slice(0,1))
+  }
+})

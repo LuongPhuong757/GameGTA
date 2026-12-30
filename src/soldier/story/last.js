@@ -16,7 +16,7 @@ import {createScreen} from '../film/screen.js'
 import {ASKS,HANDS,SHOWN,TIMES,costs,passage} from './passage.js'
 import {lasts} from './director.js'
 import {beyond,comes,createWall} from './wall.js'
-import {still} from './stills.js'
+import {READY,still} from './stills.js'
 
 // How long the key is held that goes on; how long it takes till that is
 // offered on the wall; when it is over for those who play together, at the
@@ -39,6 +39,14 @@ export function sequence(p, {late = false} = {}) {
   // Asked first of all, the pictures are what he did not say.
   const first = p.first === 'asker' && !late, ask = {kind:'ask',id:p.asker?.who ?? null,long:asks}
   return first ? [dark,ask,...film,{kind:'walk',long:walk},...word,end] : [dark,...film,{kind:'walk',id:p.asker?.who ?? null,long:walk+asks},...word,end]
+}
+
+// Without those pictures no one has drawn yet (stills.js): what they would tell
+// is on the wall as well.
+export function drawnOnly(p, has = id => READY.has(id)) {
+  const pictures = p.pictures.filter(has), gone = p.pictures.length-pictures.length
+  if (!gone) return p
+  return {...p,pictures,seconds:p.seconds-gone*TIMES.picture-(pictures.length ? 0 : TIMES.black),first:p.asker && !pictures.length ? 'asker' : pictures.length ? p.first : null}
 }
 
 /* `env`: {ctx, motor, lens, speech, crew, squad, clear: puts the enemy away,
@@ -68,7 +76,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
   function begin(facts, {late = false} = {}) {
     if (state.on) return
     if (!screen) build()
-    p = passage(facts)
+    p = picture === still ? drawnOnly(passage(facts)) : passage(facts)
     list = sequence(p,{late})
     Object.assign(state,{on:true,free:false,hush:true,mood:'sorrow',facts})
     k = 0; age = 0; t = all = held = asked = sweep = named = 0; spoken = -1; down = press = false
