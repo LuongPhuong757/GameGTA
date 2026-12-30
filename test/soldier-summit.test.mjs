@@ -209,7 +209,7 @@ test('the last word: she is cut short, he falls on the moment her voice breaks o
   assert.ok(long > 1.5 && Math.abs(read-long) < .1,`${read} s for ${long}`)
   assert.ok(!d.now.line?.text,'nothing more is on the screen')
   const still = secs(() => d.now.line?.text)
-  assert.ok(still > 5.5 && still < 5.8 && d.now.line.who === 'Cắt' && d.now.line.text === 'Vy.')
+  assert.ok(still > 4.9 && still < 5.2 && d.now.line.who === 'Cắt' && d.now.line.text === 'Vy.')
   // Shot down later in that beat he does not hear it again, nor does it happen again.
   delete d.now.broken['brother-shot']
   d.back(1,true)

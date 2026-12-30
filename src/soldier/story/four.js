@@ -182,12 +182,12 @@ export const four = {
     // nothing beside it (last-shot.js): no music from here on, and she somewhat
     // lower. Told once; who falls after it begins past it.
     {kind:'talk',mood:'still',cut:true,save:true,spares:true,when:{brother:'dead'},lines:[
-      ['Vy','Khoan! Cắt, đừng! Nó là em tôi, nó mới có mười ch—',null,{for:3.2,sets:'brother-shot',early:.05,low:.48}],
-      [null,'',null,{for:5.6}],
+      ['Vy','Khoan! Cắt, đừng! Nó là em tôi, nó mới có mười ch—',null,{for:3.2,sets:'brother-shot',early:.05,low:.45}],
+      [null,'',null,{for:5}],
       ['Cắt','Vy.'],
       [null,'',null,{for:1.6}],
       ['Cắt','Vy, trả lời tôi đi.'],
-      [null,'',null,{for:3}]]},
+      [null,'',null,{for:2.4}]]},
     // Whoever calls them does not know how many are down: only that nobody
     // answers. Unseen till then: the post by where they stand; else all of them.
     ...HIDES.map((h,k) => ({kind:'talk',mood:'still',spares:true,roll:['hide',k],when:{brother:'dead',kyoto:'quiet'},lines:[

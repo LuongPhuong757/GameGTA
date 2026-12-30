@@ -13,7 +13,7 @@ import {sounds} from '../sounds.js'
 export const FILE = 'phat-sung-db6cccdd63.bin'
 // In seconds: how long the city is gone and how it comes back; how long what
 // the game itself sounds is; how long the picture is dark, and how it clears.
-export const GONE = {city:3,back:4,rest:1.6}, DARK = .04, CLEARS = .14
+export const GONE = {city:3,back:4,rest:1.6}, DARK = .03, CLEARS = .14
 // The view thrown up and aside: his own rifle, and one beside him.
 const KICK = [[.02,-.006],[.075,.02]]
 // Tried again so long after the file could not be had, in calls of ready().
