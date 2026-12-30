@@ -10,6 +10,7 @@ import {FLASH,glare} from './daze.js'
 import {dressGun} from './armory.js'
 import {createClouds} from './clouds.js'
 import {trial} from '../soldier/trial.js'
+import {forSquad} from '../soldier/growth.js'
 import {gunOf as shoulder,headOf} from '../soldier/stance.js'
 import {createKnife} from './knife.js'
 import {toss,lob,launch,fly,arc,FAR as REACHES,RUNUP,STEP,SIZE} from './flight.js'
@@ -27,12 +28,14 @@ const LAID = 8, REACHED = .75
 // takes to have another gun up; how often what he has is written down.
 const AT_HAND = 1.9, DRAW = .30, KEEP = 4
 const V = () => new T.Vector3()
+// With fewer rounds than for so many men, all that lies about is his as ever.
+const LOW = 5
 
 // `story`: the chapter's gifts, beat by beat (story/one.js), and what is
 // known by then; without one all is to be had from the start. `keep`: where
 // what he has is written down (guns.js, shelves), if at all; `later`: this is
 // no beginning, he is not to be without a long gun and some armour.
-export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wrecks, blaze, ground, battle, player, story = null, crates = [], loot, material, plain, say, loud, keep = null, later = false, covers = null, breaks = null, tanks = null}) {
+export function createOrdnance({ctx, motor, lens, arms, rifle, figure, foes, wrecks, blaze, ground, battle, player, story = null, crates = [], loot, material, plain, say, loud, keep = null, later = false, covers = null, breaks = null, tanks = null, among = () => 1}) {
   const pouch = createPouch(), rack = createRack(keep?.guns), armour = createArmour(keep?.armour)
   if (later && !rack.armed) { rack.take(found('rifle')); rack.now = rack.first; for (const kind of WORN) if (!armour[kind]) armour.wear(piece(kind,1)) }
   armour.broke = kind => { battle.news = {head:(kind === 'vest' ? 'Áo giáp' : 'Mũ')+' đã hỏng',line:'Tìm thùng đồ hoặc hạ lính để nhặt cái khác',time:2.2}; say('dry') }
@@ -544,7 +547,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
         // Those left far behind are cleared away.
         for (let k = loot.list.length-1; k >= 0; k--) if (loot.list[k].id === 'street' && loot.list[k].p.distanceTo(p) > 150) loot.list.splice(k,1)
         const {holds,gun,armour} = parcel('street',gear.allowed)
-        put(holds,spot,'street',gun,armour)
+        if (his()) put(holds,spot,'street',gun,armour)
         last.x = p.x; last.z = p.z
       }
     }
@@ -595,6 +598,11 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     if (box.armour) { loot.lay(...box.armour,beside(2)); has.push(TITLES[box.armour[0]]+' cấp '+box.armour[1]) }
     battle.news = {head:'Trong thùng có '+has.join(' và '),line:'',time:2}
   }
+  // In a squad each machine has its own things lying about; they are thinned so
+  // that all together find about what two would (soldier/growth.js, `share`),
+  // and share it out. Rounds for who is low on them, a long gun for who has
+  // none, and what the story gives are never left out.
+  function his() { return rack.men < LOW || Math.random() < forSquad('share',among()) }
   function dropped(man) {
     // The commander of a post has one of the rare guns on him.
     if (man.chief) return spoil(undefined,false)
@@ -603,8 +611,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     const rare = !needs && man.high && Math.random() < MARKSMAN, kind = needs || rare ? 'gun' : leaves(Math.random(),gear.allowed)
     const p = man.march.position
     // Rounds, the more surely the fewer he has.
-    if (!needs && rack.short && Math.random() < roundsOf(rack.men)) loot.add('ammo',b.set(p.x-Math.cos(luck)*.6,man.high ? FLOOR+(man.home?.base ?? 0) : man.floor ?? FLOOR,p.z-Math.sin(luck)*.6))
-    if (!kind) return
+    if (!needs && rack.short && his() && Math.random() < roundsOf(rack.men)) loot.add('ammo',b.set(p.x-Math.cos(luck)*.6,man.high ? FLOOR+(man.home?.base ?? 0) : man.floor ?? FLOOR,p.z-Math.sin(luck)*.6))
+    if (!kind || !needs && !(Math.random() < forSquad('share',among()))) return
     luck = (luck+2.4)%6.283
     a.set(p.x+Math.cos(luck)*.55,man.high ? FLOOR+(man.home?.base ?? 0) : man.floor ?? FLOOR,p.z+Math.sin(luck)*.55)
     if (needs) loot.leave(found(Math.random() < .5 ? 'rifle' : 'ak'),a).kept = true
@@ -725,7 +733,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     last.x = last.z = Infinity
     for (const o of [tube,round,...slung,hand,...Object.values(thrown),rockets,dots,ring]) o.visible = false
     // One in each of the enemy's posts.
-    for (const p of crates) { const {holds,gun,armour} = parcel('post'); put({...holds,grenade:(holds.grenade ?? 0)+1,bandage:(holds.bandage ?? 0)+1},a.set(p.x,p.y ?? FLOOR,p.z),'post',gun,armour) }
+    for (const p of crates) { const {holds,gun,armour} = parcel('post'); put({...holds,grenade:(holds.grenade ?? 0)+1,bandage:(holds.bandage ?? 0)+1},a.set(p.x,p.y ?? FLOOR,p.z),'post',...Math.random() < forSquad('share',among()) ? [gun,armour] : []) }
     // On trial every gun lies about where he starts (below).
     laid = !trial.on
     urged = false

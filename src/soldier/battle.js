@@ -2,13 +2,13 @@
 // (camps.js) till the last post is taken, the soldier's health, first-aid
 // bags and the score. With a story (story/), men come only when it calls.
 import {Vector3} from 'three'
-import {LULL,NEXT,TEAM,besides,teamOf} from './growth.js'
+import {LULL,TEAM,besides,forSquad,nextOf,teamOf} from './growth.js'
 import {most,room} from './few.js'
 import {trial} from './trial.js'
 import {createCrew} from '../squad/crew.js'
 import {NEWS,partly} from './tasks.js'
 import {CLOSE,FROM,LEAST,MOST,WARN} from './hunt.js'
-import {dealt} from './roles.js'
+import {dealt,thick} from './roles.js'
 import {seeded} from './story/director.js'
 import {strength} from '../squad/crew.js'
 
@@ -34,7 +34,8 @@ export const waveOf = n => ({waves:1,team:TEAM,shields:n >= 4 ? 1 : 0,shooters:M
 // off the player is; but one hurt who has none left (`carried`) finds some on
 // the third man at the latest. What it is: mostly a bandage.
 export const aidOf = (health, luck) => luck < (health < 35 ? .3 : .12) ? 'medkit' : 'bandage'
-export const drops = (health, since, luck, carried = 0) => !carried && health < 70 && since >= 3 || luck < (health < 35 ? .28 : health < 70 ? .16 : .06)
+// `share`: how much of all there is is his (growth.js).
+export const drops = (health, since, luck, carried = 0, share = 1) => !carried && health < 70 && since >= 3 || luck < (health < 35 ? .28 : health < 70 ? .16 : .06)*share
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
 const keep = best => { try { localStorage.setItem(KEY,JSON.stringify(best)) } catch { /* private window */ } }
@@ -118,7 +119,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.left += coming
     kinds = dealt(wave.roles,coming,0,drawn,dice)
     if (kinds.length) drawn = [...kinds]
-    lead()
+    lead(); arm()
     plates = tries = moved = wait = 0
     battle.raid = late = null
     landed = false
@@ -159,9 +160,11 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // What kinds are among those yet to come (roles.js), and how it was last.
   // With a `seed` a wave is of the same kinds whenever it comes.
   let kinds = [], drawn = null
-  const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds]; lead() }
+  const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds]; lead(); arm() }
   // Who leads them is among the first, and who gets them back on their feet.
   const lead = () => { for (const kind of ['medic','captain']) { const k = kinds.indexOf(kind); if (k > 0) kinds.unshift(...kinds.splice(k,1)) } }
+  // And one of them in thick armour, against a squad (growth.js).
+  const arm = () => { kinds = thick(kinds,coming,battle.duel ? 1 : strength(crew),wave.shields) }
   const places = () => room(foes,strength(crew))
   // How many of them come together, and what is said of the rest.
   const firsts = n => Math.max(1,Math.min(n,most(foes,strength(crew))))
@@ -203,7 +206,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     spoken += dt
     // Where those who have him are none of this fight's, they may not fall.
     if (places() < 1 && (battle.left > coming || (stall += dt) < STALL)) { full = true; return }
-    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random(); tries = wait = 0 }
+    if (full) { full = false; pause = nextOf(strength(crew)); tries = wait = 0 }
     if ((pause -= dt) > 0 || !ground.ready || (wait -= dt) > 0) return
     wait = .12
     // Houses full of guards may have all the bodies there are: a try counts only with one free.
@@ -386,7 +389,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // What falls into the river is gone.
     if (man.aboard) return
     battle.fallen?.(man)
-    if (drops(battle.health,since,Math.random(),kits.carried)) { kits.add(at.copy(p).setY(man.high ? -19.2+(man.home?.base ?? 0) : man.floor),aidOf(battle.health,Math.random())); since = 0 }
+    if (drops(battle.health,since,Math.random(),kits.carried,forSquad('share',strength(crew)))) { kits.add(at.copy(p).setY(man.high ? -19.2+(man.home?.base ?? 0) : man.floor),aidOf(battle.health,Math.random())); since = 0 }
   }
   /* What the men of roles.js are about. One got back on his feet counts again,
      and is to be put down again; a ring near him each hears of by himself. */
