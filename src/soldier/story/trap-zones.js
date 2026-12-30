@@ -21,15 +21,16 @@ import {isle} from './isle.js'
 import {LEVEL,tower} from './eiffel.js'
 import {PLACE} from '../../coast/isle/layout.js'
 
-const FLAG = -19.2, WALK = -19.07, SAND = -20.7, NS = Math.PI/2
+// The parks and pavements are drawn a hand higher than they are walked on: WALK.
+const FLAG = -19.2, WALK = -19.1, SAND = -20.7, NS = Math.PI/2
 const mine = ([x,z,y = WALK]) => ({kind:'mine',x,z,y,yaw:0})
 const line = kind => ([x,z,y = WALK], yaw, w, side = 1) => ({kind,x,z,y,yaw,w,side})
 const wire = line('wire'), bell = line('bell'), flash = line('flash')
 
 // By the base's own middle, metres east and south (headquarters.js).
-const from = (x, z) => (u, v) => [x+u,z+v,FLAG]
+const from = (x, z) => (u, v) => [x+u,z+v,WALK]
 const fuel = from(-783,636), radar = from(-704,484), barracks = from(-548,803), power = from(-952,990), hq = from(-706,870)
-const sand = (u, v) => isle(u,v,SAND), I = PLACE.yaw
+const foot = (u, v) => tower(u,v,WALK), sand = (u, v) => isle(u,v,SAND), I = PLACE.yaw
 
 // Chapter 6 is where they come from: the same for one player as ever, and some
 // besides for more, but on the bridge no more than leave it a way to go.
@@ -48,7 +49,7 @@ export const ZONES = {
   3:[
     {name:'yard',n:1,spots:[mine([99,-1933,FLAG]),wire([103,-1911,FLAG],0,4,1),bell([110,-1942,FLAG],NS,4,1)],more:[mine([124,-1943,FLAG])]},
     {name:'stores',n:2,spots:[mine([131,-1960,FLAG]),wire([138,-1967,FLAG],0,4,-1),bell([127,-1974,FLAG],NS,4,1)],more:[mine([134,-1977,FLAG]),wire([119,-1965,FLAG],NS,4,1)]},
-    {name:'beach',n:2,spots:[mine([-178,-1957,FLAG]),wire([-180,-1942,FLAG],NS,4,1),mine([-206,-1968,FLAG]),bell([-214,-1941,FLAG],NS,4,-1)],more:[mine([-187,-1970,FLAG]),wire([-212,-1957,FLAG],NS,4,1)]}
+    {name:'beach',n:2,spots:[mine([-178,-1950,FLAG]),wire([-180,-1942,FLAG],NS,4,1),mine([-204,-1949,FLAG]),bell([-214,-1941,FLAG],NS,4,-1)],more:[mine([-187.75,-1947,FLAG]),wire([-196,-1938,FLAG],NS,4,1)]}
   ],
   // By stealth: what matters here is the bell.
   4:[
@@ -61,43 +62,43 @@ export const ZONES = {
     {name:'bamboo',n:2,roll:['out',1],spots:[wire(kyoto(276.6,94),0,3.6,-1),mine(kyoto(280,70)),wire(kyoto(279.4,46),0,3.6,1)],more:[mine(kyoto(276,58)),flash(kyoto(276.6,30),0,3.6,-1)]}
   ],
   5:[
-    {name:'landing',n:2,roll:['land',0],spots:[mine(sand(30,22)),wire(sand(38,16),I,4,1),mine(sand(17,10))],more:[flash(sand(28,8),I,4,-1),mine(sand(42,24))]},
-    {name:'west-beach',n:2,roll:['land',1],spots:[mine([-3960.75,-1524.61,SAND]),wire(sand(-74,20),I+NS,4,1),mine(sand(-60,14))],more:[bell(sand(-50,18),I+NS,4,1),mine(sand(-98,14))]},
-    {name:'east-beach',n:2,roll:['land',2],spots:[mine(sand(84,16)),wire(sand(70,20),I+NS,4,1),mine(sand(56,14))],more:[bell([-3841.21,-1578.35,SAND],I+NS,4,1),mine(sand(98,14))]},
+    {name:'landing',n:2,roll:['land',0],spots:[mine([-3852.81,-1567.51,-20.76]),wire(sand(38,16),I,4,1),mine(sand(17,10))],more:[flash([-3862.27,-1580.46,SAND],-0.355,4,-1),mine([-3845.53,-1566.98,-20.76])]},
+    {name:'west-beach',n:2,roll:['land',1],spots:[mine([-3960.52,-1525.59,SAND]),wire(sand(-74,20),I+NS,4,1),mine(sand(-60,14))],more:[bell(sand(-50,18),I+NS,4,1),mine([-3974.96,-1517.26,-20.76])]},
+    {name:'east-beach',n:2,roll:['land',2],spots:[mine(sand(84,16)),wire([-3818.03,-1586,SAND],1.215,4,1),mine(sand(56,14))],more:[bell([-3841.21,-1578.35,SAND],I+NS,4,1),mine(sand(98,14))]},
     // The ways round the prison, to its other doors.
-    {name:'round',n:2,spots:[bell(sand(-22,-24),I,4,1),wire(sand(30,-17),I+NS,4,-1),mine(sand(6,-36)),flash(sand(22,-34),I,4,1)],more:[mine(sand(-12,-36)),wire(sand(34,-6),I,4,1)]},
-    {name:'ends',n:2,spots:[wire(sand(-50,0),I+NS,4,1),mine([-3978.33,-1556.49,-20.99]),wire(sand(54,-2),I+NS,4,1),mine(sand(94,-22))],more:[flash(sand(-54,-14),I+NS,4,1),bell(sand(58,-16),I+NS,4,1)]},
+    {name:'round',n:2,spots:[bell([-3920,-1587.64,SAND],0.43,4,-1),wire([-3869.82,-1603.71,SAND],I+NS,4,1),mine([-3903.71,-1611.95,-20.82]),flash([-3885.77,-1616.67,-20.76],1.215,4,1)],more:[mine(sand(-12,-36)),wire([-3861.6,-1594.63,SAND],I+NS,4,-1)]},
+    {name:'ends',n:2,spots:[wire([-3935.45,-1554.16,SAND],I+NS,2.7,1),mine([-3978.33,-1556.49,-20.99]),wire(sand(54,-2),I+NS,4,1),mine([-3817.19,-1632.75,-20.76])],more:[flash([-3945.45,-1564.68,SAND],I+NS,4,-1),bell([-3847.41,-1615.16,SAND],3.572,4,-1)]},
     {name:'spit',n:2,roll:['off',0],spots:[mine([-4001.8,-1497.32,-21.38]),wire([-4017.47,-1483.53,-21.76],I+NS,4,-1),bell([-4034.97,-1468.91,-21.82],I+NS,4,-1),mine([-4048.98,-1451.48,-22])],more:[mine([-4008.84,-1486.19,-21.96]),flash([-4042.8,-1458.33,-22],I+NS,4,1)]}
   ],
   6:castle,
   7:[
     {name:'square',n:2,spots:[wire([2120,44],NS,4,1),mine([2090,36]),bell([2064,56],0,4,1)],more:[mine([2100,84]),flash([2068,72],0,4,1)]},
     {name:'lot',n:2,spots:[wire([1072,30],0,4,1),mine([1030,30]),bell([1050,16],NS,4,1)],more:[mine([1066,18]),wire([1032,18],NS,4,-1)]},
-    {name:'studio',n:3,till:'bang',spots:[mine([-190.5,-166]),wire([-190.5,-140],0,2.8,1),bell([-190.5,-78],0,2.8,-1),mine([-190,-52])],more:[flash([-190.5,-120,FLAG],NS,2.8,1),mine([-190.5,-186])]}
+    {name:'studio',n:3,till:'bang',spots:[mine([-190.5,-166]),wire([-190.5,-140],0,2.8,1),bell([-190.5,-78],0,2.8,-1),mine([-190,-52])],more:[flash([-190.5,-120,WALK],NS,2.8,1),mine([-190.5,-186])]}
   ],
   8:[
     {name:'doors',n:2,spots:[wire([-191,-112],0,2.6,-1),mine([-189,-74]),bell([-191,-45],0,2.6,-1)],more:[flash([-191,-20],0,2.6,-1)]},
-    {name:'park',n:3,spots:[wire([-210,-14,FLAG],NS,2.7,1),mine([-215,12]),bell([-242.16,-26.28,FLAG],NS,4,1),flash([-257,8],NS,4,-1),mine([-252,-22])],more:[mine([-222,-34]),wire([-214,28],NS,4,1),bell([-256,26],0,4,1)]},
-    {name:'avenue',n:2,till:'truoc-tram',spots:[wire([-244,-103],NS,3,1),mine([-262,-112]),flash([-272,-104],NS,3,1)],more:[bell([-254,-112],NS,3,-1),mine([-279,-113])]},
-    {name:'camp',n:2,spots:[mine([-272,6]),wire([-276,16],NS,4,1),bell([-270,-6],NS,4,1)],more:[mine([-266,14]),flash([-262,-8],NS,4,-1)]}
+    {name:'park',n:3,spots:[wire([-210,-14,WALK],NS,2.7,1),mine([-215,12]),bell([-242.16,-26.28,WALK],NS,4,1),flash([-257,8],NS,4,-1),mine([-252,-22])],more:[mine([-222,-34]),wire([-214,28],NS,4,1),bell([-256,26],0,4,1)]},
+    {name:'avenue',n:2,till:'truoc-tram',spots:[wire([-244,-102],NS,3,-1),mine([-262,-112]),flash([-272,-104],NS,3,1)],more:[bell([-254,-112],NS,3,-1),mine([-279,-113])]},
+    {name:'camp',n:2,spots:[mine([-265,2]),wire([-276,16],NS,4,1),bell([-270,-6],NS,4,1)],more:[mine([-266,14]),flash([-262,-8],NS,4,-1)]}
   ],
   9:[
     // By the gaps in the sides of each base; its gate is left clear.
-    {name:'fuel',n:2,spots:[wire(fuel(-23,-6),NS,4.5,1),mine(fuel(22.5,-8)),bell(fuel(1,-38),0,4.5,1)],more:[mine(fuel(-22,0)),flash([-760,633,FLAG],NS,2.7,1)]},
-    {name:'radar',n:2,spots:[wire(radar(-22,-8),NS,4.5,-1),mine(radar(22,-10)),bell(radar(1.4,-44),0,4,1)],more:[mine(radar(-21.6,-2)),flash([-681.4,479,FLAG],0,4,-1)]},
-    {name:'barracks',n:2,spots:[wire(barracks(-27,-8),NS,4.5,1),mine(barracks(26,-8)),bell(barracks(-9,26),0,4.5,1)],more:[mine(barracks(8,26)),flash([-522,790,FLAG],NS,2.7,1)]},
+    {name:'fuel',n:2,spots:[wire(fuel(-23,-6),NS,4.5,1),mine(fuel(22.5,-8)),bell(fuel(1,-38),0,4.5,1)],more:[mine(fuel(-22,0)),flash([-760,633,WALK],NS,2.7,1)]},
+    {name:'radar',n:2,spots:[wire(radar(-22,-8),NS,4.5,-1),mine(radar(22,-10)),bell(radar(1.4,-44),0,4,1)],more:[mine(radar(-21.6,-2)),flash([-681.4,479,WALK],0,4,-1)]},
+    {name:'barracks',n:2,spots:[wire(barracks(-27,-8),NS,4.5,1),mine(barracks(26,-8)),bell(barracks(-9,26),0,4.5,1)],more:[mine(barracks(8,26)),flash([-522,790,WALK],NS,2.7,1)]},
     {name:'power',n:1,spots:[wire(power(-24,-8),NS,4.5,1),mine(power(24,-6))],more:[bell(power(1,-38),0,4,1)]},
-    // On either side of the outer yard; the lane down its middle has one.
-    {name:'yard',n:3,spots:[wire([-721.46,778.06,FLAG],NS,5,1),mine([-689.9,772,FLAG]),bell(hq(14.4,-70),0,5,-1),mine(hq(-15,-66)),wire(hq(1.6,-79),0,4,1)],more:[flash([-721.35,762,-18.9],NS,5,-1),mine(hq(-1.8,-95)),wire([-690.25,756,FLAG],NS,5,1)]},
-    {name:'inner',n:1,till:'desk',spots:[flash([-690.65,850,-18.9],NS,5,1),mine([-721.5,850,FLAG])],more:[wire([-690.15,863,FLAG],NS,5,1)]}
+    // Down the paved middle of the yards: their sides are raised lawns.
+    {name:'yard',n:3,spots:[wire([-711.5,763],0,5,1),mine([-701,770.75]),bell(hq(14.4,-70),0,5,-1),mine(hq(-15,-66)),wire(hq(1.6,-79),0,4,1)],more:[flash([-702,755],0,5,-1),mine(hq(-1.8,-95)),wire([-712,739],0,5,1)]},
+    {name:'inner',n:1,till:'desk',spots:[flash([-701,849],0,4.5,1),mine([-711.5,843])],more:[wire([-711,861],0,5,-1)]}
   ],
   10:[
     // The lawn, on both sides of the lane from cover to cover.
-    {name:'lawn',n:4,spots:[mine(tower(168,-11)),wire(tower(158,12),NS,5,1),bell(tower(146,-13),NS,5,-1),mine(tower(133,11)),wire(tower(122,-12),NS,5,1),mine(tower(112,13))],more:[flash(tower(150,2),NS,4,1),mine(tower(128,-2)),wire(tower(172,14),NS,5,1),mine(tower(140,18))]},
-    {name:'feet',n:2,spots:[mine(tower(70,-14)),wire(tower(58,-12),NS,4,1),flash(tower(66,24),NS,4,1),mine(tower(54,31))],more:[bell(tower(48,-20),NS,4,-1),mine(tower(62,12))]},
-    {name:'camp',n:2,spots:[wire(tower(2,-40),NS,4.5,1),mine(tower(18,34)),bell(tower(-22,24),0,4.5,1)],more:[mine(tower(-18,-24)),wire(tower(0,42),NS,4.5,-1)]},
+    {name:'lawn',n:4,spots:[mine(foot(168,-11)),wire(foot(158,12),NS,5,1),bell(foot(146,-13),NS,5,-1),mine(foot(133,11)),wire(foot(122,-12),NS,5,1),mine(foot(112,13))],more:[flash(foot(148,9),NS,4,1),mine(foot(130,-8)),wire(foot(172,14),NS,5,1),mine(foot(140,18))]},
+    {name:'feet',n:2,spots:[mine(foot(70,-14)),wire(foot(58,-12),NS,4,1),flash(foot(66,24),NS,4,1),mine(foot(54,31))],more:[bell(foot(48,-20),NS,4,-1),mine(foot(62,12))]},
+    {name:'camp',n:2,spots:[wire(foot(2,-40),NS,4.5,1),mine(foot(18,34)),bell(foot(-22,24),0,4.5,1)],more:[mine(foot(-18,-24)),wire(foot(0,42),NS,4.5,-1)]},
     // Round the first platform, on the side where Vy is not yet to be seen.
-    {name:'north-ring',n:2,roll:['cell',0],spots:[wire([-545,1252,LEVEL.one],NS,2.6,1),mine([-537,1247,LEVEL.one]),flash([-523,1261,LEVEL.one],0,4,1)],more:[mine([-532.46,1264.56,LEVEL.one]),bell([-527,1257,LEVEL.one],NS,4,-1)]},
+    {name:'north-ring',n:2,roll:['cell',0],spots:[wire([-545,1252,LEVEL.one],NS,2.6,1),mine([-537,1247,LEVEL.one]),flash([-537.5,1252.4,LEVEL.one],0,2.6,-1)],more:[mine([-532.46,1264.56,LEVEL.one]),bell([-527,1257,LEVEL.one],NS,4,-1)]},
     {name:'south-ring',n:2,roll:['cell',1],spots:[wire([-545,1301.4,LEVEL.one],NS,2.6,1),mine([-537,1307,LEVEL.one]),flash([-523,1297,LEVEL.one],0,4,1)],more:[mine([-529.29,1290.69,LEVEL.one]),bell([-532,1299,LEVEL.one],0,3,1)]}
   ]
 }
