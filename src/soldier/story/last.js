@@ -9,11 +9,11 @@
 // anybody, nobody takes another along: to one after the other his card comes.
 //
 // const last = createLast(env); last.begin(facts, {late}) once the chapter is
-// done; last.tick(dt); last.read(input); last.reset(). While `last.on` there is
+// done, last.ready(facts) some time before; last.tick(dt); last.read(input); last.reset(). While `last.on` there is
 // no card; `last.free`: he may walk; `last.hush`: no music, else `last.mood`.
 import './last.css'
 import {createScreen} from '../film/screen.js'
-import {ASKS,HANDS,TIMES,passage} from './passage.js'
+import {ASKS,HANDS,SHOWN,TIMES,costs,passage} from './passage.js'
 import {lasts} from './director.js'
 import {beyond,comes,createWall} from './wall.js'
 import {still} from './stills.js'
@@ -47,7 +47,7 @@ export function sequence(p, {late = false} = {}) {
    what it draws with. `left`: how long, at the latest, till all in the room have. */
 export function createLast(env, {screenOf = createScreen,wallOf = createWall,picture = still} = {}) {
   const {ctx,motor,lens,crew,squad} = env, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
-  const state = {on:false,free:false,hush:false,mood:'sorrow',begin,tick,read,reset,get step() { return list[k] ?? null },get wall() { return wall },get left() { return age < 0 ? 0 : Math.max(0,LIMIT-age) },facts:null}
+  const state = {on:false,free:false,hush:false,mood:'sorrow',ready,begin,tick,read,reset,get step() { return list[k] ?? null },get wall() { return wall },get left() { return age < 0 ? 0 : Math.max(0,LIMIT-age) },facts:null}
   let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0, named = 0, spoken = -1
   // Held on from one thing into the next it leaves out only the first.
   const push = e => { if (!state.on || e.code !== 'Enter') return; down = e.type === 'keydown' && (down || !e.repeat); e.preventDefault(); e.stopPropagation() }
@@ -61,6 +61,10 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     for (const type of ['keydown','keyup']) addEventListener(type,push,true)
     for (const b of [screen.leave,screen.button]) for (const type of ['pointerdown','pointerup','pointerleave']) b.addEventListener(type,touched)
   }
+  // The pictures there may be, fetched while the chapter is on.
+  const kept = new Map(), pictureOf = id => kept.get(id) ?? kept.set(id,picture(id)).get(id)
+  let got = false
+  function ready(facts) { if (got) return; got = true; for (const c of costs(facts)) if (SHOWN.includes(c.id)) pictureOf(c.id).decode?.().catch(() => {}) }
   function begin(facts, {late = false} = {}) {
     if (state.on) return
     if (!screen) build()
@@ -101,7 +105,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     document.body.classList.toggle('last-walk',walks)
     screen.dark(s.kind === 'out' || s.kind === 'word' ? 0 : 1)
     // It lies over the dark, and goes back into it.
-    if (s.kind === 'picture') frame.replaceChildren(shown = picture(s.id))
+    if (s.kind === 'picture') frame.replaceChildren(shown = pictureOf(s.id))
   }
   function finish() {
     env.over?.()

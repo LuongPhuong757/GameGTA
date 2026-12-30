@@ -63,11 +63,11 @@ function clouds(wide = 96, high = 192) {
 }
 
 /* `env`: {chapter: its number, squad, crew, speech, play: (cue) into the
-   page's sound, mouse: (on) the cursor is free, begun: it is to be shown now}. */
+   page's sound, mouse: (on) the cursor is free}. */
 export function createClosing(env, {screenOf = createScreen,imageOf = () => new Image()} = {}) {
   const {squad,crew,speech} = env, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const kept = new Map(), down = new Set()
-  let screen = null, frame = null, views = [], score = null, t = 0, k = -1, line = null, held = 0, asks = new Set(), asked = 0, mine = false, told = 0, waits = 0, facts = null, looked = 0
+  let screen = null, frame = null, views = [], score = null, t = 0, k = -1, line = null, held = 0, asks = new Set(), asked = 0, mine = false, told = 0, waits = 0, looked = 0, lent = false
   const state = {on:false,told:false,ready,begin,tick,read,reset,hear,get covered() { return state.on && !waits && t > .45 },get t() { return t },get score() { return score },get scene() { return score?.scenes[k]?.id ?? null },
     // For the tools: to a moment of it, and it stands still there.
     frozen:false,seek(to) { t = to; state.frozen = true; draw() }}
@@ -125,7 +125,6 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
     if (late && !squad.following) return false
     if (!screen) build()
     score = next
-    facts = now
     Object.assign(state,{on:true,frozen:false})
     t = held = told = asked = 0
     k = -1
@@ -143,7 +142,8 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
     speech?.ready?.(score.lines.map(l => [l.who,l.text]))
     views = score.scenes.map(viewOf)
     frame.replaceChildren(...views.map(v => v.root))
-    env.mouse?.(true)
+    // The cursor, for the button.
+    lent = !!env.mouse?.(true)
     screen.show(true)
     screen.dark(0)
   }
@@ -160,6 +160,7 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
     waits = 0
     down.clear()
     views = []
+    if (lent) { lent = false; env.mouse(false) }
     frame.replaceChildren()
     screen.say(null)
     screen.show(false)

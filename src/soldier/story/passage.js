@@ -133,4 +133,5 @@ export const WORDS = [
   {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
   {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
   {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]
-export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
+// What one passage has that another has not: its pictures, who asks, how full the wall is.
+export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nobody',p.full].join(' ')
