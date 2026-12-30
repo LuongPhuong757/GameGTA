@@ -113,13 +113,13 @@ export const five = {
       ['Cắt','Sáng nay cô không hát.'],[null,'',null,{for:3}],['Vy','Hai tốp canh trên bờ. Hết.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
       ['Vy','Tôi gọi Út ba lần, lần nào nó cũng tắt máy. Hai tốp canh trên bờ, tự anh lo.']]},
-    // The twelve of chapter 3: gone, there is no one on the river to say who comes.
+    // The six of chapter 3: gone, there is no one on the river to say who comes.
     {kind:'talk',when:{barge:'lost'},lines:[
       ['Vy','Không còn ai ngoài sông báo tin cho ta. Trên bờ còn một tốp nữa, tôi mới thấy.']]},
     ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:[...OF_THEM,...DEEP],lines:[line,...more]})),
     {kind:'talk',when:{barge:'saved'},gift:{kind:'cover',id:'isle-barge'},lines:[
-      ['Người lái đò','Đêm qua chúng tôi chèo ra bãi, giấu cho anh một thùng. Mười hai người góp, tôi đếm hai lần.'],
-      ['Người lái đò','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
+      ['Ông Tư','Đêm qua chúng tôi chèo ra bãi, giấu cho anh một thùng. Sáu người góp, tôi đếm hai lần.'],
+      ['Ông Tư','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
     ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines,
       ['Vy','Cửa nào cũng khoá. Tên mũ xanh dương trước cửa chính giữ chìa: hạ hắn, lấy chìa mà mở.'],

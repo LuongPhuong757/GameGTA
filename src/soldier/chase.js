@@ -58,6 +58,8 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
   let q = null, at = -1, r = null, way = null, on = false, men = [], clock = 0, shown = 0, run = 0, y = 0, told = null, behind = false, leap = 0, struck = 0
   // Her drums afloat, {id, x, z, t, hit}; which are still to be thrown; those
   // this player has run into; whether he was told of them, and that she tires.
+  // How long she has waited for them (`waits`), and whether she does.
+  let held = 0, idle = false, startled = false
   let drums = [], due = [], met = new Set(), warned = false, tired = false, looked = 0
   const roadOf = o => { if (!roads.has(o.way)) roads.set(o.way,road(o.way)); return roads.get(o.way) }
   const floor = (x, z, from) => motor.feet.below(x,from+1,z,3.4)?.y ?? from
@@ -68,7 +70,8 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
     r = roadOf(o)
     q = fresh(o,r)
     at = index
-    on = behind = false
+    on = behind = idle = startled = false
+    held = 0
     shown = run = leap = struck = 0
     if (q.who === 'boat') {
       // More rifles, more of her to shoot away.
@@ -150,11 +153,12 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
   const tell = (head, line, cue, time = 3) => { const news = {head,line,time}; battle.news = news; if (cue) say(cue); battle.told?.({news,...cue && {cue}}) }
   function step(dt, now, story) {
     clock += dt
-    if (quarry.following) return shadow(dt)
     const beat = story.beat, is = beat?.kind === 'chase' && beat.quarry ? beat.quarry : null
+    if (quarry.following) { idle = !!is?.waits && !!q && at === now.at && !on && !q.caught; return shadow(dt) }
     if (is) {
       if (at !== now.at) put(is,now.at)
-      if (!on && !q.caught) {
+      idle = !on && !q.caught && waits(is,dt)
+      if (!on && !q.caught && !idle) {
         on = true
         for (const m of men) if (lives(m)) m.man.safe = m.seat === 0
         if (q.who === 'boat') tell('Đuổi theo ca nô',HOW(crew.list.length < 2),'wave',4)
@@ -165,6 +169,11 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
       const k = QUIET.includes(beat?.kind) && !now.done ? story.next : -1, next = chapter.beats[k]
       if (next?.kind === 'chase' && next.quarry && crew.off(...next.quarry.way[0]) < 300) { if (at !== k) put(next.quarry,k) }
       else if (q) clear()
+      // Long before that she lies at her berth, with no one aboard yet.
+      if (!q && b && b.sunk >= 0 && !now.done) {
+        const o = chapter.beats[story.soon?.('chase') ?? -1]?.quarry
+        if (o?.waits && crew.off(...o.way[0]) < 400) { const p = along(roadOf(o),0); Object.assign(b,launch({kind:'boat',x:p.x,z:p.z,yaw:p.yaw},b.id),{helm:null,swift:SWIFT}); b.taken = true }
+      }
     } else if (now.at < at || now.at > at && crew.off(q.x,q.z) > (q.who === 'boat' ? AFAR : GONE)) clear()
     if (!q) return
     up.length = 0
@@ -172,6 +181,14 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
     if (q.who === 'boat') sail(dt); else foot(dt)
     if (on && !q.caught && !q.lost && !behind && q.away > 0) { behind = true; tell('Sắp mất dấu','Chạy nhanh lên','wave',2) }
     if (q.away === 0) behind = false
+  }
+
+  // Whether she still lies there for them: a while in any case, and then till
+  // one of them comes after her, or she is shot at.
+  function waits({waits:list}, dt) {
+    if (!list) return false
+    if (battle.state !== 'lost') held += dt
+    return held < list[0] || held < list[1] && !startled && crew.off(q.x,q.z) > 20 && !boats.fleet.some(o => o !== b && !o.foe && o.seats?.some(s => s !== null))
   }
 
   // ---- on foot ---------------------------------------------------------------
@@ -294,6 +311,7 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
   // player. He who steers a boat has no hand free for his rifle.
   function strike(damage, how, mine) {
     if (how === 'drum') return burstDrum(damage)
+    if (idle && damage > 0) startled = true
     if (!q || q.who !== 'boat' || !on || q.caught || q.sunk >= 0 || !(damage > 0) || !(damage < 400)) return
     if (how === 'ram') { if (ram(q,damage)) goUp(mine) }
     else if (how === 'bank') { if (strand(q,damage)) goUp(false) }
@@ -368,11 +386,19 @@ export function createQuarry(ctx, {chapter, kit, marks, motor, crew, foes, boats
     state:beat => q && on && beat.quarry === way ? {share:q.sunk >= 0 ? q.s/r.long : q.share,lost:q.lost,caught:q.caught} : {share:0,lost:false,caught:false},
     // Where he is, for the arrow and the maps, and the line on top.
     // None while she goes down with nothing to be had of her.
-    get at() { return q && on && !(q.sunk >= 0 && (!q.load || q.sunk < RISE-.6)) ? {x:q.x,y:q.who === 'boat' ? WATER+.4 : y,z:q.z} : null },
+    get at() { return q && (on || idle) && !(q.sunk >= 0 && (!q.load || q.sunk < RISE-.6)) ? {x:q.x,y:q.who === 'boat' ? WATER+.4 : y,z:q.z} : null },
     get late() { return !!q && q.away > 0 },
     // What is to be done, where that is no longer what the beat says.
-    get goal() { return q && on && q.sunk >= 0 && q.load || null },
-    words:() => q && on ? words(q,Math.hypot(q.x-motor.position.x,q.z-motor.position.z),crew.list.length) : ' ',
+    get goal() { return q && on && q.sunk >= 0 && q.load || quarry.board && way.board || null },
+    // The nearest boat with a place in it, for one who has none, while she is
+    // to be gone after: {x, y, z}, or null.
+    get board() {
+      if (!q || !(on || idle) || !way?.board || q.sunk >= 0 || q.caught || boats.boat) return null
+      const p = motor.position, off = o => Math.hypot(o.x-p.x,o.z-p.z), free = boats.fleet.filter(o => o !== b && !o.foe && o.sunk < 0 && !(o.fire >= 0) && o.seats?.includes(null) && off(o) < 260)
+      const o = free.reduce((a,c) => !a || off(c) < off(a) ? c : a,null)
+      return o && {x:o.x,y:WATER+.4,z:o.z}
+    },
+    words:() => idle ? 'Cách '+Math.round(Math.hypot(q.x-motor.position.x,q.z-motor.position.z))+' m · Hắn đang nổ máy' : q && on ? words(q,Math.hypot(q.x-motor.position.x,q.z-motor.position.z),crew.list.length) : ' ',
     // From another machine: a round of one of the squad's in her, their boat's
     // bow (`how` 'ram', if one of them is near enough), or a drum run into.
     harm(damage, how = 'shot') {

@@ -90,7 +90,7 @@ test('his last words wait till the shooting is over, but not for ever', () => {
 // ---- the people ---------------------------------------------------------------------
 test('told of before they are met: the seven, six o\'clock, the brother and his roof, the coffee, the lift, the tune', () => {
   for (const rolls of ways[1]) for (const pick of [0,1]) {
-    const {said} = play(one,{},{rolls,pick}), at = re => said.findIndex(l => re.test(l.text)), order = [/số bảy nào cũng gạch hai gạch/,/lúc sáu giờ/,/"Ăn sáng chưa\?"/,/thằng Út/,/Là Lâm!/]
+    const {said} = play(one,{},{rolls,pick}), at = re => said.findIndex(l => re.test(l.text)), order = [/số bảy nào cũng gạch hai gạch/,/lúc sáu giờ/,/"Ăn sáng chưa\?"/,/thằng Út/,/Là Lâm,/]
     const found = order.map(at)
     assert.ok(found.every((k,n) => k >= 0 && k > (found[n-1] ?? -1)),found.join())
     assert.equal(said.findIndex(l => /Lâm/.test(l.text)),found.at(-1),'no name before she knows the voice')
@@ -118,10 +118,10 @@ test('Lâm dead: he is silent, one thing is left of him, then quiet; the next mo
   assert.ok(!run.said.some(l => /cà phê/.test(l.text)) && alive.said.filter(l => /cà phê/.test(l.text)).length === 2)
   assert.match(run.said.at(-1).text,/anh gọi tôi đi/)
 })
-test('the twelve: one of them has a name before the riddle, and when they are lost it is quiet before the next order', () => {
-  const lost = play(three,{},{dull:true}), saved = play(three), named = run => run.said.findIndex(l => /Ông Tư/.test(l.text))
+test('the six: one of them has a name before the riddle, and when they are lost it is quiet before the next order', () => {
+  const lost = play(three,{},{dull:true}), saved = play(three), named = run => run.said.findIndex(l => /ông Tư/i.test(l.text))
   for (const run of [lost,saved]) assert.ok(named(run) >= 0 && run.said[named(run)].at < three.beats.findIndex(b => b.kind === 'solve'))
-  assert.ok(!lost.said.some(l => l.who === 'Người lái đò') && saved.said.some(l => l.who === 'Người lái đò'))
+  assert.ok(!lost.said.some(l => l.who === 'Ông Tư') && saved.said.some(l => l.who === 'Ông Tư'))
   const b = lost.played[lost.played.findIndex(b => b.kind === 'solve')+1]
   assert.ok(b.kind === 'talk' && spoken(b.lines,{}).filter(([who,,how]) => who === null && how.for >= 4).length === 2)
 })

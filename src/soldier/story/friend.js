@@ -37,7 +37,10 @@ export function createPerson(ctx, seed, yaw = 0) {
   // cannot be had, another's does.
   if (ctx.kit && HEROES[seed]) attire(actor,seed), createHero(ctx,HEROES[seed],data).then(h => { hero = h; real?.draw(list,0) },error => console.warn('hero',error))
   ctx.kit?.then(kit => { if (kit) { real = bodies(ctx,kit,sheet,1); real.dress(list,1) } })
-  return {actor,shade,get ready() { return !!(hero ?? real ?? plain) },get hero() { return hero },
+  return {actor,shade,
+    // Where his joints are as he was last drawn (pose.js), for what he wears.
+    joints(into) { into.forEach((m,j) => { const k = 12*j; m.set(data[k],data[k+1],data[k+2],data[k+3],data[k+4],data[k+5],data[k+6],data[k+7],data[k+8],data[k+9],data[k+10],data[k+11],0,0,0,1) }) },
+    get ready() { return !!(hero ?? real ?? plain) },get hero() { return hero },
     hide() { shade.visible = false; hero?.hide(); real?.draw(list,0); plain?.update(0,[],() => {}) },
     draw(clock, role = null, share = 0) {
       const was = actor.role
@@ -48,6 +51,7 @@ export function createPerson(ctx, seed, yaw = 0) {
         if (role && share > .5) actor.role = role
         actor.distance = 0
         plain.update(clock,list,() => {})
+        paletteRow(actor,0,data,clock)
         Object.assign(actor,{role:was,distance:far})
         return
       }

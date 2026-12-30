@@ -108,7 +108,7 @@ export const four = {
     {kind:'go',save:true,timed:true,roll:['road',1],sides:[[-568,-700]],...GATE,at:UT,lines:[
       ['Vy','Thông rồi. Kyoto ở cuối đường, coi chừng còn một tốp trước cổng.']]},
     {kind:'talk',when:{barge:'saved'},lines:[
-      ['Người lái đò','Người trên sà lan vừa đốt pháo ngoài bờ sông. Vài tên gác cổng chạy ra đó rồi.']]},
+      ['Ông Tư','Người trên sà lan vừa đốt pháo ngoài bờ sông. Vài tên gác cổng chạy ra đó rồi.']]},
 
     // The lane, and the man at the device.
     ...SETS.flatMap((s,k) => [

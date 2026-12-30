@@ -27,7 +27,7 @@ test('Numbers and signs are said as one says them',() => {
 test('Everyone who speaks has a voice, and the five of the user\'s choice are nobody else\'s',() => {
   assert.deepEqual(odd,[])
   for (const l of lines) assert.ok(l.voice,l.who)
-  const own = ['Trúc Ly','Quốc Tuấn','Thiện Minh','Xuân Vĩnh','Hải Đăng']
+  const own = ['Ngọc Huyền','Quốc Tuấn','Thiện Minh','Xuân Vĩnh','Hải Đăng']
   for (const v of own) assert.equal(Object.values(CAST).filter(o => o === v).length,1,v)
   for (const [other,who] of Object.entries(SAME)) assert.equal(voiceOf(other),CAST[who])
   for (const [other,who] of Object.entries(ALIAS)) assert.equal(keyOf(other,'a'),keyOf(who,'a'))

@@ -135,7 +135,7 @@ test('her ways are open water, wide of every shore, pier and wall', () => {
   assert.ok(!banks.free(16,-2050,3) && !banks.free(-560,-1900,3) && !banks.free(34,-2135,3),'what stands there is known')
   for (const [k,way] of RUNS.entries()) {
     const r = road(way)
-    for (let s = 0; s <= r.long; s += 2) { const p = along(r,s); assert.ok(banks.free(p.x,p.z,s < 60 ? 7 : 25),`${k}: at ${s} m, ${p.x}, ${p.z}`) }
+    for (let s = 0; s <= r.long; s += 2) { const p = along(r,s); assert.ok(banks.free(p.x,p.z,s < 10 ? 2.4 : s < 60 ? 7 : 25),`${k}: at ${s} m, ${p.x}, ${p.z}`) }
   }
 })
 const behind = d => (q, b) => ({x:b.x-Math.sin(b.yaw)*d,z:b.z-Math.cos(b.yaw)*d})
@@ -270,6 +270,43 @@ function stage(beats = chapter) {
     }
   }}
 }
+// The officer's boat as chapter 3 has it: she lies there, and waits.
+const berthed = (waits = [8,45]) => {
+  const s = stage({beats:[{kind:'go',save:true,goal:'Đi',place:'a',on:[78,-1900]},{kind:'break',save:true,what:'pier',goal:'Phá cổng'},{kind:'chase',save:true,goal:'Đuổi',quarry:{who:'boat',way:RUNS[0],men:2,waits,board:'Lên ca nô',name:'Ca nô của hắn'}},{kind:'talk',lines:[['Vy','x']]}]})
+  s.mine = launch({kind:'boat',x:88.5,z:-2024.5,yaw:0}); s.mine.seats = [null,null]
+  s.boats.fleet.unshift(s.mine)
+  s.motor.position.set(78,-19.2,-1960)
+  s.run(.2)
+  return s
+}
+test('she lies at her berth long before, waits for them to find a boat, and shows them the way to it', () => {
+  const s = berthed(), {story,quarry,b,motor,mine,boats,battle} = s
+  assert.ok(b.sunk < 0 && !quarry.now,'there, and no one aboard')
+  motor.position.set(78,-19.2,-1900); s.run(.2)
+  motor.position.set(78,-19.2,-1985); s.run(.2)
+  assert.ok(story.beat.kind === 'break' && quarry.now && s.foes.men.some(m => m.on))
+  story.now.broken.pier = 1
+  s.run(20)
+  assert.equal(story.beat.kind,'chase')
+  assert.ok(Math.abs(b.f) < .1 && b.z > -2076 && !quarry.now.away)
+  const goal = seek({story,battle,p:motor.position,quarry})
+  assert.deepEqual([goal.x,goal.z,goal.name,goal.arrow],[88.5,-2024.5,'Lên ca nô',true])
+  assert.equal(quarry.at.z,b.z)
+  assert.match(quarry.words(),/Hắn đang nổ máy$/)
+  // One of them has found one: she is off, and the arrow is over her.
+  mine.seats[0] = 1; boats.boat = mine
+  s.run(1)
+  assert.ok(quarry.board === null && quarry.goal === null && quarry.now.v > 0)
+  assert.equal(seek({story,battle,p:motor.position,quarry}).name,'Đuổi')
+  s.run(5)
+  assert.ok(b.z < -2080)
+})
+test('she does not wait for ever, nor for one who shoots at her, nor goes in the first moments', () => {
+  const till = act => { const s = berthed(); s.motor.position.set(78,-19.2,-1900); s.run(.2); s.motor.position.set(78,-19.2,-1985); s.story.now.broken.pier = 1; s.run(.1); act?.(s); let t = 0; while (s.quarry.words().includes('nổ máy') && t < 90) { s.run(.5); t += .5 } return t }
+  assert.ok(Math.abs(till()-45) < 2.5)
+  assert.ok(Math.abs(till(s => s.b.foe(20,'shot'))-8) < 1.5)
+  assert.ok(Math.abs(till(s => { s.mine.seats[0] = 1 })-8) < 1.5)
+})
 test('no chapter without one is burdened with it', () => {
   assert.equal(createQuarry({},{chapter:{beats:[{kind:'go'}]}}),null)
   assert.deepEqual(berths({beats:[{kind:'go'}]}),[])

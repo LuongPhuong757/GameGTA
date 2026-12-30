@@ -12,7 +12,7 @@
 //   canal   'open' | 'shut'      2: the gates: Lâm goes by water, a boat brings
 //                                things in 4; or only the road is left, and in 3
 //                                they wait at the way in
-//   barge   'saved' | 'lost'     3: the boat with the bomb: the twelve aboard, old
+//   barge   'saved' | 'lost'     3: the boat with the bomb: the six aboard, old
 //                                Tư the ferryman among them, help in 5, 6, 7; or
 //                                are dead, and there are more on the shores
 //   book    'read' | 'lost'      4: the ledger, whole or half a page: in 5 the
