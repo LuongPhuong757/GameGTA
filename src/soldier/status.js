@@ -328,7 +328,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     i.getAnimations?.().forEach(a => { a.cancel(); a.play() })
   }
   // How far the one is that he has his hands on; else how many are done.
-  const wiping = (b, now, id) => { const n = now.hands?.[id], left = unwiped(b,now).length; return n ? Math.floor(n*100)+'%' : 'Còn '+left+' cửa' }
+  const wiping = (b, now, id) => { const n = now.hands?.[id], left = unwiped(b,now).length; return n ? Math.floor(n*100)+'%' : 'Còn '+left+' '+(b.of ?? 'cửa') }
   function tell(down) {
     const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(story.titled ? 0 : 5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)

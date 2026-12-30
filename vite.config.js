@@ -28,8 +28,11 @@ const site={
   // share/icon-16.png, -32.png, -48.png and -512.jpg
   icon:'share/icon',
   color:'#18152f',
+  // Where this copy is kept, for link previews (SITE_ORIGIN=https://...). Without
+  // one they carry its name and words alone, and no one else's address.
+  home:process.env.SITE_ORIGIN??'',
   // The X account credited on cards. Optional.
-  handle:'@earthtojake',
+  handle:'',
   // On X the link plays the game inside the post, framed at this size (the
   // share image's shape). Set it to null for a large image card instead.
   player:{width:1200,height:630}
@@ -46,8 +49,11 @@ const escape=text=>String(text).replace(/&/g,'&amp;').replace(/"/g,'&quot;').rep
 
 // The page's tags, for search results and link previews.
 function head(version){
-  const url=site.origin+'/'
-  const image=site.origin+'/share.jpg?v='+version
+  if(!site.home)return [['name','description',site.description],['property','og:type','website'],['property','og:site_name',site.name],
+    ['property','og:title',site.name],['property','og:description',site.description],['name','twitter:card','summary']]
+    .map(([key,name,value])=>`<meta ${key}="${name}" content="${escape(value)}">`).join('\n')
+  const url=site.home+'/'
+  const image=site.home+'/share.jpg?v='+version
   const {player}=site
   const tags=[
     ['name','description',site.description],

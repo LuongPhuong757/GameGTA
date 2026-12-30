@@ -108,7 +108,7 @@ export const seven = {
     out(1,HURT,{n:1,men:2,at:[.45]},[[3700,101.2]],[LOST]),
     past(null,{brother:'friend'},[
       ['Em trai Vy','Anh Cắt, chốt đại lộ là người của em. Em dẹp khối bê tông rồi, cứ chạy thẳng!'],
-      ['Em trai Vy','Tìm chị Vy giúp em. Lần này đến lượt em cõng chị.']]),
+      ['Em trai Vy','Tìm chị Vy giúp em. Hồi bé toàn chị đi tìm em thôi.']]),
     ...WAYS.flatMap(([a,b],k) => [
       ...ABOARD.map(([who,is]) => past(k,{brother:['bound','dead',null],...is},[[who,a]])),
       past(k,{brother:['bound','dead',null],...NONE,barge:'saved'},[['Ông cụ lái đò',b]]),

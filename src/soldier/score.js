@@ -10,6 +10,7 @@
 // goes and the one that comes. A piece is fetched when it is first wanted, or
 // a little before, after everything else the page asks for; and half a minute of
 // it at a time (scripts/pieces.mjs), for the friends all load it over one home's line.
+// The first of it is in the browser by then (larder.js).
 //
 // score.step(dt, {mood, talk, said, quiet}) each tick: `mood`, what mood.js
 // says; `talk`, someone has something to say; `said`, a voice is heard, or
@@ -56,18 +57,17 @@ export const FADE = {in:2.5,out:2.5,fight:1.5,after:3,sorrow:3,gone:.8}, STILL =
 // time; a piece goes on where it was if that is not longer ago than BACK; and
 // LINGER after the last word the player's radio may be heard again.
 const PAD = .15, JOIN = .04, AHEAD = 5, BACK = 90, LINGER = 4, KEPT = 5
-// The next file of a piece is fetched so many parts before its first is decoded.
-const EARLY = 2
+// The next file of a piece is fetched so many parts before its first is decoded:
+// over twenty seconds, for a line that is held back while the room plays.
+const EARLY = 3
 export const pieceFile = (file, k) => file.replace(/\.bin$/,'-'+k+'.bin')
-// What is about to be wanted, soon after the start.
-const SOON = ['fight','tense','tender']
 const home = name => new URL('music/'+name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
 
 /* `ctx`: () => the page's audio context, or null while there is no sound;
    `wanted`: () => whether music is on; `chapter`: its number. */
 export function createScore({ctx, wanted = () => true, chapter = 1, get = url => again(url,{priority:'low'}), url = home, table = PIECES}) {
   const packs = new Map(), left = new Map()
-  let desk = null, now = null, going = [], mood, held = false, time = 0, from = 0, talked = 0, fired = 0, spoken = 0, soon = 0, dip = 1, cut = 0, turn = 0
+  let desk = null, now = null, going = [], mood, held = false, time = 0, from = 0, talked = 0, fired = 0, spoken = 0, dip = 1, cut = 0, turn = 0
   const score = {on:false,step,hold,shot() { fired = FIRES },ready:bring,
     get playing() { return now?.name ?? null },get mood() { return mood ?? null },get level() { return now ? now.want*dip : 0 },
     // For the tools: how many recordings are held, decoded or not, in bytes.
@@ -218,8 +218,6 @@ export function createScore({ctx, wanted = () => true, chapter = 1, get = url =>
       const under = spoken > 0, less = gainOf((under ? UNDER.words-UNDER.still-DIPPED : 0)+(fired > 0 ? UNDER.shot : 0)), words = under ? UNDER.dip : 0
       if (less !== dip) { desk.all.gain.setTargetAtTime(less,bell.currentTime,(less < dip ? FALL : RISE)/3); dip = less }
       if (words !== cut) { cut = words; desk.words.gain.setTargetAtTime(words,bell.currentTime,(words ? FALL : RISE)/3) }
-      // What is likely next, one at a time, once this one is well under way.
-      if ((soon += dt) > 6) { soon = 0; const next = SOON.map(m => pieceOf(m,chapter)).find(n => !packs.get(n)); if (next && ![...packs.values()].some(p => p.busy)) bring(next) }
     }
   }
   function hold(on) {

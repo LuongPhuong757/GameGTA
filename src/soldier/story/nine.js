@@ -63,7 +63,9 @@ const first = id => ({kind:'break',save:true,when:{wing:id},post:id,what:id,goal
 // The other two at once, against the clock.
 const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện binh tới',radar:'Cho nổ kho xăng và doanh trại, trước khi viện binh tới',barracks:'Phá kho xăng và đài liên lạc, trước khi viện binh tới'}
 const both = (id, more) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:LEFT[id],
-  lines:[['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
+  // What the forty were to Khôi, before their caps are seen: on the way there.
+  lines:[...QUARTERS[id].fell,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.'],
+    ['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.'],['Cắt','Sao hồi đó thầy không nói?'],['Khôi','Có ai hỏi đâu, Cắt.']],
   open:[...rest(id).map(k => ({id:k,lines:QUARTERS[k].fell})),{id:'power',lines:[['Cắt','Đèn Tổng hành dinh tắt hết rồi! Khóa điện nhả ra, cổng tây đang mở.']]}],
   count:[[['Khôi','Bẻ từng ngón tay trước, rồi mới đến cánh tay. Bài đó tôi dạy.']]],...more})
 
@@ -122,9 +124,6 @@ export const nine = {
       {id:'radar',title:'Đài liên lạc',text:'Không ai gọi được viện binh, tháp canh hết bắn tỉa.'},
       {id:'barracks',title:'Doanh trại',text:'Mọi nơi khác bớt một phần ba lính, không còn khiên.'}]},
     ...IDS.map(first),
-    // What the forty were to him, before their caps are seen.
-    ...IDS.map(id => ({kind:'talk',hush:true,when:{wing:id},lines:[...QUARTERS[id].fell,
-      ['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.'],['Cắt','Sao hồi đó thầy không nói?'],['Khôi','Có ai hỏi đâu, Cắt.']]})),
     both('fuel',{force:{waves:2,shooters:2,skill:1.02,shields:1,roles:['rush','medic']}}),
     both('radar',{}),
     both('barracks',{force:{waves:2,shooters:2,skill:1,roles:['rush','bomber']}}),

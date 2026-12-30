@@ -66,6 +66,7 @@ import {BRIDGES} from './film/script.js'
 import {createCrew,strength} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
 import {SOONER,createScore} from './score.js'
+import {createLarder,stock} from './larder.js'
 import {bridgeTone,createKeeper,createWatch,moodOf} from './mood.js'
 import {createSquad,modeOf} from '../squad/index.js'
 import {createSquadHud} from '../squad/hud.js'
@@ -118,7 +119,14 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // `bell`: the audio context, while there is sound to be heard.
   const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null})
   const score = voice.score = createScore({ctx:() => voice.bell?.() ?? null,wanted:() => voice.tunes?.() ?? true,chapter:endless ? 1 : chapter.number})
-  speech.load = () => { if (!endless && speech.on) speech.fetch(['c'+chapter.number,'all']) }
+  // What will be heard is laid in from the waiting room on (larder.js); `filmed`: the music of its film.
+  const larder = createLarder({busy:() => ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true})
+  speech.load = async () => {
+    const {voices,music} = heard(), n = endless ? 1 : chapter.number
+    // Those of the film first: it is the first that is heard.
+    if (voices) await speech.fetch([...film ? ['film'] : [],'c'+n,'all'])
+    return larder.lay(stock(n,{film:filmed,voices:false,music}))
+  }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
   // Before the march: the drums are solids of the street's.
   const drums = createDrums(ctx), kerb = looseSolids(ctx), hulls = hullSolids(ctx)
@@ -221,7 +229,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // What the enemy has laid on the way there (story/traps.js, trap-zones.js).
   const traps = !endless && ZONES[chapter.number]?.length ? createTraps(ctx,{zones:ZONES[chapter.number],beats:chapter.beats,crew,marks,wrecks,battle,foes,say,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
-  let start = null, spoken = 0, beat = -1, film = null, last = null, coda = null
+  let start = null, spoken = 0, beat = -1, film = null, last = null, coda = null, stored = false
   // The pictures of the end are fetched from the last thing on that there is to
   // do, with some talk still to come: not a byte of them any sooner.
   const soon = endless ? 0 : chapter.beats.findLastIndex(b => b.kind !== 'talk')
@@ -399,6 +407,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   fired.push(score.shot)
   function play(dt) {
     const said = speech.due < SOONER || speech.soft
+    // The next chapter's, once this one is over: before its card, while nobody fights.
+    if (story?.now.done && !stored && chapter.number < 10) { stored = true; larder.lay(stock(chapter.number+1,heard())) }
     score.step(dt,{mood:keeper(dt,moodOf(feel(dt))),talk:!!story?.now.line || speech.busy || said,said,quiet:voice.radio?.()})
   }
   const dipped = [true,true]
