@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PerspectiveCamera,Scene,ShaderMaterial,Vector3} from 'three'
 import {readKit} from '../src/render/kit.js'
-import {createCrowd} from '../src/soldier/story/crowd.js'
+import {createCrowd,OUT,SEVEN} from '../src/soldier/story/crowd.js'
 import {seven} from '../src/soldier/story/seven.js'
-import {LAUNCH,OUT,SEVEN,scene as sceneOf7} from '../src/soldier/story/seven-scene.js'
+import {LAUNCH,scene as sceneOf7} from '../src/soldier/story/seven-scene.js'
 import {LAKE,ROCK} from '../src/island/sights/zones.js'
 
 const wash = readFileSync('src/render/wash.frag','utf8'), bin = readFileSync('data/street/kit.bin'), kit = readKit(bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.length))
@@ -59,4 +59,24 @@ test('chapter 7: as many by the bus as are said to be, those in it seen till it 
   assert.ok(Math.hypot(boat.position.x-LAUNCH.in[0],boat.position.z-LAUNCH.in[1]) < .2)
   // Whoever joins later, or comes back, finds her there.
   s.reset(now({})); s.step(.1,now({ha:'alive'},{at:at+9}),story); assert.ok(Math.abs(boat.position.z-LAUNCH.in[1]) < .2)
+})
+
+test('chapter 9: the same seven are where they are met, and by their horns from the assault on; with another company nobody is', async () => {
+  const {nine} = await import('../src/soldier/story/nine.js'), {scene} = await import('../src/soldier/story/nine-scene.js'), {HORNS,MEET,WALL} = await import('../src/soldier/story/headquarters.js')
+  const ctx = {...world(),lamps:[]}, motor = {position:new Vector3(0,-19.2,0),feet:{below:() => null}}
+  let s = null
+  const camps = {list:['h','fuel','radar','barracks','power'].map(id => ({id,owner:'mine',work:[0,0,0],down:[],x:9999,z:9999})),site:c => ({tasks:[],teams:[],...c}),light() {}}, foes = {men:[],hunters:0,dismiss() {},gate:() => null}
+  s = scene({ctx,kit:{},motor,camps,foes,crew:{list:[],self:null,off:() => 999,up:() => []},battle:{state:'calm'},wrecks:{burst() {}}})
+  await ctx.kit; await null
+  ctx.camera.position.set(WALL.x,-17,WALL.z-8)
+  const story = {chapter:nine,beat:nine.beats[2]}, now = (at, rolls = {}, facts = {}) => ({at,facts:{ally:'folk',...facts},broken:{},places:{},run:{rolls}}), paper = () => seen(ctx).some(m => m.name === 'Story order')
+  const shown = [[now(2),true],[now(60,{end:0},{order:'got'}),true],[now(60,{end:1}),true],[now(60,{end:1},{order:'lost'}),false]]
+  for (const [state,is] of shown) { s.watch(.1,null,state,story); assert.equal(paper(),is) }
+  for (const [at,ally,[x,z],n] of [[nine.raid-1,'folk',MEET.folk,7],[nine.raid,'folk',HORNS,7],[nine.raid-1,'alone',MEET.folk,0]]) {
+    ctx.camera.position.set(x,-17,z+14); motor.position.set(x,-19.2,z+9)
+    s.watch(.1,null,now(at,{},{ally}),story)
+    assert.equal(count(people(ctx)),n,at+ally)
+    if (n) assert.ok(people(ctx).length <= 5)
+  }
+  assert.ok(nine.raid > 0 && Math.hypot(HORNS[0]-MEET.folk[0],HORNS[1]-MEET.folk[1]) > 60)
 })

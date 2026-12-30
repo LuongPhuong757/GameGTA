@@ -6,16 +6,12 @@
 // the lake till its landing is held, with the one who speaks from it aboard.
 // All of it hangs on the story alone, so it is the same on every machine.
 import * as T from 'three'
-import {createCrowd} from './crowd.js'
+import {createCrowd,OUT,SEVEN} from './crowd.js'
 import {createPerson} from './friend.js'
 import {thing} from './traces.js'
 
 // Seconds of flame before only smoke is left, and from how far it is seen.
 const FLAMES = 75, SEEN = 260
-// The seven: how far from the place by the bus each stands, and which way he
-// looks. Four of them if the bus burnt: the others are the last three, of whom
-// she who counts is one (friend.js: an even seed is a woman's).
-export const SEVEN = [{seed:63,dx:1.7,dz:.4,yaw:-2.8},{seed:44,dx:-1.5,dz:.9,yaw:2.7},{seed:35,dx:.5,dz:1.7,yaw:3.1},{seed:70,dx:2.9,dz:1.5,yaw:-2.5},{seed:37,dx:-2.8,dz:1.8,yaw:2.4},{seed:54,dx:-.7,dz:2.7,yaw:3},{seed:78,dx:0,dz:-.1,yaw:3.1}], OUT = 4
 // Where the boat lies, by the shore and out on the lake, how fast she comes
 // in, and where on her the one who speaks stands: Lâm, or Hà.
 export const LAUNCH = {in:[4241.6,-47],out:[4262,-140],pace:2.2,y:-22.2,deck:.78,at:[.2,1.7]}

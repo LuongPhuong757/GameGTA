@@ -386,7 +386,7 @@ test('he is sent to the nearest that is asked for, and to the power house only b
   assert.equal(at(-600,500),'barracks')
   g.start()
   assert.equal(at(-600,500),'h')
-  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh')
+  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh, tìm chỗ giữ Vy')
 })
 
 test('the first quarter falls to what is asked there, not to a count of the dead', () => {

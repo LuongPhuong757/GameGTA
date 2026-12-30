@@ -99,7 +99,7 @@ export const MOOD = [
   // The doors
   ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Xóa hết','brisk'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Cô Thảo','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],['Khôi','Cậu ghi xong','cold'],
   ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Nhà nào từng','soft'],
-  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Đêm lụt, bên','sad'],['Cắt','Thầy Khôi đứng','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Điện chỉ đủ','cold'],
+  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Bốn mươi lính của ông ta','sad'],['Cắt','Thầy Khôi đứng','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Điện chỉ đủ','cold'],
   // Headquarters
   ['Cắt','...Để tôi tự tìm','sad'],['Cắt','Không ai cãi nhau','sad'],['Cắt','Lâm, Hà. Khóa','sad'],['Cắt','Không thêm ai','sad'],['Cắt','Vậy là Vy còn','glad'],['Bà con','Bấm còi','urgent'],
   // The tower
@@ -113,7 +113,7 @@ export const MOOD = [
   ['Kền','Cậu tránh ra','cold'],['Cắt','Trong áo anh ấy còn nửa','sad'],['Cắt','Nửa to','sad'],['Kền','Cắt! Tôi gửi','glad'],
   ['Cắt','...Vạc','startled'],['Vạc','Tám năm ngồi','weak'],['Vạc','Lệnh. Tôi','weak'],['Cắt','Ông ấy dạy tôi thở','sad'],['Vạc','...Tại sao','startled'],['Cắt','Vạc, kênh cũ','soft'],['Cắt','Vạc nằm dưới','sad'],['Cắt','Sổ của anh ấy','sad'],['Cắt','Cả cuốn chỉ có','sad'],['Cắt','"Ba mươi mét','sad'],['Cắt','Sáng nay, trước phát','sad'],['Cắt','Tám năm, tôi chưa','sad'],['Cắt','Đêm chặn xe','sad'],['Cắt','Đúng.','grave'],['Cắt','Trang cuối không','sad'],
   ['Cắt','Đêm lụt năm đó','sad'],['Cắt','Còn thiếu Nhạn','sad'],['Cắt','Còn trang cũ này','startled'],['Cắt','...Nhạn','startled'],['Nhạn','"Đừng bỏ ai','cold'],['Nhạn','Chị ấy ở chỗ','weak'],['Nhạn','Em đưa chị ấy','cold'],['Nhạn','...Đèn không tự','weak'],['Cắt','Đèn tắt, anh','sad'],['Nhạn','Chín ngày. Giờ','weak'],
-  ['Cắt','...Em có lạnh','soft'],['Nhạn','Ai chẳng nói','weak'],['Nhạn','Tối quá, Cắt','sad'],['Cắt','Em ấy để lại','sad'],['Cắt','Có người tìm thấy Nhạn','sad'],['Cắt','Đừng đi một mình','soft'],
+  ['Cắt','...Em có lạnh','soft'],['Nhạn','Ai chẳng nói','weak'],['Nhạn','Tối quá, Cắt','sad'],['Cắt','Em ấy để lại','sad'],['Cắt','Có người thấy Nhạn','sad'],['Cắt','Đừng đi một mình','soft'],
   ['Nhạn','Em ở dưới bến','glad'],['Cắt','Khoan. Để anh','soft'],['Vy','Đèn trên này','soft'],['Cắt','Để đó. Còn','sad'],
   // The film
   ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Trên bến còn mười hai đôi dép. Tôi','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng mai máy','sad'],['Cắt','Suốt đường xuống núi','sad'],
@@ -144,7 +144,7 @@ export const THERE = [
   [4,'Giọng lính'],[4,'Em trai Vy',(b,t) => !/^Cửa tôi mở rồi, nhưng/.test(t)],[4,'Người mẹ'],
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác Mẫn'],[5,'Kỹ sư Hà'],[5,'Kỹ sư Nguyệt'],[5,'Kỹ sư Tín'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],
-  [7,'Lâm',(b,t) => /^Thuyền cập/.test(t)],[7,'Hà',(b,t) => /^Thuyền cập/.test(t)],[8,'Khôi',b => b.scene === 'khoi'],[8,'Vy',b => b.scene === 'khoi' && !b.riddle],[9,'Em trai Vy',b => b.kind === 'go'],[9,'Người lái thuyền',b => b.kind === 'go'],[9,'Bà con',(b,t) => /^Hồi trước/.test(t)],
+  [7,'Lâm',(b,t) => /^Thuyền cập/.test(t)],[7,'Hà',(b,t) => /^Thuyền cập/.test(t)],[8,'Khôi',b => b.scene === 'khoi'],[8,'Vy',b => b.scene === 'khoi' && !b.riddle],[9,'Em trai Vy',b => b.kind === 'go'],[9,'Người lái thuyền',b => b.kind === 'go'],[9,'Bà con',(b,t) => /^Anh kéo chúng tôi/.test(t)],
   [10,'Khôi',b => b.kind === 'boss' || b.kind === 'talk'],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
   ...['Người đàn ông','Người mẹ','Người phụ nữ','Cô gái','Ông cụ'].map(who => [10,who]),[10,'Người lái thuyền',(b,t) => /^Bà ngoại/.test(t)]
 ]

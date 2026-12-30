@@ -9,11 +9,17 @@ import {HEROES} from '../heroes.js'
 import {createPerson} from './friend.js'
 
 export const SEEN = 130, NEAR = 7, GIRTH = .5
-/* `list`: [{seed, x, y, z, yaw, role}] (friend.js: an even seed is a woman's).
-   `n`: how many of them are there, from the first on; `actor(p)`: how one of
-   them stands, to be moved by. step(dt, eye, body): with a `body` they look
+// The seven of the bus in chapter 7, the same wherever they are met again: who
+// they are, how far from the place by it each stands, and which way he looks.
+// Four of them if it burnt: the others are the last three, of whom she who
+// counts is one (wall.js has her too).
+export const SEVEN = [{seed:63,dx:1.7,dz:.4,yaw:-2.8},{seed:44,dx:-1.5,dz:.9,yaw:2.7},{seed:35,dx:.5,dz:1.7,yaw:3.1},{seed:70,dx:2.9,dz:1.5,yaw:-2.5},{seed:37,dx:-2.8,dz:1.8,yaw:2.4},{seed:54,dx:-.7,dz:2.7,yaw:3},{seed:78,dx:0,dz:-.1,yaw:3.1}], OUT = 4
+/* `given`: [{seed, x, y, z, yaw, role}] (friend.js: an even seed is a woman's).
+   `n`: how many of them are there, from the first on; `actors`: how each of
+   them stands. step(dt, eye, body): with a `body` they look
    round at whoever comes near, and he does not walk through them. */
-export function createCrowd(ctx, list, {notice = 0} = {}) {
+export function createCrowd(ctx, given, {notice = 0} = {}) {
+  const list = given.map(p => ({...p}))
   const own = list.filter(p => HEROES[p.seed]), rest = list.filter(p => !own.includes(p)), size = Math.max(1,rest.length)
   const persons = own.map(p => { const o = createPerson(ctx,p.seed,p.yaw); Object.assign(o.actor,{x:p.x,y:p.y,z:p.z,yaw:p.yaw}); return o })
   const actors = rest.map(p => ({design:0,role:p.role ?? 'wait',x:p.x,y:p.y,z:p.z,yaw:p.yaw,scale:1,side:1,phase:0,seed:p.seed/7919+1e-6,distance:0,coverage:1,aside:0,glance:0,notice,lookSide:0,lookHeight:0,posture:0,phase0:0}))
@@ -27,7 +33,9 @@ export function createCrowd(ctx, list, {notice = 0} = {}) {
     for (const o of persons) o.hide()
     real?.draw(actors,0); plain?.update(0,[],() => {})
   }
-  return {n:list.length,actors:both,actor:p => both[list.indexOf(p)],hide,
+  return {n:list.length,actors:both,hide,
+    // One of them put somewhere else.
+    place(k, x, y, z, yaw) { Object.assign(both[k],{x,y,z,yaw}); list[k].yaw = yaw },
     step(dt, eye, body = null) {
       clock += dt
       const up = list.map((_,k) => k < this.n), first = both.find((_,k) => up[k])

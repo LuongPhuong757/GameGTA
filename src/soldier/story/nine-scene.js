@@ -15,9 +15,11 @@ import * as T from 'three'
 import {begin,over} from '../tasks.js'
 import {out,stations} from '../posts.js'
 import {createAllies,SIDES} from './allies.js'
+import {createCrowd,SEVEN} from './crowd.js'
 import {createPerson} from './friend.js'
 import {posted} from './posted.js'
 import {shape} from './props.js'
+import {thing} from './traces.js'
 import {forceFor} from './director.js'
 import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS,WALL} from './headquarters.js'
 
@@ -26,6 +28,8 @@ import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS,WALL} from './headquarters.js'
 // quarter that is done with to be given up by its guards.
 export const RELIEF = {waves:2,size:6,shooters:3,skill:1.1,shields:1,roles:['rush','bomber']}
 const ABOUT = 150, LEFT = 145
+// How they stand about what they have brought: [x, z, yaw]. The last does the counting.
+const ABOUT_IT = [[-1.9,-.6,.4],[1.8,.4,-.5],[-.4,-2,.1],[1.6,-1.7,-.3],[-1.7,-2.4,.3],[.8,-3,-.1],[-2.9,-1.6,.6]]
 // The tanks go up one after another, so many seconds after the first.
 const CHAIN = [[.35,-3],[.8,3.2],[1.5,0]]
 // A shell: how long it is heard, how near it falls to one who runs and to one
@@ -47,7 +51,8 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   const main = camps.list.find(c => c.id === 'h'), sites = new Map(camps.list.map(c => [c.id,camps.site(c)])), at = new T.Vector3(), to = new T.Vector3()
   const base = id => camps.list.find(c => c.id === id), depot = BREAKS.find(b => b.id === 'depot')
   const dish = antenna(ctx), glow = ctx.beacon?.value.w ?? 0, allies = kit && motor ? createAllies({ctx,kit,motor,crew,foes,battle,marks,far}) : null
-  const holes = hatches(ctx), rack = caps(ctx), carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
+  const holes = hatches(ctx), rack = caps(ctx), paper = thing(ctx,'order'), seven = kit && motor ? createCrowd(ctx,SEVEN.map(({seed}) => ({seed,x:0,y:FLOOR,z:0,yaw:0}))) : null, carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
+  paper.position.set(WALL.x+3.95,WALL.y+1.35,WALL.z-.03)
   let blown = null, light = 1, lit = -1, yards = -1, first = true, clock = 0, shells = [], next = 0, passed = false, opened = -1, seen = null, honk = 0, open = false
   // Whether what a quarter is there for is done with, though its guards may live.
   const done = (c, broken) => c.owner === 'mine' || (c.id === 'fuel' ? !!broken.depot : over(sites.get(c.id),c))
@@ -155,11 +160,24 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   }
 
   // ---- what is seen and heard -----------------------------------------------------
+  // The seven of the bus: where they are met, and from the assault on by their horns.
+  let stood = null
+  function company(dt, now, story) {
+    if (!seven) return
+    const where = now.facts.ally !== 'folk' || !story?.chapter ? null : now.at < story.chapter.raid ? MEET.folk : HORNS
+    seven.n = where ? SEVEN.length : 0
+    if (where && where !== stood) for (const [k,[dx,dz,yaw]] of ABOUT_IT.entries()) seven.place(k,where[0]+dx,FLOOR,where[1]+dz,yaw)
+    stood = where
+    seven.step(dt,ctx.camera.position,motor.position)
+  }
   function show(dt, now, story) {
     const {broken,facts} = now, beat = story?.beat
     open = facts.safe === 'open'
     clock += dt
     rack(ctx.camera?.position)
+    // Where she is, on the wall beside them till somebody has run off with it.
+    paper.visible = !!ctx.camera && Math.hypot(ctx.camera.position.x-WALL.x,ctx.camera.position.z-WALL.z) < 110 && !(now.run?.rolls?.end === 1 && facts.order)
+    company(dt,now,story)
     // The lamps falter, then are out.
     light = broken.power ? first ? 0 : Math.max(0,light-dt/1.6) : 1
     const v = light === 1 || light === 0 ? light : light*(Math.sin(light*61) > -.2 ? 1 : .15)
@@ -179,7 +197,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     // Their horns, far off in the north, till the headquarters is entered.
     if (broken.lure && beat?.post === 'h' && main.owner === 'foe' && (honk -= dt) <= 0) { honk = 1.6+Math.random()*4; far('horn',at.set(HORNS[0],FLOOR,HORNS[1]),70+Math.random()*20) }
     // He whom they run after is not Lâm.
-    if (beat?.quarry && battle.news?.head === 'Bám theo anh ấy') tell('Đuổi theo tên tham mưu','Hắn mặc đồ dân, ôm tờ lệnh',3.4)
+    if (beat?.quarry && battle.news?.head === 'Bám theo anh ấy') tell('Đuổi theo tên tham mưu','Hắn mặc đồ dân, ôm tờ giấy ghi chỗ giữ Vy',3.4)
     // For what has fallen under his eyes there is something from the others.
     const down = OUTPOSTS.filter(s => broken[s.id]).map(s => s.id)
     if (seen && carrier && SUPPLY[facts.ally]) for (const id of down) if (!seen.includes(id) && id !== 'power') carrier.send(facts.ally,id)

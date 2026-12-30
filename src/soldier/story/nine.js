@@ -25,14 +25,14 @@ const THERE = {brother:['friend'],boatmen:['saved',null],folk:['saved',null]}, N
 const WHO = {
   brother:{id:'brother',title:'Em trai Vy và hai lính bỏ hàng ngũ',text:'Ba tay súng. Cậu ấy mở được cổng tây từ bên trong.'},
   boatmen:{id:'boatmen',title:'Hai người lái thuyền',text:'Hai tay súng, thêm đạn. Họ biết đường cống vào sân trong.'},
-  folk:{id:'folk',title:'Bà con anh đã cứu',text:'Không cầm súng. Họ tiếp đồ, rồi kéo lính sân ngoài ra xa.'},
+  folk:{id:'folk',title:'Bảy người trên xe buýt',text:'Không cầm súng. Họ tiếp đồ, rồi kéo lính sân ngoài ra xa.'},
   alone:{id:'alone',title:'Đi một mình',text:'Không ai phải chết vì mình. Tự phá cổng tây bằng TNT.'}}
 const KINDS = ['brother','boatmen','folk']
 const POSTS = ['Cắt','Giấy trong két ghi cả lính gác ở đây. Chỗ nào có người, bản đồ có chấm.',{safe:'open'}]
 // One vote for every company there can be, and none where there is no one.
 const votes = Array.from({length:8},(_,n) => KINDS.filter((_,k) => n >> k&1)).map(some => {
   const when = Object.fromEntries(KINDS.map(k => [k,(some.includes(k) ? THERE : NOT)[k]]))
-  return some.length ? {kind:'choose',id:'ally',save:true,when,goal:'Chọn người đi cùng',options:[...some,'alone'].map(k => WHO[k])}
+  return some.length ? {kind:'choose',id:'ally',save:true,when,goal:'Chọn người đi cùng vào Tổng hành dinh',options:[...some,'alone'].map(k => WHO[k])}
     : {kind:'talk',when,facts:{ally:'alone'},lines:[['Cắt','Lần này không còn ai để gọi. Đi một mình, thì phải đi khéo.']]}
 })
 const SILENT = n => [null,'',null,{for:n}]
@@ -42,11 +42,11 @@ const gather = (ally, goal, gift, lines, more) => ({kind:'go',save:true,meet:tru
 
 // The quarters: what is done there, and what comes of it, told once it falls.
 const QUARTERS = {
-  fuel:{goal:'Cho nổ Kho xăng',how:['Cắt','Kho xăng. Đặt TNT sát bồn, rồi chạy ra xa. Không cần hạ hết lính.'],
+  fuel:{goal:'Cho nổ kho xăng để xe tăng nằm im',how:['Cắt','Kho xăng. Đặt TNT sát bồn, rồi chạy ra xa. Không cần hạ hết lính.'],
     fell:[['Cắt','Kho xăng xong. Xe tăng hết đường chạy, súng phóng của chúng cũng hết đồ tiếp tế.'],['Khôi','Xe tăng chỉ để dọa người chưa được tôi dạy.']]},
-  radar:{goal:'Phá Đài liên lạc',how:['Cắt','Đài liên lạc có ba máy. Bắn hoặc cho nổ cả ba là chúng câm.'],
+  radar:{goal:'Phá đài liên lạc để chúng hết gọi được quân',how:['Cắt','Đài liên lạc có ba máy. Bắn hoặc cho nổ cả ba là chúng câm.'],
     fell:[['Cắt','Đài tắt rồi. Chúng có gọi cũng không ai nghe, lính bắn tỉa cũng mất người chỉ điểm.']]},
-  barracks:{goal:'Cho nổ kho súng ở Doanh trại',how:['Cắt','Doanh trại đông lính nhất. Gài thuốc nổ vào kho súng rồi chạy, mười giây thôi.'],
+  barracks:{goal:'Cho nổ kho súng ở doanh trại',how:['Cắt','Doanh trại đông lính nhất. Gài thuốc nổ vào kho súng rồi chạy, mười giây thôi.'],
     fell:[['Cắt','Kho súng nổ rồi. Một phần ba bọn chúng giờ tay không, và hết khiên.'],['Khôi','Những người đó theo tôi mười năm, Cắt.']]}}
 const IDS = Object.keys(QUARTERS), rest = id => IDS.filter(k => k !== id)
 // Who comes to where the first of them fell; twice (`temper`), if there is
@@ -58,7 +58,8 @@ const SENT = {
   barracks:{goal:'Hạ đám lính vừa thoát khỏi doanh trại',force:{waves:1,size:5,shooters:2,skill:.98,roles:['rush','rush']},sent:true,lines:[HALF,['Cắt','Còn một đám chạy thoát, đang quay lại tìm tôi. Tốt, đỡ phải đi tìm.']]}}
 const first = id => ({kind:'break',save:true,when:{wing:id},post:id,what:id,goal:QUARTERS[id].goal,wake:SENT[id],gift:{kind:'tnt',id:'nine-t-'+id},lines:[QUARTERS[id].how]})
 // The other two at once, against the clock.
-const both = (id, more, lines) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:'Phá hai nơi còn lại trước khi viện binh tới',
+const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện binh tới',radar:'Cho nổ kho xăng và doanh trại, trước khi viện binh tới',barracks:'Phá kho xăng và đài liên lạc, trước khi viện binh tới'}
+const both = (id, more, lines) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:LEFT[id],
   lines:[...QUARTERS[id].fell,...lines,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
   open:[...rest(id).map(k => ({id:k,lines:QUARTERS[k].fell})),{id:'power',lines:[['Cắt','Đèn Tổng hành dinh tắt hết rồi! Khóa điện nhả ra, cổng tây đang mở.']]}],
   count:[[['Khôi','Bẻ từng ngón tay trước, rồi mới tới cánh tay. Bài đó tôi dạy.']]],...more})
@@ -69,18 +70,17 @@ export const nine = {
   // Whether the city has light was settled in chapter 8; the headquarters has
   // its own, till its power house is gone.
   power:{post:'h',cut:'power',yard:1.5,city:now => now.facts.grid !== 'dark'},
-  friends:[[.4,64,-1.9,-.6],[-.5,87,1.8,.4],[.1,52,-.4,-2]].map(([yaw,seed,dx,dz]) => ({place:'meet-folk',yaw,seed,dx,dz})).concat({place:'horns',yaw:.6,seed:64,dx:-1.9,dz:-.8,late:true}),
   beats:[
     {kind:'talk',lines:[
-      ['Khôi','Cậu ghi xong cửa cuối cùng thì tôi bấm đồng hồ. Còn bốn giờ nữa.'],
+      ['Khôi','Cậu ghi xong cửa cuối cùng thì tôi bấm đồng hồ. Bốn giờ nữa là bản tin cuối.'],
       ['Cắt','Ông giấu cô ấy ở đâu?'],
-      ['Khôi','Tờ lệnh nằm trên bàn, trong Tổng hành dinh của tôi. Vào mà đọc.']]},
+      ['Khôi','Tờ giấy ghi chỗ giữ cô ấy nằm trong Tổng hành dinh của tôi. Vào mà đọc.']]},
     {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Vì thế tôi mới nói thật: đừng vào.']]},
     {kind:'talk',when:{deal:'fake'},lines:[['Khôi','Cậu đưa tôi đồ giả. Đêm nay không ai ở đây bắt tù binh đâu.']]},
     {kind:'talk',when:{deal:'refused'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.']]},
     {kind:'talk',when:{grid:'dark'},lines:[['Cắt','Cả thành phố còn tối, chỉ chỗ ông ta sáng đèn. Khỏi cần bản đồ.']]},
     // Nhạn, as it went at the station.
-    {kind:'talk',cut:true,when:{nhan:'lost'},lines:[['Cắt','Có người tìm thấy Nhạn sau trạm điện. Cách chỗ tôi đứng mười bước.'],SILENT(5)]},
+    {kind:'talk',cut:true,when:{nhan:'lost'},lines:[['Cắt','Có người thấy Nhạn sau trạm điện. Em ấy chết rồi, cách chỗ tôi đứng mười bước.'],SILENT(5)]},
     {kind:'talk',when:{nhan:'home'},gift:{kind:'flash',id:'nine-nhan'},lines:[
       ['Nhạn','Em để lại một thùng cho anh. Em vào trước, bằng cửa sổ.'],['Cắt','Đừng đi một mình.'],['Nhạn','Thế thì anh đi nhanh lên.']]},
     {kind:'talk',when:{vac:'asked'},lines:[['Cắt','Sổ của Vạc ghi cả cự ly từng tháp canh ở đây. Anh ấy đo sẵn cho tôi rồi.']]},
@@ -98,10 +98,10 @@ export const nine = {
     gather('boatmen','Gặp hai người lái thuyền','grenade',[
       [BOAT,'Chúng tôi kéo xe đạn từ bến lên, đang đợi ở phố phía bắc.'],
       [BOAT,'Dưới phố này có đường cống cũ, nước rút rồi. Nó lên ngay trong sân của chúng.']],{prop:'cargo'}),
-    gather('folk','Gặp bà con','rocket',[
-      [FOLK,'Hồi trước anh đưa chúng tôi ra. Giờ tới lượt chúng tôi.'],
+    gather('folk','Gặp bảy người trên xe buýt','rocket',[
+      [FOLK,'Anh kéo chúng tôi ra khỏi xe buýt. Giờ tới lượt chúng tôi.'],
       ['Cắt','Không ai được lại gần chỗ có súng.'],
-      ['Cô Thảo','Vậy phần súng để anh. Hai mươi ba người, tôi đếm rồi, lát về tôi đếm lại.']],{prop:'cargo'}),
+      ['Cô Thảo','Vậy phần súng để anh. Bảy người, tôi đếm rồi, lát về tôi đếm lại.']],{prop:'cargo'}),
     {kind:'go',save:true,when:{ally:'alone'},patrol:2,goal:'Đi một vòng dò quanh khu Tổng hành dinh',place:'look',on:MEET.boatmen,within:5,lines:[
       ['Cắt','Chúng đi tuần từng tốp. Đi một mình thì im lặng là bạn: đi khom, nấp cho chúng qua.']]},
     gather('alone','Đi một vòng dò quanh khu Tổng hành dinh','tnt',[
@@ -147,45 +147,46 @@ export const nine = {
     {kind:'go',save:true,when:{ally:'boatmen'},goal:'Vào Tổng hành dinh qua đường cống',place:'hole',on:DRAIN.hole,within:1.8,patrol:2,sets:'drain',lines:[
       [BOAT,'Nắp cống ở phố phía tây, sát bức tường. Cả tổ xuống cùng lúc, lên ngay sau lều chỉ huy.']]},
     {kind:'go',save:true,when:{ally:'folk'},goal:'Vào Tổng hành dinh cùng bà con',place:'horns',prop:'cargo',on:HORNS,within:6,sets:'lure',lines:[
-      [FOLK,'Chúng tôi có mấy xe hàng và rất nhiều còi. Anh tới nơi là chúng tôi bấm.']]},
+      [FOLK,'Chúng tôi có một xe hàng và rất nhiều còi. Anh tới nơi là chúng tôi bấm.']]},
     {kind:'break',save:true,when:{ally:'alone'},unless:'side',goal:'Phá cổng tây bằng TNT',place:'west',what:'side',on:WEST,patrol:1,gift:{kind:'tnt',id:'nine-w'},lines:[
       ['Cắt','Cổng chính có xe tăng và cả một sân lính. Cổng tây chỉ có một ổ khóa.']]},
 
-    {kind:'talk',when:{book:'read'},lines:[['Cắt','Trong cuốn sổ có ghi: tướng giữ chỗ này luôn đứng trước cái lều lớn, phía nam.']]},
-    {kind:'post',save:true,timed:true,goal:'Chiếm Tổng hành dinh',post:'h',gift:{kind:'rocket',id:'nine-r'},lines:[['Cắt','Vào! Tìm tên tướng, lấy thẻ của hắn.']],
+    {kind:'talk',when:{book:'read'},lines:[['Cắt','Trong cuốn sổ có ghi: chỉ huy chỗ này luôn đứng trước cái lều lớn, phía nam.']]},
+    {kind:'post',save:true,timed:true,goal:'Chiếm Tổng hành dinh, tìm chỗ giữ Vy',post:'h',gift:{kind:'rocket',id:'nine-r'},lines:[['Cắt','Vào! Tìm tên chỉ huy, lấy thẻ của hắn.']],
       near:{on:hq(0,-60).slice(0,2),within:112,lines:[['Cắt','Trên tháp canh không còn ai. Tốt.'],['Khôi','Phố tối thế này, cậu không thấy quân tôi tới từ đâu. Đội sau, đánh vào lưng cậu ta.',{grid:'dark'}]],each:{
         lure:[null,[[FOLK,'Bấm còi! Chúng chạy ra phía chúng tôi rồi, sân ngoài vắng bớt đấy. Vào đi anh!']]],
         power:[[['Cắt','Cổng trong khóa điện. Bảng điều khiển ngay cạnh cổng, hoặc đặt TNT.']],[['Cắt','Đèn tắt, cổng mở. Tối thế này phải lại gần chúng mới thấy mình.']]]}},
-      at:[[1,['Cắt','Tướng của chúng gục rồi. Tổng hành dinh là của ta.']]]},
+      at:[[1,['Cắt','Chỉ huy của chúng gục rồi. Tổng hành dinh là của ta.']]]},
 
     // His orders, in a box that burns: how the bomb on the tower is made.
-    {kind:'solve',save:true,cut:true,riddle:'cipher',level:2,limit:[155,185],goal:'Mở hộp lệnh trước khi lửa bén tới',place:'desk',prop:'case',on:DESK,panel:'bang-ma',panelOn:KEYS,reader:'Bảng mã của chúng',burns:true,
+    {kind:'solve',save:true,cut:true,riddle:'cipher',level:2,limit:[155,185],goal:'Mở hộp lệnh của Khôi trước khi nó cháy',place:'desk',prop:'case',on:DESK,panel:'bang-ma',panelOn:KEYS,reader:'Bảng mã của chúng',burns:true,
       force:{waves:1,size:4,shooters:2,skill:1.04,roles:['rush','medic']},facts:{order:'got',proof:'+1'},
       stake:{name:'Hộp lệnh của Khôi',won:'Thêm một bằng chứng, và quả bom ở chặng cuối dễ gỡ hơn.',lost:'Mất một bằng chứng. Quả bom ở chặng cuối khó hơn, lính đông hơn.',later:'chương 10'},lines:[
         ['Khôi','Đốt hết giấy tờ. Ngay.'],
-        ['Cắt','Cái bàn trong lều chỉ huy đang cháy. Hộp lệnh trên đó khóa bằng chữ, chìa là mật mã.'],
+        ['Cắt','Cái bàn trong lều đang cháy. Hộp lệnh của ông ta khóa bằng chữ, chìa là mật mã.'],
         ['Cắt','Bảng mã dựng ở phía đông sân. Hạ bọn đốt giấy trước, rồi người ở hộp, người ở bảng.']],
       fail:{facts:{order:'lost'},lines:[['Cắt','Lửa trùm cả hộp rồi. Bỏ!']]}},
     {kind:'talk',when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
     // On the wall of the tent beside it.
-    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Đêm lụt, bên kia đê có bốn mươi người. Không báo nào đăng.'],SILENT(2)]},
+    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Bốn mươi lính của ông ta chết đêm lụt. Không báo nào đăng.'],SILENT(2)]},
     // Where she is: on the wall of the tent, or in the pocket of who runs off with it.
-    {kind:'talk',roll:['end',0],lines:[['Cắt','Trên vách lều còn ghim một tờ, lửa chưa bén tới.']]},
-    {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên tham mưu giữ tờ lệnh',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},
-      wake:{goal:'Giữ tờ lệnh, hạ toán hộ tống',force:{waves:1,size:5,shooters:3,skill:1.08,roles:['captain','rush','medic']},lines:[['Khôi','Để hắn chết cũng được. Lấy lại tờ giấy.'],['Cắt','Hộ tống của hắn quay lại. Đọc sau, đánh trước.']]},lines:[
-      ['Cắt','Vách lều thiếu một tờ. Có người thay đồ dân, vừa chạy ra cổng tây. Hắn cầm nó!']]},
+    {kind:'talk',roll:['end',0],lines:[['Cắt','Còn tờ giấy ghi chỗ giữ Vy, ghim trên vách lều. Lửa chưa bén tới.']]},
+    {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên cầm giấy ghi chỗ giữ Vy',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},
+      wake:{goal:'Giữ tờ giấy, hạ toán hộ tống',force:{waves:1,size:5,shooters:3,skill:1.08,roles:['captain','rush','medic']},lines:[['Khôi','Để hắn chết cũng được. Lấy lại tờ giấy.'],['Cắt','Hộ tống của hắn quay lại. Đọc sau, đánh trước.']]},lines:[
+      ['Cắt','Vách lều thiếu một tờ: tờ ghi chỗ giữ Vy. Một tên tham mưu cầm nó chạy ra cổng tây!']]},
     {kind:'talk',cut:true,lines:[
       ['Cắt','"Phát thanh viên: đưa tới tháp Eiffel. Đọc bản tin cuối khi hết giờ." Ký tên: Khôi.'],
       ['Cắt','Vậy là Vy còn sống.']]},
 
     // He shells his own headquarters: out, before it is gone.
-    {kind:'break',save:true,cut:true,roll:['end',0],limit:[185,215],goal:'Phá cổng nam, thoát khỏi vùng pháo',place:'south',what:'south',on:hq(0,26.4),shells:2,force:{waves:1,size:4,shooters:2,skill:1.08,roles:['rush','bomber']},gift:{kind:'tnt',id:'nine-s'},lines:[
+    // `free`: they are to get out, not to stay and fight.
+    {kind:'break',save:true,cut:true,free:true,roll:['end',0],limit:[185,215],goal:'Phá cổng nam, thoát khỏi vùng pháo',place:'south',what:'south',on:hq(0,26.4),shells:2,force:{waves:1,size:4,shooters:2,skill:1.08,roles:['rush','bomber']},gift:{kind:'tnt',id:'nine-s'},lines:[
       ['Khôi','Đọc xong rồi chứ? Pháo binh, Tổng hành dinh không còn là của ta nữa. San phẳng nó.'],
       ['Cắt','Ra cổng nam! Nó bị hàn kín, phải dùng TNT.']]},
     {kind:'go',cut:true,timed:true,roll:['end',0],goal:'Chạy khỏi vùng pháo, ra đường tới tháp',place:'road',on:[-667,1010,-19.2],within:9,shells:1.5,force:{waves:1,size:4,shooters:2,skill:1.08,roles:['rush']},lines:[
-      ['Khôi','Pháo binh, đuổi theo cậu ta tới cuối phố.'],['Cắt','Chạy, đừng bắn lại! Đường tới tháp ở phía nam!']]},
+      ['Cắt','Cổng nổ rồi! Ra ngay, đừng đánh nhau dưới làn pháo!'],['Khôi','Pháo binh, đuổi theo cậu ta tới cuối phố.'],['Cắt','Đường tới tháp ở phía nam!']]},
 
     {kind:'talk',cut:true,lines:[['Cắt','Ra được rồi. Tôi thấy ngọn tháp, đèn trên đỉnh còn sáng.']]},
     {kind:'talk',when:{ally:'brother'},lines:[
@@ -214,6 +215,5 @@ export function temper(force, {broken, facts}, beat = null) {
 // are fought for.
 const at = is => nine.beats.flatMap((b,k) => is(b) ? [k] : [])
 nine.tanks = [{id:'tank8',x:PATROL[0][0],z:PATROL[0][1],y:-19.2,yaw:-Math.PI/2,path:PATROL.toReversed(),beats:at(b => b.open),unless:'still'}]
-// The first beat of the assault; those met on the way are gone by then.
+// The first beat of the assault; those met on the way are where they are needed by then.
 nine.raid = at(b => b.id === 'wing')[0]
-for (const f of nine.friends) if (!f.late) f.gone = nine.raid+1
