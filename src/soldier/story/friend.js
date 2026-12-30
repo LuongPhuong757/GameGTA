@@ -110,7 +110,8 @@ export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt
     step(dt, now, body, eye, boats = null) {
       clock += dt
       const at = where(now,boats), aboard = !!at?.hip, far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
-      const seen = far < 160
+      // Out on the water one looks further, and a boat with nobody in it is wrong.
+      const seen = far < (aboard ? 280 : 160)
       shade.visible = seen
       luggage.visible = seen && !aboard
       if (!person.ready) return

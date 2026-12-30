@@ -92,7 +92,7 @@ export const five = {
   // The prison and both guardhouses are shut, and manned from the landing on
   // (locks.js, quarters.js).
   locks:[{id:'prison',house:HOUSES[0],look:'iron',key:'gate',step:'gate',team:{place:'gate',on:GATE,captors:4,shields:1},rooms:PRISON_ROOMS,places:['captives'],hint:'Toán trưởng trước cửa chính giữ chìa'},either('w'),either('e')],
-  friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:37},{place:'captives',yaw:.6,seed:46,dx:.3,dz:1.5},{place:'man',yaw:.3,seed:53},{place:'boatman',yaw:-2.2,seed:33}],
+  friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:37},{place:'captives',yaw:.6,seed:46,dx:.3,dz:1.5},{place:'man',yaw:.3,seed:57},{place:'boatman',yaw:-2.2,seed:33}],
   beats:[
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'tnt',id:'isle-kin'},place:'boatman',on:BOATMAN,lines:[
       ['Người lái thuyền','Tôi chở anh tới đây là hết nước sâu rồi. Hai ca nô kia anh lấy mà đi.'],

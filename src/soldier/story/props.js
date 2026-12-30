@@ -2,7 +2,8 @@
 // transmitter mast, of boxes in the city's plain light, with a lamp on each.
 import * as T from 'three'
 
-// [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow paint, 2 grey, 3 lamp.
+// [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow paint, 2 grey, 3 lamp,
+// 4 paper, 5 canvas.
 const PARTS = {
   // A small trailer with the company's drums under its open cover.
   cargo:[[0,.55,0,1.7,.12,2.9,0],[0,.95,-1.4,1.7,.7,.06,2],[-.83,.95,0,.06,.7,2.9,2],[.83,.95,0,.06,.7,2.9,2],[-.86,.32,.2,.16,.62,.62,0],[.86,.32,.2,.16,.62,.62,0],[0,.5,1.9,.1,.1,1,0],
@@ -32,8 +33,9 @@ const PARTS = {
   // A lacquered chest, its lid up, and the open book on it.
   ledger:[[0,.22,0,.9,.4,.5,0],[0,.43,0,.94,.03,.54,1],[0,.03,0,.96,.06,.56,1],[0,.7,-.27,.9,.5,.04,0],[0,.7,-.245,.7,.04,.02,1],
     [-.15,.47,.04,.28,.05,.38,2],[.15,.47,.04,.28,.05,.38,2],[0,.455,.04,.62,.02,.42,0],[.36,.5,.04,.05,.1,.05,3]],
-  // A marksman's notebook, open on the ground, his pencil by it.
-  notebook:[[0,.012,0,.32,.02,.22,0],[-.08,.03,0,.15,.018,.2,2],[.08,.03,0,.15,.018,.2,2],[.2,.02,.03,.014,.014,.16,1]]
+  // A marksman's notebook, open on his satchel, above the grass; his pencil by it.
+  notebook:[[0,.1,0,.52,.2,.36,5],[0,.2,-.13,.54,.03,.12,0],[-.2,.15,.185,.05,.12,.02,1],[.2,.15,.185,.05,.12,.02,1],[0,.215,.02,.44,.02,.3,0],[-.108,.235,.02,.2,.025,.27,4],[.108,.235,.02,.2,.025,.27,4],
+    ...[-.108,.108].flatMap(x => [0,1,2,3,4].map(k => [x-(k === 4 ? .03 : 0),.249,-.07+k*.042,k === 4 ? .08 : .15,.003,.008,0])),[.27,.215,.05,.018,.018,.2,1]]
 }
 // Another of the same, for two at once.
 PARTS.bomb2 = PARTS.bomb
@@ -65,8 +67,8 @@ void main(){ part_=part; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatr
     fragmentShader:`uniform float night,pulse; uniform vec3 sun; varying vec3 n_; varying float part_;
 void main(){
   vec3 n=normalize(n_);
-  if(part_>2.5){ gl_FragColor=vec4(mix(vec3(.12,.5,.3),vec3(.45,1.,.66),pulse),1.); return; }
-  vec3 base=part_<.5?vec3(.075,.08,.09):part_<1.5?vec3(.62,.40,.05):vec3(.33,.35,.37);
+  if(part_>2.5&&part_<3.5){ gl_FragColor=vec4(mix(vec3(.12,.5,.3),vec3(.45,1.,.66),pulse),1.); return; }
+  vec3 base=part_<.5?vec3(.075,.08,.09):part_<1.5?vec3(.62,.40,.05):part_<2.5?vec3(.33,.35,.37):part_<4.5?vec3(.86,.82,.70):vec3(.30,.27,.17);
   float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
   gl_FragColor=vec4(base*light*mix(1.2,.5,night),1.);
 }`})
