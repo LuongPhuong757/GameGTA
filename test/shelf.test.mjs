@@ -188,7 +188,7 @@ test('it is the home\'s line if all are late, and one\'s own if he alone is',()=
   let tick
   const conn=delay=>({far:true,delay,ping(){this.sent=c.t}}),a=conn(50),b=conn(200),near={far:false,ping(){throw Error('asked')}}
   const seats=[{conn:near},{conn:a},{conn:b},null,{conn:conn(1),idle:true}],rooms=new Map([['A',{begun:true,seats}]])
-  giveWay(line,{rooms},{now:()=>c.t,every:fn=>tick=fn})
+  giveWay(line,{rooms},{now:()=>c.t,every:(fn,ms)=>{if(ms===1000)tick=fn}})
   assert.equal(line.playing(),true)
   const second=()=>{tick();const t=c.t;for(const p of [a,b].sort((x,y)=>x.delay-y.delay))if(p.sent===t){c.t=t+p.delay;p.onPong()}c.t=t+1000}
   second();second();second()
@@ -205,6 +205,70 @@ test('it is the home\'s line if all are late, and one\'s own if he alone is',()=
   assert.equal(line.playing(),true)
   rooms.get('A').begun=false
   assert.equal(line.playing(),false)
+})
+// A home's line behind a tunnel: it takes in four megabytes before it says that it
+// is full, and lets out `bears` bytes a second, first come first served; the files,
+// the signs and the words of the game, all in one queue. Then `way` ms there and back.
+function home({bears,way=80,friends=4,asked=true,files=8,size=1e6,begins=Infinity,voices=0}){
+  const c=clock(),queue=[],timers=[],words=[],loads=[]
+  let held=0,free=0
+  const put=(n,then)=>{held+=n;free=Math.max(free,c.t)+1000*n/bears;const at=free;queue.push([at,n,then])}
+  const step=()=>{while(queue.length&&queue[0][0]<=c.t){const [at,n,then]=queue.shift();held-=n;then?.(at)}if(held<2e6)for(const o of full.splice(0))o.emit('drain')}
+  const full=[]
+  class Far extends Out{
+    constructor(done){super();this.done=done}
+    write(b){super.write(b);put(b.length);if(held>4e6)full.push(this);return held<=4e6}
+    end(b){super.end(b);put(1,at=>this.done?.(at))}
+  }
+  const line=createLine({now:c.now,later:c.later})
+  const conn=()=>({far:true,ping(note=''){put(note.length+2,at=>c.due.push([at+way,()=>this.onPong?.(Buffer.from(note))]))}})
+  const room={begun:false,seats:[{conn:{far:false}},...Array.from({length:friends},()=>({conn:conn()}))]}
+  giveWay(line,{rooms:new Map([['A',room]])},{now:c.now,every:(fn,ms)=>{if(ms===1000||asked)timers.push([ms,fn])}})
+  let left=friends*files
+  for(let k=0;k<friends;k++){
+    // As a browser does: so many at a time, and the next when one is over.
+    let n=0;const next=()=>{if(n++<files)line.send(new Far(at=>{loads.push(at);left--;next()}),Buffer.alloc(size),true)}
+    for(let i=0;i<4;i++)next()
+  }
+  for(let t=0;t<120000&&(left||t<begins+30000);t+=20){
+    if(t===begins){room.begun=true;for(let k=0;k<friends&&voices;k++)line.send(new Far(),Buffer.alloc(voices),true,1)}
+    for(const [ms,fn] of timers)if(t%ms===0)fn()
+    if(t>=begins&&t%100===0){const at=c.t;put(700,out=>words.push([at-begins,out-at]))}
+    c.run(20);step()
+    if(begins===Infinity&&!left)break
+  }
+  return {line,words,last:Math.max(...loads),worst:(from,to)=>Math.max(...words.filter(w=>w[0]>=from&&w[0]<to).map(w=>w[1]))}
+}
+test('while the room waits the line is full and no fuller: the load takes no longer, and the first word of the game is in time',()=>{
+  for(const bears of [25e4,1e6,3e6])for(const way of [40,250]){
+    const all={bears,way,files:4,size:bears*2.5},old=home({...all,asked:false}),now=home(all),name=bears+' '+way
+    assert.ok(now.last<old.last*1.03,'load '+name+': '+now.last+' against '+old.last)
+    // It begins in the midst of the loading, and the voices of the chapter are asked for as well.
+    const begins=20000,was=home({...all,asked:false,begins,voices:1e6}),is=home({...all,begins,voices:1e6})
+    assert.ok(was.worst(0,2000)>800,'before '+name+': '+was.worst(0,2000))
+    assert.ok(is.worst(0,2000)<600,'first words '+name+': '+is.worst(0,2000)+' against '+was.worst(0,2000))
+    assert.ok(is.worst(3000,30000)<600,'then '+name+': '+is.worst(3000,30000)+' against '+was.worst(3000,30000))
+  }
+})
+test('one whose socket is dead does not stop the others\' files, nor does an empty room',()=>{
+  const c=clock(),timers=[],line=createLine({now:c.now,later:c.later}),rooms=new Map([['A',{begun:false,seats:[{conn:{far:true,ping(){}}}]}]])
+  giveWay(line,{rooms},{now:c.now,every:(fn,ms)=>timers.push([ms,fn])})
+  const pass=ms=>{for(let k=0;k<ms;k+=100){for(const [m,fn] of timers)if(c.t%m===0)fn();c.run(100)}}
+  const a=new Out(),b=new Out(false)
+  // Something waits, so the dead one is asked; then a friend's file.
+  line.send(b,Buffer.alloc(1e5),true);pass(200)
+  line.send(a,Buffer.alloc(3e6),true);pass(11000)
+  assert.ok(a.got>LEAST_RATE*10,a.got)
+  pass(12000);assert.ok(a.ended,'after twenty seconds he is not asked any more')
+  rooms.clear();const d=new Out();line.send(d,Buffer.alloc(3e6),true);pass(200);assert.ok(d.ended)
+})
+test('a sign comes back with what was written on it',async t=>{
+  const {createServer}=await import('node:http'),{upgrade}=await import('../tools/crowd/socket.mjs'),server=createServer()
+  const back=new Promise(done=>server.on('upgrade',(req,socket)=>{const conn=upgrade(req,socket);conn.onPong=note=>done(String(note));conn.ping('12.5 1048576')}))
+  await new Promise(done=>server.listen(0,'127.0.0.1',done))
+  const page=new WebSocket('ws://127.0.0.1:'+server.address().port)
+  t.after(()=>{page.close();server.close();server.closeAllConnections()})
+  assert.equal(await back,'12.5 1048576')
 })
 test('the server: squeezed, marked, told "the same", and long awake',async t=>{
   const dir=new URL('../out/_shelf-test/',import.meta.url),text='export const a=1;\n'.repeat(200)

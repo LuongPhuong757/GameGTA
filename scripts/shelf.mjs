@@ -118,17 +118,32 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 // goes without a sip for longer than DRY: what comes through a tunnel is broken off
 // (524) when nothing of it has come for 100 seconds. As long as voices wait the rate does not go under
 // what brings them within SOON seconds, up to NEED, unless the line has shown
-// that it does not bear that: three quarters of where the words came late.
+// that it does not bear that: three quarters of where the words came late, and
+// less again as long as they still do.
+//
+// While nobody plays yet, the room waits and the friends load: the line is to be full,
+// but no fuller. A tunnel takes in megabytes that it has not yet sent, and when the
+// game begins its words would stand behind them. So there is never more on its
+// way than the line bears in ROOM ms and there and back. How much has
+// arrived the friends' sockets tell: ask() is to send them a sign, mark() is what
+// went out before it, heard(mark, took) that it has come back; what came in SPAN ms is what the
+// line bears, the most of the last KEPT ms. With no answer for longer than that it goes
+// on at LEAST_RATE: it is the line that is full, or he who is gone. alone(): there is nobody to ask, and
+// the files go as fast as they are taken. What was found is what the pace of the
+// game begins with.
 export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80,REST=5000,SOON=12,NEED=4e5
 export const AHEAD='x-ahead',RISE=3000,HIGHEST=[0,-1,-.5,2],VOICE=1,DRY=8000,SIP=4096
+export const ROOM=250,FAR=250,FEW=65536,SPAN=1000,KEPT=5000
 export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\/(?!film)/.test(path)?VOICE:/^\/(?:music|coda)\/|^\/street\/cast-/.test(path)?2:0
 export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
   let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false,tight=false,used=-Infinity
+  let out=0,came=0,marked=0,told=false,asked=0,word=0,near=Infinity,bears=0,proven=0,held=-Infinity,marks=[],speeds=[]
   const waiting=new Set()
-  const line={send,playing,get rate(){return rate},get waiting(){return waiting.size},
+  const line={send,ask:null,mark(){const t=now();if(!told||t-asked>SPAN)word=t;told=true;asked=t;marked=out;return out},heard,again:turn,alone(){told=false},get bears(){return proven},get out(){return out-came},playing,get rate(){return rate},get waiting(){return waiting.size},
     // Where it was too much last time it goes on by small steps.
     late(ms){
-      if(ms>SLOW){if(!full)top=rate;rate=Math.max(LEAST_RATE,rate*.6)}
+      // Still, though it is only the voices' least that goes: that is too much as well.
+      if(ms>SLOW){const flow=pace(now());if(!full)top=flow;else if(flow>rate)top=Math.min(top,flow);rate=Math.max(LEAST_RATE,rate*.6)}
       else if(tight)rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.05:1.12))
       full=ms>SLOW
       tight=false
@@ -140,9 +155,32 @@ export function createLine({playing=()=>false,now=()=>performance.now(),later=se
     if(!left)return rate
     return Math.max(rate,Math.min(NEED,.75*top,1000*left/Math.max(1000,SOON*1000-(t-since))))
   }
+  function heard(mark,took){
+    const t=now()
+    word=t
+    near=Math.min(near,took)
+    came=Math.max(came,mark)
+    // Nothing went for a while: it is counted from here.
+    if(marks.length&&t-marks.at(-1)[0]>SPAN)marks=[]
+    marks.push([t,came])
+    while(marks.length>1&&t-marks[1][0]>=SPAN)marks.shift()
+    const [since,had]=marks[0]
+    if(t-since>=SPAN){
+      // Only where more was held back does it say what the line bears; else that
+      // it bears as much at the least.
+      const speed=1000*(came-had)/(t-since),full=held>=since
+      if(full||speed>bears)speeds.push([t,speed,full])
+      while(speeds.length>1&&t-speeds[0][0]>KEPT)speeds.shift()
+      bears=Math.max(0,...speeds.map(s=>s[1]))
+      proven=Math.max(0,...speeds.filter(s=>s[2]).map(s=>s[1]))||proven
+    }
+    turn()
+  }
+  // How much may be on its way while nobody plays.
+  const most=()=>told?(bears?Math.max(FEW,bears*(ROOM+Math.min(near,FAR))/1000):8*FEW)+Math.max(0,now()-word-SPAN)*LEAST_RATE/1000:Infinity
   function turn(){
     const slow=line.playing(),t=now()
-    if(slow&&!was){rate=START;top=Infinity;full=false;had=0;at=t}
+    if(slow&&!was){rate=proven?Math.max(LEAST_RATE,Math.min(START,.75*proven)):START;top=proven||Infinity;full=false;had=0;at=t}
     was=slow
     if(t-used>REST)rate=Math.min(rate,START)
     if(waiting.size)used=t
@@ -168,8 +206,12 @@ export function createLine({playing=()=>false,now=()=>performance.now(),later=se
         if(!timed){timed=true;later(()=>{timed=false;turn()},Math.max(5,1000*(n-had)/flow))}
         return
       }
+      if(!slow&&!sip&&out-came>=most()){held=t;return}
       had-=slow?n:0
+      out+=n
       const from=next.bytes.length-next.left,room=next.res.write(next.bytes.subarray(from,from+n))
+      // A sign behind every small part of it, so that word of it comes steadily.
+      if(!slow&&told&&out-marked>=Math.max(PIECE,most()/8))line.ask?.()
       next.left-=n
       next.last=t
       if(!next.left){waiting.delete(next);next.res.end()}

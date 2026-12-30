@@ -33,8 +33,8 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
       conn.written+=head.length+n
       socket.write(Buffer.concat([head,body]))
     },
-    // A browser answers it by itself.
-    ping(){if(open)socket.write(Buffer.from([0x89,0]))},
+    // A browser answers it by itself, with the same `note` (125 bytes at most).
+    ping(note=''){if(open){const body=Buffer.from(note);socket.write(Buffer.concat([Buffer.from([0x89,body.length]),body]))}},
     close(code=1000,reason=''){
       if(!open)return
       open=false
@@ -67,7 +67,7 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
       else if(op===8)return conn.close(1000)
       else if(op===9){
         if(n<=125)socket.write(Buffer.concat([Buffer.from([0x8a,n]),body]))
-      }else if(op===10)conn.onPong?.()
+      }else if(op===10)conn.onPong?.(body)
       else return fail(1003)
     }
   })
