@@ -196,7 +196,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /hết đường chối/ : /nhân chứng: chính Khôi/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
+    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /hết đường chối/ : /phải có người của chúng nói ra/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {
@@ -222,11 +222,11 @@ test('the last card names the ending, who comes home, who does not, and what it 
   // Each riddle lost is in it, by its chapter; and those it cost.
   const gone = f => rowOf({end:'witness',...f},'Không về nữa'), why = f => rowOf({end:'witness',...f},'Vì sao')
   for (const [facts,n] of [[{book:'lost'},4],[{bombs:'lost'},5],[{safe:'shut'},6],[{tape:'lost'},7],[{grid:'dark'},8],[{order:'lost'},9]]) assert.match(why(facts),new RegExp('hụt ở chương '+n+'\\.'))
-  assert.match(gone({barge:'lost'}),/ông Tư/)
-  assert.match(gone({bombs:'lost',engineer:'power'}),/bác Mẫn, kỹ sư Hà/)
-  assert.match(gone({fallen:'tin',engineer:'dead'}),/kỹ sư Tín/)
-  assert.match(gone({fallen:'nguyet',engineer:'dead',held:'ha'}),/kỹ sư Nguyệt/)
-  assert.match(gone({folk:'lost',bus:'stay'}),/cô Thảo và hai người/)
+  assert.match(gone({barge:'lost'}),/sáu người trên sà lan/)
+  assert.match(gone({bombs:'lost',engineer:'power'}),/bác ghi sổ ngoài đảo, kỹ sư Hà/)
+  assert.match(gone({fallen:'tin',engineer:'dead'}),/anh kỹ sư điện/)
+  assert.match(gone({fallen:'nguyet',engineer:'dead',held:'ha'}),/cô kỹ sư sóng/)
+  assert.match(gone({folk:'lost',bus:'stay'}),/ba người trên xe buýt/)
   assert.match(gone({folk:'lost',bus:'on'}),/bảy người/)
   // Never both at home and not.
   const all = {end:'truth',brother:'friend',family:'saved',barge:'saved',boatmen:'saved',bombs:'clear',engineer:'radio',folk:'saved',lam:'alive',proof:8,signal:'strong'}
@@ -250,8 +250,8 @@ test('the orders of chapter 9: fewer wires, or a wave more and time for it; a ma
     assert.ok(lost.limit[0] > plain.limit[0] && [plain,got,lost].every(b => b.stake && b.force.size === 3))
   }
   const said = (facts, solve) => play(facts,{solve,votes:WISH}).beats.flatMap(b => b.lines ?? []).map(l => l.join(': ')).join('\n')
-  for (const [fallen,held,name] of [['ha','lam','Hà'],['nguyet','ha','Nguyệt']]) {
-    assert.ok(said({fallen,held,engineer:'dead'},false).includes('Cắt: '+name+' ở trạm bắc'))
+  for (const [fallen,held,name] of [['ha','lam','Hà'],['nguyet','ha','Cô ấy']]) {
+    assert.ok(said({fallen,held,engineer:'dead'},false).includes('Cắt: '+name+' giữ cầu dao ở trạm bắc'))
     assert.equal(play({fallen,held,engineer:'dead',proof:8},{solve:false,votes:WISH}).facts.signal,'weak')
     assert.ok(!said({fallen,held,engineer:'dead'},true).includes('trạm bắc'))
   }

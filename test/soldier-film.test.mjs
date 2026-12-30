@@ -32,7 +32,7 @@ test('the opening is about a minute and a half', () => {
 })
 test('nobody is named in the opening but the squad and the company', () => {
   const text = OPENING.flatMap(p => p.lines).map(l => l[1]).join(' ')
-  for (const name of ['Lâm','Vy','Khôi','Út','Hà','Mẫn','Thảo']) assert.ok(!new RegExp(`(^|[^\\p{L}])${name}([^\\p{L}]|$)`,'u').test(text),name)
+  for (const name of ['Lâm','Vy','Khôi','Út','Hà','Kền','Vạc','Nhạn']) assert.ok(!new RegExp(`(^|[^\\p{L}])${name}([^\\p{L}]|$)`,'u').test(text),name)
 })
 test('every bridge has two or three lines at the most, and 10 to 16 seconds', () => {
   for (const n of NUMBERS) for (const facts of every) {

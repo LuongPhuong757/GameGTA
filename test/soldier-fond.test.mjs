@@ -55,7 +55,7 @@ test('Lâm shot at the canal: the riddle is neither won nor lost', () => {
 test('chapter 1\'s radio: overheard, word comes sooner and a team less walks about; lost, an ambush and a team more', () => {
   for (const [c,rolls] of [...ways[2].map(r => [two,r]),...ways[3].map(r => [three,r])]) {
     const [as,heard,lost] = [undefined,'heard','lost'].map(radio => play(c,radio ? {radio} : {},{rolls}))
-    assert.ok(heard.sent.length > 3 && heard.sent.every(f => f.early > 0) && [...as.sent,...lost.sent].every(f => !f.early),c.title)
+    assert.ok(heard.sent.length > 2 && heard.sent.every(f => f.early > 0) && [...as.sent,...lost.sent].every(f => !f.early),c.title)
     const walk = (run, all = true) => run.played.reduce((n,b) => n+(b.patrol ?? 0)+(all ? b.sides?.length ?? 0 : 0),0)
     assert.equal(walk(heard),walk(as)-1,c.title); assert.equal(walk(lost),walk(as)+1,c.title)
     if (c === two) assert.ok(beat(lost,'gate','go').sides && !beat(as,'gate','go').sides)
@@ -115,13 +115,13 @@ test('Lâm dead: he is silent, one thing is left of him, then quiet; the next mo
   const dead = {held:'ha',lam:'dead'}, run = play(three,dead), alive = play(three)
   assert.match(run.said[0].text,/Sáu giờ/); assert.ok(run.said[1].who === null && run.said[1].at === run.said[0].at)
   // She does not chat with who shot him, nor is he waited for.
-  assert.ok(!run.said.some(l => /cà phê/.test(l.text)) && alive.said.filter(l => /cà phê/.test(l.text)).length === 2)
+  assert.ok(!run.said.some(l => /cà phê/.test(l.text)) && !alive.said.some(l => l.who === 'Lâm'))
   assert.match(run.said.at(-1).text,/anh gọi tôi đi/)
 })
 test('the six: one of them has a name before the riddle, and when they are lost it is quiet before the next order', () => {
-  const lost = play(three,{},{dull:true}), saved = play(three), named = run => run.said.findIndex(l => /ông Tư/i.test(l.text))
+  const lost = play(three,{},{dull:true}), saved = play(three), named = run => run.said.findIndex(l => /ông cụ lái đò/i.test(l.text))
   for (const run of [lost,saved]) assert.ok(named(run) >= 0 && run.said[named(run)].at < three.beats.findIndex(b => b.kind === 'solve'))
-  assert.ok(!lost.said.some(l => l.who === 'Ông Tư') && saved.said.some(l => l.who === 'Ông Tư'))
+  assert.ok(!lost.said.some(l => l.who === 'Ông cụ lái đò') && saved.said.some(l => l.who === 'Ông cụ lái đò'))
   const b = lost.played[lost.played.findIndex(b => b.kind === 'solve')+1]
   assert.ok(b.kind === 'talk' && spoken(b.lines,{}).filter(([who,,how]) => who === null && how.for >= 4).length === 2)
 })

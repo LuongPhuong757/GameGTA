@@ -44,7 +44,7 @@ test('it keeps to its measure, says nothing twice, and somebody always takes a p
 })
 
 test('the wall says the same of everyone as the card does, and nobody asks who could not be there', () => {
-  const names = {family:'gia đình ở khu phố trống',boatmen:'hai người lái thuyền',tin:'kỹ sư Tín',ha:'kỹ sư Hà',nguyet:'kỹ sư Nguyệt',lam:'Lâm',man:'bác Mẫn'}
+  const names = {family:'gia đình ở khu phố trống',boatmen:'hai người lái thuyền',tin:'anh kỹ sư điện',ha:'kỹ sư Hà',nguyet:'cô kỹ sư sóng',lam:'Lâm',man:'bác ghi sổ ngoài đảo'}
   for (const [f] of pasts()) {
     const p = passage(f), {home,gone} = fates(f), why = () => JSON.stringify([f,p])
     for (const {id,n,up} of p.wall) {

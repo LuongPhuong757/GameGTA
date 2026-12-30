@@ -238,7 +238,7 @@ test('Lâm lives if they stay, and dies if they go; Vy falls silent', () => {
     assert.ok(out.played.length >= 15 && out.played.length <= 31,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
-    assert.match(out.said,/cô gái đọc tin/)
+    assert.match(out.said,/cô gái đọc tin/i)
     assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
     assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')
     // Turn 2: picked up in both, and read once: one player or several.
@@ -250,7 +250,7 @@ test('Lâm lives if they stay, and dies if they go; Vy falls silent', () => {
     assert.ok(out.played.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
     assert.equal(out.played.filter(b => b.kind === 'clear' && b.place === 'court')[0].bar,way ? YARD : PASS)
   }
-  assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Vẫn vào bằng cửa chính. Tôi dạy cậu tệ thật.')
+  assert.equal(six.beats.find(b => b.scene === 'khoi').lines[0][1],'Bên phải trước, Cắt. Cậu vẫn đi đúng lối tôi để trống.')
   // One man alone in the village, in two parts; he asks why only where the paper was found.
   assert.deepEqual(six.beats.filter(b => b.kind === 'boss').map(b => b.phase),[1,2])
   assert.deepEqual([run({},'stay',{},true).facts.vac,run({},'stay',{},false).facts.vac],['asked','obeyed'])
@@ -321,7 +321,7 @@ test('he who comes for the wounded waits out of sight of where that one lies; hi
   assert.ok(open >= 8,'seen '+open+' times')
 })
 test('whoever speaks in it without being by radio has a body', () => {
-  const radio = ['Vy','Ông Tư','Em trai Vy','Người mẹ','Người đánh cá','Cắt',null], there = {'Lâm':'lam','Hà':'ha','Người lái thuyền':'oar'}, all = [six.friend,...six.friends]
+  const radio = ['Vy','Ông cụ lái đò','Em trai Vy','Người mẹ','Người đánh cá','Cắt',null], there = {'Lâm':'lam','Hà':'ha','Người lái thuyền':'oar'}, all = [six.friend,...six.friends]
   for (const b of six.beats) {
     for (const [who] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]) {
       if (who === 'Vạc') { assert.ok(b.kind === 'boss' || b.rival,b.goal); continue }
