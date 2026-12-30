@@ -17,7 +17,7 @@ const KINDS = 6, ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
 
 // For so many seconds it is told how a task went.
 const TOLD = 7
-export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null) {
+export function createStatus(battle, foes, kits, motor, lens, camera, again, story = null, tally = null, size = 30, colonel = null, guide = null, squad = null, tanks = null, lessons = null) {
   const root = document.createElement('div')
   root.className = 'war'
   root.lang = 'vi'
@@ -31,6 +31,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       <div class="boss" hidden><b> </b><i> </i><small> </small><div><em></em><u></u></div></div>
       <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
       <div class="banner" hidden role="status"><i hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 14h-6v8H8v-8H2z"/></svg></i><b> </b><span> </span></div>
+      <div class="hint" hidden><i></i><span> </span></div>
     </div>
     <div class="post" hidden><i> </i><span> </span></div>
     ${'<div class="post more" hidden><i> </i><span> </span></div>'.repeat(OPEN)}
@@ -364,6 +365,22 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     })
     posts(down,beat?.kind === 'post')
   }
+  // The key that is of use now (lessons.js), when nothing else is told up here.
+  const hint = get('.hint')
+  let taught = ''
+  function teach(dt, down) {
+    const taken = down || [banner,stake,vote,veil,card].some(n => !n.hidden) || root.classList.contains('busy') || root.classList.contains('sided') || !!lessons.busy?.()
+    lessons.step(dt,() => lessons.moment({taken,talk:!line.hidden,time:beat}))
+    const {now} = lessons, show = !!now && !now.hidden && !taken
+    hide(hint,!show)
+    if (!show) return
+    hint.classList.toggle('well',now.well)
+    const key = now.keys.join(' ')+now.text
+    if (key === taught) return
+    taught = key
+    hint.firstChild.replaceChildren(...now.keys.map(k => { const kbd = document.createElement('kbd'); kbd.textContent = k; return kbd }))
+    text(hint.lastChild,now.text)
+  }
   function draw(dt, off) {
     hide(root,!!off)
     if (off) return
@@ -458,6 +475,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     carded = show
     hide(card,!show)
     if (down) hide(banner,true)
+    if (lessons) teach(dt,down)
   }
   return {draw,root}
 }

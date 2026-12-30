@@ -82,6 +82,13 @@
 .war .banner i {width:clamp(24px,2.6vw,36px);height:clamp(24px,2.6vw,36px)}
 .war .banner svg {display:block;width:100%;height:100%;fill:#ff5a4d;stroke:#15161a;stroke-width:1.5}
 .war .banner.bad b {color:#ff5a4d}
+/* The key that is of use now (lessons.js). */
+.war .hint {display:flex;align-items:center;gap:10px;padding:6px 14px 7px;background:rgba(16,18,22,.72);font-size:17px;line-height:1.25;animation:war-in .28s ease-out}
+.war .hint i {display:flex;gap:5px;font-style:normal}
+.war .hint i:empty {display:none}
+.war .hint kbd {font:600 15px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:4px 8px;text-shadow:none;white-space:nowrap}
+.war .hint.well {color:#6fd39a}
+.war .hint.well kbd {background:#6fd39a}
 @keyframes war-in {from{transform:translateY(-14px);opacity:0}}
 .war .card {position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:min(440px,88vw);padding:26px 34px 28px;text-align:center;
   background:rgba(16,18,22,.86);border-top:3px solid var(--red);text-shadow:none;animation:war-card .3s ease-out}
@@ -102,7 +109,7 @@
   .war .banner {position:fixed;left:50%;top:44vh;transform:translateX(-50%);width:max-content;animation:none}
   .war .card dl {gap:18px}
 }
-@media (prefers-reduced-motion:reduce) {.war .banner,.war .card {animation:none}}
+@media (prefers-reduced-motion:reduce) {.war .banner,.war .card,.war .hint {animation:none}}
 
 /* The story: where to go, who speaks, and the chapter's name over black. */
 .war .aim {position:absolute;left:0;top:0;will-change:transform}
