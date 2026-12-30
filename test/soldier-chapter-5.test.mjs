@@ -253,6 +253,9 @@ test('the prison is emptied by three flood sirens, or stormed by whoever would r
   // Those who come to look wait till most who ran are gone: never more men about than when the rooms were stormed.
   env.foes.men = Array.from({length:10},() => ({on:true,led:true})); go(.2); assert.ok(now.astir)
   env.foes.men.length = 4; go(.2); assert.ok(!now.astir && wipe.force.size <= 2)
+  // He falls before they come: sirens and prison are both as they were.
+  const kept = {...now.broken}; for (const s of SIRENS) delete now.broken[s.id]; go(.2)
+  assert.ok(!now.broken.fright && now.astir); Object.assign(now.broken,kept)
   // Past it, the house is on record as empty; and nothing wails in the ears of who takes a bomb apart.
   now.at = all.findIndex(b => b.kind === 'solve'); go(.2); heard.length = 0; go(12)
   assert.ok(now.broken['prison-clear'] && PRISON_ROOMS.every(id => now.broken[id]) && !heard.length)

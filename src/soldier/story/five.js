@@ -249,6 +249,8 @@ export function isleScene(env) {
     // From the first, as the last siren is settled before anyone here runs.
     now.astir = now.at === freed-1 && !now.broken['prison-clear'] && (!now.broken.fright || foes.men.filter(m => m.on && !m.dead && m.led).length > STRAY)
     if (now.at < freed-1 || now.at > freed) { if (now.broken.fright && !now.broken['prison-clear']) for (const id of [...PRISON_ROOMS,'prison-clear']) now.broken[id] = 1; return }
+    // Begun anew after a fall, the sirens to be turned again: the prison has its men again too.
+    if (now.broken.fright && !now.woke && !now.broken['prison-clear'] && !SIRENS.some(s => now.broken[s.id])) delete now.broken.fright
     if (now.broken.fright || now.broken['prison-clear'] || !SIRENS.every(s => now.broken[s.id])) return
     now.broken.fright = now.broken['prison-open'] = now.broken['prison-key'] = 1
     for (const k of HOUSES[0].ways.keys()) now.broken['prison-'+k] ??= 2
