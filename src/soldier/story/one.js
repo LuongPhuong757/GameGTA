@@ -101,14 +101,14 @@ export const one = {
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
-    {kind:'go',save:true,patrol:2,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
+    // What there is of home, before anyone of it is met.
+    {kind:'talk',hush:true,lines:[
+      ['Cắt','Ở nhà, mũ ai nấy treo sau cửa. Có cái lúc nào cũng đầy vụn bánh mì.'],
+      ['Cắt','Cả bọn này một thầy dạy, lớn lên dưới một mái nhà.',{many:'yes'}],
+      ['Cắt','Ai về sau cùng thì tắt đèn. Lần này chắc là tôi.'],['Vy','Vậy tôi để đèn cho anh.']]},
+    {kind:'clear',save:true,patrol:2,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
       ['Vy','Có người gọi cầu cứu, sóng rất yếu... Là Lâm, người viết số bảy, sáng nào cũng gọi tôi!'],
-      ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']],
-      // What there is of home, before anyone of it is met.
-      hush:true,at:[[.2,['Cắt','Ở nhà, mũ ai nấy treo sau cửa. Có cái lúc nào cũng đầy vụn bánh mì.']],[.22,['Cắt','Cả bọn này một thầy dạy, lớn lên dưới một mái nhà.',{many:'yes'}]]]},
-    {kind:'use',timed:true,goal:'Bật cột phát sóng',place:'fuse',time:4,lines:[['Cắt','Ở nhà, ai về sau cùng thì tắt đèn. Lần này chắc là tôi.'],['Vy','Vậy tôi để đèn cho anh.']]},
-    {kind:'clear',save:true,timed:true,patrol:1,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
-      ['Vy','Có điện rồi. Vài tên đang giữ chân cột, hạ chúng đi. Cạnh đó có thùng tên lửa của chúng.']]},
+      ['Vy','Bật cột phát gần đó lên mới nghe được cả câu. Vài tên đang giữ chân cột, hạ chúng đi.']]},
     {kind:'use',save:true,timed:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
       ['Lâm','...số đo là giả! Bản gốc tôi giữ, ở khu Venice... họ gõ cửa nhà bên rồi... họ tới...']]},
 

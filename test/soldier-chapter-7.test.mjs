@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,Vector3} from 'three'
 import {seven} from '../src/soldier/story/seven.js'
-import {BREAKS,COURIER,FIRST,LANE,LOWER,PARK,ROUND,SECOND,SOUTH,SQUARE,TANKS,WORKS} from '../src/soldier/story/avenue.js'
+import {BREAKS,COURIER,FIRST,LANE,PARK,ROUND,SOUTH,SQUARE,TANKS,WORKS} from '../src/soldier/story/avenue.js'
 import {scene} from '../src/soldier/story/seven-scene.js'
 import {SITES,out,solids,stations} from '../src/soldier/posts.js'
 import {createDirector,spoken} from '../src/soldier/story/director.js'
@@ -19,7 +19,7 @@ import {gap} from '../src/soldier/slots.js'
 
 // Every run there can be: {facts, run}.
 const FACTS = {lam:['alive','dead',null],khoi:['hurt','free',null],brother:['friend','bound','dead',null],arms:['sunk','loose',null],boatmen:['saved','lost',null],family:['saved','lost',null],barge:['saved','lost',null],bus:['stay','on']}
-const DICE = {out:2,way:3,cross:2,courier:2,tank:2,away:2}
+const DICE = {out:2,way:3,courier:2,tank:2,away:2}
 const every = sets => Object.entries(sets).reduce((all,[k,v]) => all.flatMap(o => v.map(x => ({...o,[k]:x}))),[{}])
 const RUNS = every(Object.fromEntries(Object.entries(DICE).map(([k,n]) => [k,Array.from({length:n},(_,i) => i)])))
 const beatsOf = now => seven.beats.filter(b => there(b,now))
@@ -35,13 +35,12 @@ test('whatever was settled and however the dice fall, it is one whole chapter', 
   const kinds = {}
   for (const b of seven.beats) if (b.roll) assert.ok(b.roll[1] < DICE[b.roll[0]],b.roll+'')
   let n = 0
-  for (const known of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[31],RUNS[52]]) {
+  for (const known of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[21],RUNS[34]]) {
     const won = !!(++n%5%2), facts = {...known,safe:['open','shut',null][n%7%3]}, {all,facts:facts7} = through({facts,run:{rolls}},won), of = f => all.filter(f).length, at = place => of(b => b.place === place)
     const say = JSON.stringify({facts,rolls,won})
-    assert.ok(all.length >= 12 && all.length <= 26,all.length+' '+say)
+    assert.ok(all.length >= 12 && all.length <= 25,all.length+' '+say)
     // One of each stage, never none and never two.
     for (const place of ['chan','qua','dailo','phong','bang']) assert.equal(at(place),1,place+say)
-    assert.equal(at('qua2')+at('qua2h'),1,say)
     assert.equal(of(b => b.kind === 'break'),1,say)
     assert.equal(of(b => b.kind === 'post' || b.kind === 'chase'),1,say)
     assert.equal(of(b => b.kind === 'choose'),1,say)
@@ -107,7 +106,7 @@ test('what was settled before is felt on the way: the list from the safe, those 
 test('in every run there is a way round what shuts the street', () => {
   for (const brother of FACTS.brother) for (const khoi of FACTS.khoi) for (const rolls of RUNS) {
     const now = {facts:{brother,khoi},run:{rolls}}, up = BREAKS.filter(b => there(b,now)), at = p => up.filter(b => b.x === p.x && b.z === p.z)
-    for (const p of [FIRST,SOUTH,PARK,SECOND,LOWER]) assert.ok(at(p).length <= 1,'two in one gap')
+    for (const p of [FIRST,SOUTH,PARK]) assert.ok(at(p).length <= 1,'two in one gap')
     const first = [FIRST,SOUTH,PARK].map(p => at(p)[0])
     // Just one of the three a car goes through; or the friend's, that is open.
     if (brother === 'friend') assert.equal(first[0],undefined)
@@ -115,16 +114,11 @@ test('in every run there is a way round what shuts the street', () => {
     // TNT for the others, and it is enough for concrete.
     const past = beatsOf({...now,facts:{...now.facts,lam:'dead',barge:'lost'}}).find(b => b.place === 'qua')
     if (brother !== 'friend') assert.equal(past.gift.kind,'tnt')
-    // The second time: through the lower street, or TNT for it.
-    const again = beatsOf(now).find(b => ['qua2','qua2h'].includes(b.place))
-    assert.ok(at(LOWER)[0].ram || again.gift.kind === 'tnt')
-    // The tank stands on the avenue, or concrete does.
-    assert.equal(!!at(SECOND)[0],!TANKS[0].beats.includes(again.place))
   }
 })
 
 test('a road-block shuts its street to a car, and once open lets one through', () => {
-  for (const [at,id] of [[FIRST,'chan-1'],[SOUTH,'chan-nam'],[SECOND,'chan-2'],[LOWER,'chan-duoi']]) {
+  for (const [at,id] of [[FIRST,'chan-1'],[SOUTH,'chan-nam']]) {
     const block = BREAKS.find(b => b.id === id), walls = solids(WORKS).filter(s => Math.abs(s.x-at.x) < 1 && Math.abs(s.z-at.z) < 20)
     const spans = walls.map(s => [s.z-(s.yaw ? s.w : s.d)/2,s.z+(s.yaw ? s.w : s.d)/2]), [low,high] = [block.z-block.w/2,block.z+block.w/2]
     assert.ok(spans.some(s => Math.abs(s[1]-low) < 1) && spans.some(s => Math.abs(s[0]-high) < 1),id)
@@ -175,11 +169,10 @@ test('the tank has its lane and its round to itself, and cover is never far from
     const x = ROUND[k-1][0]+(ROUND[k][0]-ROUND[k-1][0])*t, z = ROUND[k-1][1]+(ROUND[k][1]-ROUND[k-1][1])*t
     for (const s of stand) assert.ok(gap(s,x,z) > HULL.w/2+.4,`on its round: ${s.x} ${s.z}`)
   }
-  // Each that is to be destroyed comes with what does it, and not if the one
-  // on the avenue has been already: there is one tank.
-  for (const t of TANKS.slice(1)) {
+  // Each that is to be destroyed comes with what does it.
+  for (const t of TANKS) {
     const own = seven.beats.filter(b => b.kind === 'break' && b.what === t.id)
-    assert.ok(own.length && own.every(b => ['rocket','tnt'].includes(b.gift.kind) && b.unless === 'xe-a') && t.unless === 'xe-a' && t.beats.includes(t.id))
+    assert.ok(own.length && own.every(b => ['rocket','tnt'].includes(b.gift.kind)) && t.beats.includes(t.id))
   }
 })
 
@@ -195,7 +188,7 @@ test('every drive is short and timed, something happens on it, and Vy is heard o
   // Each has its own time, or goes on in that of the one before; none is short, and none leaves time to stroll.
   assert.ok(drives.every(b => b.timed ? !b.limit && !b.save : b.limit?.length === 2 && b.limit[0] >= 150 && b.limit[1] <= 230))
   // From car to car: someone comes after them.
-  for (const b of drives.filter(b => ['chan','qua','qua2','qua2h','dailo'].includes(b.place))) assert.ok(b.hounds && b.hounds.n <= 2 && b.hounds.men <= 3 && b.hounds.at.length === b.hounds.n)
+  for (const b of drives.filter(b => ['chan','qua','dailo'].includes(b.place))) assert.ok(b.hounds && b.hounds.n <= 2 && b.hounds.men <= 3 && b.hounds.at.length === b.hounds.n)
   // Those of a colonel who is hurt are fewer.
   const men = khoi => drives.filter(b => b.place === 'chan' && [b.when.khoi].flat().includes(khoi)).reduce((n,b) => n+b.hounds.n*b.hounds.men,0)
   assert.ok(men('hurt') < men('free'))

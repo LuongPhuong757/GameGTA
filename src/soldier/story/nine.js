@@ -14,7 +14,7 @@
 // `temper`: what has been done before thins those who come. Of a beat: `meet`,
 // those who come along wait there; `shells`, seconds between two of the
 // enemy's shells about the squad; `burns`, a fire at its place.
-import {BREAKS,CORNER,DESK,DRAIN,HORNS,HQ,KEYS,MEET,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
+import {BREAKS,DESK,DRAIN,HORNS,HQ,KEYS,MEET,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './nine-scene.js'
 
@@ -133,13 +133,6 @@ export const nine = {
     {kind:'talk',when:{book:'read',deal:['fake','refused',null]},gift:{kind:'rocket',id:'nine-k'},lines:[
       ['Khôi','Cuốn sổ đó vẫn đổi được cô ấy, Cắt. Thùng đồ gần chỗ cậu, coi như tôi đặt cọc.'],
       ['Cắt','Còn mặc cả, nghĩa là cô ấy còn sống.']]},
-    // Khôi strikes back: with men, or with shells and men at his heels.
-    {kind:'fight',save:true,cut:true,roll:['blow',0],limit:[150,180],goal:'Phá toán phản kích trước khi bị vây kín',gift:{kind:'grenade',id:'nine-g'},force:{waves:1,size:6,shooters:3,skill:1.1,shields:1,roles:ALL},lines:[
-      ['Khôi','Đủ rồi. Đội dự bị, khép vòng lại quanh cậu ta.'],['Cắt','Chúng vây từ mấy phía. Đánh thủng một bên trước khi vòng khép kín!']]},
-    {kind:'go',save:true,cut:true,roll:['blow',1],limit:[150,180],goal:'Chạy khỏi vùng pháo, tới góc phố phía bắc',place:'corner',on:CORNER,within:7,shells:1.7,
-      wake:{goal:'Hạ toán lính đi sau làn pháo',shells:null,force:{waves:1,size:5,shooters:3,skill:1.08,shields:1,roles:['rush','captain']},lines:[['Cắt','Pháo ngừng rồi, nghĩa là bộ binh tới. Quay lại đón chúng!']]},force:{waves:1,size:4,shooters:2,skill:1.05,roles:['rush','captain']},lines:[
-      ['Khôi','Pháo binh, dập nát chỗ cậu ta đứng. Tính cả đồ của mình.'],['Cắt','Pháo! Đừng dừng lại, chạy!']]},
-
     // The way in, by who has come.
     {kind:'talk',when:{bombs:'clear'},gift:{kind:'tnt',id:'nine-b'},lines:[['Cắt','Còn thuốc nổ tháo từ mấy quả bom của chúng. Giờ trả lại chủ.']]},
     {kind:'go',save:true,when:{ally:'brother'},unless:'side',goal:'Vào Tổng hành dinh qua cổng tây',place:'west',on:WEST,within:3.4,patrol:2,sets:'side',lines:[

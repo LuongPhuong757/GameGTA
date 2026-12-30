@@ -98,10 +98,10 @@ test('whoever was saved can be asked, and no one else', () => {
 
 test('every company and every quarter first makes a chapter of its own, from the first beat to the last', () => {
   const ways = new Set()
-  for (const ally of ['brother','boatmen','folk','alone']) for (const wing of WINGS) for (const blow of [0,1]) for (const end of [0,1]) for (const dull of [false,true]) {
-    const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{blow,end},pick:{ally,wing},dull})
+  for (const ally of ['brother','boatmen','folk','alone']) for (const wing of WINGS) for (const end of [0,1]) for (const dull of [false,true]) {
+    const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{end},pick:{ally,wing},dull})
     assert.deepEqual([d.now.facts.ally,d.now.facts.wing],[ally,wing])
-    assert.ok(goals.length >= 9 && seen.length <= 28,goals.length+' of '+seen.length)
+    assert.ok(goals.length >= 8 && seen.length <= 28,goals.length+' of '+seen.length)
     assert.ok(goals.filter(b => b.limit).length >= 2,'some of it against the clock')
     assert.ok(goals.every(b => b.save || b.timed),'no goal without a start to come back to')
     // The way in is that of who came along.
@@ -112,7 +112,7 @@ test('every company and every quarter first makes a chapter of its own, from the
     assert.deepEqual([d.now.facts.order,d.now.facts.proof,d.now.log.map(l => l.well)],[dull ? 'lost' : 'got',dull ? undefined : 1,[!dull]])
     ways.add(goals.map(b => nine.beats.indexOf(b)).join())
   }
-  assert.equal(ways.size,4*3*2*2)
+  assert.equal(ways.size,4*3*2)
 })
 
 test('who has no time left does it over, with what has fallen down for good', () => {
@@ -138,7 +138,7 @@ test('who has no time left does it over, with what has fallen down for good', ()
 })
 
 test('what the riddles before have come to is felt here', () => {
-  const said = facts => { const {seen,d} = walk({facts,rolls:{blow:0,end:0}}); return {seen,all:seen.flatMap(b => [...b.lines ?? [],...b.wake?.lines ?? [],...linesOf(b)]).filter(l => met(l[2],d.now.facts)).map(l => l.join(': ')).join('\n')} }
+  const said = facts => { const {seen,d} = walk({facts,rolls:{end:0}}); return {seen,all:seen.flatMap(b => [...b.lines ?? [],...b.wake?.lines ?? [],...linesOf(b)]).filter(l => met(l[2],d.now.facts)).map(l => l.join(': ')).join('\n')} }
   // The ledger: he bargains, and leaves a box; or sends a team more.
   assert.ok(/đặt cọc/.test(said({book:'read'}).all) && said({book:'read'}).seen.some(b => b.gift?.id === 'nine-k'))
   assert.ok(!/đặt cọc/.test(said({book:'read',deal:'real'}).all) && !/đặt cọc/.test(said({}).all))

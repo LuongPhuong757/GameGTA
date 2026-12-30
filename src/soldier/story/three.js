@@ -1,7 +1,7 @@
 // Chapter 3, "Bến du thuyền": Lâm was stopped on his way out; or, he being
 // dead by the player's own fire (`held`, saga.js), engineer Hà taken in his
 // stead, as the officer's papers tell. The marina where they hold what they
-// took: two of its stores blown up, which and in what order the dice say; a
+// took: one of its stores blown up, the dice say which; a
 // barge with six people on it and a bomb beside it (folk.js); then the two
 // boatmen or the ammunition ship, not both; and an officer (officer.js) who
 // makes off over the river: his boat is rammed, or shot to pieces by a squad, goes up,
@@ -16,17 +16,12 @@ import {overheard} from './one.js'
 import {scene} from './three-scene.js'
 import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
-// What is to be blown up in the yard, by the dice: the first of them unseen
-// if they can, the second with a team after them.
+// What is to be blown up in the yard, by the dice: one of the three.
 const AT = {ammo:quay(147,-1981.4),oil:quay(20,-1929.6),aerial:quay(74,-1951)}
 const FIRST = {
-  ammo:['Phá kho đạn',['Vy','Kho đạn ở sân phía đông, sát mép nước. Nổ cái đó trước, chúng sẽ hết đạn dần.']],
-  oil:['Phá bồn xăng',['Vy','Bồn xăng ở sân phía tây. Nổ cái đó trước, ca nô của chúng khỏi chạy xa.']],
-  aerial:['Phá xe liên lạc',['Vy','Xe liên lạc đậu giữa bến. Nổ cái đó trước, chúng khỏi gọi được ai.']]}
-const THEN = {
-  ammo:['Phá kho đạn khi còn kịp',['Vy','Chúng đang chuyển đạn đi! Kho đạn ở sân phía đông, sát mép nước.']],
-  oil:['Phá bồn xăng khi còn kịp',['Vy','Chúng đang bơm xăng cho cả đội ca nô! Bồn xăng ở sân phía tây.']],
-  aerial:['Phá xe liên lạc khi còn kịp',['Vy','Chúng đang gọi tiếp viện! Xe liên lạc đậu giữa bến, có cột ăng ten.']]}
+  ammo:['Phá kho đạn',['Vy','Kho đạn ở sân phía đông, sát mép nước. Nổ cái đó thì cả bến phải chạy.']],
+  oil:['Phá bồn xăng',['Vy','Bồn xăng ở sân phía tây. Nổ cái đó thì ca nô của chúng khỏi chạy xa.']],
+  aerial:['Phá xe liên lạc',['Vy','Xe liên lạc đỗ giữa bến. Nổ cái đó thì chúng khỏi gọi được ai.']]}
 // Who keeps the way in, by how he comes from chapter 2: by water; by the street
 // with half of them behind him, so that they are awake; or by the street
 // because the gates jammed, where they knew he would. With the radio of chapter
@@ -47,12 +42,9 @@ const DRUMS = [[.04,['Cắt','Trước tiệm ăn góc phố: thùng của Hoàn
 export const TRACES = [{kind:'drums',x:69.6,z:-1853.4,yaw:-1.2,when:{family:'saved'}},{kind:'sealed',x:73.35,z:-1847.4,yaw:-Math.PI/2,when:{family:'saved'}}]
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
-const raid = (k, a, b) => [
-  {kind:'break',save:true,timed:true,roll:['raid',k],goal:FIRST[a][0],place:a,what:a,on:AT[a],gift:{kind:'tnt',id:'port-'+k},wake:HEARD,lines:[
-    ['Vy','Đừng đánh cả bến, chúng đông lắm. Đi vòng, phá đúng thứ cần phá thôi.'],FIRST[a][1],
-    ['Vy','Trong thùng gần anh có TNT. Tới sát nơi, bấm 7 để đặt, rồi chạy. Anh có năm giây.']]},
-  {kind:'break',save:true,roll:['raid',k],limit:[170,205],goal:THEN[b][0],place:b,what:b,on:AT[b],gift:{kind:'tnt',id:'port-again-'+k},force:{waves:1,shooters:2,skill:.84,roles:['rush','bomber','medic']},lines:[
-    ['Cắt','Năm giây là nhiều.'],THEN[b][1]]}]
+const raid = (k, a) => ({kind:'break',save:true,timed:true,roll:['raid',k],goal:FIRST[a][0],place:a,what:a,on:AT[a],gift:{kind:'tnt',id:'port-'+k},wake:HEARD,lines:[
+  ['Vy','Cả bến đông lắm. Cho nổ một chỗ, chúng kéo hết đến đó thì anh mới qua được.'],FIRST[a][1],
+  ['Vy','Trong thùng gần anh có TNT. Đến sát nơi, bấm 7 để đặt, rồi chạy. Anh có năm giây.']]})
 
 // The six on the barge: the same task at the bomb and at its riddle.
 const SIX = 'Gỡ bom cứu 6 người trên sà lan'
@@ -84,7 +76,7 @@ export const three = {
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
       ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
     ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...DRUMS,...LAUGHS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
-    ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
+    raid(0,'oil'),raid(1,'ammo'),raid(2,'aerial'),
 
     // Her brother's tune, hummed as it should be. To the one who shot Lâm she
     // would not; he only hears it.
