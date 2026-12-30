@@ -18,6 +18,12 @@
 // [[x, z], ...], goes about on that and comes after whom it finds; the last is
 // in the house; any other keeps its doors.
 //
+// `visit`: {name, ends: [[x, z, share], ...], yaw, away: [x, z], told}: one
+// team that goes from house to house: they stand at the first of `ends`, facing
+// `yaw`, and go on to each of the others once so much of the beat's time is
+// gone. The beats that name the same one share it. They are as good as
+// `cleared` when down, and else walk off to `away` once the last of these is over.
+//
 // Those who hold a place that is locked up (story/locks.js) are there before
 // any beat asks for them, `ahead`: [{place, at: {x, y, z, ...}, captors or
 // groups, shields, wait: not just yet}], as soon as the squad comes that way, and not before its
@@ -36,6 +42,7 @@ const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFA
 // How near they are at last put in place though it is in sight, and how long
 // that is waited for while the squad is farther off than FAIR, or nearer; how far off one
 // of those before a house may give way to another, and how near they are put.
+const CALL = 140
 const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
@@ -90,12 +97,13 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (!left) cleared.add(t.of)
       tell(t.told ?? 'Đã hạ một tốp canh',left ? 'Còn '+left+' tốp nữa' : 'Hết lính canh','rest')
     }
+    else if (t.visit) { cleared.add(t.visit.name); tell(t.visit.told ?? 'Đã hạ tốp tuần tra','','rest') }
     else if (t.place) { cleared.add(t.place); tell('Đã hạ bọn canh giữ','','rest') }
     else tell('Đã hạ tốp tuần tra','','rest')
   }
   // Whom he has yet to meet again, he being shot down now. The men themselves
   // may have been taken off the field already.
-  const left = () => teams.filter(t => !t.place && !t.over && t.n > 0 && (t.owed || t.mode !== 'walk' || t.met || t.n < t.all)).map(t => t.owed ?? {n:t.all,shields:t.shields,beat:t.beat})
+  const left = () => teams.filter(t => !t.place && !t.visit && !t.over && t.n > 0 && (t.owed || t.mode !== 'walk' || t.met || t.n < t.all)).map(t => t.owed ?? {n:t.all,shields:t.shields,beat:t.beat})
   const drop = t => { for (const m of alive(t)) foes.dismiss(m); teams.splice(teams.indexOf(t),1) }
 
   // ---- where they walk --------------------------------------------------
@@ -144,6 +152,28 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       if (s && places.every(q => Math.hypot(q.x-s[0]-.5,q.z-s[1]-.5) > 2.6)) places.push({x:s[0]+.5,z:s[1]+.5})
     }
     return raise(places,{ends:[[to[0]+.5,to[1]+.5],[from.x,from.z]],shields})
+  }
+  // Those who go from house to house by the clock.
+  let whole = 0
+  function visitors(v, shields, n) {
+    const [x,z] = v.ends[0], places = Array.from({length:n},(_,k) => ({x:x-(k%2)*2.2,z:z+Math.floor(k/2)*2.4,yaw:v.yaw}))
+    if (plain(v.name,places)) return null
+    yieldTo(n)
+    return raise(places,{visit:v,ends:v.ends.map(([x,z]) => [x,z]),shields})
+  }
+  function rounds(t, now) {
+    const {visit:v} = t, men = alive(t), lead = men[0]
+    if (!lead) return
+    whole = Math.max(whole,now.limit ?? 0)
+    const gone = whole ? 1-now.limit/whole : 0
+    if (!t.off) t.next = v.ends.reduce((last,e,k) => gone >= (e[2] ?? 0) ? k : last,0)
+    const [x,z] = t.off ? v.away : v.ends[t.next]
+    for (const [k,m] of men.entries()) {
+      const q = m.march.position, u = x-(k%2)*2.2, w = z+Math.floor(k/2)*2.4, d = Math.hypot(u-q.x,w-q.z)
+      // So far off no streets are known; theirs is open and straight.
+      if (d > 1.5) { if (!m.way && !m.halt && m.wait <= 0) m.way = ground.route(q.x,q.z,u,w,7000) ?? [u,w] }
+      else if (!m.halt && !m.way) m.turn = v.yaw
+    }
   }
   // In a row at the kerb, between the parked cars, once he is on his way there.
   const AHEAD = 105, HAIL = 58
@@ -272,7 +302,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // On their round: the first of them leads, the rest come after him.
   function walk(t) {
     const men = alive(t), lead = men[0]
-    if (!lead || t.place || t.side) return
+    if (!lead || t.place || t.side || t.visit) return
     const [x,z] = t.ends[t.next], p = lead.march.position
     if (Math.hypot(x-p.x,z-p.z) < 1.6) { t.next = (t.next+1)%t.ends.length; lead.wait = 2.5; lead.way = null; return }
     if (!lead.way && lead.wait <= 0 && turn%3 === 0) { lead.way = ground.route(p.x,p.z,x,z,7000); if (!lead.way) { lead.wait = 2; t.next = (t.next+1)%t.ends.length } }
@@ -346,15 +376,18 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       clock += dt; turn++
       const all = fired(), loud = all !== shots || (wrecks?.bangs ?? 0) !== bangs
       shots = all; bangs = wrecks?.bangs ?? 0
-      if (now.at !== at) { at = now.at; wait = beat?.lines ? 5 : 1.5 }
+      if (now.at !== at) { at = now.at; wait = beat?.lines ? 5 : 1.5; whole = 0 }
       // Those the beat sends by itself are not sent twice.
       if (owed.length) owed = owed.filter(o => o.beat !== at || !beat?.patrol && !beat?.sides)
       // Those of a beat that is over go once no one can see them; captors
       // of a place still ahead stay.
       for (const t of [...teams]) {
         if (t.place && (t.place === beat?.bar?.name || ahead_.some(o => o.place === t.place || o.place === t.of))) t.beat = at
+        const along = t.visit && beat?.visit?.name === t.visit.name
+        if (along) t.beat = at
+        else if (t.visit && t.mode === 'walk') t.off = true
         const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
-        if (d > GONE || t.place && d > FIELD && t.mode !== 'chase' || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side) spent.delete(t.key); drop(t) }
+        if (d > GONE && !along || t.place && d > FIELD && t.mode !== 'chase' || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side && !t.visit) spent.delete(t.key); drop(t) }
       }
       wait -= dt
       // Those of the beat itself, then those who are there whatever it is; of
@@ -369,8 +402,10 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         const o = owed[0], t = walkers(place,o.shields,o.n)
         if (t) { t.owed = owed.shift(); wait = 6 }
       }
+      const v = beat?.visit
+      if (v && !cleared.has(v.name) && !teams.some(t => t.visit?.name === v.name) && ground.ready && !later(v.name) && crew.off(v.ends[0][0],v.ends[0][1]) < CALL) visitors(v,beat.shields,size(beat.size))
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
-        const mine = teams.filter(t => t.beat === at && !t.place && !t.side && !t.owed).length, key = at+':'+mine
+        const mine = teams.filter(t => t.beat === at && !t.place && !t.side && !t.visit && !t.owed).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
         if (n < beat.patrol && mine < (beat.inTurn ? 1 : beat.patrol)) {
           // Most places tried are in sight, or no good: soon again.
@@ -390,7 +425,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (t.over) continue
         if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
         if (t.mode === 'chase') chase(t,dt)
-        else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') walk(t) }
+        else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') t.visit ? rounds(t,now) : walk(t) }
         if (was !== 'chase' && t.mode === 'chase') t.since = clock
       }
       signs()

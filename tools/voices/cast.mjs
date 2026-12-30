@@ -61,8 +61,8 @@ export const recipeOf = (who, mood) => ({...MOODS[mood],...LESS[personOf(who)]?.
 // by rule (moodOf). [who, the beginning, mood]
 export const MOOD = [
   // Chapter 1
-  ['Vy','Có ai nghe không? Tám','startled'],['Vy','Bản tin bảo cả thành phố','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
-  ['Vy','Có người vừa gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó...','startled'],
+  ['Vy','Có ai nghe không? Tám','startled'],['Cắt','Cô là ai','startled'],['Vy','Tên tôi là Vy','soft'],['Vy','Tôi đọc bản tin trên','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
+  ['Vy','Có người vừa gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó của','startled'],['Cắt','Hôm khiêng thầy','sad'],['Vy','Gõ ba tiếng','soft'],
   // Lâm lost, or alive
   ['Lâm','Tôi... vẫn đi được','weak'],['Lâm','Suỵt!','fear'],['Lâm','Sáng nay tôi không','fear'],['Lâm','Cổng kênh, chạy','fear'],['Lâm','Chúng tới kìa','fear'],['Lâm','Kẹt cứng','fear'],['Lâm','Nghe này, lỡ','fear'],['Cắt','Chưa. Đi đã','brisk'],['Vy','Cắt, anh bắn trúng Lâm','startled'],['Lâm','Cuốn sổ... khu','weak'],['Lâm','Sáu giờ... anh gọi','weak'],
   ['Vy','Lâm? ...Lâm!','startled'],['Vy','Là đạn của anh','grave'],['Cắt','Trong túi anh ấy','sad'],['Vy','Chúng đang vây anh. Ra','grave'],['Vy','Ra lại cây cầu','grave'],['Vy','Chúng bịt đầu cầu rồi. Phá','grave'],
@@ -94,6 +94,10 @@ export const MOOD = [
   ['Cắt','Vy? ...Đúng','startled'],['Cắt','Không ngọn nến','sad'],['Kỹ sư Tín','Cháy tủ','urgent'],['Kỹ sư Hà','Cháy tủ','urgent'],['Kỹ sư Nguyệt','Cháy tủ','urgent'],['Cắt','Trạm bắc tắt','sad'],['Cắt','Ba giây rưỡi','sad'],['Cắt','(đóng cửa','sad'],
   ['Kỹ sư Tín','Mướp, Mun','glad'],['Kỹ sư Hà','3,2 giây','glad'],['Kỹ sư Nguyệt','Nó chạy rồi','glad'],['Người mẹ','Đèn sáng rồi','glad'],['Cắt','Lâm chết vì tôi rồi','sad'],['Vy','Cắt, đừng! Đó','startled'],['Vy','Cắt... ông','startled'],
   ['Khôi','(thở dốc)','weak'],['Cắt','Giữ hơi','cold'],['Cắt','Ông sẽ thấy','cold'],
+  // The doors
+  ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Xóa hết','brisk'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Cô Thảo','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],['Khôi','Cậu ghi xong','cold'],
+  ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Nhà nào từng','soft'],
+  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Đêm lụt, bên','sad'],['Cắt','Thầy đứng trên','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Điện chỉ đủ','cold'],
   // Headquarters
   ['Cắt','...Để tôi tự tìm','sad'],['Cắt','Không ai cãi nhau','sad'],['Cắt','Lâm, Hà. Khóa','sad'],['Cắt','Không thêm ai','sad'],['Cắt','Vậy là Vy còn','glad'],['Bà con','Bấm còi','urgent'],
   // The tower
@@ -105,12 +109,12 @@ export const MOOD = [
   // The old squad
   ['Cắt','Ba người trong tổ','sad'],['Vy','Vậy tôi để đèn','soft'],['Cắt','...Kền','startled'],['Kền','Khoan... để','weak'],['Kền','...Chúng bảo chở','weak'],['Kền','Thế thì... thằng','weak'],['Cắt','Họ về thật','soft'],['Cắt','Không ai về cả','sad'],
   ['Kền','Cậu tránh ra','cold'],['Cắt','Trong áo anh ấy còn nửa','sad'],['Cắt','Nửa to','sad'],['Kền','Cắt! Tôi gửi','glad'],
-  ['Cắt','...Vạc','startled'],['Vạc','Tám năm ngồi','weak'],['Vạc','Lệnh. Tôi','weak'],['Cắt','Ông ấy dạy tôi thở','sad'],['Vạc','...Tại sao','startled'],['Cắt','Vạc, kênh cũ','soft'],['Cắt','Vạc nằm dưới','sad'],['Cắt','Sổ của anh ấy','sad'],['Cắt','Trang cuối không','sad'],
+  ['Cắt','...Vạc','startled'],['Vạc','Tám năm ngồi','weak'],['Vạc','Lệnh. Tôi','weak'],['Cắt','Ông ấy dạy tôi thở','sad'],['Vạc','...Tại sao','startled'],['Cắt','Vạc, kênh cũ','soft'],['Cắt','Vạc nằm dưới','sad'],['Cắt','Sổ của anh ấy','sad'],['Cắt','Cả cuốn chỉ có','sad'],['Cắt','"Ba mươi mét','sad'],['Cắt','Sáng nay, trước phát','sad'],['Cắt','Tám năm, tôi chưa','sad'],['Cắt','Đêm chặn xe','sad'],['Cắt','Đúng.','grave'],['Cắt','Trang cuối không','sad'],
   ['Cắt','Đêm lụt năm đó','sad'],['Cắt','Chín ngày sau','sad'],['Cắt','Còn trang cũ này','startled'],['Cắt','...Nhạn','startled'],['Nhạn','"Đừng bỏ ai','cold'],['Nhạn','Chị ấy ở chỗ','weak'],['Nhạn','...Đèn không tự','weak'],['Cắt','Đèn tắt, anh','sad'],['Nhạn','Chín ngày. Giờ','weak'],
   ['Cắt','...Em có lạnh','soft'],['Nhạn','Ai chẳng nói','weak'],['Nhạn','Tối quá, Cắt','sad'],['Cắt','Em ấy để lại','sad'],['Cắt','Có người tìm thấy Nhạn','sad'],['Cắt','Đừng đi một mình','soft'],
   ['Nhạn','Em ở dưới bến','glad'],['Cắt','Khoan. Để anh','soft'],['Vy','Đèn trên này','soft'],['Cắt','Để đó. Còn','sad'],
   // The film
-  ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Trên bến còn mười hai đôi dép. Tôi','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng nay Vy','sad'],['Cắt','Suốt đường xuống núi','sad'],
+  ['Phát thanh viên','Đây là bản tin khẩn','calm'],['Phát thanh viên','Đừng mang theo','soft'],['Cắt','Thầy mất rồi','sad'],['Cắt','Tôi đắp áo lên','sad'],['Cắt','Trên bến còn mười hai đôi dép. Tôi','sad'],['Cắt','Đảo im rồi','sad'],['Cắt','Cuộn băng của Vy không','sad'],['Cắt','Sáu giờ sáng mai máy','sad'],['Cắt','Suốt đường xuống núi','sad'],
   ['Cắt','Lâm nằm lại','sad'],['Cắt','Hà nằm lại','sad'],['Cắt','Trong căn nhà kia','sad'],['Cắt','Sáu người không kịp','sad'],['Cắt','Tôi đã chạy qua','sad'],['Cắt','Kỹ sư Tín giữ','sad'],['Cắt','Kỹ sư Hà giữ','sad'],['Cắt','Kỹ sư Nguyệt giữ','sad'],['Cắt','Trong túi tôi có phong bì','sad']
 ]
 

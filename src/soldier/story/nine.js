@@ -72,7 +72,7 @@ export const nine = {
   friends:[[.4,64,-1.9,-.6],[-.5,87,1.8,.4],[.1,52,-.4,-2]].map(([yaw,seed,dx,dz]) => ({place:'meet-folk',yaw,seed,dx,dz})).concat({place:'horns',yaw:.6,seed:64,dx:-1.9,dz:-.8,late:true}),
   beats:[
     {kind:'talk',lines:[
-      ['Khôi','Bốn giờ nữa, Cắt. Cậu vẫn còn đi tìm à?'],
+      ['Khôi','Cậu ghi xong cửa cuối cùng thì tôi bấm đồng hồ. Còn bốn giờ nữa.'],
       ['Cắt','Ông giấu cô ấy ở đâu?'],
       ['Khôi','Tờ lệnh nằm trên bàn, trong Tổng hành dinh của tôi. Vào mà đọc.']]},
     {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Vì thế tôi mới nói thật: đừng vào.']]},
@@ -169,6 +169,8 @@ export const nine = {
     {kind:'talk',when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
+    // On the wall of the tent beside it.
+    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Đêm lụt, bên kia đê có bốn mươi người. Không báo nào đăng.'],SILENT(2)]},
     // Where she is: on the wall of the tent, or in the pocket of who runs off with it.
     {kind:'talk',roll:['end',0],lines:[['Cắt','Trên vách lều còn ghim một tờ, lửa chưa bén tới.']]},
     {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên tham mưu giữ tờ lệnh',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},

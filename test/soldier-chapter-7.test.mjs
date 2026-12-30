@@ -38,7 +38,7 @@ test('whatever was settled and however the dice fall, it is one whole chapter', 
   for (const known of every(FACTS)) for (const rolls of [RUNS[0],RUNS.at(-1),RUNS[31],RUNS[52]]) {
     const won = !!(++n%5%2), facts = {...known,safe:['open','shut',null][n%7%3]}, {all,facts:facts7} = through({facts,run:{rolls}},won), of = f => all.filter(f).length, at = place => of(b => b.place === place)
     const say = JSON.stringify({facts,rolls,won})
-    assert.ok(all.length >= 12 && all.length <= 22,all.length+' '+say)
+    assert.ok(all.length >= 12 && all.length <= 23,all.length+' '+say)
     // One of each stage, never none and never two.
     for (const place of ['chan','qua','dailo','phong','bang']) assert.equal(at(place),1,place+say)
     assert.equal(at('qua2')+at('qua2h'),1,say)

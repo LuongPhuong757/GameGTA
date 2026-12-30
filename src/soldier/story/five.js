@@ -138,7 +138,8 @@ export const five = {
     {kind:'talk',when:{bombs:'clear'},lines:[
       ['Vy','Cả hai im rồi. Máy trong trạm đo còn nguyên số liệu thật, tôi đang chép.'],
       ['Bác Mẫn','Bút chì của tôi đâu? Trễ bốn phút rồi, phải ghi bù.'],
-      ['Cắt','Đây. Còn nguyên.']]},
+      ['Cắt','Đây. Còn nguyên.'],
+      ['Bác Mẫn','Đêm lụt tôi ghi bốn mươi cái tên. Chưa ai tới hỏi xin.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân thoát ra bãi, hạ toán đuổi theo họ',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra rồi, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},
     // Who is missing is seen once it is quiet; and then it stays so for a while.

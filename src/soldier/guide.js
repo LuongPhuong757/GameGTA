@@ -1,6 +1,7 @@
 // Where the player is to go: the pin and the line on both maps, and the
 // arrow over it on the screen (status.js). `seek()` says what is asked now.
 import {createTrail} from './trail.js'
+import {unwiped} from './story/director.js'
 
 // How far off the line he may be before another is drawn, in metres; how
 // near the goal needs no line; and seconds between two looks at it.
@@ -22,6 +23,8 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   // Up a tower: the next stairs on the way there, as the chapter knows them.
   const up = story.ahead?.(p)
   if (up) return {x:up.x,y:up.y+2.6,z:up.z,name:up.name ?? beat.goal,arrow:true,way:false}
+  // Of several things to be seen to in any order, the nearest to him.
+  if (beat.kind === 'wipe') { const s = nearestOf(unwiped(beat,now),p,last); return s && {x:s.on[0],y:s.on[2]+2.6,z:s.on[1],name:beat.goal,id:s.id,arrow:true,way:true} }
   const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}
@@ -36,6 +39,8 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   const left = beat.kind !== 'hold' || Math.hypot(at.x-p.x,at.z-p.z) > (beat.within ?? 3.4)
   return {x:at.x,y:at.y+2.6,z:at.z,name:beat.goal,arrow:left,way:left}
 }
+// The one he is on his way to is not lightly changed.
+const nearestOf = (list, p, last) => { const off = s => Math.hypot(s.on[0]-p.x,s.on[1]-p.z)*(s.id === last?.id ? .75 : 1); return list.reduce((a,b) => !a || off(b) < off(a) ? b : a,null) }
 // Of several posts, to be taken in any order, the nearest still to be had.
 function nearest(list, ids, p) {
   const all = list.filter(c => ids.includes(c.id)), left = all.filter(c => c.owner === 'foe'), off = c => Math.hypot(c.x-p.x,c.z-p.z)
@@ -114,7 +119,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
     const {goal,way} = guide
     if (!goal) return []
     // The others that are open have a pin too, without a way.
-    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : other(story,goal)
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : story?.beat?.kind === 'wipe' ? unwiped(story.beat,story.now).filter(s => s.id !== goal.id).map(s => ({x:s.on[0],z:s.on[1],name:goal.name})) : other(story,goal)
     return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }

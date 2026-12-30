@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector3} from 'three'
+import {Scene,Vector3} from 'three'
 import {swiss} from '../src/island/sights/swiss.js'
 import {LAKE,ROCK} from '../src/island/sights/zones.js'
 import {geometry} from '../src/game/motion/geometry.js'
@@ -14,7 +14,8 @@ import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
 import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
 import {six} from '../src/soldier/story/six.js'
 import {hunters} from '../src/soldier/story/six-scene.js'
-import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,YARD,castle} from '../src/soldier/story/castle.js'
+import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,VAC,YARD,castle} from '../src/soldier/story/castle.js'
+import {createProps} from '../src/soldier/story/props.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
 const water = (x,z) => inside(LAKE,x,z) && !inside(ROCK,x,z)
@@ -234,13 +235,16 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   }
   for (const way of [0,1]) for (const pick of ['stay','go']) for (const facts of [{},{family:'saved',barge:'saved',boatmen:'saved',brother:'friend',engineer:'power',book:'read',proof:2},{book:'lost',brother:'dead',engineer:'radio',barge:'lost',boatmen:'lost',family:'lost'}]) for (const solved of [true,false]) {
     const out = run(facts,pick,{way,flee:way},solved)
-    assert.ok(out.played.length >= 15 && out.played.length <= 29,'beats: '+out.played.length)
+    assert.ok(out.played.length >= 15 && out.played.length <= 31,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
     assert.match(out.said,/thẻ mở phòng máy/i)
     assert.match(out.said,/cô gái đọc tin/)
     assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
     assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')
+    // Turn 2: picked up in both, and read once: one player or several.
+    assert.equal((out.said.match(/chữ trượt/g) ?? []).length,1)
+    assert.ok(out.said.indexOf('chữ trượt') < out.said.indexOf(solved ? 'Tại sao?"' : 'Theo lệnh'))
     // One riddle, one decision, and nothing is taken only to be held.
     assert.deepEqual(['solve','choose','post','hold'].map(k => out.played.filter(b => b.kind === k).length),[1,1,0,0])
     assert.ok(out.played.filter(b => b.kind === 'fight' && b.limit).length >= 1)
@@ -251,6 +255,18 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
   // One man alone in the village, in two parts; he asks why only where the paper was found.
   assert.deepEqual(six.beats.filter(b => b.kind === 'boss').map(b => b.phase),[1,2])
   assert.deepEqual([run({},'stay',{},true).facts.vac,run({},'stay',{},false).facts.vac],['asked','obeyed'])
+})
+test('turn 2: the thing by the bridge is there to be picked up, and gone once it is', () => {
+  const scene = new Scene(), props = createProps({u:{night:{value:1},sun:{value:new Vector3(0,1,0)}},scene}), at = six.beats.findIndex(b => b.kind === 'use' && b.place === 'grave')
+  const seen = k => { props.step(1/60,six.beats,{at:k,places:{grave:{x:1,y:0,z:1}}},{x:1,y:0,z:1}); return props.meshes.notebook.visible }
+  assert.deepEqual([at-1,at,at+1,at+3].map(seen),[true,true,false,false])
+  assert.equal(six.beats[at-1].place,'grave')
+  // On open ground, and to be come to from where he stands and from the bridge.
+  const {geo,feet} = whole(), ground = createGround(geo,feet,HILLS), {on:[x,z,y]} = six.beats[at-1], back = six.beats.find(b => b.place === 'back').on
+  for (let n = 0; n < 200; n++) ground.step(new Vector3(x,0,z))
+  assert.ok(Math.abs(feet.below(x,y+1,z,3).y-y) < .15,'lies on the ground: '+feet.below(x,y+1,z,3).y)
+  for (const from of [back,[4284,-431]]) assert.ok(ground.route(from[0],from[1],x,z,16000),'way from '+from)
+  assert.ok(Math.hypot(six.beats[at-1].on[0]-VAC.grave[0],six.beats[at-1].on[1]-VAC.grave[1]) < 1.6)
 })
 test('what was settled before is felt in the castle: a warned one has a wave more, and those who were helped bring what they have', () => {
   const at = (facts, f) => six.beats.filter(b => met(b.when,facts) && f(b)), waves = bombs => at({bombs},b => b.duel?.at === 'north').map(b => [b.force.waves,b.force.size])

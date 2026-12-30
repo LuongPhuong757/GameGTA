@@ -39,10 +39,10 @@ export const OPENING = [
 // By the chapter they come before. Told by him, of what lies behind.
 export const BRIDGES = {
   2:[
-    ['Cắt','Đêm qua có người gọi nhờ cột phát: số đo là giả. Anh ấy tên Lâm.'],
+    ['Cắt','Có người gọi nhờ cột phát: số đo là giả. Anh ấy tên Lâm.'],
     ['Cắt','Nhà ba người đi được rồi. Bà mẹ để lại cho tôi nắm cơm.',{family:'saved'}],
     ['Cắt','Trong căn nhà kia còn lại ba cái ghế trống.',{family:'lost'}],
-    ['Cắt','Sáu giờ sáng nay Vy ngồi chờ. Máy không reo.']],
+    ['Cắt','Sáu giờ sáng mai máy của Vy phải reo. Cô ấy đã ngồi chờ rồi.']],
   3:[
     ['Cắt','Nước kênh chảy lại, thuyền chở Lâm và Vy xuôi về phía nam.',{...LAM,route:['river',null]}],
     ['Cắt','Cổng kênh kẹt hẳn. Lâm và Vy đi đường bộ, tôi ở lại chặn đuôi.',{...LAM,route:'road',canal:'shut'}],
@@ -99,5 +99,5 @@ export const BRIDGES = {
     ['Cắt','Hai người lái thuyền đợi dưới bến, máy vẫn nổ.',{ally:'boatmen'}],
     ['Cắt','Bà con đang gõ từng cánh cửa, lần này để gọi người về.',{ally:'folk'}],
     ['Cắt','Tôi bảo mọi người ở lại. Đi một mình nhẹ chân hơn.',{ally:'alone'}],
-    ['Cắt','Ba ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa họ bắt cô đọc lần cuối.']]
+    ['Cắt','Năm ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa họ bắt cô đọc lần cuối.']]
 }

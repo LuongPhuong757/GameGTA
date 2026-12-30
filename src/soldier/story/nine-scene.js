@@ -19,7 +19,7 @@ import {createPerson} from './friend.js'
 import {posted} from './posted.js'
 import {shape} from './props.js'
 import {forceFor} from './director.js'
-import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS} from './headquarters.js'
+import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS,WALL} from './headquarters.js'
 
 // Who comes once the first team at the headquarters is down or its gate is
 // open; from how near that counts; and how far off the squad must be for a
@@ -47,7 +47,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   const main = camps.list.find(c => c.id === 'h'), sites = new Map(camps.list.map(c => [c.id,camps.site(c)])), at = new T.Vector3(), to = new T.Vector3()
   const base = id => camps.list.find(c => c.id === id), depot = BREAKS.find(b => b.id === 'depot')
   const dish = antenna(ctx), glow = ctx.beacon?.value.w ?? 0, allies = kit && motor ? createAllies({ctx,kit,motor,crew,foes,battle,marks,far}) : null
-  const holes = hatches(ctx), carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
+  const holes = hatches(ctx), rack = caps(ctx), carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
   let blown = null, light = 1, lit = -1, yards = -1, first = true, clock = 0, shells = [], next = 0, passed = false, opened = -1, seen = null, honk = 0, open = false
   // Whether what a quarter is there for is done with, though its guards may live.
   const done = (c, broken) => c.owner === 'mine' || (c.id === 'fuel' ? !!broken.depot : over(sites.get(c.id),c))
@@ -159,6 +159,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     const {broken,facts} = now, beat = story?.beat
     open = facts.safe === 'open'
     clock += dt
+    rack(ctx.camera?.position)
     // The lamps falter, then are out.
     light = broken.power ? first ? 0 : Math.max(0,light-dt/1.6) : 1
     const v = light === 1 || light === 0 ? light : light*(Math.sin(light*61) > -.2 ? 1 : .15)
@@ -287,6 +288,34 @@ function createCarrier({ctx, motor, foes, battle, loot, ground, say}) {
   }
   const at = new T.Vector3()
   return {step,get job() { return job },send(side, id) { due.push({side,id,wait:3}) },reset() { due.length = 0; job = null; box.visible = false; person.hide() }}
+}
+
+// Caps on cords along the side of the general's tent, their tops outwards, the
+// peak down, with old mud on them: all one mesh. They look north.
+export function hung({rows, row} = WALL) {
+  const parts = []
+  for (let r = 0; r < rows; r++) {
+    const h = 1.72-r*.42
+    parts.push([0,h+.11,.03,row*.76,.018,.018,2])
+    for (let k = 0; k < row; k++) {
+      const n = r*row+k, luck = m => { const v = Math.sin(n*12.9898+m*78.233)*43758.5453; return v-Math.floor(v) }, x = (k-(row-1)/2)*.76+(luck(1)-.5)*.12, y = h-luck(2)*.03
+      parts.push([x,y,-.02,.25,.2,.12,0],[x,y,-.085,.17,.14,.03,0],[x,y-.135,-.05,.21,.09,.025,0],
+        [x+(luck(3)-.5)*.1,y-.06+luck(4)*.05,-.088,.1+.1*luck(5),.05+.05*luck(6),.03,1],[x+(luck(7)-.5)*.08,y-.14,-.066,.1+.08*luck(8),.05,.012,1])
+    }
+  }
+  return parts
+}
+function caps(ctx) {
+  const mesh = new T.Mesh(shape(hung()),new T.ShaderMaterial({name:'Caps',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
+    vertexShader:'attribute float part; varying vec3 n_; varying float part_; void main(){ part_=part; n_=normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_; varying float part_;
+void main(){ vec3 n=normalize(n_),base=part_<.5?vec3(.17,.20,.13):part_<1.5?vec3(.27,.19,.11):vec3(.44,.40,.31);
+  gl_FragColor=vec4(base*(.42+.22*n.y-.12*n.z+.75*max(0.,dot(n,sun))*(1.-night))*mix(1.2,.62,night),1.); }`}))
+  mesh.name = 'Caps'
+  mesh.position.set(WALL.x,WALL.y,WALL.z)
+  mesh.userData.dynamic = true
+  ctx.scene.add(mesh)
+  return p => { if (p) mesh.visible = Math.hypot(p.x-WALL.x,p.z-WALL.z) < 110 }
 }
 
 // The radio's own: it turns on the roof of the container in the middle of

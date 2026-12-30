@@ -55,9 +55,12 @@ const heard = (reach, when, lines) => ({kind:'talk',cut:true,when,facts:{reach},
 const last = (end, when, lines) => ({kind:'talk',cut:true,save:true,when,facts:{end},lines})
 
 // The lamp on the pier, the night Nhạn was left behind.
-const LAMP = [[.4,['Khôi','Đèn bến là tôi cho tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}]],[.4,['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]]]
-// And of Vạc.
-const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "tại sao". Hỏi đúng một lần.',{vac:'asked'}]],[share,['Khôi','Vạc bắn đúng lệnh tới phát cuối cùng. Cậu thì chưa bao giờ.',{vac:'obeyed'}]]]
+const LAMP = [[.4,['Khôi','Đèn bến là tôi cho tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}]],[.4,['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]],
+  [.4,['Khôi','Điện chỉ đủ một nơi. Tôi tắt một ngọn đèn vì bốn mươi người. Mất cả.']]]
+// And of Vạc. What he is told then he stands still at (`missed`, boss.js).
+const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "tại sao". Hỏi đúng một lần.',{vac:'asked'}]],[share,['Khôi','Vạc bắn đúng lệnh tới phát cuối cùng. Cậu thì chưa bao giờ.',{vac:'obeyed'}]],
+  [share,['Cắt','Đêm chặn xe, Vạc bắn trượt.',{vac:['asked','obeyed']},{sets:'missed'}]],
+  [share,['Khôi','Vạc không bao giờ trượt.',{vac:['asked','obeyed']}]],[share,['Cắt','Đúng.',{vac:['asked','obeyed']}]]]
 
 const beats = [
   ...counted,
@@ -92,6 +95,8 @@ const beats = [
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
 
+  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới gọi anh.']]},
+
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
     ['Vy','Thang máy hàng ở phía đông! Hai tên bắn tỉa đứng trên lưới sắt, nấp dưới mái che mà bắn lên!']]},
@@ -115,13 +120,13 @@ const beats = [
     at:[[.5,['Khôi','Kền bỏ tôi để đi chèo đò. Tôi vẫn giữ giấy nợ của cậu ta.',{ken:'spared'}]],[.5,['Khôi','Kền chết vì mười hai người lạ. Tôi dạy cậu ta khôn hơn thế.',{ken:'dead'}]]]},
   {kind:'boss',phase:2,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Vòng ra chỗ khuất của tháp canh',gift:{kind:'rocket',id:'six-k2'},lines:[
     ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
-    at:WHY(.45)},
+    at:WHY(.36)},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
     ['Khôi','Chỉ còn thầy với trò.'],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']],
     at:LAMP},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
     ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Vòng đỏ là lựu đạn, tránh ra!']],
-    at:[...LAMP,...WHY(.75)]},
+    at:[...LAMP,...WHY(.6)]},
 
   // The two votes.
   {kind:'choose',id:'colonel',save:true,cut:true,goal:'Quyết định số phận của Khôi',options:[
@@ -139,6 +144,7 @@ const beats = [
     {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
   {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
   {kind:'talk',cut:true,when:{air:'hide'},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
+  {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
 
   heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!']]),
   heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Bằng chứng đủ cả, nhưng cột phát yếu quá. Chỉ vài khu phố nghe được thôi.']]),
@@ -162,7 +168,7 @@ const beats = [
     ['Khôi','Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc. Cậu tha cho tôi, Cắt. Tôi trả lại đây.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
   last('silence',{reach:'near',colonel:'kill'},[
     ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.'],
-    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Ta sẽ quay lại. Có đủ bằng chứng.']]),
+    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Gõ nốt mấy cánh cửa, đưa họ ra cùng. Rồi ta quay lại.']]),
   {kind:'talk',when:{fallen:'tin',reach:'far'},lines:[['Cắt','Có người bật lại trạm bắc. Con Mướp sáng rồi, Tín.']]},
   {kind:'talk',when:{folk:'saved',reach:'far'},lines:[['Cô Thảo','...tám trăm mười hai, tám trăm mười ba... Họ về đông quá, tôi đếm không kịp!']]},
   // The last one home puts out the lamp (chapter 1).

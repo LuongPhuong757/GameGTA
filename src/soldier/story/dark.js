@@ -31,6 +31,16 @@ export const NHAN = {first:at(9.5,4.2),yaw:STATION.yaw,exit:at(58,3).slice(0,2),
 export const DEAL = [-233,81], KHOI = {x:-233,y:STREET,z:68.6,yaw:0,door:47}
 // Where the case with the ledger was hidden: by the crate in the park.
 export const HIDDEN = [-230.6,14.4]
+// The fronts along the park, z from the north on: doors (chalk.js) with a mark on
+// each. Those with a ring have someone behind them; `spots`: where one stands to
+// wipe it off, clear of the trees at the kerb.
+const front = (z, x, mark, id) => ({x:x-.07,z,y:STREET,yaw:-Math.PI/2,mark,...id && {id}})
+export const DOORS = [front(-131,-181.15,'ring','vong-1'),front(-112,-181.15,'stroke'),front(-94.5,-185.84,'ring','vong-2'),front(-78,-186,'stroke'),front(-59,-186.14,'ring','vong-3'),front(-48,-186.14,'stroke'),front(-31,-186.04,'ring','vong-4'),front(-14,-181.04,'stroke')]
+export const RINGS = DOORS.filter(d => d.id).map(d => ({id:d.id,on:[d.x-1.3,d.z,STREET]}))
+// The men who go from door to door there: where they stand till which share of
+// the time is gone (../patrol.js, `visit`), and where they go in the end.
+export const CALLERS = {name:'toan-soi-cua',yaw:-Math.PI/2,ends:[[-193.4,-9],[-193.4,-17,.5],[-191.5,-29,.88]],away:[-193.5,44],told:'Đã hạ toán lính soi cửa'}
+export const CORNER = [-186,-140]
 // Candles along the way he walks: from the start to the park, and from there
 // on to the station.
 export const CANDLES = [[-206.6,-100],[-206.6,-90],[-206.6,-80],[-206.6,-70],[-210,-60],[-222,-62],[-229,-77],[-237,-94],[-250,-108.4],[-264,-109],[-278,-108],[-290,-109]]
