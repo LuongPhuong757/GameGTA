@@ -9,6 +9,7 @@ SHOTS = [  # name, seconds, what is seen
 TAIL = .8                       # after the last shot, for what still sounds
 VOICE, UNDER, BEDS = -16., 12., 5.   # voices in LUFS; music at least so far below a word; noises give way so much
 SOONER, FALL, STAYS, RISE = .10, .20, .25, .8   # music is down this long before a word, goes down and comes back in these
+APART = 2.                      # dB more for music and noises where nobody speaks: the ear hears some 15 % more (asked for by the user)
 WHOLE, MOST, TOP = -16., 1., -1.5    # the film in LUFS, but never raised more than MOST dB; its true peak
 
 # file: out/voice/<file>.flac, .wav or .mp3; `meanwhile`: an older one that stands in until it is made; `slot`: as long as it may be, the tool says when it is longer. how: near (he who tells), booth, room, phone, horns (loudspeakers of a city), dark. `alone`: where it goes in a cut without its shot.

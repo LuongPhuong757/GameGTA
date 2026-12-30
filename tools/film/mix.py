@@ -136,6 +136,8 @@ class Mix:
         noise = noise*gain(-s.BEDS*under)[:,None]+bells
         for a,b,db in s.STILL:  # where all else holds its breath
             if self.reel.here(a) or self.reel.here(b): x, y = self.reel.at(a), self.reel.at(b); g = 1-ramp((t-x)/.12)*(t < y); music *= g[:,None]; noise -= (noise-bells)*(1-np.maximum(g,gain(db)))[:,None]
+        # Where nobody speaks; put on after the whole is levelled, so that the words stay as loud as they were. What is loud already stays: the limiter would only flatten it.
+        m = np.interp(t,np.arange(len(moments(music+noise)))*.1+.2,moments(music+noise)); self.apart = gain(s.APART*(1-under)*uniform_filter1d(np.clip((-9-m)/4,0,1),frames(.5),mode='nearest'))[:,None]
         end = ramp((self.long-t)/s.TAIL)[:,None] if s.TAIL else 1.
         return [x*end for x in (say,noise,music)]
 
@@ -184,7 +186,7 @@ def main():
     a = arguments(); sheet = importlib.import_module(a.film); m = Mix(sheet,a); say, noise, music = m.make()
     print('%d cảnh, %.1f s'%(sum(1 for q in m.reel.shots if q[2]),m.reel.long)); print(sheet_of(m))
     if a.sheet: return
-    film = say+noise+music; up = gain(sheet.WHOLE-loudness(film)) if sheet.WHOLE is not None else 1.; up = min(up,gain(sheet.MOST)); film, by = limit(film*up,sheet.TOP)
+    film = say+noise+music; up = gain(sheet.WHOLE-loudness(film)) if sheet.WHOLE is not None else 1.; up = min(up,gain(sheet.MOST)); noise, music = noise*m.apart, music*m.apart; film, by = limit((say+noise+music)*up,sheet.TOP)
     print(measure(m,say*up,noise*up,music*up,film)); print('cả phim nâng %.1f dB; chỗ to nhất bị ghìm %.1f dB'%(20*np.log10(up),by))
     if a.still: return
     o = Path(a.out); o.mkdir(parents=True,exist_ok=True)
