@@ -237,7 +237,7 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.match(gone({folk:'lost',bus:'on'}),/bảy người/)
   // Never both at home and not.
   const all = {end:'truth',brother:'friend',family:'saved',barge:'saved',boatmen:'saved',bombs:'clear',engineer:'radio',folk:'saved',lam:'alive',proof:8,signal:'strong'}
-  assert.equal(rowOf(all,'Không về nữa'),'Hai ông bà già ở khu phố trống, bà cụ bán cháo.','what the good ones cost')
+  assert.equal(rowOf(all,'Không về nữa'),'Anh bạn của em trai Vy, hai ông bà già ở khu phố trống, bà cụ bán cháo.','what the good ones cost')
   assert.ok(ending(all).rows.every(r => r.text.length < 260))
 })
 // What there is to be had, and what is left to one who gets riddles wrong.

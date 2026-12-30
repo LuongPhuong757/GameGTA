@@ -96,7 +96,7 @@ export function evidence(facts) {
 // What of all he has settled lies between Vy and him: those he left, each time
 // there was somebody to be left; Lâm, by his own round, and her brother, which
 // weigh more; that he once gave everything for her, which makes up for two of
-// them; and that he did not believe her when she asked it of him. No riddle
+// them, though never for her brother; and that he did not believe her when she asked it of him. No riddle
 // lost is among them: that was no choice of his. null: nothing is known of him.
 const LEFT = [['family','lost'],['boatmen','lost'],['court','go'],['bus','on']]
 export function trust(f) {
@@ -104,7 +104,7 @@ export function trust(f) {
   let owed = LEFT.filter(([k,v]) => f[k] === v).length+(f.held === 'ha' ? 2 : 0)+(f.brother === 'dead' ? 3 : 0)
   if (f.deal === 'real') owed = Math.max(0,owed-2)
   if (f.mic === 'off') owed += 2
-  return owed >= 4 ? 'gone' : owed >= 2 ? 'wary' : 'near'
+  return owed >= 4 ? 'gone' : owed >= 2 || f.brother === 'dead' ? 'wary' : 'near'
 }
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }

@@ -37,7 +37,7 @@ const COMPANY = (theirs, his = theirs) => [['Lâm',theirs,{lam:'alive'}],['Hà',
 // What he tells of the forty: at their names, at the sheet about the lamp, at the book.
 const TOLD = [
   [['Cắt','Danh sách đêm lụt. Đủ bốn mươi cái tên, ông ta viết tay.'],['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.']],
-  [['Cắt','Tờ lệnh gốc: ngắt đèn bến số bốn. Đúng chữ ký của ông ta.']],
+  [['Cắt','Tờ lệnh gốc: ngắt đèn bến số bốn. Đúng chữ ký của ông ta.'],['Cắt','Tờ giấy em tìm đây, Nhạn. Đèn không tự tắt.',{nhan:'lost'}]],
   [['Cắt','Sổ gửi tiền cho vợ con họ. Tháng nào cũng đủ bốn mươi nhà.']]]
 // And why, which the rest hangs on: at the last of the three, whichever that is.
 const WHY = [['Cắt','Sao thầy tắt đèn bến?'],['Khôi','Điện chỉ đủ một nơi: bến, hay chỗ bốn mươi lính kẹt. Tôi chọn lính. Vẫn mất cả.'],
@@ -169,7 +169,8 @@ export const nine = {
       ['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5)],last:WHY},
     // Her voice, out of a loudspeaker: she is up the tower, and is only heard. What
     // she is about nobody can know yet; there is as much to be said for her as
-    // against her, and one may not ask her. One vote, and none is the wrong one
+    // against her, and one may not ask her. The cabinet can only shut her microphone
+    // off: burnt down it leaves it as it was. One vote, and none is the wrong one
     // (`mic`); chapter 10 tells. Behind the cabinet the tent burns.
     {kind:'go',save:true,mood:'tense',goal:'Nghe tiếng Vy trong loa, cạnh lều chỉ huy',place:'mic',prop:'mic',stands:true,on:MIC,within:4.2,burns:TENT,lines:[
       ['Vy','Đọc thử: ai còn ở trong nhà, xin mở cửa. Xe đang tới đón từng nhà.'],SILENT(2.5)]},
@@ -179,10 +180,10 @@ export const nine = {
       ['Cắt','Trên máy kẹp tờ giấy, chữ Vy: "Tôi xin được đọc bản tin này."',{nhan:['lost',null]}],
       ['Khôi','Đừng động vào. Tám triệu người đi vì giọng cô ấy. Chỉ giọng đó gọi được người trốn ra.'],
       ['Cắt','Hôm sơ tán cô ấy cũng thế. Sáng nghe Lâm đọc số không, chiều vẫn đọc tin.'],
-      ['Cắt','Loa im rồi. Lịch trên máy ghi một giờ nữa phát thật. Tủ điện sắp cháy, phải quyết ngay.']]},
+      ['Cắt','Lịch ghi một giờ nữa phát thật, từ trên tháp. Tủ này cháy là hết tắt được. Quyết ngay.']]},
     {kind:'choose',id:'mic',save:true,place:'mic',on:MIC,burns:TENT,goal:'Chọn: để Vy nói, hay tắt micro của cô ấy',options:[
-      {id:'on',title:'Để cô ấy nói',text:'Tin là cô ấy có lý do. Nếu tin sai, người trốn trong nhà sẽ mở cửa cho lính.'},
-      {id:'off',title:'Tắt micro của Vy',text:'Không ai bị giọng cô ấy gọi ra nữa. Nếu ngờ sai, bạn bịt miệng người duy nhất còn nói được với họ.'}]},
+      {id:'on',title:'Để cô ấy nói',text:'Tin cô ấy có lý do. Nếu sai, người trốn trong nhà sẽ mở cửa cho lính.'},
+      {id:'off',title:'Tắt micro của Vy',text:'Không ai bị giọng cô ấy gọi ra. Nếu sai, bạn bịt miệng người duy nhất nói được với họ.'}]},
     {kind:'talk',when:{mic:'on'},mood:'tense',lines:[['Cắt','Chuyện tờ tin là cô ấy tự kể. Muốn lừa tôi thì đã giấu.']]},
     // By his own hand, and in the middle of what she says.
     {kind:'use',save:true,when:{mic:'off'},goal:'Tắt micro của Vy',place:'mic',on:MIC,burns:TENT,mood:'tense',time:3,at:[[.5,['Vy','Khoan. Nghe tôi một câu đã, tôi—']]]},

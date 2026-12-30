@@ -73,6 +73,7 @@ export function wall(f) {
   put('sau',1,f.boatmen === 'saved' ? 1 : null)
   put('barge',6,of(f.barge,'lost','saved',6))
   put('ut',1,of(f.brother,'dead',['friend','bound'],1))
+  put('pal',1,f.brother === 'friend' ? 1 : null)
   put('man',1,of(f.bombs,'lost','clear',1))
   put(got,1,got ? +!!f.fallen : null)
   put(other,1,other && ['clear','lost'].includes(f.bombs) ? 1 : null,taken ? slip : null)
@@ -137,8 +138,8 @@ const PARTING = [
 export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nobody',p.full].join(' ')
 
 // So for all but one who asked her to hide that page and to whom she owes
-// nothing (ten.js, `trust`): she stays where she is. In the order of the above.
-const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE], LATER = ['Vy','Anh đi chuyến trước đi. Tôi đi chuyến sau.',null,HERE]
+// nothing (ten.js, `trust`), and for him who shot her brother: she stays where she is. In the order of the above.
+const HIS = {brother:'dead'}, NOT = {brother:['friend','bound',null]}, WITH = [{...NOT,trust:['near','wary',null]},{...NOT,trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE], LATER = ['Vy','Anh đi chuyến trước đi. Tôi đi chuyến sau.',null,HERE]
 const apart = (lines, alone, more = []) => lines.map(([one,two,three], k) => [[one,['Vy','Chưa.',null,HERE],three,...more],[one,two,three,alone],[one,SILENT(3),three,...more],[one,two,three,alone]][k])
 // Where the city is lost nobody goes home from here: the last line is another;
 // and one to whom she owes nothing she does not go with (`LATER`).
@@ -147,5 +148,5 @@ const STAYS = ['truth','heroes','witness',null]
 const home = PARTING.map(p => p.lines), away = home.map((lines,k) => lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l))
 const APART = apart(home,ALONE), LOST = apart(away,LATER,[LATER])
 export const WORDS = PARTING.flatMap(({when}, k) => [
-  {when:{...when,...WITH[0],end:'silence'},lines:away[k]},{when:{...when,trust:'gone',end:'silence'},lines:LOST[k]},
-  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines:home[k]})),{when:{...when,trust:'gone',air:'hide',end:STAYS},lines:APART[k]}])
+  {when:{...when,...WITH[0],end:'silence'},lines:away[k]},{when:{...when,...NOT,trust:'gone',end:'silence'},lines:LOST[k]},{when:{...when,...HIS,end:'silence'},lines:LOST[k]},
+  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines:home[k]})),{when:{...when,...NOT,trust:'gone',air:'hide',end:STAYS},lines:APART[k]},{when:{...when,...HIS,end:STAYS},lines:APART[k]}])

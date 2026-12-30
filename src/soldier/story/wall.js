@@ -27,7 +27,7 @@ export const place = (c, r) => { const s = SIDES[Math.floor(c/COLS)], u = c%COLS
 // a tile of faces.webp; `named`: a likeness with the name under it (NAMES);
 // without either it is the likeness of somebody not known.
 const KNOWN = {
-  couple:{large:true},family:{face:['me'],large:true},sau:{named:['sau']},boatmen:{face:['lai','dan']},barge:{face:['do']},ut:{face:['ut']},man:{named:['man']},
+  couple:{large:true},family:{face:['me'],large:true},sau:{named:['sau']},boatmen:{face:['lai','dan']},barge:{face:['do']},ut:{face:['ut']},pal:{},man:{named:['man']},
   tin:{face:['tin']},ha:{face:['ha']},nguyet:{face:['nguyet']},lam:{face:['lam']},driver:{named:['driver']},folk:{named:['thao']},uniform:{face:['linh']},vy:{sheet:'vy'}}
 const BLOCK = {1:[1,1],2:[2,1],6:[3,2],7:[4,2]}
 export const OF = {ut:'ut',mother:'family',thao:'folk',tu:'barge',man:'man',vy:'vy'}
