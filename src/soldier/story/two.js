@@ -34,7 +34,7 @@ const DRIVE = [
   [.57,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, đủ từng mét rồi mới bóp cò.']],
   [.59,['Cắt','Tám năm, tôi chưa thấy Vạc trượt lần nào.']],
   [.65,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
-  [.66,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi vẫn đọc.']],
+  [.66,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.67,['Vy','Nên tôi mở cửa sổ. Có khí thật thì tôi phải là người hít đầu tiên.']],
   [.68,['Vy','Với lại sáu giờ máy còn reo. Tôi đi thì ai bắt máy?']],
   [.76,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh à?']],
