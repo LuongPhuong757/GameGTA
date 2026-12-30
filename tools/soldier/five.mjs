@@ -53,6 +53,7 @@ export const FIGHTS = {
   yard:{chapter:6,rolls:{},facts:{engineer:null},find:b => b.duel?.at === 'north',at:[4489,-18.6,-285.6],wait:22},
   smoke:{chapter:8,rolls:{},facts:{grid:'lit'},find:b => b.kind === 'boss' && b.phase === 1,at:[-318,-19.1,-93],wait:6},
   blades:{chapter:8,rolls:{},facts:{grid:'dark'},find:b => b.kind === 'boss' && b.phase === 2,at:[-318,-19.1,-93],wait:6},
+  doors:{chapter:8,rolls:{night:0},facts:{folk:'saved'},find:b => b.kind === 'wipe',at:[-187.4,-19,-81],wait:12},
   square:{chapter:7,rolls:{tank:0},facts:{khoi:'free',arms:'loose'},find:b => b.kind === 'break' && b.when?.arms === 'loose',at:[-40,-19.1,-60],wait:22},
   staff:{chapter:9,rolls:{},facts:{ally:'alone'},find:b => b.kind === 'post' && b.post === 'h',at:null,post:'h',wait:14},
   cage:{chapter:10,rolls:{cell:0},facts:{},find:b => b.kind === 'clear' && b.place === 'vy',at:[-570,56.9,1252],wait:12},

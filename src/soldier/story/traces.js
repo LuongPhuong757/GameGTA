@@ -107,7 +107,7 @@ export function createTraces(ctx, list) {
     mesh.userData.dynamic = true
     root.add(mesh)
     if (kind === 'screen') {
-      const glass = new T.Mesh(new T.PlaneGeometry(.46,.345),new T.MeshBasicMaterial({map:still()}))
+      const glass = new T.Mesh(new T.PlaneGeometry(.46,.345),new T.MeshBasicMaterial({map:still(),color:new T.Color(1.9,1.9,1.9)}))
       glass.name = 'Story trace screen'
       glass.position.set(0,.25,.003)
       glass.userData.dynamic = true
