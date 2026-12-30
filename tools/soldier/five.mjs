@@ -185,24 +185,36 @@ export function bot(base, mode, k, {talks = true} = {}) {
 // evenly the others move: the greatest step any of them takes in a frame,
 // against what his pace allows.
 function meter() {
-  const m = globalThis.__five = {on:false,ms:[],gaps:[],line:0,heap:0,tall:[],leaps:0,stands:0,seen:0,queue:0}
+  const m = globalThis.__five = {on:false,ms:[],gaps:[],line:0,heap:0,tall:[],leaps:0,stands:0,still:0,seen:0,queue:0,why:[]}
   let last = 0, memory = 0
   const raf = requestAnimationFrame.bind(window), was = new Map(), socket = {it:null}
+  // What came of each man last, and the moment of the maker's that is shown.
+  const heard = track => {
+    if (track.heard) return track.heard
+    const {push,at} = track, h = track.heard = {t:0,p:null,q:null,gap:0,now:0}
+    track.push = (t, v) => { if (t > h.t) { h.gap = t-h.t; h.q = h.p; h.p = v; h.t = t } push(t,v) }
+    track.at = t => { h.now = t; return at(t) }
+    return h
+  }
+  // Why it was so: at a leap or a stop, his way in the maker's own words.
+  const told = (what, key, h, d, v, p) => { if (m.why.length < 60) m.why.push({what,key,at:Math.round(performance.now()),d:+d.toFixed(2),v:+v.toFixed(1),
+    late:h && +(h.now-h.t).toFixed(2),gap:h && +h.gap.toFixed(2),off:h?.p && +Math.hypot(h.p[0]-p.x,h.p[2]-p.z).toFixed(2),pace:h?.q && +(Math.hypot(h.p[0]-h.q[0],h.p[2]-h.q[2])/h.gap).toFixed(1)}) }
   function watch(dt) {
     const s = globalThis.__m?.soldier
     if (!s) return
-    const all = [...s.squad.mates.map(o => ['m'+o.id,o.position,!o.known || o.away || o.down]),...s.foes.men.map(o => ['f'+o.name+':'+o.gen,o.march.position,!o.on || o.dead || !!o.aboard])]
-    for (const [key,p,off] of all) {
+    const all = [...s.squad.mates.map(o => ['m'+o.id,o.position,!o.known || o.away || o.down]),...s.foes.men.map(o => ['f'+o.name+':'+o.gen,o.march.position,!o.on || o.dead || !!o.aboard,s.squad.following && o.track ? heard(o.track) : null])]
+    for (const [key,p,off,h] of all) {
       const q = was.get(key)
       if (off) { was.delete(key); continue }
       if (q) {
         const d = Math.hypot(p.x-q.x,p.z-q.z), v = d/dt
         m.seen++
         // Faster than anyone runs; and a dead stop from a run, then on again.
-        if (v > 13 && d > .12) m.leaps++
-        if (q.v > 1.5 && d === 0) m.stands++
+        if (v > 13 && d > .12) { m.leaps++; told('leap',key,h,d,v,p) }
+        // `still`: he has simply come to where the maker has him stand.
+        if (q.v > 1.5 && d === 0) { if (h?.p && Math.hypot(h.p[0]-p.x,h.p[2]-p.z) < .02) m.still++; else { m.stands++; if (!q.n++) told('stop',key,h,d,q.v,p) } } else q.n = 0
         q.x = p.x; q.z = p.z; if (d > 0) q.v = v
-      } else was.set(key,{x:p.x,z:p.z,v:0})
+      } else was.set(key,{x:p.x,z:p.z,v:0,n:0})
     }
   }
   window.requestAnimationFrame = f => raf(t => {
@@ -278,28 +290,29 @@ export async function run({fight, players = 5, as = 'host', build = 'trial', sec
     if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval',{interval:200}); await cdp.send('Profiler.start') }
     const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name,m.value])), a = await metrics(), copy = c => ({...c,conn:null,kinds:{...c.kinds}}), before = new Map([...place.seats].map(([id,c]) => [id,copy(c)])), began = performance.now()
     for (const c of place.seats.values()) c.waits = 0
-    await real.evaluate(() => { const m = __five; Object.assign(m,{ms:[],gaps:[],heap:0,tall:[],leaps:0,stands:0,seen:0,queue:0,on:true}); m.men = []; m.count = setInterval(() => m.men.push(__m.soldier.foes.men.filter(x => x.on && !x.dead).length),250) })
+    await real.evaluate(() => { const m = __five; Object.assign(m,{ms:[],gaps:[],heap:0,tall:[],leaps:0,stands:0,still:0,seen:0,queue:0,why:[],on:true}); m.men = []; m.count = setInterval(() => m.men.push(__m.soldier.foes.men.filter(x => x.on && !x.dead).length),250) })
     await sleep(secs*1000)
-    const got = await real.evaluate(() => { const m = __five; m.on = false; clearInterval(m.count); return {ms:m.ms,gaps:m.gaps,heap:m.heap,tall:m.tall,men:m.men,leaps:m.leaps,stands:m.stands,seen:m.seen,queue:m.queue,mates:__m.soldier.squad.mates.length,at:__m.soldier.story.now.at} })
+    const got = await real.evaluate(() => { const m = __five; m.on = false; clearInterval(m.count); return {ms:m.ms,gaps:m.gaps,heap:m.heap,tall:m.tall,men:m.men,leaps:m.leaps,stands:m.stands,still:m.still,why:m.why,seen:m.seen,queue:m.queue,mates:__m.soldier.squad.mates.length,at:__m.soldier.story.now.at} })
     const note = probe ? await host.evaluate(() => __m.five.note) : null
     const b = await metrics(), span = (performance.now()-began)/1000
     if (profile) writeFileSync(profile,JSON.stringify((await cdp.send('Profiler.stop')).profile))
     if (shot) await real.screenshot({path:shot})
     const net = [...place.seats].map(([id,c]) => { const o = before.get(id), per = k => (c[k]-o[k])/span/1000; return {id,up:per('up'),down:per('down'),voiceUp:per('voiceUp'),voiceDown:per('voiceDown'),n:(c.n-o.n)/span,waits:c.waits,dropped:c.conn.dropped,kinds:Object.fromEntries(Object.entries(c.kinds).map(([k,v]) => [k,+((v-(o.kinds[k] ?? 0))/span/1000).toFixed(2)]))} })
-    return {build,fight,players,as,way,frames:got.ms.length,fps:got.ms.length/span,median:median(got.ms),p95:median(got.ms,.95),p99:median(got.ms,.99),worst:Math.max(...got.ms),late:got.gaps.filter(g => g > 33.5).length,over:got.ms.filter(m => m > 33).length,task:(b.TaskDuration-a.TaskDuration)*1000/got.ms.length,heap:got.heap/span/1e6,men:got.men.reduce((n,m) => n+m,0)/(got.men.length || 1),most:Math.max(...got.men),mates:got.mates,at:got.at,leaps:got.leaps,stands:got.stands,seen:got.seen,queue:got.queue,tall:got.tall,net,errors,note}
+    return {build,fight,players,as,way,frames:got.ms.length,fps:got.ms.length/span,median:median(got.ms),p95:median(got.ms,.95),p99:median(got.ms,.99),worst:Math.max(...got.ms),late:got.gaps.filter(g => g > 33.5).length,over:got.ms.filter(m => m > 33).length,task:(b.TaskDuration-a.TaskDuration)*1000/got.ms.length,heap:got.heap/span/1e6,men:got.men.reduce((n,m) => n+m,0)/(got.men.length || 1),most:Math.max(...got.men),mates:got.mates,at:got.at,leaps:got.leaps,stands:got.stands,still:got.still,why:got.why,seen:got.seen,queue:got.queue,tall:got.tall,net,errors,note}
   } finally { for (const b of bots) b.close(); for (const b of browsers) await b.close(); slow?.close(); place.close() }
 }
 
-export const line = r => `${r.build.padEnd(7)} ${r.fight.padEnd(8)} ${r.players} ${r.as.padEnd(4)}${r.way ? ' '+r.way : ''} men ${r.men.toFixed(1)} (most ${r.most})  median ${r.median.toFixed(1)}  p95 ${r.p95.toFixed(1)}  p99 ${r.p99.toFixed(1)}  worst ${r.worst.toFixed(0)}  over 33: ${r.over}  gaps ${r.late}/${r.frames}  fps ${r.fps.toFixed(0)}  task ${r.task.toFixed(1)}  garbage ${r.heap.toFixed(1)} MB/s  leaps ${r.leaps} stands ${r.stands} of ${r.seen}  load ${loadavg()[0].toFixed(0)}${r.errors.length ? '  ERRORS '+r.errors.length+' '+r.errors[0] : ''}`
+export const line = r => `${r.build.padEnd(7)} ${r.fight.padEnd(8)} ${r.players} ${r.as.padEnd(4)}${r.way ? ' '+r.way : ''} men ${r.men.toFixed(1)} (most ${r.most})  median ${r.median.toFixed(1)}  p95 ${r.p95.toFixed(1)}  p99 ${r.p99.toFixed(1)}  worst ${r.worst.toFixed(0)}  over 33: ${r.over}  gaps ${r.late}/${r.frames}  fps ${r.fps.toFixed(0)}  task ${r.task.toFixed(1)}  garbage ${r.heap.toFixed(1)} MB/s  leaps ${r.leaps} stands ${r.stands} (and come to rest ${r.still}) of ${r.seen}  load ${loadavg()[0].toFixed(0)}${r.errors.length ? '  ERRORS '+r.errors.length+' '+r.errors[0] : ''}`
 
 if (import.meta.main) {
-  const {values:v} = parseArgs({options:{fight:{type:'string',default:'hill'},players:{type:'string',default:'5'},as:{type:'string',default:'host'},build:{type:'string',default:'trial'},turns:{type:'string',default:'1'},secs:{type:'string',default:'15'},quiet:{type:'boolean',default:false},profile:{type:'string'},shot:{type:'string'},down:{type:'string',default:'0'},seen:{type:'string',default:'near'},w:{type:'string',default:'1440'},h:{type:'string',default:'900'},dpr:{type:'string',default:'2'},url:{type:'string',default:''},net:{type:'boolean',default:false},line:{type:'string'},most:{type:'string',default:'0'}}})
+  const {values:v} = parseArgs({options:{fight:{type:'string',default:'hill'},players:{type:'string',default:'5'},as:{type:'string',default:'host'},build:{type:'string',default:'trial'},turns:{type:'string',default:'1'},secs:{type:'string',default:'15'},quiet:{type:'boolean',default:false},profile:{type:'string'},shot:{type:'string'},down:{type:'string',default:'0'},seen:{type:'string',default:'near'},w:{type:'string',default:'1440'},h:{type:'string',default:'900'},dpr:{type:'string',default:'2'},url:{type:'string',default:''},net:{type:'boolean',default:false},why:{type:'boolean',default:false},line:{type:'string'},most:{type:'string',default:'0'}}})
   const all = [], name = r => [r.build,r.fight,r.players,r.as,r.way ?? ''].join(' ')
   for (let k = 0; k < +v.turns; k++) for (const fight of v.fight.split(',')) for (const players of v.players.split(',')) for (const way of (v.line ?? '').split(',')) for (const build of k%2 ? v.build.split(',').reverse() : v.build.split(',')) {
     const r = await run({fight,players:+players,as:v.as,build,secs:+v.secs,down:+v.down,talks:!v.quiet,w:+v.w,h:+v.h,dpr:+v.dpr,profile:v.profile,shot:v.shot,url:v.url,seen:v.seen,way:way || null,most:+v.most})
     all.push(r)
     console.log(line(r))
     if (r.tall.length) console.log('   tall frames, [ms, at]:',JSON.stringify(r.tall.slice(0,12)))
+    if (v.why) for (const w of r.why) console.log('  ',JSON.stringify(w))
     if (v.net) for (const s of r.net) console.log(`   seat ${s.id} up ${s.up.toFixed(1)} (voice ${s.voiceUp.toFixed(1)}) down ${s.down.toFixed(1)} (voice ${s.voiceDown.toFixed(1)}) kB/s, ${s.n.toFixed(0)} said a second, waited ${s.waits} B, dropped ${s.dropped}`,JSON.stringify(s.kinds))
   }
   if (+v.turns > 1) for (const key of new Set(all.map(name))) { const own = all.filter(r => name(r) === key), mid = k => median(own.map(r => r[k])); console.log('=',key,'median',mid('median').toFixed(1),'p95',mid('p95').toFixed(1),'worst',Math.max(...own.map(r => r.worst)).toFixed(0),'task',mid('task').toFixed(1),'men',mid('men').toFixed(1)) }
