@@ -8,6 +8,7 @@
 //   node tools/soldier/traps.mjs            all chapters
 //   node tools/soldier/traps.mjs 4 9        some of them
 //   node tools/soldier/traps.mjs fix 4      and a better spot near each bad one
+//   node tools/soldier/traps.mjs map 4 pond  the ground there, a metre a letter
 import {readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Vector3} from 'three'
@@ -16,7 +17,6 @@ import {buildTile} from '../../src/island/build.js'
 import {sights} from '../../src/island/sights/index.js'
 import {shore} from '../../src/coast/shore/index.js'
 import {isle as island} from '../../src/coast/isle/index.js'
-import {inland,local} from '../../src/coast/isle/layout.js'
 import {geometry} from '../../src/game/motion/geometry.js'
 import {body} from '../../src/game/motion/body.js'
 import {createGround} from '../../src/soldier/ground.js'
@@ -53,7 +53,7 @@ export function field(chapter, box, extra = []) {
   const [x0,z0,x1,z1] = [box[0]-PAD,box[1]-PAD,box[2]+PAD,box[3]+PAD], all = [...extra], add = list => { for (const s of list) if (s.x+s.w/2+s.d/2 > x0 && s.x-s.w/2-s.d/2 < x1 && s.z+s.w/2+s.d/2 > z0 && s.z-s.w/2-s.d/2 < z1) all.push(s) }
   for (let i = Math.floor((x0-20)/256); i <= Math.floor((x1+20)/256); i++) for (let j = Math.floor((z0-20)/256); j <= Math.floor((z1+20)/256); j++) add(at(i,j))
   add(sites ??= standing(chapter))
-  const geo = geometry({shapes:all},new Vector3()), sea = chapter.number === 5 ? (x, z) => inland(...local(x,z)) < 0 : () => false, feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
+  const geo = geometry({shapes:all},new Vector3()), sea = () => chapter.number === 5, feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
   return {geo,feet,ground,look(x, y, z) { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,y,z)) }}
 }
 
@@ -101,6 +101,12 @@ function faults(f, number, zone, t, route) {
   return bad
 }
 
+// From point to point of a way, or null.
+function along(f, ways) {
+  const all = []
+  for (let k = 1; k < ways.length; k++) { const part = f.ground.route(...ways[k-1],...ways[k],30000); if (!part) return null; all.push(...part) }
+  return all
+}
 export function prove(number, {fix = false, names:only = null} = {}) {
   const chapter = chapterOf(number), out = [], laid = []
   sites = null
@@ -111,7 +117,7 @@ export function prove(number, {fix = false, names:only = null} = {}) {
     const f = field(chapter,box), mx = (box[0]+box[2])/2, mz = (box[1]+box[3])/2
     const wide = Math.max(box[2]-box[0],box[3]-box[1]) > 140
     if (!wide) f.look(mx,y,mz)
-    const route = ways && !wide ? f.ground.route(...ways[0],...ways.at(-1),30000) : null, first = ways && [...ways[0],...route ?? []]
+    const route = ways && !wide ? along(f,ways) : null, first = route && [...ways[0],...route]
     const row = {zone:zone.name,n:zone.n,spots:[],faults:[]}
     if (ways && !wide && !route) row.faults.push('the usual way is shut as it stands')
     for (const [k,t] of all.entries()) {
@@ -134,7 +140,7 @@ export function prove(number, {fix = false, names:only = null} = {}) {
     if (route) {
       const g = field(chapter,box,row.spots.map(({t}) => ({x:t.x,y:t.y+1,z:t.z,w:t.kind === 'mine' ? 1 : t.w,h:2,d:t.kind === 'mine' ? 1 : .3,yaw:t.yaw,tag:'x'})))
       g.look(mx,y,mz)
-      if (!g.ground.route(...ways[0],...ways.at(-1),30000)) row.faults.push('no way through with all of them laid')
+      if (!along(g,ways)) row.faults.push('no way through with all of them laid')
     }
     if (zone.till && lastOf(chapter.beats,zone.till) < 0) row.faults.push('no beat '+zone.till)
     out.push(row)
@@ -145,13 +151,24 @@ export function prove(number, {fix = false, names:only = null} = {}) {
 if (process.argv[1]?.endsWith('soldier/traps.mjs')) {
   const args = process.argv.slice(2), fix = args[0] === 'fix', wanted = args.map(Number).filter(Boolean), only = args.filter(a => a !== 'fix' && !Number(a))
   let bad = 0
+  if (args[0] === 'map') {
+    const n = wanted[0], zone = ZONES[n].find(z => z.name === args[2]), all = placesOf(zone), y = FLOORS[n]?.[zone.name] ?? all[0].y, pts = [...all.map(t => [t.x,t.z]),...COMES[n]?.[zone.name] ?? []]
+    const x0 = Math.floor(Math.min(...pts.map(p => p[0])))-10, x1 = Math.ceil(Math.max(...pts.map(p => p[0])))+10, z0 = Math.floor(Math.min(...pts.map(p => p[1])))-10, z1 = Math.ceil(Math.max(...pts.map(p => p[1])))+10, f = field(chapterOf(n),[x0,z0,x1,z1]), here = new Map(all.map((t,k) => [Math.floor(t.x)+','+Math.floor(t.z),k]))
+    f.look((x0+x1)/2,y,(z0+z1)/2)
+    const off = points(n)
+    console.log('from '+x0+' '+z0)
+    for (let z = z0; z <= z1; z++) { let l = String(z).padStart(6)+' '; for (let x = x0; x <= x1; x++) l += here.get(x+','+z) ?? (COMES[n]?.[zone.name]?.some(p => Math.floor(p[0]) === x && Math.floor(p[1]) === z) ? '@' : f.ground.open(x,z) ? off.some(p => Math.hypot(p[0]-x-.5,p[1]-z-.5) < p[2]) ? 'o' : '.' : '#'); console.log(l) }
+    process.exit(0)
+  }
   for (const n of wanted.length ? wanted : Object.keys(ZONES).map(Number)) {
     console.log('chapter '+n)
     for (const {zone,n:count,spots,faults} of prove(n,{fix,names:only.length ? only : null})) {
-      const wrong = spots.filter(s => s.was.length && !s.moved)
+      // Chapter 6 keeps those it has always had, as the player knows them.
+      const first = ZONES[n].find(z => z.name === zone).spots.length, old = k => n === 6 && k < first
+      const wrong = spots.filter(s => s.was.length && !s.moved && !old(s.k))
       bad += wrong.length+faults.length
       console.log(`  ${zone} (${count} of ${spots.length})${faults.length ? ' BAD '+faults.join('; ') : ''}`)
-      for (const {k,t,was,moved} of spots) if (was.length) console.log(`    ${moved ? 'moved' : 'BAD  '} ${k} ${t.kind}: ${was.join('; ')}${moved ? `\n          ${t.kind}([${t.x},${t.z},${t.y}]${t.kind === 'mine' ? '' : `,${t.yaw},${t.w},${t.side}`})` : ''}`)
+      for (const {k,t,was,moved} of spots) if (was.length) console.log(`    ${moved ? 'moved' : old(k) ? 'as ever' : 'BAD  '} ${k} ${t.kind}: ${was.join('; ')}${moved ? `\n          ${t.kind}([${t.x},${t.z},${t.y}]${t.kind === 'mine' ? '' : `,${t.yaw},${t.w},${t.side}`})` : ''}`)
     }
   }
   console.log(bad ? bad+' to look at' : 'all of them fair')
