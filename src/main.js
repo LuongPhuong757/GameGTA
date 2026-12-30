@@ -456,6 +456,9 @@ function realtime(ctx,game,wardrobe){
   }
   if(soldier){
     soldier.voice.play=play=>sound.effect((bell,out)=>play(bell,soldier.speech.under(bell,out)))
+    // The one shot in the game that nothing else is heard beside (story/last-shot.js).
+    soldier.voice.bare=play=>sound.effect(play)
+    soldier.voice.drop=sound.drop
     soldier.voice.bell=()=>sound.enabled&&sound.on?sound.context:null
     soldier.voice.tunes=()=>sound.music
     soldier.voice.radio=()=>!!radio?.sounding

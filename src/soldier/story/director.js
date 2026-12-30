@@ -98,10 +98,12 @@
 // went is on record in `now.log`, [{at, well}], and on the card at the end
 // (../status.js).
 
-// And after its `when` (null for always) how it is said, {for, sets}: `for`:
+// And after its `when` (null for always) how it is said, {for, sets, early, low}: `for`:
 // how many seconds it stays, where that is not for as long as it takes to read;
 // `sets`: what is in `now.broken` from the moment it ends on, so that something
-// may happen on the very word where someone is cut short. A line of no one's
+// may happen on the very word where someone is cut short; `early`: so many
+// seconds before the end of the voice, which is then still in it; `low`: how
+// loud it is said, 1 if it is not given. A line of no one's
 // with no text, [null, '', null, {for: 3}], is so long a silence.
 // `tune` of a beat of talk: 'vy', her tune hummed as it goes, or 'ut', whistled
 // with the one note wrong (../sounds.js), four seconds from its beginning on; a
@@ -153,7 +155,7 @@ export const span = text => Math.min(7,1.5+text.length*.056)
 // whatever cuts it short comes then.
 export function lasts(who, text, more) {
   const said = who ? lengthOf(who,text) : 0
-  return said && /—$/.test(text) ? said : Math.max(more?.for ?? span(text),said)
+  return said && /—$/.test(text) ? said-(more?.early ?? 0) : Math.max(more?.for ?? span(text),said)
 }
 // A chapter's force is written for one: so many `waves` of a team, one after
 // another. More of them come at a time for a squad, and work together better,
@@ -333,7 +335,7 @@ export function createDirector(chapter, world, random = Math.random) {
     const b = beat()
     if (b?.hush && b.kind === 'talk' && now.clock < IDLE && !(world.quiet?.() ?? true)) return
     const next = now.queue.shift(), more = next?.[2]
-    if (next) now.line = {who:next[0],text:next[1],left:lasts(...next),id:++now.said,...more?.sets && {sets:more.sets}}
+    if (next) now.line = {who:next[0],text:next[1],left:lasts(...next),id:++now.said,...more?.sets && {sets:more.sets},...more?.low && {low:more.low}}
   }
   // Of the places that are open besides: which has just fallen, whether the
   // squad has come to where something is told, and the start moved up.

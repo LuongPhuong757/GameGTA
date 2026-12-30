@@ -10,8 +10,8 @@ const TURN = 5, CHEST = 1.35, STAYS = .7
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
 // `env`: see ../index.js; without a view of his own there is nothing to show.
-export function createDeed({crew, lens, motor, arms, marks, figure, gear, say}) {
-  const deed = {by:null,done:false,step,hands,reset}, at = new Vector3(), muzzle = new Vector3()
+export function createDeed({crew, lens, motor, arms, marks, figure, gear, say, last}) {
+  const deed = {by:null,done:false,step,hands,reset,get mine() { return mine() }}, at = new Vector3(), muzzle = new Vector3()
   let man = null, gen = 0, since = 0
   const mine = () => deed.by !== null && deed.by === (crew?.self?.id ?? 0)
   function reset() { deed.by = man = null; deed.done = false; since = 0 }
@@ -26,7 +26,8 @@ export function createDeed({crew, lens, motor, arms, marks, figure, gear, say}) 
     if (mine()) fire()
   }
   function fire() {
-    say('shot')
+    // Where that shot has a sound of its own every machine makes it (stealth.js).
+    if (!last) say('shot')
     if (!lens || !marks || !figure) return
     at.copy(man.march.position).y += CHEST
     muzzle.fromArray(arms.gun.muzzle).applyMatrix4(figure().gun.matrixWorld)

@@ -116,7 +116,7 @@ test('no one who is dead says a word in the chapters after', () => {
 test('every beat about the one held has its other half, and no line is for nobody', () => {
   for (const n of CHAPTERS) for (const b of chapterOf(n).beats.flatMap(b => b.wake ? [b,{when:b.when,lines:b.wake.lines}] : [b])) {
     const lines = [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]
-    for (const l of lines) assert.ok(l.length === 2 || l.length === 3 && typeof l[2] === 'object' || l.length === 4 && typeof l[2] === 'object' && Object.keys(l[3]).every(k => ['for','sets'].includes(k)),l[1])
+    for (const l of lines) assert.ok(l.length === 2 || l.length === 3 && typeof l[2] === 'object' || l.length === 4 && typeof l[2] === 'object' && Object.keys(l[3]).every(k => ['for','sets','early','low'].includes(k)),l[1])
     // Where some lines are for one story only, the other has some as well.
     const is = (o, w) => (o[2]?.held ?? null) !== null && met({held:o[2].held},w)
     if (!b.when?.held && lines.length && lines.every(l => l[2]?.held)) for (const w of [{},{held:'ha'}]) assert.ok(lines.some(l => is(l,w)),n+' '+lines[0][1])

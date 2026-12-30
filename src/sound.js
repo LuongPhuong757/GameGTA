@@ -89,7 +89,7 @@ export function createSound({act = null} = {}) {
   const playsScore = () => chosen && on.music && !still
   // `still`: no score, for something quieter plays (soldier/score.js); `far`:
   // the city hardly heard, as in a film.
-  let still = false, far = false
+  let still = false, far = false, dropped = 0
   const CITY = .22
   function hush(quiet, distant) {
     if (still === !!quiet && far === !!distant) return
@@ -97,7 +97,18 @@ export function createSound({act = null} = {}) {
     far = !!distant
     if (!audible) return
     level(.25)
-    mix.effects.city.gain.setTargetAtTime(far ? CITY : 1,ctx.currentTime,.3)
+    mix.effects.city.gain.setTargetAtTime(far ? CITY : 1,Math.max(ctx.currentTime,dropped),.3)
+  }
+  // The city falls silent at once, wind, steps and all; after `long` seconds it
+  // comes back, over `back`.
+  function drop(long, back = 1) {
+    if (!audible) return
+    const {gain} = mix.effects.city, now = ctx.currentTime
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(gain.value,now)
+    gain.linearRampToValueAtTime(0,now+.004)
+    dropped = now+long
+    gain.setTargetAtTime(far ? CITY : 1,dropped,back/3)
   }
   // The score's level: up as it is chosen, down as it is left, a gentle
   // crossfade with the radio's own.
@@ -345,7 +356,7 @@ export function createSound({act = null} = {}) {
     }
   }
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) stop() })
-  return { ahead, start, toggle, toggleMusic, soundtrack, set, hush, effect, update, get enabled(){return enabled},
+  return { ahead, start, toggle, toggleMusic, soundtrack, set, hush, drop, effect, update, get enabled(){return enabled},
     get on(){return on.effects},
     get music(){return on.music},
     // Whether the score's phrases are here, fetched once it was chosen.
