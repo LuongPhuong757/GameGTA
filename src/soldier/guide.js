@@ -19,6 +19,8 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   if (!beat || now.done) return null
   if (beat.kind === 'talk' || beat.kind === 'choose') return null
   // Someone who runs is where he is; no line is drawn to him (`runs`).
+  // To be kept up with by boat he has to find one first.
+  if (beat.kind === 'chase' && quarry?.board) { const {x,y,z} = quarry.board; return {x,y:y+2.4,z,name:quarry.goal,arrow:true,way:false,runs:true} }
   if (beat.kind === 'chase') { const q = quarry?.at; return q ? {x:q.x,y:q.y+2.5,z:q.z,name:quarry.goal ?? beat.goal,arrow:true,way:false,runs:true} : null }
   // Up a tower: the next stairs on the way there, as the chapter knows them.
   const up = story.ahead?.(p)
@@ -121,7 +123,7 @@ export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx =
     const {goal,way} = guide
     if (!goal) return []
     // The others that are open have a pin too, without a way.
-    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : story?.beat?.kind === 'wipe' ? unwiped(story.beat,story.now).filter(s => s.id !== goal.id).map(s => ({x:s.on[0],z:s.on[1],name:goal.name})) : other(story,goal)
+    const more = story?.beat?.open ? [...standing(story,battle),battle.camps.list.find(c => c.id === story.beat.post)].filter(c => c && c.id !== goal.id) : story?.beat?.kind === 'wipe' ? unwiped(story.beat,story.now).filter(s => s.id !== goal.id).map(s => ({x:s.on[0],z:s.on[1],name:goal.name})) : story?.beat?.kind === 'chase' ? quarry?.board && quarry.at ? [{...quarry.at,name:story.beat.goal}] : [] : other(story,goal)
     return [{kind:'goal',x:goal.x,z:goal.z,name:goal.name,way},...more.map(c => ({kind:'goal',x:c.x,z:c.z,name:c.name}))]
   }
   function reset() { key = '-' ; guide.goal = null; full = guide.way = null }

@@ -456,6 +456,8 @@ export function createDirector(chapter, world, random = Math.random) {
   return {now,chapter,step,get beat() { return beat() },
     // Which beat follows, as things stand.
     get next() { let k = now.at+1; while (beats[k] && skipped(beats[k])) k++; return k },
+    // The next of a kind still to come, or -1.
+    soon(kind) { for (let k = now.at+1; k < beats.length; k++) if (beats[k].kind === kind && !skipped(beats[k])) return k; return -1 },
     get place() { return place() },
     // Back to the last beat kept: `fell`, the squad being down, or as asked.
     back(squad = 1, fell = true) {

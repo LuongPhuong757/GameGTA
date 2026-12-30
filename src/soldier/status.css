@@ -137,6 +137,8 @@
 .war .boss {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 66px);transform:translateX(-50%);width:min(520px,72vw);text-align:center}
 .war .boss b {font-size:22px;line-height:1.2}
 .war .boss i {margin-left:10px;font-style:normal;font-size:14px;letter-spacing:2px;color:#ff6a5c}
+.war .boss small {display:block;font-size:14px;line-height:1.35;opacity:.9}
+.war .boss small:empty {display:none}
 .war .boss div {position:relative;height:10px;margin-top:3px;background:rgba(16,18,22,.6);box-shadow:0 0 0 1px rgba(244,243,238,.4)}
 .war .boss em,.war .boss u {position:absolute;inset:0;transform-origin:0 50%;background:#e8a49c}
 .war .boss u {background:var(--red)}

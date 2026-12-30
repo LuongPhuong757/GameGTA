@@ -210,7 +210,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
-  const scene = !endless && chapter.scene ? chapter.scene({ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null
   const begun = !endless && !!running(chapter.number)

@@ -206,7 +206,7 @@ void main(){ vec3 n=normalize(n_);
     else if (sweep(r,dt,FAN.wide,LONG)) { r.danger.off(); man.aim = false; r.turn('rest') }
   }
   const fresh = r => { camped = new Map(); pause = 4; behindHim = 0; r.danger.off(); nade?.off() }
-  return {id:'ken',nade,name:'Kền',gun:'minigun',hold:'hip',worth:2,first,yaw,exit,skill:2,
+  return {id:'ken',nade,name:'Kền',about:'Đồng đội cũ, giữ cầu tàu cho Hoàn Cầu',gun:'minigun',hold:'hip',worth:2,first,yaw,exit,skill:2,
     parts:[
       {whole:1080,steps:3,hint:['Tấm chắn của Kền chặn hết đạn','Nấp cho tới khi nòng súng bốc khói, hoặc vòng ra sau lưng'],
         begin(r) { fresh(r); r.data = {}; r.man.plate = PLATE; r.turn('come') },step:first_,

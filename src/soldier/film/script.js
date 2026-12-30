@@ -50,8 +50,8 @@ export const BRIDGES = {
     ['Cắt','Tôi đắp áo lên mặt Lâm rồi mới đi. Viên đạn đó là của tôi.',HA],
     ['Cắt','Số đo thật nằm trong một cuốn sổ, ở khu Kyoto. Tôi đi cả đêm.']],
   4:[
-    ['Cắt','Trên bến còn mười hai đôi dép ướt. Mười hai người đều tự đi được.',{barge:'saved'}],
-    ['Cắt','Trên bến còn mười hai đôi dép. Tôi xếp lại cho ngay hàng rồi đi.',{barge:'lost'}],
+    ['Cắt','Trên bến còn sáu đôi dép ướt. Sáu người trên sà lan đều tự đi được.',{barge:'saved'}],
+    ['Cắt','Sáu người trên sà lan để lại sáu đôi dép. Tôi xếp lại cho ngay hàng rồi đi.',{barge:'lost'}],
     ['Cắt','Chúng cần Lâm sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',LAM],
     ['Cắt','Chúng cần Hà sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',HA]],
   5:[

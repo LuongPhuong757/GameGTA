@@ -31,7 +31,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
     ${'<div class="role" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span> </span></div>'.repeat(KINDS)}
     <div class="take" hidden><b> </b><div><u></u></div></div>
-    <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
+    <div class="boss" hidden><b> </b><i> </i><small> </small><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
     <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
     <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
@@ -88,6 +88,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     const left = 1-boss.share
     worn = left > worn ? left : Math.max(left,worn-.006)
     text(chief.querySelector('b'),boss.name)
+    text(chief.querySelector('small'),boss.about ?? '')
     text(chief.querySelector('i'),'◆'.repeat(boss.parts-boss.phase+1)+'◇'.repeat(boss.phase-1))
     chief.querySelector('u').style.transform = `scaleX(${left.toFixed(3)})`
     chief.querySelector('em').style.transform = `scaleX(${worn.toFixed(3)})`
@@ -331,9 +332,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     lead(down)
     ask()
     // Those that are open and he is not on his way to, from a way off.
-    const open = down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
+    // Whom he is after, while he has still to find a boat himself.
+    const hers = !down && beat?.kind === 'chase' && guide?.quarry?.board && guide.quarry.at
+    const open = hers ? [{...hers,letter:'!',name:beat.quarry.name ?? '',up:4}] : down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
     others.forEach((node,k) => {
-      const c = open[k], at = c && locate(p.set(c.x,-19.2+14,c.z))
+      const c = open[k], at = c && locate(p.set(c.x,c.up ? c.y+c.up : -19.2+14,c.z))
       hide(node,!c || at.out)
       if (!c || at.out) return
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
