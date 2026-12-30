@@ -89,7 +89,7 @@ function field(spots, squad = [man(0)], zone = {}) {
 const id = (f, k = 0) => keyOf(f.zone)+'-'+k
 
 test('a blast by one costs most of a sound man, never all; two of them do', () => {
-  const f = field([{kind:'wire',z:-3,w:4,side:1}],[man(0)])
+  const f = field([{kind:'wire',z:-3,w:4,side:1}],[man(0,0,-2)])
   f.go()
   f.crew.self.position.z = -3.4; f.go(.05)
   assert.equal(f.now.broken[id(f)],1)
@@ -164,7 +164,7 @@ test('nothing appears when one more joins: how many there are is settled from af
   assert.equal(h.traps.all.length,9)
 })
 test('all in one mesh, of which only those near are drawn', () => {
-  const f = field([{kind:'mine',z:-10},{kind:'wire',z:-60,w:4,side:1},{kind:'bell',z:-240,w:4,side:1}],[man(0)],{})
+  const f = field([{kind:'mine',z:-10},{kind:'wire',z:-200,w:4,side:1},{kind:'bell',z:-240,w:4,side:1}],[man(0)],{})
   f.go()
   assert.ok(f.traps.mesh.visible)
   const near = f.traps.mesh.geometry.drawRange.count

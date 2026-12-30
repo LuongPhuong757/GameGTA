@@ -60,6 +60,7 @@ test('it waits while anything else is told there, and none begins under it', () 
 
 test('a moment gone takes its hint along, which may come again', () => {
   const {l,run} = school()
+  run(3)
   run(1,{fight:true,hit:true})
   assert.equal(l.now.id,'crouch')
   run(2,{hit:false})
