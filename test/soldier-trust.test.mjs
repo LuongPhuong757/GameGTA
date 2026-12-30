@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {createDirector,lasts,met,spoken,unwiped} from '../src/soldier/story/director.js'
 import {HA,brought,recall,remember,trust} from '../src/soldier/story/saga.js'
 import {eight} from '../src/soldier/story/eight.js'
+import {seven} from '../src/soldier/story/seven.js'
 import {nine} from '../src/soldier/story/nine.js'
 import {ending,fates,ten} from '../src/soldier/story/ten.js'
 import {due} from '../src/soldier/story/climb.js'
@@ -42,8 +43,8 @@ test('trust is worked out from what he chose, and never from a riddle he lost', 
   assert.equal(trust({book:'lost',bombs:'lost',tape:'lost',folk:'lost',grid:'dark',nhan:'lost',barge:'lost',proof:0}),null)
   const rows = [['near',{family:'saved'}],['near',{family:'lost'}],['wary',{family:'lost',boatmen:'lost'}],['wary',{held:'ha'}],['wary',{brother:'dead'}],['near',{brother:'bound'}],['gone',{brother:'dead',bus:'on'}],
     ['gone',{held:'ha',court:'go',bus:'on'}],['gone',{family:'lost',boatmen:'lost',court:'go',bus:'on'}],['wary',{family:'lost',court:'go',bus:'on'}],['gone',{held:'ha',brother:'dead'}],
-    // Everything given up for her makes up for two, and never for what is still to come.
-    ['near',{brother:'dead',deal:'real'}],['wary',{held:'ha',brother:'dead',deal:'real'}],['near',{deal:'real'}],['wary',{deal:'real',mic:'off'}],['wary',{deal:'fake',mic:'off'}],['near',{mic:'on'}],['gone',{held:'ha',mic:'off'}]]
+    // Everything given up for her makes up for two, and never for what is still to come, nor for her brother.
+    ['wary',{brother:'dead',deal:'real'}],['wary',{held:'ha',brother:'dead',deal:'real'}],['near',{deal:'real'}],['wary',{deal:'real',mic:'off'}],['wary',{deal:'fake',mic:'off'}],['near',{mic:'on'}],['gone',{held:'ha',mic:'off'}]]
   for (const [want,f] of rows) assert.equal(trust(f),want,why(f))
   for (const f of all) {
     const t = trust(f), rank = ['near','wary','gone']
@@ -102,7 +103,7 @@ test('chapter 9: the vote about the microphone is there for all, and before it n
   }
   for (const [nhan,set] of heard) assert.equal(set.size,1,nhan)
   // Neither side is called the right one, on either both are told what it may cost.
-  for (const o of nine.beats[at].options) assert.match(o.text,/Nếu (tin|ngờ) sai/)
+  for (const o of nine.beats[at].options) assert.match(o.text,/Nếu sai/)
 })
 test('the microphone: a line broken off in a word, and silence after it', () => {
   const k = nine.beats.findIndex(b => b.kind === 'use' && b.place === 'mic'), [,line] = nine.beats[k].at[0], after = nine.beats[k+1]
@@ -140,7 +141,7 @@ test('chapter 10 begins with what came of the microphone; of who has not been as
   assert.match(none.said[0].join(),/^Vy,(Cắt, họ|Họ) trói tôi/)
   assert.ok(!/micro/.test(none.all))
   // She has said it herself where she was let speak; else it is told why she asked to.
-  assert.ok(!/được cầm micro/.test(on.all) && /Suýt nữa tôi đã tắt/.test(on.all))
+  assert.ok(!/được cầm micro/.test(on.all) && /May mà tôi không tắt/.test(on.all))
   assert.equal(off.all.match(/được cầm micro/g).length,1)
   assert.deepEqual([fates({mic:'off'}).sought,fates({mic:'on'}).sought,fates({}).sought],[['người ở cả một dãy nhà'],[],[]])
 })
@@ -178,7 +179,7 @@ test('chapter 10 over every mixture: trust, the last vote, the ending, the card 
     // The last word, after the wall.
     const last = passage(r.facts).words
     assert.equal(WORDS.filter(w => met(w.when,r.facts)).length,1,n)
-    assert.equal(last.some(l => /cà phê|cũng chưa|tôi ăn được/.test(l[1]) && l[0] === 'Vy'),!against,n)
+    assert.equal(last.some(l => /cà phê|cũng chưa|tôi ăn được/.test(l[1]) && l[0] === 'Vy'),!against && f.brother !== 'dead',n)
   }
   assert.deepEqual([...reasons].sort(),[0,1,2,3],'each of the four is somebody\'s')
   for (const key of ['heroesnearhide','heroeswaryhide','truthnearall','truthwaryall','truthgoneall','truthgonehide']) assert.ok(ends.has(key),key)
@@ -204,4 +205,19 @@ test('all of it is short, by people with a face, and in plain words of the north
   assert.ok(lines.length > 25)
   for (const [who,text] of lines) assert.ok(text.length <= 90 && (who === 'Cắt' || FACES[who]),text.length+text)
   assert.deepEqual(spoken(ten.beats.find(b => b.kind === 'use' && b.when.trust === 'gone').lines,HA)[0],['Vy','Cởi dây đi. Đừng nói gì cả.'])
+})
+
+test('her brother shot, she forgives nothing: on no tape, and not over coffee, whatever he gave for her', () => {
+  const tape = brother => seven.beats.find(b => b.kind === 'use' && b.when?.bus === 'stay' && b.at).at.map(a => a[1]).filter(l => met(l[2],{brother})).map(l => l[1])
+  for (const b of ['friend','bound','dead',undefined]) { const said = tape(b); assert.equal(said.length,1); assert.equal(/không giận/.test(said[0]),b !== 'dead') }
+  for (const end of ['truth','heroes','witness','silence']) for (const t of ['near','wary','gone']) for (const air of ['all','hide']) for (const held of ['lam','ha']) for (const alive of ['alive','dead']) {
+    const words = passage({end,trust:t,air,held,lam:held === 'ha' ? 'dead' : alive,ha:held === 'ha' ? alive : undefined,brother:'dead'}).words
+    assert.match(words.at(-1)[1],end === 'silence' ? /Tôi đi chuyến sau/ : /Tôi ngồi lại đây/)
+  }
+  assert.match(ending({end:'silence',brother:'dead',trust:'wary'}).text,/mỗi người một chuyến thuyền/)
+})
+test('of the engineer and the mast one thing is said, and it is the right one', () => {
+  for (const signal of ['weak','strong']) { const facts = {engineer:'radio',signal}, said = []
+    for (const b of ten.beats) if (b.kind === 'talk' && b.when?.engineer === 'radio' && met(b.when,facts)) { said.push(b.lines[0][1]); Object.assign(facts,b.facts) }
+    assert.equal(said.length,1); assert.match(said[0],signal === 'weak' ? /Bỏ cột đó đi/ : /bộ khuếch đại/); assert.equal(facts.signal,'strong') }
 })

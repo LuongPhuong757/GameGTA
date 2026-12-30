@@ -195,7 +195,7 @@ export const eight = {
     // Half of it was no evidence to begin with: with it none is lost.
     ...[[['read',null],{facts:{proof:'-1'}}],['lost',{}]].map(([book,more]) => ({kind:'use',save:true,timed:true,when:{deal:'real',book},scene:'khoi',goal:'Đặt cuốn sổ xuống',place:'trao',prop:'ledger',time:4,...more,lines:[
       ['Vy','Cắt, đừng! Không có nó thì ai tin chúng ta?',{book:['read',null]}],['Vy','Cắt, đừng! Ông ta không thả tôi đâu!',{book:'lost'}],
-      ['Cắt','Sổ chép lại được. Cô thì không.',LAM],['Cắt','Lâm chết vì tôi rồi. Cô thì không.',HA]],
+      ['Cắt','Ảnh chụp thì chúng bảo là ghép. Nhưng sổ mất còn tìm cách khác. Cô thì không.',{...LAM,book:['read',null]}],['Cắt','Nửa cuốn sổ thôi. Cô thì chỉ có một.',{...LAM,book:'lost'}],['Cắt','Lâm chết vì tôi rồi. Cô thì không.',HA]],
       at:[[.6,['Khôi','Hàng thật. Cậu vẫn thật thà như ngày đầu tôi nhận cậu.']]]})),
     {kind:'talk',when:{deal:'real'},scene:'khoi',lines:[
       ['Khôi','Tôi hứa trả Vy. Nhưng chưa phải bây giờ.'],

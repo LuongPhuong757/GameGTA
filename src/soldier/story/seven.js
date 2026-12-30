@@ -17,7 +17,7 @@
 // them it has to be looked for. What may be lost for good is a riddle at the
 // radio, one in every run: by the bus, where those who are to burn it wait for
 // the word, or, for one who drove on, at Vy's own set in her studio.
-import {HA,LAM} from './saga.js'
+import {COLD,HA,LAM,WARM} from './saga.js'
 import {BREAKS,COURIER,FIRST,SQUARE,TANKS,WORKS,street} from './avenue.js'
 import {scene} from './seven-scene.js'
 
@@ -194,7 +194,7 @@ export const seven = {
       ['Vy (băng ghi)','Cắt, họ phá cửa rồi. Lấy băng rồi đi đi, đừng tìm tôi trước...']]},
     {kind:'use',save:true,cut:true,when:{bus:'stay'},goal:'Tìm xem cuộn băng của Vy còn gì',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),within:3,time:5,lines:[
       ...ROOM,['Cắt','Muộn rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.']],
-      at:[[.5,['Vy (băng ghi)','...Cắt, nếu anh đến muộn vì dừng lại cứu ai đó, thì tôi không giận đâu...']]]},
+      at:[[.5,['Vy (băng ghi)','...Cắt, nếu anh đến muộn vì dừng lại cứu ai đó, thì tôi không giận đâu...',WARM]],[.5,['Vy (băng ghi)','...Cắt, nếu anh dừng lại cứu ai đó... thì cứu cho được...',COLD]]]},
     {kind:'fight',save:true,roll:['away',0],limit:[155,185],goal:'Phá vòng vây ở phòng thu',gift:{kind:'grenade',id:'seven-e'},force:{waves:2,size:4,shields:1,shooters:3,skill:.96,roles:['captain','rush','medic']},lines:[
       TRAP]},
     {kind:'go',save:true,roll:['away',1],limit:[170,200],goal:'Chạy thoát khỏi khu phòng thu',place:'thoat',on:street(-196,-95),within:7,gift:{kind:'smoke',id:'seven-s'},force:{waves:2,size:5,shields:0,shooters:3,skill:.96,roles:['rush','rush','bomber']},lines:[

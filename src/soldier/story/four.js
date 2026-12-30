@@ -150,7 +150,7 @@ export const four = {
       ['Cắt','Không. Tôi không hỏi.'],
       [null,'',null,{for:3.6}]]},
     {kind:'talk',when:{kyoto:null},gift:{kind:'cover',id:'four-still'},facts:{kyoto:'quiet'},lines:[
-      ['Vy','Anh đi êm quá, nửa trại của chúng còn đang ngủ. Lúc ra sẽ bớt hẳn một toán.',{book:'read'}],
+      ['Vy','Anh đi êm quá, cả trại còn chưa hay biết gì. Lúc ra sẽ bớt hẳn một toán.',{book:'read'}],
       ['Vy','Toán đốt sổ chưa kịp gọi ai thì anh hạ hết rồi. Lúc ra sẽ bớt hẳn một toán.',{book:'lost'}]]},
 
     // Who let him go by the device comes round the corner, and stands before him.
@@ -209,18 +209,18 @@ export const four = {
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
     {kind:'talk',when:{brother:'friend'},lines:[
       // Why those two, and why now: with the ledger out they are the last who measured.
-      ['Vy','Út nhắn: lộ cuốn sổ, chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô.'],
+      ['Vy','Út nhắn: chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.'],
       ['Cắt','Cậu ấy còn ở trong đó à?'],
       ['Vy','Nó nói ở lại thì giúp được nhiều hơn. ...Tôi có cản được nó bao giờ đâu.']]},
     {kind:'talk',when:{brother:'bound'},tune:'ut',lines:[
       ['Cắt','Kênh của chúng có tiếng huýt sáo.',null,{for:4}],
       ['Vy','Chúng cởi trói, rồi đánh nó. ...Ít nhất nó còn sống.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
-      ['Vy','Lộ cuốn sổ rồi, chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Đi ngay.']]},
+      ['Vy','Chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.']]},
     {kind:'talk',when:{brother:'dead'},lines:[
       ['Cắt','Trong áo cậu ấy có phong bì tiền. Ngoài ghi: "Lợp mái".'],
       [null,'',null,{for:4}],
-      ['Vy','Lộ cuốn sổ rồi. Chúng sẽ bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô.'],
+      ['Vy','Chúng sẽ bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.'],
       ['Vy','Cứu họ đi.']]}
   ]
 }
