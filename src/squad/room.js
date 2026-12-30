@@ -29,6 +29,11 @@ export const GRACE = 25000, RATE = 240
 // While they wait for the beginning (hall.js) whoever has gone is off the list
 // sooner, unless the chapter was changed just now and all pages load anew.
 export const WAITS = 8000
+// But five who load the city at once, over the one line of him at whose house
+// the game is, fill that line, and for a while no word of theirs comes through:
+// so before the beginning one whose city is still loading is not taken as cut,
+// nor his place or the lead from him, for HEAVY.
+export const HEAVY = 45000
 // A line not heard for ASKS is asked for a sign, and after QUIET is taken as
 // cut; each page hears something of the room at least every BEAT.
 export const ASKS = 3000, QUIET = 9000, BEAT = 2000
@@ -80,6 +85,7 @@ export function createRooms({most = 40, later} = {}) {
     const his = room.seats[room.host-1]
     if (his) {
       const loads = !!his.conn, patient = clock-room.moved < (loads ? LOADS : GRACE)
+      if (!room.begun && his.idle && (his.conn || clock-his.gone <= HEAVY)) return
       if (his.off === null || loads && !room.begun || clock-his.off <= (patient ? loads ? Infinity : GRACE : LEAD)) return
     }
     const next = present(room).find(s => !s.idle) ?? (his?.conn ? null : present(room)[0])
@@ -159,14 +165,14 @@ export function createRooms({most = 40, later} = {}) {
     for (const room of rooms.values()) {
       for (const s of present(room)) {
         const {conn} = s, quiet = now-(conn.heard ?? now)
-        if (quiet > QUIET) { part(room,s,conn.heard); conn.close(1001,'quiet') }
+        if (quiet > (!room.begun && s.idle ? HEAVY : QUIET)) { part(room,s,conn.heard); conn.close(1001,'quiet') }
         else {
           if (quiet > ASKS) conn.ping?.()
           if (now-s.told >= BEAT) put(s,pack(0,{beat:1}))
         }
       }
       const kept = room.begun || now-room.moved < GRACE ? GRACE : WAITS
-      for (const [k,s] of room.seats.entries()) if (s && !s.conn && now-s.gone > kept) { room.seats[k] = null; say(room,{left:s.id,back:false}) }
+      for (const [k,s] of room.seats.entries()) if (s && !s.conn && now-s.gone > (!room.begun && s.idle ? HEAVY : kept)) { room.seats[k] = null; say(room,{left:s.id,back:false}) }
       lead(room)
       if (!room.seats.some(Boolean)) rooms.delete(room.code)
     }

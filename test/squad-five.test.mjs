@@ -3,7 +3,7 @@
 // true for a moment is left out and nothing else.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRooms,pack,passing,unpack,ASKS,BEAT,GRACE,LEAD,LOADS,QUIET,ROOM,SIZE} from '../src/squad/room.js'
+import {createRooms,pack,passing,unpack,ASKS,BEAT,GRACE,HEAVY,LEAD,LOADS,QUIET,ROOM,SIZE} from '../src/squad/room.js'
 import {createTeller,createWay,LATE,LATE_VOICE,TOLD} from '../src/squad/way.js'
 import {frame,spoken,unframe,OPUS,SEATS} from '../src/squad/voice-wire.js'
 import {MOST,NAMES} from '../src/squad/crew.js'
@@ -307,4 +307,28 @@ test('a chapter that is over is played anew by all only if the lead says so twic
   assert.equal(asked(lost),'please')
   assert.equal(asked({...lost,lead:true}),'yes')
   assert.equal(asked({...lost,over:false}),'')
+})
+
+test('before the beginning, one whose city is loading may be silent for long: he keeps his place and the lead', () => {
+  const make = () => {
+    const rooms = createRooms(), lines = [0,1].map(() => ({...page(),heard:0,ping() {}}))
+    const seats = lines.map((p,k) => rooms.join(p,{code:'ABCD',key:key(k),mode:'1'},0)), room = rooms.rooms.get('ABCD')
+    const till = (from, to) => { for (let t = from+1000; t <= to; t += 1000) { lines[1].heard = t; rooms.tend(t) } }
+    return {rooms,lines,seats,room,till}
+  }
+  const a = make()
+  a.seats[0].receive(pack(ROOM,{idle:1}),0)
+  a.till(0,HEAVY)
+  assert.deepEqual([a.lines[0].shut,a.room.host],[null,1])
+  // Cut all the same, and back in time: nothing was taken from him.
+  a.seats[0].leave(HEAVY); a.till(HEAVY,HEAVY*2-1000)
+  assert.equal(a.room.host,1)
+  const back = {...page(),heard:HEAVY*2-1000}
+  a.rooms.join(back,{code:'ABCD',key:key(0),mode:'1'},HEAVY*2-1000)
+  assert.deepEqual([back.words()[0].data.welcome,back.words()[0].data.host],[1,1])
+  // Not for ever; and not where he had loaded already.
+  const b = make(); b.seats[0].receive(pack(ROOM,{idle:1}),0); b.seats[0].leave(1000); b.till(1000,HEAVY+3000)
+  assert.deepEqual([b.room.host,b.room.seats[0]],[2,null])
+  const c = make(); c.till(0,QUIET+LEAD)
+  assert.equal(c.room.host,2)
 })
