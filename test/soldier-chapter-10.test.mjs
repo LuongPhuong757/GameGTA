@@ -5,7 +5,7 @@ import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,W
 import {ENDINGS,ENOUGH,MOST,ending,ten} from '../src/soldier/story/ten.js'
 import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,spoken} from '../src/soldier/story/director.js'
 import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
 import {createMarch} from '../src/soldier/march.js'
 import {newArms} from '../src/soldier/rifle.js'

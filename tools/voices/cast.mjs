@@ -62,6 +62,13 @@ export const recipeOf = (who, mood) => ({...MOODS[mood],...LESS[personOf(who)]?.
 // The lines that matter, by how they begin; the first that fits. All others go
 // by rule (moodOf). [who, the beginning, mood]
 export const MOOD = [
+  // Before all others, as some of these begin like them: what lies between Vy and him (story/saga.js, trust)
+  ['Vy (băng ghi)','Họ đưa tôi về phía','sad'],['Vy','Đọc thử: ai còn','calm'],['Cắt','Vy? ...Cô đang','startled'],['Vy','Cắt? ...Tôi phải đọc','fear'],['Nhạn','Lúc em giao chị','cold'],['Nhạn','Em từng tin một','sad'],
+  ['Cắt','Trên máy kẹp','cold'],['Khôi','Đừng động vào cái','cold'],['Cắt','Hôm sơ tán cô','sad'],['Cắt','Loa im rồi','brisk'],['Cắt','Nhưng chuyện đó cô','soft'],['Vy','Khoan. Nghe tôi','startled'],
+  ['Vy','Đây là Vy. Ai còn trong','urgent'],['Khôi','Lôi cô ta ra','cold'],['Cắt','Cô ấy xin đọc','sad'],['Đài Hoàn Cầu','Ai còn ở trong','calm'],['Khôi','Không có cô ấy thì','cold'],['Vy','Tôi xin đọc là','sad'],
+  ['Vy','Họ trói tôi trên','grave'],['Vy','Cởi dây đi','grave'],['Cắt','Đi được không','sad'],['Vy','Chưa ai đứng nghe lâu thế nên','grave'],['Vy','Tôi định đọc','soft'],
+  ['Vy','Anh bắn em tôi','grave'],['Vy','Tôi dặn anh coi','grave'],['Vy','Tôi xin anh đừng','grave'],['Vy','Anh bỏ Lâm','grave'],['Vy','Hôm đó họ bảo','grave'],['Vy','Tên đầu tiên','grave'],['Vy','Cả nước đang nghe. Không','grave'],
+  ['Vy','Nhìn xuống kìa. Đèn','calm'],['Cắt','Cô đọc cả tên','sad'],['Vy','Tôi chỉ đọc thôi','grave'],['Vy','Anh về trước đi','grave'],
   // Chapter 1
   ['Giọng trên sóng','Có ai nghe không? Tám','startled'],['Cắt','Ai đấy? Sao','startled'],['Giọng trên sóng','Ừ, tôi đọc','soft'],['Giọng trên sóng','Vậy là tôi đã đuổi','sad'],['Cắt','...Tôi là Cắt','calm'],['Vy','Tôi tên Vy','soft'],['Vy','Sáng hôm đó Lâm','soft'],['Vy','Đọc xong tôi không','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
   ['Vy','Có người gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó của','startled'],['Cắt','Ngày đầu ra phố','soft'],['Vy','Hôm sơ tán có','soft'],
@@ -133,7 +140,7 @@ export const SAID = [
   ['Vy','Khoan! Cắt, đừng! Nó','Khoan! Cắt, đừng! Nó là em tôi! Nó mới có mười chín!']
 ]
 // [who, the beginning, how much is taken off the end, in seconds]
-export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3]]
+export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3],['Vy','Khoan. Nghe tôi một câu',.1],['Vy','Đây là Vy. Ai còn trong nhà',.2]]
 
 // Who stands there as he speaks, and is not heard by radio: [chapter or 0 for
 // any, who, and, where not always, (beat, text) => whether]. Cắt is always there.
@@ -145,7 +152,7 @@ export const THERE = [
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác Mẫn'],[5,'Kỹ sư Hà'],[5,'Kỹ sư Nguyệt'],[5,'Kỹ sư Tín'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],
   [7,'Lâm',(b,t) => /^Thuyền cập/.test(t)],[7,'Hà',(b,t) => /^Thuyền cập/.test(t)],[8,'Khôi',b => b.scene === 'khoi'],[8,'Vy',b => b.scene === 'khoi' && !b.riddle],[9,'Em trai Vy',b => b.kind === 'go'],[9,'Người lái thuyền',b => b.kind === 'go'],[9,'Bà con',(b,t) => /^Anh kéo chúng tôi/.test(t)],
-  [10,'Khôi',b => b.kind === 'boss' || b.kind === 'talk'],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
+  [10,'Khôi',(b,t) => b.kind === 'boss' || b.kind === 'talk' && !/^(Lôi cô ta|Không có cô ấy thì)/.test(t)],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
   ...['Người đàn ông','Người mẹ','Người phụ nữ','Cô gái','Ông cụ'].map(who => [10,who]),[10,'Người lái thuyền',(b,t) => /^Nhà em gái/.test(t)]
 ]
 

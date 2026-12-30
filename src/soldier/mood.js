@@ -30,7 +30,7 @@ export const APART = [
   [7,/Đúng nốt đó là Út toàn/,'sorrow'],
   [8,/Trả lời đi\./,'tense'],
   [9,/Lần này không còn ai để gọi/,'sorrow'],
-  [10,/họ trói tôi trên tầng một/,'tense'],
+  [10,/[Hh]ọ trói tôi trên tầng một/,'tense'],
   [10,/Chim\.\.\. về tổ rồi/,'sorrow'],
   [10,/Tòa à\?|Cậu vẫn nhìn bên phải/,'tender'],
   [10,/tiếng gì tích tắc/,'tense'],

@@ -13,11 +13,14 @@
 // `outposts`: posts of the enemy's besides the great one. `tanks`: ../tank.js.
 // `temper`: what has been done before thins those who come. Of a beat: `meet`,
 // those who come along wait there; `shells`, seconds between two of the
-// enemy's shells about the squad; `burns`, a fire at its place.
-import {BREAKS,DESK,DRAIN,HORNS,HQ,KEYS,MEET,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
+// enemy's shells about the squad; `burns`, a fire at its place, or
+// at these [x, z] from it.
+import {BREAKS,DESK,DRAIN,HORNS,HQ,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './nine-scene.js'
 
+// What burns behind the cabinet, from it: the corner of the tent, and what stands there.
+const TENT = [[-1.6,3.4],[3,3.2],[.6,4.6]]
 const BROTHER = 'Em trai Vy', BOAT = 'Người lái thuyền', FOLK = 'Bà con', ALL = ['rush','bomber','medic','captain']
 // Who can be asked at all: one saved, or never heard of because the chapter
 // is played by itself. Of Vy's brother nothing is said then.
@@ -164,6 +167,26 @@ export const nine = {
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
     // On the wall of the tent beside it.
     {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Bốn mươi lính của ông ta chết đêm lụt. Không báo nào đăng.',{bombs:['lost',null]}],['Cắt','Đúng bốn mươi cái tên bác Mẫn ghi đêm lụt. Toàn là lính của ông ta.',{bombs:'clear'}],SILENT(2)]},
+    // Her voice, out of a loudspeaker: she is not here, and is only heard. What
+    // she is about nobody can know yet; there is as much to be said for her as
+    // against her, and one may not ask her. One vote, and none is the wrong one
+    // (`mic`); chapter 10 tells. Behind the cabinet the tent burns.
+    {kind:'go',save:true,mood:'tense',goal:'Nghe tiếng Vy trong loa, cạnh lều chỉ huy',place:'mic',prop:'mic',stands:true,on:MIC,within:4.2,burns:TENT,lines:[
+      ['Vy','Đọc thử: ai còn ở trong nhà, xin mở cửa. Xe đang tới đón từng nhà.'],SILENT(2.5)]},
+    {kind:'talk',place:'mic',on:MIC,burns:TENT,mood:'tense',lines:[
+      ['Cắt','Vy? ...Cô đang đọc cái gì thế?'],['Vy','Cắt? ...Tôi phải đọc. Đừng tắt micro.'],
+      ['Nhạn','Lúc em giao chị ấy, chị ấy tự xin đọc tin cho ông Khôi. Không ai ép.',{nhan:'home'}],['Nhạn','Em từng tin một ngọn đèn. Anh đừng tin một giọng nói.',{nhan:'home'}],
+      ['Cắt','Trên máy kẹp tờ giấy, chữ Vy: "Tôi xin được đọc bản tin này."',{nhan:['lost',null]}],
+      ['Khôi','Đừng động vào cái tủ đó, Cắt. Tôi cần cô ấy gọi họ ra.'],
+      ['Cắt','Hôm sơ tán cô ấy cũng thế. Sáng nghe Lâm đọc số không, chiều vẫn đọc tin.'],
+      ['Cắt','Loa im rồi. Lịch trên máy ghi một giờ nữa phát thật. Tủ điện sắp cháy, phải quyết ngay.']]},
+    {kind:'choose',id:'mic',save:true,place:'mic',on:MIC,burns:TENT,goal:'Chọn: để Vy nói, hay tắt micro của cô ấy',options:[
+      {id:'on',title:'Để cô ấy nói',text:'Tin là cô ấy có lý do. Nếu tin sai, người trốn trong nhà sẽ mở cửa cho lính.'},
+      {id:'off',title:'Tắt micro của Vy',text:'Không ai bị giọng cô ấy gọi ra nữa. Nếu ngờ sai, bạn bịt miệng người duy nhất còn nói được với họ.'}]},
+    {kind:'talk',when:{mic:'on'},mood:'tense',lines:[['Cắt','Nhưng chuyện đó cô ấy tự kể tôi. Người gian thì giấu.']]},
+    // By his own hand, and in the middle of what she says.
+    {kind:'use',save:true,when:{mic:'off'},goal:'Tắt micro của Vy',place:'mic',on:MIC,burns:TENT,mood:'tense',time:3,at:[[.5,['Vy','Khoan. Nghe tôi một câu đã, tôi—']]]},
+    {kind:'talk',when:{mic:'off'},mood:'still',lines:[SILENT(3)]},
     // Where she is: on the wall of the tent, or in the pocket of who runs off with it.
     {kind:'talk',roll:['end',0],lines:[['Cắt','Còn tờ giấy ghi chỗ giữ Vy, ghim trên vách lều. Lửa chưa bén tới.']]},
     {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên cầm giấy ghi chỗ giữ Vy',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},

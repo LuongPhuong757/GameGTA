@@ -128,10 +128,16 @@ export const HANDS = {
 // The last word of all, once he has gone past the wall: he who rang at six
 // every day, or who has to ask it in his stead. Vy stands there, at the end.
 const HERE = {there:true}, SILENT = n => [null,'',null,{for:n}]
-export const WORDS = [
+const PARTING = [
   {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
   {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
   {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
   {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]
 // What one passage has that another has not: its pictures, who asks, how full the wall is.
 export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nobody',p.full].join(' ')
+
+// So for all but one who asked her to hide that page and to whom she owes
+// nothing (ten.js, `trust`): she stays where she is. In the order of the above.
+const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE]
+const APART = PARTING.map(({lines:[one,two,three]}, k) => [[one,['Vy','Chưa.',null,HERE],three],[one,two,three,ALONE],[one,SILENT(3),three],[one,two,three,ALONE]][k])
+export const WORDS = PARTING.flatMap(({when, lines}, k) => [...WITH.map(so => ({when:{...when,...so},lines})),{when:{...when,trust:'gone',air:'hide'},lines:APART[k]}])

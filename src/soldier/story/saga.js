@@ -70,6 +70,12 @@
 //   vac     'asked' | 'obeyed'   Vạc, met in the village of 6: by what the safe gave
 //                                away; he is dead either way: 9, 10
 //   nhan    'home' | 'lost'      Nhạn, met in the dark of 8: by the city's power: 9, 10
+//   mic     'on' | 'off'         whether Vy was let speak at the headquarters of 9:
+//                                what she was about, 10 tells
+//   trust   'near' | 'wary' | 'gone'   never settled by itself: what Vy has come to
+//                                think of him, worked out from all of it as a
+//                                chapter begins (`trust`, below). Felt in how she
+//                                speaks, 8, 10, and once in what she does, 10
 //   colonel 'spare' | 'arrest' | 'kill'   what became of Khôi
 //   air     'all' | 'hide'       whether the squad's own page was read out
 //   reach   'far' | 'near'       how many heard it
@@ -78,9 +84,27 @@
 // A beat's or a line's `when` (director.js): the story in which Lâm lived to be
 // taken, and the one in which the player shot him.
 export const LAM = {held:['lam',null]}, HA = {held:'ha'}
+// What of all he has settled lies between Vy and him: those he left, each time
+// there was somebody to be left; Lâm, by his own round, and her brother, which
+// weigh more; that he once gave everything for her, which makes up for two of
+// them; and that he did not believe her when she asked it of him. No riddle
+// lost is among them: that was no choice of his. null: nothing is known of him.
+const LEFT = [['family','lost'],['boatmen','lost'],['court','go'],['bus','on']]
+export function trust(f) {
+  if (['family','boatmen','held','brother','court','bus','deal','mic'].every(k => (f[k] ?? null) === null)) return null
+  let owed = LEFT.filter(([k,v]) => f[k] === v).length+(f.held === 'ha' ? 2 : 0)+(f.brother === 'dead' ? 3 : 0)
+  if (f.deal === 'real') owed = Math.max(0,owed-2)
+  if (f.mic === 'off') owed += 2
+  return owed >= 4 ? 'gone' : owed >= 2 ? 'wary' : 'near'
+}
 const KEY = 'chim-cat-saga'
 const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY)) ?? {} } catch { return {} } }
 export const recall = chapter => { const f = read()[chapter]; return f && typeof f === 'object' ? {...f} : {} }
+// What a chapter begins with: what the one before it left, and what Vy makes of it.
+export function brought(chapter) {
+  const {trust:_, ...f} = recall(chapter-1), now = trust(f)
+  return now ? {...f,trust:now} : f
+}
 export function remember(chapter, facts) {
   try { globalThis.localStorage?.setItem(KEY,JSON.stringify({...read(),[chapter]:{...facts}})) } catch { /* private window */ }
 }

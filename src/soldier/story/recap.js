@@ -64,7 +64,9 @@ export const SETTLED = {
     ['Đã đưa thầy Khôi một cuốn sổ giả để đổi lấy Vy.',{deal:'fake'}],
     ['Thầy Khôi đòi đổi Vy lấy cuốn sổ. Ta không đổi.',{deal:'refused'}]],
   9:[['Đã lấy được tờ lệnh gài bom, còn nguyên.',{order:'got'}],
-    ['Tờ lệnh gài bom cháy mất rồi.',{order:'lost'}]],
+    ['Tờ lệnh gài bom cháy mất rồi.',{order:'lost'}],
+    ['Đã để micro của Vy mở.',{mic:'on'}],
+    ['Đã tắt micro của Vy.',{mic:'off'}]],
   10:[['Vy đã được cứu.',{vy:'free'}],
     ['Bom dưới cột phát đã gỡ, sóng còn mạnh.',{signal:'strong'}],
     ['Cột phát hỏng một phần, sóng rất yếu.',{signal:'weak'}]]}
