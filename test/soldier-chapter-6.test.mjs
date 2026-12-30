@@ -14,7 +14,7 @@ import {charge,laid,passes,trips} from '../src/soldier/story/traps.js'
 import {along,flee,fresh,road,wing,words} from '../src/soldier/quarry.js'
 import {six} from '../src/soldier/story/six.js'
 import {hunters} from '../src/soldier/story/six-scene.js'
-import {BREAKS,BRIDGE,FLEES,HILLS,LOCK,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,VAC,YARD,castle} from '../src/soldier/story/castle.js'
+import {BREAKS,BRIDGE,FLEES,HILLS,HOME,LOCK,NOOK,OVER,PASS,SAFE,SPAN,TRAPS,VILLAGE,WALLS,WORKS,VAC,YARD,castle} from '../src/soldier/story/castle.js'
 import {createProps} from '../src/soldier/story/props.js'
 
 const inside = (r,x,z) => { let k = false; for (let i = 0, j = r.length-2; i < r.length; j = i, i += 2) if ((r[i+1] > z) !== (r[j+1] > z) && x < (r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) k = !k; return k }
@@ -217,7 +217,7 @@ test('Khôi falters when he is shot, and is had after three rounds or by hand', 
   assert.ok(w.lost && !w.caught)
   assert.match(words({...q,caught:false,away:0,far:70,d:20},20),/Trúng 3\/3 viên/)
 })
-test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy falls silent', () => {
+test('Lâm lives if they stay, and dies if they go; Vy falls silent', () => {
   const run = (facts, pick, rolls, solve = true) => {
     let ran = 0
     const story = createDirector(six,{pick:b => ({x:b.on[0],y:b.on[2],z:b.on[1]}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},won:() => true,cleared:() => true,held:() => true,progress:() => ({beaten:1,share:1}),quarry:() => ({share:Math.min(1,ran += .001),caught:ran > .62}),saga:() => facts,run:of => of ? undefined : {seed:5,rolls}},() => .4)
@@ -238,7 +238,6 @@ test('Lâm lives if they stay, and dies if they go; the card is his in both; Vy 
     assert.ok(out.played.length >= 15 && out.played.length <= 31,'beats: '+out.played.length)
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
-    assert.match(out.said,/thẻ mở phòng máy/i)
     assert.match(out.said,/cô gái đọc tin/)
     assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
     assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')
@@ -283,7 +282,8 @@ test('Khôi speaks while Lâm is cut loose, and Lâm is seen lying there or gone
   const {beats,friend} = six, at = f => beats.findIndex(f), last = f => beats.findLastIndex(f)
   assert.equal(beats[at(b => b.scene === 'khoi')].kind,'use')
   assert.equal(friend.hurt,at(b => b.scene === 'shot'))
-  assert.ok(last(b => b.kind === 'chase') < friend.gone && last(b => b.kind === 'fight') < friend.gone && at(b => b.place === 'back') === friend.gone)
+  // He is not simply gone: a boat takes him (six-scene.js), or he lies there.
+  assert.ok(friend.gone === undefined && last(b => b.kind === 'fight') < at(b => b.place === 'back'))
 })
 test('half-way over the bridge some stand in the way, and there is a way past them', () => {
   const men = [], ground = lay(wall), [x,z,y] = SPAN.at, motor = {position:new Vector3(4330,-17.9,-421),velocity:new Vector3()}
@@ -294,4 +294,40 @@ test('half-way over the bridge some stand in the way, and there is a way past th
   for (let n = 0; n < 30; n++) p.step(1/30,{at:3},{bar:SPAN},null)
   assert.equal(men.length,SPAN.n)
   for (const m of men) assert.ok(ground.open(Math.floor(m.march.position.x),Math.floor(m.march.position.z)))
+})
+
+// ---- those who speak are seen, and what is told of is there ---------------------
+const LIES = castle(15.6,8.6)
+test('from the wall Vạc and his neighbour look down on the one who is cut loose, and are seen from there; drawn back they are not', () => {
+  const {geo} = whole(), [x,z,y] = LIES
+  for (const p of OVER) {
+    assert.ok(sees(geo,eyeOf(p),[x,y+1,z]) && !sees(geo,eyeOf(p,1),[x,y+1,z]))
+    const about = Array.from({length:8},(_,k) => [x+2.2*Math.cos(k*Math.PI/4),y+1.5,z+2.2*Math.sin(k*Math.PI/4)])
+    assert.ok(about.filter(a => sees(geo,eyeOf(p),a)).length >= 7)
+  }
+  // He says how far it is, and truly.
+  assert.ok(Math.abs(Math.hypot(OVER[0].x-x,OVER[0].z-z)-25) < 2 && /Hai mươi lăm mét/.test(JSON.stringify(six.beats.filter(b => b.scene === 'order'))))
+  for (const b of six.beats) if (['khoi','order','shot'].includes(b.scene) || b.id === 'court') assert.equal(b.rival,'wait')
+})
+test('he who comes for the wounded waits out of sight of where that one lies; his boat has open water all the way, and is seen from the bridge', () => {
+  const {geo} = whole(), g = lay(wall), [x,z,y] = NOOK, [u,v,w] = LIES
+  assert.ok(g.open(Math.floor(x),Math.floor(z)) && Math.abs(g.height(x,z)-y) < .3 && g.route(x,z,u-1,v+1,16000))
+  assert.ok(!sees(geo,[u,w+1.5,v],[x,y+1.1,z]))
+  const r = road(HOME), {WALK} = {WALK:FLEES[0].slice(-7)}
+  for (let s = 0; s <= r.long; s += 2) { const p = along(r,s); for (let k = 0; k < 8; k++) { const a = p.x+4*Math.cos(k*Math.PI/4), b = p.z+4*Math.sin(k*Math.PI/4); assert.ok(water(a,b),'aground at '+s); assert.ok(!geo.query(a-.4,b-.4,a+.4,b+.4,[],-23,-19).length,'in something at '+s) } }
+  // Some way of it lies open to whoever goes back over the bridge meanwhile.
+  let open = 0
+  for (let s = 30; s < r.long; s += 10) { const p = along(r,s); if (WALK.some(([a,b]) => Math.hypot(a-p.x,b-p.z) < 110 && sees(geo,[a,-16.3,b],[p.x,-21.2,p.z]))) open++ }
+  assert.ok(open >= 8,'seen '+open+' times')
+})
+test('whoever speaks in it without being by radio has a body', () => {
+  const radio = ['Vy','Ông Tư','Em trai Vy','Người mẹ','Người đánh cá','Cắt',null], there = {'Lâm':'lam','Hà':'ha','Người lái thuyền':'oar'}, all = [six.friend,...six.friends]
+  for (const b of six.beats) {
+    for (const [who] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]) {
+      if (who === 'Vạc') { assert.ok(b.kind === 'boss' || b.rival,b.goal); continue }
+      if (['Khôi','Giọng lạ'].includes(who)) continue
+      assert.ok(radio.includes(who) || all.some(f => f.place === there[who]),who)
+    }
+    assert.ok(!b.goal || b.goal.length <= 46,b.goal)
+  }
 })

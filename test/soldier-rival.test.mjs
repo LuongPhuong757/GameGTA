@@ -11,7 +11,8 @@ import {SAYS,nearest,pick,vacSpec} from '../src/soldier/story/vac.js'
 import {nhanSpec} from '../src/soldier/story/nhan.js'
 import {createDanger,inside} from '../src/soldier/danger.js'
 import {KEN} from '../src/soldier/story/marina.js'
-import {VAC} from '../src/soldier/story/castle.js'
+import {HOME,OVER,SKIFF,VAC} from '../src/soldier/story/castle.js'
+import {createCourt} from '../src/soldier/story/court.js'
 import {NHAN} from '../src/soldier/story/dark.js'
 import {met} from '../src/soldier/story/director.js'
 import {chapterOf} from '../src/soldier/story/chapters.js'
@@ -273,4 +274,61 @@ test('they are on the last card, on the side where they came to be; one who was 
   assert.deepEqual(on({}),[0,0,0])
   assert.deepEqual(on({ken:'spared',vac:'asked',nhan:'home'}),[1,-1,1])
   assert.deepEqual(on({ken:'dead',vac:'obeyed',nhan:'lost'}),[-1,-1,-1])
+})
+
+// ---- the inner court of chapter 6 (court.js) ---------------------------------
+const six = chapterOf(6), beatOf = f => six.beats.findIndex(f)
+function court(facts, following = false) {
+  const f = field(vacSpec,VAC,1,following), id = 'skiff', skiff = {id,kind:'boat',home:[SKIFF.x,SKIFF.z,SKIFF.yaw],sunk:-1,seats:[null,null,null,null,null]}, log = []
+  Object.assign(f.env,{drive:{boats:{fleet:[skiff]}},say() {},marks:{hit() {},trace:(a,b) => log.push([a.clone(),b.clone()])}})
+  // Walls stand between all there is, or nothing does.
+  const look = {shut:true}
+  f.env.motor.geo.cast = (a,b) => a.distanceTo(b)*(look.shut ? .5 : 1)
+  f.list[0].position.set(4500,-18.6,-290)
+  const c = createCourt(f.env,f.r), now = {at:0,facts,places:{},queue:[],broken:{}}, story = {beat:null,chapter:six,now}
+  const go = (k, s) => { now.at = k; story.beat = six.beats[k]; for (let t = 0; t < s; t += 1/30) { if (!following) c.step(1/30,now,story); c.row(1/30,now); for (const m of f.env.foes.men) m.on && !m.dead && m.aboard?.(m) } }
+  return {...f,c,go,now,skiff,look,log}
+}
+test('chapter 6, on the wall: Vạc stands over the court, his line on him, from the time that one is cut loose; he who fires in his stead is felled by him; then he is gone', () => {
+  for (const safe of ['open','shut']) {
+    const f = court({safe}), {go,man,c} = f, [p,q] = OVER, off = (m,p) => Math.hypot(m.march.position.x-p.x,m.march.position.z-p.z)
+    go(beatOf(b => b.scene === 'khoi'),2)
+    assert.ok(man.on && man.safe && man.aim && man.mark > 0 && off(man,p) < .1 && Math.abs(man.march.position.y+19.2-p.high) < .1)
+    assert.equal(!!c.mate,safe === 'open')
+    go(beatOf(b => b.scene === 'order'),1)
+    if (c.mate) assert.ok(c.mate.safe && c.mate.led && c.mate.calm && off(c.mate,q) < .1)
+    const mate = c.mate
+    go(beatOf(b => b.scene === 'shot'),3)
+    assert.ok(man.on && !man.dead)
+    if (mate) assert.ok(mate.dead && !mate.aboard && f.log.length === 1 && !c.mate)
+    else assert.equal(f.log.length,0)
+    go(beatOf(b => b.id === 'court'),1)
+    assert.ok(man.march.position.y < -19.2+p.high-2,'drawn back')
+    go(beatOf(b => b.id === 'court')+2,.2)
+    assert.ok(!man.on)
+    // He stands in the village again if it is begun anew.
+    assert.equal(f.r.spec.first,VAC.first)
+  }
+})
+test('chapter 6, the boat: he comes while they fight, waits with the wounded till no one looks, and then both are in it, on every machine', () => {
+  for (const held of [undefined,'ha']) for (const boatmen of ['saved','lost']) {
+    const f = court({held,boatmen,court:'stay'}), who = held ?? 'lam', oar = boatmen === 'saved' ? 'oar' : 'oar-2', {now,skiff,look,go} = f, back = beatOf(b => b.place === 'back')
+    now.places[who] = {x:1,y:-19,z:1}
+    go(beatOf(b => b.court === undefined && b.kind === 'fight' && b.when?.court === 'stay'),1)
+    assert.ok(now.places[oar].x && skiff.sunk === 99 && six.friends.some(f => f.place === oar))
+    look.shut = false; go(back,2)
+    assert.ok(now.places[who].x === 1 && now.places[oar].x,'before his eyes nobody goes')
+    look.shut = true; go(back,.2)
+    assert.deepEqual([now.places[who],now.places[oar]],[{boat:'skiff',seat:3},{boat:'skiff',seat:0}])
+    go(back,20)
+    const at = skiff.x
+    assert.ok(skiff.sunk === -1 && Math.hypot(skiff.x-SKIFF.x,skiff.z-SKIFF.z) > 40)
+    go(back+1,90)
+    assert.ok(skiff.x < at && Math.hypot(skiff.x-HOME.at(-1)[0],skiff.z-HOME.at(-1)[1]) < 1)
+  }
+  // Who goes after Khôi leaves that one there, and no boat comes.
+  const f = court({court:'go',boatmen:'saved'})
+  f.now.places.lam = {x:1,y:-19,z:1}
+  f.go(beatOf(b => b.kind === 'fight' && b.when?.court === 'go'),1); f.go(beatOf(b => b.place === 'grave'),1)
+  assert.ok(f.now.places.lam.x === 1 && !f.now.places.oar && f.skiff.sunk === 99)
 })

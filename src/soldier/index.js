@@ -316,7 +316,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     props.step(dt,chapter.beats,now,motor.position)
     chalk?.step(now)
     traces?.step(dt,now,motor.position)
-    for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)
+    for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position,drive.boats)
     // The doors first: nobody is put at a house before it is shut.
     locks.step(dt,now)
     patrols.step(dt,now,story.beat,story.place)

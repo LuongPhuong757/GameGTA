@@ -10,8 +10,8 @@ import {solids,out} from '../src/soldier/posts.js'
 import {createDirector,met} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quarters.js'
-import {five,heldIn} from '../src/soldier/story/five.js'
-import {isle,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,PRISON_ROOMS,RUNS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
+import {five,heldIn,isleScene} from '../src/soldier/story/five.js'
+import {isle,BEACH,BOATS,BREAKS,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,MAN,PRISON_ROOMS,RUNS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
 import {createBanks} from '../src/soldier/afloat/banks.js'
 import {SWIFT,along,fresh,helm,pursue,ram,road,spent} from '../src/soldier/quarry.js'
 import {KINDS,advance,bump,launch,sail} from '../src/soldier/afloat/hull.js'
@@ -48,7 +48,7 @@ test('the island can be walked from every landing to the prison, both bombs, bot
     const a = g.settle(x0,z0), b = g.settle(x1,z1)
     assert.ok(a && b && g.route(a[0]+.5,a[1]+.5,b[0]+.5,b[1]+.5,16000),`no way: ${n} ${k}`)
   }
-  for (const [x,z,y] of [GATE,CELL,CAPTIVES,STATION,HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
+  for (const [x,z,y] of [GATE,CELL,CAPTIVES,MAN,DOORWAY,BEACH,STATION,HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
   for (const m of WATCH.flatMap(t => t.men)) for (let k = 0; k < m.beat.length; k++) {
     const [x,z] = m.beat[k], [u,v] = m.beat[Math.max(0,k-1)]
     know(g,x,z)
@@ -140,8 +140,8 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
   for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) for (const who of [undefined,'ha']) {
     const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer,held:who}
     const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b.when,facts))
-    assert.ok(run.length >= 14 && run.length <= 22,run.length+' beats')
-    const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
+    assert.ok(run.length >= 14 && run.length <= 23,run.length+' beats')
+    const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when?.engineer), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
     assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
     assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
     // Out through a ring of them, and on to the jetty by the same clock, or to
@@ -285,7 +285,7 @@ test('a guard in doubt goes to see; a team that loses him searches, and goes bac
 })
 
 test('the man of the measurements: named and heard before the bombs; lost, he holds the door and is not heard again, and it stays quiet after', () => {
-  const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...b.fail?.lines ?? []].filter(l => l[0] === 'Bác Mẫn').map(l => l[1])
+  const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []].filter(l => l[0] === 'Bác Mẫn').map(l => l[1])
   assert.match(who(all[solve-1]).join(' '),/Mẫn.*bút chì/)
   const clear = all.slice(solve+1).filter(b => met(b.when,{bombs:'clear'})), lost = all.slice(solve+1).filter(b => met(b.when,{bombs:'lost'}))
   assert.equal(clear.flatMap(who).length,2)
@@ -293,7 +293,7 @@ test('the man of the measurements: named and heard before the bombs; lost, he ho
   assert.equal(lost.flatMap(who).length,0)
   // After the fight for the others; some seconds with neither men nor an order.
   const k = lost.findIndex(b => /bác Mẫn/.test(JSON.stringify(b.lines ?? '')))
-  assert.ok(lost[k-1].kind === 'fight' && lost[k].kind === 'talk' && !lost[k].force && lost[k].lines.at(-1)[3].for >= 6)
+  assert.ok(lost[k-2].kind === 'fight' && lost[k-1].kind === 'go' && lost[k].kind === 'talk' && !lost[k].force && lost[k].lines.at(-1)[3].for >= 6)
 })
 
 test('those who are dead say nothing in it: the brother, and whoever was not got off', () => {
@@ -307,4 +307,57 @@ test('those who are dead say nothing in it: the brother, and whoever was not got
     assert.equal(new Set(told.map(l => l[1])).size,2)
     assert.ok(told.every(l => l[0] === (brother === 'dead' ? 'Cắt' : 'Vy')))
   }
+})
+
+// ---- those who speak are seen ------------------------------------------------
+const figures = [five.friend,...five.friends]
+test('whoever is freed is seen till the squad is indoors elsewhere: he at his door, the others on the beach, and none goes before the eyes of anyone', () => {
+  const geo = geometry({shapes:[...town,...works]},new Vector3()), me = {position:new Vector3(CELL[0],CELL[2],CELL[1])}, state = {}
+  const world = (facts, broken = {}) => ({at:0,facts,broken,places:{},run:{rolls:{held:0,off:1}},queue:[]})
+  const env = {crew:{list:[],up:() => [me],off:(x,z) => Math.hypot(me.position.x-x,me.position.z-z)},battle:{},wrecks:{burst() { state.burst = true }},foes:{men:[]},motor:{position:me.position,geo},arms:{},player:{},say() {}}
+  const freed = five.beats.findIndex(b => b.place === 'captives'), at = (p, [x,z]) => p && p.x === x && p.z === z
+  const go = (scene, now, s) => { for (let t = 0; t < s; t += .1) scene.step(.1,now,{beat:five.beats[now.at]}) }
+  for (const bombs of [undefined,'lost']) {
+    const scene = isleScene(env), now = world({})
+    me.position.set(CELL[0]+1.5,CELL[2],CELL[1]+1.5)
+    now.at = freed; go(scene,now,.3)
+    assert.ok(at(now.places.captives,CAPTIVES) && at(now.places.man,MAN))
+    now.at = freed+1; go(scene,now,2)
+    assert.ok(at(now.places.captives,CAPTIVES) && at(now.places.man,MAN),'he stands beside them')
+    if (bombs) {
+      // It goes up while he is still in there: who is left of them is out by then.
+      now.facts.bombs = bombs; now.at = freed+3; go(scene,now,20)
+      assert.ok(state.burst && now.broken.blown && at(now.places.captives,BEACH) && !now.places.man)
+      go(scene,now,3)
+      assert.ok(!now.places.man,'he does not come again')
+      continue
+    }
+    const h = HOUSES[0], p = out(h,0,16)
+    me.position.set(p.x,CELL[2],p.z); go(scene,now,2)
+    assert.ok(at(now.places.man,DOORWAY),'behind the walls he has gone')
+    const e = HOUSES[2]
+    me.position.set(e.x,CELL[2],e.z); go(scene,now,2)
+    assert.ok(at(now.places.captives,BEACH))
+  }
+  for (const place of ['captives','man']) assert.ok(figures.some(f => f.place === place && f.seed%2 === 1),'a man, by his voice')
+  assert.ok(Math.hypot(BEACH[0]-STATION[0],BEACH[1]-STATION[1]) > 14 && Math.hypot(DOORWAY[0]-STATION[0],DOORWAY[1]-STATION[1]) > 14)
+})
+test('the engineer goes along in the boat the squad is in, where a seat is free', () => {
+  const b = (id, seats) => ({id,kind:'boat',sunk:-1,seats}), fleet = [b(1,[null,null,null,null,null]),b(2,[0,3,null,null,null]),{...b(3,[7,null,null,null,null]),foe() {}}]
+  const env = {crew:{list:[],up:() => [],off:() => 0},battle:{},wrecks:{},foes:{men:[]},motor:{position:new Vector3()},arms:{},player:{},say() {},drive:{boats:{fleet}}}
+  const scene = isleScene(env), now = {at:five.beats.findIndex(b => b.kind === 'chase')-1,facts:{engineer:'power'},broken:{},places:{},run:{rolls:{held:0,off:1}},queue:[]}, step = () => scene.step(.1,now,{beat:five.beats[now.at]})
+  fleet[1].seats = [null,null,null,null,null]
+  now.at = five.beats.findIndex(b => b.roll?.[0] === 'off'); step()
+  assert.ok(now.places.tin.x && !now.places.ha,'on the jetty')
+  now.at = five.beats.findIndex(b => b.kind === 'chase'); step()
+  assert.ok(now.places.tin.x,'there till someone is aboard')
+  fleet[1].seats = [0,3,null,null,null]; step()
+  assert.deepEqual(now.places.tin,{boat:2})
+  fleet[1].seats = [null,null,null,null,null]; step()
+  assert.deepEqual(now.places.tin,{boat:2},'he stays in it')
+})
+test('no line is longer than can be read, and nobody speaks in it whom no one can see, but by radio', () => {
+  const radio = ['Vy','Ông Tư','Em trai Vy','Giọng trầm','Cắt',null], there = {'Người lái thuyền':'boatman','Người đánh cá':'captives','Bác Mẫn':'man','Kỹ sư Hà':'ha','Kỹ sư Nguyệt':'nguyet','Kỹ sư Tín':'tin'}
+  for (const b of five.beats) for (const [who] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]) assert.ok(radio.includes(who) || figures.some(f => f.place === there[who]),who)
+  assert.ok(five.beats.every(b => !b.goal || b.goal.length <= 46))
 })
