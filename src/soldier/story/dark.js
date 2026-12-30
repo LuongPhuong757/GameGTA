@@ -2,7 +2,7 @@
 // headquarters: in the park a lorry that drowns the squad's radio, and three
 // floodlights on masts; on the slanting avenue the station that feeds the
 // city; and at the great crossing, where Khôi comes to deal, sandbags.
-import {STREET,out} from '../posts.js'
+import {SITES,STREET,out} from '../posts.js'
 
 const work = (id, x, z, more) => ({id,name:'Night '+id,x,z,yaw:0,watch:[],bags:[],barriers:[],tents:[],crates:[],lamps:[],stack:false,w:10,d:10,...more})
 // In the park, on open ground between its trees, bags on every side of it.
@@ -47,7 +47,10 @@ export const CANDLES = [[-206.6,-100],[-206.6,-90],[-206.6,-80],[-206.6,-70],[-2
 
 // The headquarters in this chapter alone: only its two inner yards are
 // manned, a team of four in each; the commander has the orders on him.
-export const MANNED = {d:{drawn:70,
+// In its last yard, by the radio where her trace is found (`spot`, eight.js):
+// what she sat bound on (traces.js).
+export const CHAIR = {kind:'chair',yaw:.9,y:STREET,...out(SITES.find(s => s.id === 'd'),.5,-8.3)}
+export const MANNED = {d:{drawn:70,name:'Trại của Khôi',
   teams:[[[3.4,42.6],[-1.4,37.6],[-9,48],[2.4,50.4]],[[-3.6,12.8],[4.4,10.2],[10,14.6,1],[-1.4,17.6]]],
   // The commander is the second man of the last yard.
   tasks:[{kind:'card',guard:5}]}}

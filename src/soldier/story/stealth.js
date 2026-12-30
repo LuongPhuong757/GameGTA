@@ -86,6 +86,7 @@ const TOGETHER = 3
    his asking (deed.js). `calls(facts)`: how long a call takes.
    See ../index.js for `env`. */
 export function createStealth(env, {teams, spares, calls = () => CALL}) {
+  const {last} = env
   const {motor, drive, wrecks, arms, player, ground, foes, battle, say, crew = createCrew({motor,player,ground,arms})} = env
   if (drive) crew.drive ??= drive
   const list = teams.flatMap((t,team) => t.men.map(m => ({...m,team,name:t.name,x:m.beat[0][0],z:m.beat[0][1],down:false,man:null,doubt:0,calmer:0,sure:0,next:0,last:null,looked:0,going:0,peek:0,off:false,paces:null})))
@@ -325,9 +326,19 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
   function shoot(man, p) {
     const at = man.march.position, way = new Vector3().subVectors(at,p).setY(0).normalize()
     Object.assign(man,{safe:false,aim:false,plate:0})
-    if (deed.by === null) say('shot')
+    if (deed.by === null && !last) say('shot')
     foes.wound({man,damage:9999,part:'head',at:at.clone().setY(at.y+1.5)},way)
     lay(man,at.x,at.z,true)
+  }
+  // The shot itself, heard on every machine at the word that is on record as
+  // its moment; not by one who comes, or comes back, when it is long past.
+  let past
+  function hear(now, beat) {
+    if (!last || !now) return
+    const who = typeof spares === 'function' ? spares(now) : spares, is = !!now.broken?.[who?.shot]
+    if (beat?.spares && !is) last.ready()
+    if (is && past === false) last.fire(deed.mine)
+    past = is
   }
   // At his word those who have the player let him be.
   function dismissed() {
@@ -370,6 +381,7 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       mood = call ? 3 : list.some(g => awake.has(g.team) && here(g)) ? 2 : hunt.size ? 1 : 0
       meet(dt,now,!!beat?.spares,!!beat?.tune && !!now.line && !now.line.text)
       deed.step(dt,him?.man ?? null)
+      hear(now,beat)
       shown.length = 0
       if (call) shown.push({name:call.g.man.name,at:call.g.man.march.position,share:Math.max(0,call.t/calls(now.facts ?? {})),sure:true,calls:true})
       if (watch) for (const g of list) if (here(g) && g !== call?.g && (g.sure > 0 || g.doubt > .06 && !awake.has(g.team)) )
@@ -387,6 +399,7 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       bodies.length = 0
       him = call = null
       deed.reset()
+      past = undefined
       mood = 0
       had = -1
       shots = fired(); bangs = wrecks?.bangs
@@ -394,11 +407,12 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     },
     // For the other machines: how it stands, and the marks over their heads.
     pack:() => [[-1,mood],...deed.by === null || !him ? [] : [[-2,deed.by,him.man.name]],...shown.map(s => [s.name,Math.round(s.share*100)/100,s.sure ? 1 : 0])],
-    watch(dt, told) {
+    watch(dt, told, now, story) {
       shown.length = mood = 0
       const one = (told ?? []).find(([name]) => name === -2), at = one && foes.men[one[2]]
       if (one) deed.by = one[1]
       deed.step(dt,at ?? null)
+      hear(now,story?.beat)
       for (const [name,share,sure] of told ?? []) if (name === -1) mood = share; else if (name < 0) continue; else if (foes.men[name]?.on) shown.push({at:foes.men[name].march.position,share,sure:!!sure})
       // The bodies lie as long there.
       for (const m of foes.men) {

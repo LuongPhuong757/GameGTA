@@ -81,7 +81,7 @@ test('Hà, taken in his stead, is in the castle and nowhere else; on the island 
       const from = said.findIndex(s => s[0] === 'Hà'), loose = played.find(b => b.scene === 'khoi')
       assert.ok(loose.place === 'ha' && from > said.findIndex(s => /Quan tài nhẹ/.test(s[1])),why)
       assert.ok(['alive','dead'].includes(end.ha) && (end.ha === 'alive') === (end.court === 'stay') && end.khoi === (end.ha === 'alive' ? 'free' : 'hurt'),why)
-      assert.ok(/thẻ mở phòng máy tháp Eiffel/i.test(all) && /cô gái đọc tin/.test(all) && /bắn Lâm/.test(all),why)
+      assert.ok(/cô gái đọc tin/.test(all) && /bắn Lâm/.test(all),why)
     }
     // Dead she is only thought of.
     if (n > 6 && facts.ha !== 'alive') for (const [,text] of said) if (NAMED.ha.test(text)) { met_++; assert.ok(/bỏ cô ấy lại|cho Hà|Lâm, Hà/.test(text),text) }
@@ -116,7 +116,7 @@ test('no one who is dead says a word in the chapters after', () => {
 test('every beat about the one held has its other half, and no line is for nobody', () => {
   for (const n of CHAPTERS) for (const b of chapterOf(n).beats.flatMap(b => b.wake ? [b,{when:b.when,lines:b.wake.lines}] : [b])) {
     const lines = [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]
-    for (const l of lines) assert.ok(l.length === 2 || l.length === 3 && typeof l[2] === 'object' || l.length === 4 && typeof l[2] === 'object' && Object.keys(l[3]).every(k => ['for','sets'].includes(k)),l[1])
+    for (const l of lines) assert.ok(l.length === 2 || l.length === 3 && typeof l[2] === 'object' || l.length === 4 && typeof l[2] === 'object' && Object.keys(l[3]).every(k => ['for','sets','early','low'].includes(k)),l[1])
     // Where some lines are for one story only, the other has some as well.
     const is = (o, w) => (o[2]?.held ?? null) !== null && met({held:o[2].held},w)
     if (!b.when?.held && lines.length && lines.every(l => l[2]?.held)) for (const w of [{},{held:'ha'}]) assert.ok(lines.some(l => is(l,w)),n+' '+lines[0][1])
@@ -164,8 +164,8 @@ test('on the island Nguyệt sits where Hà would', () => {
     scene.step(.1,now,{beat:null,chapter:five})
     return Object.keys(now.places).sort()
   }
-  assert.deepEqual(seen({}),['captives','ha','tin'])
-  assert.deepEqual(seen({held:'ha'}),['captives','nguyet','tin'])
+  assert.deepEqual(seen({}),['captives','ha','man','tin'])
+  assert.deepEqual(seen({held:'ha'}),['captives','man','nguyet','tin'])
 })
 test('the clock of the beat before runs on in one that is `timed`, and who falls there has some of it again', () => {
   const beats = [{kind:'go',save:true,limit:100,place:'a',on:[0,0],within:2},{kind:'go',save:true,timed:40,place:'b',on:[50,0],within:2},{kind:'go',place:'c',on:[90,0],within:2}]

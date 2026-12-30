@@ -2,21 +2,22 @@
 // one by one (snipers.js; a beat's `duel` {at, men, after}), Vạc in the village
 // (vac.js, rival.js), what is laid on
 // the way (traps.js), Khôi on his balcony, and the shot that Lâm, or Hà, steps
-// into.
+// into; who fires it, and who comes by boat for the one that is hurt: court.js.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createGlints,createSnipers} from './snipers.js'
 import {createTraps} from './traps.js'
 import {createRival} from './rival.js'
 import {vacSpec} from './vac.js'
-import {BALCONY,BRIDGE,PASS,TRAPS,VAC,VILLAGE,WALLS,YARD,castle} from './castle.js'
+import {createCourt,muzzle} from './court.js'
+import {BALCONY,BRIDGE,OVER,PASS,TRAPS,VAC,VILLAGE,WALLS,YARD,castle} from './castle.js'
 
 const PERCHES = {village:VILLAGE,bridge:BRIDGE,north:WALLS.north,south:WALLS.south}
 // How many there are for so many players: one more for every two besides.
 export const hunters = (men, squad) => men+Math.floor((squad-1)/2)
 
 export function scene(env) {
-  const {ctx, kit, arms, foes, motor, marks, say, battle, crew, wrecks, spoil} = env, vac = createRival(env,vacSpec(ctx,VAC))
+  const {ctx, kit, arms, foes, motor, marks, say, battle, crew, wrecks, spoil} = env, vac = createRival(env,vacSpec(ctx,VAC)), court = createCourt(env,vac)
   const khoi = createKhoi(ctx,kit,BALCONY), eye = new T.Vector3(), way = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let beat = -1, now = null
   const snipers = createSnipers({foes,crew,say,tell:line => now?.queue.push(['Vy',line])}), glint = createGlints(ctx,foes)
@@ -56,8 +57,9 @@ export function scene(env) {
     if (!left) battle.prowl?.cleared.add(b.place)
   }
   function shoot() {
-    const wall = WALLS.south[0], [x,z,y] = castle(15.2,8.6)
-    from.set(wall.x,-19.2+wall.high+1.4,wall.z)
+    // From the one who was told to: Vạc, or, he having asked why, his neighbour.
+    const wall = OVER[now.facts.vac === 'asked' ? 1 : 0], [x,z,y] = castle(15.2,8.6)
+    muzzle(wall,from)
     to.set(x,y+1.2,z)
     marks.trace(from,to)
     say('distant',.9,0)
@@ -66,7 +68,8 @@ export function scene(env) {
   return {khoi,snipers,traps,boss:vac.boss,rival:vac,
     step(dt, state, story) {
       now = state
-      if (!foes.following) { vac.step(dt,now,story); vac.show(dt) }
+      if (!foes.following) { court.step(dt,now,story); vac.show(dt) }
+      court.row(dt,now)
       if (now.at !== beat) { beat = now.at; enter(story.beat,story) }
       if (!foes.following) snipers.step(dt)
       traps.step(dt,now,!foes.following)
@@ -89,6 +92,7 @@ export function scene(env) {
       snipers.end()
       traps.reset()
       khoi.leave(true)
+      court.reset()
       vac.reset()
     }}
 }

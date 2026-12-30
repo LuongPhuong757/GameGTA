@@ -25,7 +25,10 @@ test('as many as are said, on the side of the tent towards the desk, clear of th
   for (const [k,a] of tops.entries()) for (const b of tops.slice(k+1)) assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1]) > .33)
 })
 test('said once in each, whoever came home, and only where he who says it lives', () => {
-  for (const nhan of ['home','lost',null]) assert.equal(lines(10,{nhan,khoi:'free'}).filter(l => /vì bốn mươi người/.test(l)).length,chapterOf(10).beats.filter(b => b.kind === 'boss' && b.phase === 3).length)
+  for (const nhan of ['home','lost',null]) for (const part of [/cứu bốn mươi lính/,/nuôi vợ con họ/]) assert.equal(lines(10,{nhan,khoi:'free'}).filter(l => part.test(l)).length,1)
+  // In a talk, not in the thick of it, and before anything is decided about him.
+  const {beats} = chapterOf(10), why = beats.findIndex(b => b.lines?.some(l => /nuôi vợ con họ/.test(l[1])))
+  assert.ok(beats[why].kind === 'talk' && why < beats.findIndex(b => b.kind === 'boss') && why < beats.findIndex(b => b.id === 'colonel'))
   assert.equal(lines(9).filter(l => /Bốn mươi cái mũ/.test(l)).length,1)
   assert.ok(chapterOf(5).beats.filter(b => b.lines?.some(l => /bốn mươi cái tên/.test(l[1]))).every(b => b.when.bombs === 'clear'))
 })

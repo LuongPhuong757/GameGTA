@@ -67,6 +67,9 @@ const inHouse = (h, x, z) => isle(h.u+x,h.v+z)
 // Before the prison's side door; the bomb in its cell, and those shut in with
 // it; the other bomb by the measuring station; who is held at either end.
 export const GATE = inHouse(HOUSES[0],0,15), CELL = inHouse(HOUSES[0],-10.6,-5.6), CAPTIVES = inHouse(HOUSES[0],-13.6,-8.6), STATION = isle(-22,17.6)
+// The one of them who holds the door for the rest: where he sits with them, and
+// beside that door, on the side of the measuring station; and where the others run to.
+export const MAN = [CAPTIVES[0]+1.3,CAPTIVES[1]+.5,CAPTIVES[2]], DOORWAY = inHouse(HOUSES[0],-17.4,4.2), BEACH = isle(3,28)
 // Before the front door of either guardhouse, where their guards stand.
 export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}
@@ -94,6 +97,8 @@ export const BREAKS = [{id:'station',kind:'store',...(([x,z]) => ({x,z}))(world(
 
 const boat = (u, v, yaw = 0) => { const [x,z] = world(u,v); return {x,z,yaw:PLACE.yaw+yaw,kind:'boat'} }
 export const START = {position:(([x,z,y]) => [x,y+.05,z])(isle(RAFT[0]-1.6,RAFT[1]+2.6,TOPS)),yaw:PLACE.yaw,pitch:.04}
+// Somebody's small boat, adrift a little way off, with nobody in it.
+export const ADRIFT = (([x,z]) => ({x,z,y:-22.2,yaw:PLACE.yaw+.7}))(world(RAFT[0]+15,RAFT[1]-17))
 export const BOATMAN = isle(RAFT[0]+1.6,RAFT[1]-1.4,TOPS)
 // Two by the raft, so that a whole squad has room; and two behind the bar.
 export const HIDDEN = isle(-229,64,-21.7)

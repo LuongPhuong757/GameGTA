@@ -20,7 +20,7 @@ export const BEGUN = {
   6:[['Hà bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',HA],['Lâm bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',LAM]],
   7:[['Người đứng sau là thầy Khôi, thầy của cả tổ. Vy thì đã mất liên lạc.']],
   8:[['Thầy Khôi đang giữ Vy, và đã tắt đèn cả thành phố.']],
-  9:[['Thầy Khôi vẫn giữ Vy. Tờ lệnh gài bom nằm trong Tổng hành dinh của ông ta.']],
+  9:[['Thầy Khôi vẫn giữ Vy. Giấy ghi chỗ giữ cô ấy nằm trong Tổng hành dinh của ông ta.']],
   10:[['Khôi giữ Vy trên tháp Eiffel, dưới cột phát có bom. Đây là trận cuối.']]}
 // What was settled, by the chapter it is settled in; the later ones matter
 // more than those above them.
@@ -51,10 +51,13 @@ export const SETTLED = {
     ['Hà đã được cứu, đang bị thương.',{...HA,ha:'alive'}],
     ['Lâm không qua khỏi.',{...LAM,lam:'dead'}],
     ['Hà không qua khỏi.',{...HA,ha:'dead'}]],
-  7:[['Người trên xe buýt đã được cứu.',{folk:'saved'}],
-    ['Không cứu kịp những người trên xe buýt.',{folk:'lost'}],
-    ['Đã giữ được cuộn băng của Vy.',{tape:'kept'}],
-    ['Cuộn băng của Vy bị xóa mất rồi.',{tape:'lost'}]],
+  7:[['Đã giữ được cuộn băng Vy đọc số đo thật và tên người ký.',{tape:'kept'}],
+    ['Cuộn băng của Vy bị xóa mất rồi.',{tape:'lost'}],
+    ['Bảy người trên xe buýt đã được cứu.',{folk:'saved'}],
+    ['Xe buýt bị đốt. Ba người không ra kịp, trong đó có cô Thảo.',{bus:'stay',folk:'lost'}],
+    ['Đã chạy qua chiếc xe buýt nhốt bảy người. Xe bị đốt rồi.',{bus:'on',folk:'lost',tape:null}],
+    ['Đã bỏ bảy người trên xe buýt để giữ cuộn băng của Vy.',{bus:'on',tape:'kept'}],
+    ['Đã bỏ bảy người trên xe buýt, mà cuộn băng vẫn mất.',{bus:'on',tape:'lost'}]],
   8:[['Lưới điện đã nối lại, thành phố sáng đèn.',{grid:'lit'}],
     ['Lưới điện hỏng hẳn. Thành phố vẫn tối.',{grid:'dark'}],
     ['Đã đưa thầy Khôi cuốn sổ thật để đổi lấy Vy.',{deal:'real'}],

@@ -6,10 +6,11 @@
 // or not, and before any of it has been fetched.
 //
 // const speech = createSpeech({ctx:() => audio context or null})
-// speech.say(who, text, {radio}) → the seconds it takes; 0 if no one has
+// speech.say(who, text, {radio, low}) → the seconds it takes; 0 if no one has
 //   spoken it, or it is switched off: then there is only the text to read.
 //   It cuts off whoever is speaking. `radio`: false for one who stands there;
 //   if it is not given, as the table has it (tools/voices/cast.mjs, THERE).
+//   `low`: how loud, against how it was made.
 // speech.stop(); speech.hold(on): a pause, and on from the same word after it.
 // speech.ready(lines) → Promise: the packs of these [who, text] are here, or
 //   are not to be had; it never fails. speech.fetch(names): the same by name.
@@ -17,6 +18,8 @@
 // speech.soft: a player is talking, so the characters are quieter.
 // speech.under(bell, out): where the noise of the fight goes in place of
 //   `out`: a little lower while someone speaks.
+// speech.cut(for): whoever speaks is cut off as with a knife, and so is all that
+//   sounds through `under`, which stays shut so many seconds.
 import {PACKS} from './speech-table.js'
 
 // How long a radio is open before anyone is heard on it: its click comes first.
@@ -28,6 +31,8 @@ export const LOUDEST = 1.5
 // A line that could not be had for so long is left out: it would come in after
 // its own words.
 const LATE = 1.1
+// How long being cut off takes: no click, and no fading either.
+const KNIFE = .004
 
 // One person under two names has one voice (tools/voices/cast.mjs has who has which).
 export const ALIAS = {'Kỹ sư Hà':'Hà'}
@@ -68,8 +73,8 @@ const safe = act => { try { return act() } catch { return null } }
 export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url = home, env = globalThis}) {
   const kept = safe(() => env.localStorage), loud = Number(safe(() => kept.getItem('speech-volume')) ?? 1)
   const packs = new Map(), arrived = new Map()
-  let turn = 0, now = null, held = false, desk = null, hush = null
-  const speech = {on:safe(() => kept.getItem('speech')) !== 'off',volume:loud >= 0 && loud <= LOUDEST ? loud : 1,soft:false,say,stop,hold,ready,fetch:bring,under,
+  let turn = 0, now = null, held = false, desk = null, hush = null, last = null, shut = 0
+  const speech = {on:safe(() => kept.getItem('speech')) !== 'off',volume:loud >= 0 && loud <= LOUDEST ? loud : 1,soft:false,say,stop,hold,ready,fetch:bring,under,cut,
     switch(on = !speech.on) { speech.on = on; safe(() => on ? kept.removeItem('speech') : kept.setItem('speech','off')); if (!on) stop() },
     louder(value) { speech.volume = Math.max(0,Math.min(LOUDEST,Number(value) || 0)); safe(() => kept.setItem('speech-volume',speech.volume)); level() },
     // Someone is speaking just now, or is about to; what it took last time, for the tools.
@@ -106,14 +111,28 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
     if (hush?.out !== out) { const gain = bell.createGain(); gain.gain.value = now?.source ? DUCK : 1; gain.connect(out); hush = {out,gain,bell} }
     return hush.gain
   }
-  const duck = on => hush?.gain.gain.setTargetAtTime(on ? DUCK : 1,hush.bell.currentTime,on ? .04 : .18)
+  const duck = on => hush?.gain.gain.setTargetAtTime(on ? DUCK : 1,Math.max(hush.bell.currentTime,shut),on ? .04 : .18)
+  function cut(long = 0) {
+    stop()
+    for (const [bell,g] of [[last?.bell,last?.gain.gain],[hush?.bell,hush?.gain.gain]]) {
+      if (!g) continue
+      const at = bell.currentTime
+      g.cancelScheduledValues(at)
+      g.setValueAtTime(g.value,at)
+      g.linearRampToValueAtTime(0,at+KNIFE)
+    }
+    last = null
+    if (!hush) return
+    shut = hush.bell.currentTime+long
+    hush.gain.gain.setTargetAtTime(1,shut,.25)
+  }
 
   // ---- one line ---------------------------------------------------------------
-  function say(who, text, {radio} = {}) {
+  function say(who, text, {radio, low = 1} = {}) {
     const at = text && lengths.get(keyOf(who,text))
     stop()
     if (!at || !speech.on) return 0
-    const line = now = {turn:++turn,key:keyOf(who,text),name:at[0],long:at[1],radio:radio ?? !at[2],asked:env.performance.now(),from:0,buffer:null,source:null}
+    const line = now = {turn:++turn,key:keyOf(who,text),name:at[0],long:at[1],radio:radio ?? !at[2],low,asked:env.performance.now(),from:0,buffer:null,source:null}
     const p = arrived.get(at[0])
     if (p) decode(line,p)
     else pack(at[0]).then(p => p ? decode(line,p) : over(line))
@@ -139,6 +158,7 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
     const {out,radio} = wire(bell), source = bell.createBufferSource(), gain = bell.createGain(), at = bell.currentTime+wait
     level()
     source.buffer = line.buffer
+    gain.gain.value = line.low
     source.connect(gain).connect(line.radio ? radio : out)
     source.onended = () => { gain.disconnect(); if (line.source === source && !held) over(line) }
     source.start(at,line.from)
@@ -149,7 +169,8 @@ export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url
   function over(line) { if (line !== now) return; now = null; duck(false) }
   // Not with a click: over a few hundredths of a second.
   function fade({source, gain, bell}) {
-    source.onended = () => gain.disconnect()
+    last = {gain,bell}
+    source.onended = () => { gain.disconnect(); if (last?.gain === gain) last = null }
     gain.gain.setTargetAtTime(0,bell.currentTime,.018)
     source.stop(bell.currentTime+.1)
   }

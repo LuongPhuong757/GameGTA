@@ -5,10 +5,12 @@
 // the one from which they hold their arms about them, badly hurt; `gone`: the
 // one from which they have left; `dx`, `dz`: how far they are from the place,
 // turned with it where it has a `yaw` of its own (houses.js); `bound`: the last
-// beat in which they are tied up, and a round at them is paid for.
+// beat in which they are tied up, and a round at them is paid for. A place that is
+// {boat: its id} is a free seat in that boat (../afloat), or its `seat`, wherever it goes.
 import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
+import {SEATS} from '../afloat/models.js'
 import {HEROES,createHero} from '../heroes.js'
 
 // They sit on a suitcase of their own, and stand a step before it.
@@ -87,25 +89,35 @@ export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt
   const person = createPerson(ctx,seed,own), {actor,shade} = person
   const luggage = suitcase(ctx)
   let clock = 0, forward = STEP, hit = 0, yaw = own, facing = null
-  const where = now => {
+  const on = new T.Vector3()
+  // Aboard, on every machine by where it has the boat.
+  function seated({boat, seat}, boats) {
+    const b = boats?.fleet.find(b => b.id === boat), k = b?.sunk < 0 ? seat ?? [3,2,1,4].find(k => b.seats[k] === null) : undefined
+    if (k === undefined) return null
+    const {at,hip} = SEATS[b.kind][k] ?? {}
+    return at ? {...boats.aboard(b,at,on),turn:b.yaw,hip:hip[1]} : null
+  }
+  const where = (now, boats) => {
     const spot = now.places[place]
     if (!spot || now.at >= gone) return null
+    if (spot.boat !== undefined) return seated(spot,boats)
     const c = Math.cos(spot.yaw ?? 0), s = Math.sin(spot.yaw ?? 0)
     return {x:spot.x+aside*c+along*s,y:spot.y,z:spot.z-aside*s+along*c,turn:spot.yaw ?? 0}
   }
   return {actor,
     // Where they sit bound, or null.
     held:now => now.at <= bound ? where(now) : null,
-    step(dt, now, body, eye) {
+    step(dt, now, body, eye, boats = null) {
       clock += dt
-      const at = where(now), far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
+      const at = where(now,boats), aboard = !!at?.hip, far = at ? Math.hypot(at.x-eye.x,at.z-eye.z) : Infinity
       const seen = far < 160
-      shade.visible = luggage.visible = seen
+      shade.visible = seen
+      luggage.visible = seen && !aboard
       if (!person.ready) return
       if (!seen) return person.hide()
-      const low = hide.includes(now.at)
+      const low = aboard || hide.includes(now.at)
       if (at.turn !== facing) { facing = at.turn; actor.yaw = yaw = own+facing }
-      forward += ((low ? .06 : STEP)-forward)*(1-Math.exp(-6*dt))
+      forward = aboard ? -.1 : forward+((low ? .06 : STEP)-forward)*(1-Math.exp(-6*dt))
       luggage.position.set(at.x,at.y,at.z)
       luggage.rotation.y = yaw
       // Hit, they sink down within a second or so, and their head bows by and by.
@@ -114,12 +126,12 @@ export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt
       actor.posture = hit ? 1 : 0
       actor.notice = hit ? bow : 0
       actor.lookHeight = hit ? -.72*bow : 0
-      Object.assign(actor,{x:at.x+Math.sin(yaw)*forward,y:at.y,z:at.z+Math.cos(yaw)*forward,distance:far*far,role:low ? 'sit' : 'wait',seatHeight:low ? hit ? .82+(SIT-.82)*sunk : SIT : undefined})
+      Object.assign(actor,{x:at.x+Math.sin(yaw)*forward,y:at.y,z:at.z+Math.cos(yaw)*forward,distance:far*far,role:low ? 'sit' : 'wait',seatHeight:aboard ? at.hip : low ? hit ? .82+(SIT-.82)*sunk : SIT : undefined})
       // Turned to the player once they are near, and not while hiding.
       const dx = body.x-at.x, dz = body.z-at.z, l = Math.hypot(dx,dz)
       const want = !low && l < 9 ? Math.atan2(dx,dz) : yaw, d = Math.atan2(Math.sin(want-actor.yaw),Math.cos(want-actor.yaw))
       actor.yaw += d*(1-Math.exp(-4*dt))
       person.draw(clock)
-      if (l < GIRTH && Math.abs(body.y-at.y) < 1.5) { body.x = at.x+(l > .01 ? dx/l : 1)*GIRTH; body.z = at.z+(l > .01 ? dz/l : 0)*GIRTH }
+      if (!aboard && l < GIRTH && Math.abs(body.y-at.y) < 1.5) { body.x = at.x+(l > .01 ? dx/l : 1)*GIRTH; body.z = at.z+(l > .01 ? dz/l : 0)*GIRTH }
     }}
 }

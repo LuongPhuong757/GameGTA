@@ -60,6 +60,10 @@ export function nook(ground, about, hidden) {
   return null
 }
 
+// Whether any of `mates` may still be at the last passage, `left` seconds before
+// it is over for all; `through`: the ids of those who have said they are done.
+export const awaited = (left, mates, through) => left > 0 && mates.some(m => m.known && !m.away && !through.has(m.id))
+
 /* `env`: what the soldier is made of (soldier/index.js); `hall`: the room, if
    the page is in one already (hall.js). */
 export function createSquad(env) {
@@ -345,7 +349,8 @@ export function createSquad(env) {
       if (m.solve && story) { const move = plain(m.solve); if (!mate.down && may(story,move,mate.position)) story.act(who,move) }
       if (m.kept?.save && m.mode === mode && story && !story.now.save) { story.follow(m.kept); order(m.kept.save.spot) }
       else if (m.kept && (hall.seats.get(who)?.e ?? epoch) !== epoch) receive(who)
-      if (m.again && over()) squad.restart?.()
+      if (m.past) through.add(who)
+      if (m.again && over() && !wait()) squad.restart?.()
       if (m.next && story?.now.done) squad.ask?.()
       return
     }
@@ -397,14 +402,26 @@ export function createSquad(env) {
   // what is done once they stand there.
   function order(spot, then) { ordered = true; setTimeout(() => { if (spot) ctx.summit = spot; squad.restart?.(); then?.() }) }
   const over = () => battle.state === 'lost' || battle.state === 'won' || !!story?.now.done
+  // The last passage (story/last.js) each sees by himself: the lead takes nobody
+  // away from it, neither back nor on, as long as it can last.
+  const through = new Set()
+  let hint = 0
+  function wait() {
+    if (!squad.on || squad.following || !awaited(env.rest?.() ?? 0,squad.mates,through)) return false
+    hint = 4
+    return true
+  }
+  squad.wait = wait
+  squad.past = () => { if (squad.on && squad.following) send(host,{past:1}) }
   // Asked for by the player here: whether it may be done at once.
   function again() {
-    if (!squad.following || ordered) return true
+    if (!squad.following || ordered) return ordered || !wait()
     if (over()) send(host,{again:1})
     return false
   }
   function onReset() {
     ordered = false
+    through.clear()
     rounds.length = shots.length = 0
     squad.helping = null
     squad.share = 0
@@ -440,7 +457,7 @@ export function createSquad(env) {
     drive.boats?.seated(inside('boat'))
     // Not so while he only sees a film: his page plays on behind it.
     squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away && !mateOf(host).watching)
-    if (link.open) squad.note = squad.held ? 'Chủ phòng đang tạm dừng' : ''
+    if (link.open) squad.note = squad.held ? 'Chủ phòng đang tạm dừng' : (hint -= dt) > 0 ? 'Đợi cả đội xem hết đã' : ''
     assist(dt)
     // Where they were last left in peace, for one who comes late.
     if (squad.lead && (rest += dt) > HAVEN) {

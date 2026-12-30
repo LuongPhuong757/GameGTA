@@ -27,7 +27,7 @@ test('how a talk sounds: who speaks, who does not, and what for', () => {
 })
 test('every exception is still said in its chapter, and every tone is a mood', () => {
   for (const [n,words,mood] of APART) assert.ok(MOODS.includes(mood) && chapterOf(n).beats.some(b => words.test(wordsOf(b))),n+' '+words)
-  for (let n = 1; n <= 10; n++) for (const b of chapterOf(n).beats) { const t = toneOf(b,n); assert.ok(t === null ? b.kind !== 'talk' : MOODS.includes(t)) }
+  for (let n = 1; n <= 10; n++) for (const b of chapterOf(n).beats) { const t = toneOf(b,n); assert.ok(t === null ? b.kind !== 'talk' : t === 'still' || MOODS.includes(t)) }
 })
 test('no nervous changes; a fight comes soon and goes late, a death at once', () => {
   const keep = createKeeper(), run = (want, s) => { let m; for (let t = 0; t < s; t += .1) m = keep(.1,want); return m }

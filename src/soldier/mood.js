@@ -5,7 +5,8 @@
 // The moods: `walk`, on the way with nobody near; `tense`, someone is, or is
 // looking for him, or he is not to be heard; `fight`; `boss`; `riddle`;
 // `tender`, people who talk; `sorrow`, someone is dead or lost; `rise`, it
-// went well; `film`, the one at the beginning. null: silence.
+// went well; `film`, the one at the beginning. null: silence; a beat that is to
+// have none says `mood: 'still'`.
 export const MOODS = ['walk','tense','fight','boss','riddle','tender','sorrow','rise','film']
 
 // Who threatens; words of the facts (story/saga.js) that hurt, and that lift.
@@ -59,17 +60,19 @@ export function toneOf(beat, chapter) {
    of them that are said. */
 export const bridgeTone = lines => lines.some(l => facts(l[2]).some(v => GONE.test(v))) ? 'sorrow' : 'walk'
 
-/* `s`: {film: the mood of the one that is on; lost: he is down for good; done:
+/* `s`: {film: the mood of the one that is on; hush: it is to be still; lost: he is down for good; done:
    the chapter is over; last: the tone it ended on; kind: of the beat; tone: of
    the beat; open: he has a riddle in his hands; hot: there is shooting; siege:
    there was, and more of the same fight is to come; near: someone of the enemy
    is about, or he is being looked for} */
 export function moodOf(s) {
+  if (s.hush) return null
   if (s.film) return s.film
   if (s.lost) return null
   // A chapter that ends on somebody in danger has no triumph.
   if (s.done) return s.last === 'sorrow' || s.last === 'tense' ? s.last : 'rise'
   if (s.kind === 'boss') return 'boss'
+  if (s.tone === 'still') return null
   if (s.tone === 'sorrow') return 'sorrow'
   if (s.hot || s.kind === 'chase') return 'fight'
   if (s.open) return 'riddle'
@@ -103,6 +106,7 @@ export function createWatch(env) {
     }
     if (now && now.at !== at) { at = now.at; if (tone) last = tone; tone = now.done ? null : toneOf(beat,chapter) }
     s.film = env.film?.() ?? null
+    s.hush = !!env.hush?.()
     s.lost = battle.state === 'lost'
     s.done = now ? !!now.done : battle.state === 'won'
     s.last = last

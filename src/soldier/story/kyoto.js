@@ -60,11 +60,12 @@ export const SETS = [
 
 // The three places that may hold the ledger (`hide`), and the way there of
 // the one who spares him: from where he comes, round a corner, and away.
+// `post`: what they call those who stand there.
 const NOON = 0, NORTH = Math.PI
 export const HIDES = [
-  {id:'gold',ledger:kyoto(94,60.4),brother:{from:flat(101,51),by:[],stand:kyoto(101,60.2),away:[[101,46],[101,37],[127,37],[127,14]].map(([u,v]) => flat(u,v))}},
-  {id:'hall',ledger:kyoto(96,190.6),brother:{from:flat(117.5,200),by:[flat(117.5,190.6)],stand:kyoto(103.5,190.6),away:[[117.5,190.6],[117.5,214],[140,214]].map(([u,v]) => flat(u,v))}},
-  {id:'stage',ledger:kyoto(330,161.5),brother:{from:flat(341,172),by:[flat(341,161.5)],stand:kyoto(337.5,161.5),away:[[341,161.5],[341,190],[370,196]].map(([u,v]) => flat(u,v))}}]
+  {id:'gold',post:'bờ hồ',ledger:kyoto(94,60.4),brother:{from:flat(101,51),by:[],stand:kyoto(101,60.2),away:[[101,46],[101,37],[127,37],[127,14]].map(([u,v]) => flat(u,v))}},
+  {id:'hall',post:'vườn cát',ledger:kyoto(96,190.6),brother:{from:flat(117.5,200),by:[flat(117.5,190.6)],stand:kyoto(103.5,190.6),away:[[117.5,190.6],[117.5,214],[140,214]].map(([u,v]) => flat(u,v))}},
+  {id:'stage',post:'sân khấu',ledger:kyoto(330,161.5),brother:{from:flat(341,172),by:[flat(341,161.5)],stand:kyoto(337.5,161.5),away:[[341,161.5],[341,190],[370,196]].map(([u,v]) => flat(u,v))}}]
 export const brother = now => ({...HIDES[now.run?.rolls?.hide ?? 0].brother,fate:'brother',shot:'brother-shot'})
 
 // Who watches it, by teams of no more than three: each walks from point to

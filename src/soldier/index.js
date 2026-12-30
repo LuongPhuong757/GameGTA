@@ -30,8 +30,10 @@ import {createStatus} from './status.js'
 import {createGuide} from './guide.js'
 import {createDirector,forceFor,met} from './story/director.js'
 import {createProps} from './story/props.js'
+import {createLast} from './story/last.js'
 import {createChalk} from './story/chalk.js'
 import {createTraces} from './story/traces.js'
+import {createLastShot} from './story/last-shot.js'
 import {remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
 import {createRiddles} from './riddle/panel.js'
@@ -137,7 +139,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Told of every round he fires: where it went.
   const fired = [], shoot = marks.shot
   marks.shot = (muzzle, at) => { shoot(muzzle,at); for (const f of fired) f(at,muzzle) }
-  const player = {motor,down:false,struck:(damage,man,how) => { if (film?.on || squad.guard > 0) return; gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
+  const player = {motor,down:false,struck:(damage,man,how) => { if (film?.on || last?.on || squad.guard > 0) return; gear.stung(); battle.struck(gear.shield(drive.struck(damage,man),how),man) }}
   const ground = createGround(motor.geo,motor.feet,HILLS), material = steel(ctx)
   const loot = createLoot(ctx,material,{first:{gun:figure.shapes.gun,steel:figure.steel},plain})
   // What heals, among what lies about, as the fight and the marks have it.
@@ -211,9 +213,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
-  const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear,last:chapter.lastShot ? createLastShot({voice,lens}) : null}) : null
   const tally = {kills:0,heads:0}
-  let start = null, spoken = 0, beat = -1, film = null
+  let start = null, spoken = 0, beat = -1, film = null, last = null
   const begun = !endless && !!running(chapter.number)
   const story = endless ? null : createDirector(chapter,{
     pick,
@@ -285,10 +287,10 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   function speak(line) {
     speech.stop()
     if (!line) return
-    const {who,text,left} = line, long = lengthOf(who,text), here = hereOf(who,text)
+    const {who,text,left,low} = line, long = lengthOf(who,text), here = hereOf(who,text)
     // Before a line that is spoken nothing crackles: the words are to be heard.
     if (!(speech.on && (here || long)) && (text || !story.beat?.tune)) say(text ? 'squelch' : 'static')
-    if (long && left > long-.35) speech.say(who,text)
+    if (long && left > long-.45) speech.say(who,text,{low})
   }
   function tell(dt) {
     // How many of them come at a time is settled between one team and the next.
@@ -308,12 +310,14 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on) speech.stop()
     speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
-    if (now.at !== beat) { beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null) } else if (story.beat?.goal) say('goal') }
-    if (now.done) battle.clock += dt
+    if (now.at !== beat) { const late = beat < 0; beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null); last?.begin(now.facts,{late}) } else if (story.beat?.goal) say('goal') }
+    // The card waits for the last passage (story/last.js).
+    last?.tick(dt)
+    if (now.done && !last?.on) battle.clock += dt
     props.step(dt,chapter.beats,now,motor.position)
     chalk?.step(now)
     traces?.step(dt,now,motor.position)
-    for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position)
+    for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position,drive.boats)
     // The doors first: nobody is put at a house before it is shut.
     locks.step(dt,now)
     patrols.step(dt,now,story.beat,story.place)
@@ -362,17 +366,18 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const point = new T.Vector3(), turn = new T.Quaternion()
   let inside = false, tick = 0, up = true
   const squad = createSquad({hall,film:() => film,start:() => start,ctx,kit,ground,mode:modeOf({endless,chapter:chapter.number,trial:trial.on}),crew,motor,lens,arms,foes,battle,camps,story,scene,gear,wrecks,drive,guests,patrols,tanks,quarry,ward,player,marks,far,say,figure,fired,
-    within:() => inside,clock:() => tick})
+    within:() => inside,clock:() => tick,rest:() => last?.left ?? 0})
   // What is shown before the chapter begins (film/); not where chapters are
   // tried out, unless the address asks for it.
   const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
   if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
     play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),music:() => !!score.playing,look:() => squad.looks.look()})
+  if (story && chapter.passage) last = createLast({ctx,motor,lens,crew,squad,speech,clear() { if (!squad.following) for (const m of foes.men) if (m.on && !m.dead) foes.dismiss(m) },ready() { if (drive.on) drive.leave(); if (player.down) battle.rise() },over() { squad.past() }})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.
   const filmed = !story ? 'film' : chapter.number === 1 ? 'film' : bridgeTone((BRIDGES[chapter.number] ?? []).filter(l => met(l[2],recall(chapter.number-1))))
-  const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : null,open:() => riddles?.open}), keeper = createKeeper()
+  const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : last?.on && !last.hush ? last.mood : null,hush:() => !!last?.hush,open:() => riddles?.open}), keeper = createKeeper()
   fired.push(score.shot)
   function play(dt) {
     const said = speech.due < SOONER || speech.soft
@@ -502,17 +507,19 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       film?.read(next)
       // Down, a fresh press once the card is up starts again (status.js).
       const press = !!next.trigger
+      last?.read(next)
       const over = battle.state === 'lost' || !!story?.now.done || battle.state === 'won'
-      const still = player.down || battle.state === 'lost' || !!story?.now.done || battle.state === 'won'
+      const still = player.down || battle.state === 'lost' || !!story?.now.done && !last?.free || battle.state === 'won'
       if (over && press && !pressed && battle.clock > 2.4) battle.again = true
       pressed = press
+      if (last?.on) arms.ready = arms.sights = false
       if (still) { arms.ready = arms.sights = false; for (const key of ['x','y','jump','jumpDown','run','walk','trigger','sights','nade','knife','use','seat']) next[key] = 0 }
       arms.down = player.down
       next.lean ||= gear.leaning || 0
       squad.read(next)
       riddles?.read(next)
       if (!player.down) scene?.hands?.(next)
-      gear.away = arms.away = !!drive.on
+      gear.away = arms.away = !!drive.on || !!last?.on
       // One hand on the wheel he shoots the worse the faster he goes.
       arms.jolt = drive.steering ? .006+.0005*drive.speed : 0
       gear.read(next)
@@ -548,6 +555,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       up = true
       squad.reset()
       film?.reset(!!done)
+      last?.reset()
       quarry?.reset()
       locks?.reset(!!done || !!story && story.now.at < 0)
       if (!story) return
