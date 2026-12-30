@@ -16,7 +16,9 @@ import {decodeTile} from '../../src/island/format.js'
 import {buildTile} from '../../src/island/build.js'
 import {sights} from '../../src/island/sights/index.js'
 import {shore} from '../../src/coast/shore/index.js'
+import {BEACHES,brink,local} from '../../src/coast/shore/layout.js'
 import {isle as island} from '../../src/coast/isle/index.js'
+import {WATER as TIDE,shrubs,world} from '../../src/coast/isle/layout.js'
 import {geometry} from '../../src/game/motion/geometry.js'
 import {body} from '../../src/game/motion/body.js'
 import {createGround} from '../../src/soldier/ground.js'
@@ -53,14 +55,21 @@ export function field(chapter, box, extra = []) {
   const [x0,z0,x1,z1] = [box[0]-PAD,box[1]-PAD,box[2]+PAD,box[3]+PAD], all = [...extra], add = list => { for (const s of list) if (s.x+s.w/2+s.d/2 > x0 && s.x-s.w/2-s.d/2 < x1 && s.z+s.w/2+s.d/2 > z0 && s.z-s.w/2-s.d/2 < z1) all.push(s) }
   for (let i = Math.floor((x0-20)/256); i <= Math.floor((x1+20)/256); i++) for (let j = Math.floor((z0-20)/256); j <= Math.floor((z1+20)/256); j++) add(at(i,j))
   add(sites ??= standing(chapter))
-  const geo = geometry({shapes:all},new Vector3()), sea = () => chapter.number === 5, feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
+  const geo = geometry({shapes:all},new Vector3()), sea = (x, z) => chapter.number === 5 || BEACHES.some(b => { const [u,v] = local(b,x,z); return Math.abs(u) < b.L/2 && v > brink(b,u) && v < 60 }), feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
   return {geo,feet,ground,look(x, y, z) { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,y,z)) }}
 }
 
 // ---- what is asked of a spot ----
 const SEEN = 8.5, a = new Vector3(), b = new Vector3()
+// The island's low green stops nobody, but hides what lies in or behind it.
+let green = null
+const bushes = () => green ??= shrubs().map(([u,v,y,,size]) => { const [x,z] = world(u,v); return {x,z,r:size*1.25,top:TIDE+y+size*1.1} })
+const leafy = (a, b) => bushes().some(s => {
+  const dx = b.x-a.x, dz = b.z-a.z, k = Math.max(0,Math.min(1,((s.x-a.x)*dx+(s.z-a.z)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(a.x+dx*k-s.x,a.z+dz*k-s.z) < s.r && a.y+(b.y-a.y)*k < s.top
+})
 const free = (f, x, y, z) => { const q = f.feet.below(x,y+1.2,z,3)?.y; return q !== undefined && Math.abs(q-y) < .3 && f.feet.clear(x,y+.4,z) && f.ground.open(Math.floor(x),Math.floor(z)) }
-const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y)+1.6,z); b.set(c.x,c.y+.13,c.z); return f.geo.cast(a,b,.03,false) > a.distanceTo(b)-.4 }
+const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y)+1.45,z); b.set(c.x,c.y+(t.kind === 'mine' ? .03 : .1),c.z); return f.geo.cast(a,b,.06,false) > a.distanceTo(b)-.4 && !leafy(a,b) }
 const gap = (x, z, [x0,z0], [x1,z1]) => { const u = x1-x0, v = z1-z0, l = u*u+v*v, k = l ? Math.max(0,Math.min(1,((x-x0)*u+(z-z0)*v)/l)) : 0; return Math.hypot(x0+u*k-x,z0+v*k-z) }
 export function keeps(number, zone, t, off = points(number)) {
   const bad = []
@@ -74,7 +83,7 @@ export function keeps(number, zone, t, off = points(number)) {
 export const ends = t => { const u = Math.cos(t.yaw ?? 0)*(t.w ?? 0)/2, v = -Math.sin(t.yaw ?? 0)*(t.w ?? 0)/2; return [[t.x-u,t.z-v],[t.x+u,t.z+v]] }
 function faults(f, number, zone, t, route) {
   const bad = keeps(number,zone,t), c = charge(t), floor = f.feet.below(t.x,t.y+1.2,t.z,3)?.y
-  if (floor === undefined || Math.abs(floor-t.y) > .2) return [...bad,'no ground at '+t.y+': '+floor?.toFixed(2)]
+  if (floor === undefined || Math.abs(floor-t.y) > .15) return [...bad,'no ground at '+t.y+': '+floor?.toFixed(2)]
   for (const [x,z] of ends(t)) { const y = f.feet.below(x,t.y+1.2,z,3)?.y; if (y === undefined || Math.abs(y-t.y) > .25) bad.push('one of its posts hangs in the air') }
   if (!f.feet.clear(c.x,t.y+.3,c.z)) bad.push('its charge is in a wall')
   // Past it on one side or the other, wide enough for a man.
@@ -118,7 +127,7 @@ export function prove(number, {fix = false, names:only = null} = {}) {
     const wide = Math.max(box[2]-box[0],box[3]-box[1]) > 140
     if (!wide) f.look(mx,y,mz)
     const route = ways && !wide ? along(f,ways) : null, first = route && [...ways[0],...route]
-    const row = {zone:zone.name,n:zone.n,spots:[],faults:[]}
+    const row = {zone:zone.name,n:zone.n,spots:[],faults:[],way:first}
     if (ways && !wide && !route) row.faults.push('the usual way is shut as it stands')
     for (const [k,t] of all.entries()) {
       if (wide) f.look(t.x,t.y,t.z)
