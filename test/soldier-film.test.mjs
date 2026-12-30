@@ -3,9 +3,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {BRIDGES,OPENING} from '../src/soldier/film/script.js'
+import {BETWEEN,BRIDGES,OPENING} from '../src/soldier/film/script.js'
 import {BRIDGE,cutAt,ways} from '../src/soldier/film/bridges.js'
-import {due,partAt,plan} from '../src/soldier/film/plan.js'
+import {between,due,partAt,plan} from '../src/soldier/film/plan.js'
+import {met} from '../src/soldier/story/director.js'
+import {gone,marks,RIVER,ROAD} from '../src/soldier/film/taken.js'
 
 const NUMBERS = [2,3,4,5,6,7,8,9,10], bridge = (n, facts = {}, length) => plan([{id:'cau',...BRIDGE,lines:BRIDGES[n]}],facts,length)
 const told = (n, facts) => bridge(n,facts).lines.map(l => l.text)
@@ -75,4 +77,34 @@ test('it begins of itself for whoever begins the chapter, and is offered in the 
 test('the chapter, which has no line of its own yet, silences neither the film nor its end', () => {
   const src = readFileSync(new URL('../src/soldier/index.js',import.meta.url),'utf8')
   assert.match(src,/!now\.line && speech\.busy && !film\?\.on && !coda\?\.on && !last\?\.on\) speech\.stop\(\)/)
+})
+
+test('what is seen between the two pictures: once for either way, under half a minute, and the two halves lose nothing', () => {
+  const of = (n, facts) => BETWEEN[n]?.filter(o => met(o.when,facts)) ?? []
+  for (const facts of every) for (const n of NUMBERS) assert.ok(of(n,facts).length <= 1,`${n} ${JSON.stringify(facts)}`)
+  const base = {held:'lam'}
+  assert.deepEqual([{...base,route:'river'},{...base,route:'road'},{},{held:'ha',lam:'dead',route:'river'},{held:'ha',lam:'dead',route:'road'}].map(f => of(3,f)[0]?.id ?? null),['thuyen','xe','thuyen',null,null])
+  for (const route of ['river','road']) {
+    const facts = {...base,route}, whole = bridge(3,facts), cut = cutAt(whole), p = between(whole,cut,of(3,facts)[0],facts)
+    assert.ok(p.by >= 10 && p.by < 30,`${route} ${p.by}`)
+    assert.equal(p.parts.length,3)
+    assert.ok(Math.abs(p.long-whole.long-p.by) < 1e-9)
+    assert.equal(p.lines.length,whole.lines.length+of(3,facts)[0].lines.length)
+    for (const l of p.lines) { const part = p.parts[partAt(p,l.at)]; assert.ok(l.end <= part.end+1e-6,`${l.text}: over the cut`) }
+    for (let k = 1; k < p.lines.length; k++) assert.ok(p.lines[k].at >= p.lines[k-1].end)
+    // The light finds them after the first word, one goes after the last, and the picture lasts till both are seen.
+    const inner = p.lines.filter(l => l.at >= cut && l.end <= cut+p.by), m = marks(inner.map(l => ({at:l.at-cut,end:l.end-cut})))
+    assert.ok(m.on < m.speaks && m.speaks < m.jump && m.jump+2 < p.by,JSON.stringify(m))
+  }
+  // Nothing in between: the film as it was.
+  const whole = bridge(3), as = between(whole,cutAt(whole),null)
+  assert.equal(as.long,whole.long)
+  assert.equal(as.by,0)
+})
+test('what is stopped slows down and never goes back', () => {
+  for (const way of [RIVER,ROAD]) {
+    let last = 0
+    for (let t = .1; t < 20; t += .1) { const d = gone(way,t,4); assert.ok(d >= last && d-last <= way.v*.1+1e-6,`${t}`); last = d }
+    assert.ok(last < way.v*(4+way.glide)+1e-6)
+  }
 })

@@ -6,7 +6,7 @@ import {ENDINGS,ENOUGH,MOST,ending,ten} from '../src/soldier/story/ten.js'
 import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
 import {createDirector,spoken} from '../src/soldier/story/director.js'
-import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
+import {afresh,endings,evidence,recall,remember,run,running} from '../src/soldier/story/saga.js'
 import {createMarch} from '../src/soldier/march.js'
 import {newArms} from '../src/soldier/rifle.js'
 import {solids} from '../src/soldier/posts.js'
@@ -234,6 +234,16 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.ok(ending(all).rows.every(r => r.text.length < 260))
 })
 // What there is to be had, and what is left to one who gets riddles wrong.
+test('the card after a chapter counts the evidence, says how much is wanted, and stops at all there is', () => {
+  for (const [proof,n] of [[undefined,0],[null,0],[0,0],[3,3],[ENOUGH,ENOUGH],[MOST,MOST],[MOST+3,MOST]]) {
+    const e = evidence({proof})
+    assert.equal(e.won,e.lost)
+    assert.equal(e.well,n >= ENOUGH)
+    assert.ok(e.won.startsWith(`Có ${n}.`) && e.won.includes(String(ENOUGH)),e.won)
+    assert.equal(e.sign,e.well ? '✓' : '·')
+  }
+  assert.equal(evidence(undefined).well,false)
+})
 test('whoever loses two or three riddles can still have proof enough', () => {
   const riddles = ['book','bombs','safe','grid','order'], had = (lost, more) => riddles.length-lost+more
   // The officer's case is always there; the lorry's papers and Vy's tape by choice.
