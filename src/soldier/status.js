@@ -116,8 +116,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     const {sure,votes} = story.now
     vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : options.some(o => o.back) && !Object.keys(votes).length ? 'Không cần vội' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
     // Who is for what, by name and colour; who is alone needs no telling.
-    const cast = squad?.on ? JSON.stringify(Object.keys(votes).map(id => { const {name,hue} = squad.looks.look(+id); return [votes[id],name,hue] })) : '[]'
-    if (vote.dataset.of === key && vote.dataset.cast !== cast) { vote.dataset.cast = cast; voters(options,JSON.parse(cast)) }
+    const shown = squad?.on ? JSON.stringify(Object.keys(votes).map(id => { const {name,hue} = squad.looks.look(+id); return [votes[id],name,hue] })) : '[]'
+    if (vote.dataset.of === key && vote.dataset.cast !== shown) { vote.dataset.cast = shown; voters(options,JSON.parse(shown)) }
     if (vote.dataset.of === key) return
     vote.dataset.of = key
     vote.dataset.cast = ''
