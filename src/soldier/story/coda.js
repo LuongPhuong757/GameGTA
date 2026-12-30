@@ -30,7 +30,7 @@ const WARM = {warm:true,least:4.4,after:.7}, SAD = {least:7.4,after:1.5}
 export const SCENES = {
   1:[
     {id:'supper',when:{family:'saved'},...WARM,a:'supper-a',about:[1130,330],glow:[757,190,1040,720],steam:[[462,470,120,250],[992,402,110,230],[1417,452,110,230]],sound:'china',lines:[
-      ['Vy','Ba người anh cứu đã tới chỗ an toàn. Họ gói phần anh nắm cơm.']]},
+      ['Vy','Ba người anh cứu đã đến chỗ an toàn. Họ gói phần anh nắm cơm.']]},
     {id:'door',when:{family:'saved'},...SAD,a:'door-a',b:'door-b',light:'out',about:[1120,60],smoke:[659,408,60,260],sound:'wind',lines:[
       ['Vy','Chúng bày thùng khí giả trước nhà hai ông bà già.',null,{wait:.8}],
       ['Vy','Ông bà tưởng có khí độc thật, dán kín cửa từ bên trong. ...Cả hai mất rồi.']]},
@@ -46,9 +46,9 @@ export const SCENES = {
       ['Vy','Tàu đạn chìm rồi. Nhưng hai người lái thuyền bị bắn chết trong nhà thuyền.',null,{wait:1.4}]]}
   ],
   5:[
-    {id:'bench-ha',when:{engineer:'radio',...LAM},...WARM,a:'bench-ha-a',about:[830,330],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Hà an toàn rồi. Vừa tới nơi cô ấy đã ngồi vào máy.')},
-    {id:'bench-nguyet',when:{engineer:'radio',...HA},...WARM,a:'bench-nguyet-a',about:[850,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Nguyệt an toàn rồi. Vừa tới nơi cô ấy đã ngồi vào máy.')},
-    {id:'bench-tin',when:{engineer:'power'},...WARM,a:'bench-tin-a',about:[940,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Tín an toàn rồi. Vừa tới nơi anh ấy đã vẽ lại lưới điện.')},
+    {id:'bench-ha',when:{engineer:'radio',...LAM},...WARM,a:'bench-ha-a',about:[830,330],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Hà an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
+    {id:'bench-nguyet',when:{engineer:'radio',...HA},...WARM,a:'bench-nguyet-a',about:[850,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Nguyệt an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
+    {id:'bench-tin',when:{engineer:'power'},...WARM,a:'bench-tin-a',about:[940,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Tín an toàn rồi. Vừa đến nơi anh ấy đã vẽ lại lưới điện.')},
     {id:'cell-open',when:{engineer:['radio','power'],bombs:'clear'},...SAD,a:'cell-open-a',b:'cell-open-b',light:'away',about:[700,420],dust:[900,40,420,620],sound:'engine',lines:[
       ...both('Kỹ sư Tín bị ca nô chở đi rồi. Từ đêm đó không ai biết anh ấy ở đâu.',{engineer:'radio'}),
       ...both('Kỹ sư Hà bị ca nô chở đi rồi. Từ đêm đó không ai biết cô ấy ở đâu.',{engineer:'power',...LAM}),
@@ -74,7 +74,7 @@ export const SCENES = {
   ],
   7:[
     {id:'seven',when:{bus:'stay',folk:'saved'},...WARM,a:'seven-a',about:[900,420],glow:[1400,320,1000,680],steam:[[272,440,100,220],[690,390,100,210],[1026,350,100,210]],sound:'china',lines:[
-      ['Cắt','Bảy người trên xe buýt sống cả. Cô Thảo đếm tới ba lần.']]},
+      ['Cắt','Bảy người trên xe buýt sống cả. Cô Thảo đếm những ba lần.']]},
     {id:'shelf',when:{bus:'stay',folk:'saved'},...SAD,a:'shelf-a',b:'shelf-b',light:'die',about:[900,420],smoke:[1120,560,160,420],sound:'fire',lines:[
       ['Cắt','Băng của Vy cháy hết. Bốn năm tiếng Lâm gọi lúc sáu giờ, không còn cuộn nào.',null,{wait:1.2}]]},
     {id:'bus',when:{bus:'on'},...SAD,least:8,a:'bus-a',about:[800,420],smoke:[1130,250,260,420],sound:'wind',lines:[

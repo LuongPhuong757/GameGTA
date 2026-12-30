@@ -32,7 +32,7 @@ const ENTRY = [
   {when:{route:'road',canal:['open',null]},patrol:2,goal:'Vào Bến du thuyền',lines:[
     ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
   {when:{canal:'shut'},patrol:1,goal:'Vào Bến du thuyền',bar:{name:'entry-bar',n:4,shields:1,at:quay(28,-1899)},lines:[
-    ['Vy','Cổng kênh kẹt nên chúng biết anh phải tới bằng đường này. Một tốp có khiên chặn sẵn lối vào.']]}]
+    ['Vy','Cổng kênh kẹt nên chúng biết anh phải đến bằng đường này. Một tốp có khiên chặn sẵn lối vào.']]}]
 const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối vào đi chỗ khác. Vào ngay đi.']
 // On their radio, on the way in: someone the squad once sat at table with.
 const LAUGHS = [[.2,['Vy','Tôi vừa bắt được sóng của chúng. Có đứa đang cười.']],[.25,['Giọng cười','Ai còn bánh mì không? Bẻ đôi, tôi lấy nửa nhỏ thôi!']],[.3,['Vy','...Cắt? Anh còn đó không?']],[.35,['Cắt','Còn. Đi tiếp.']]]
@@ -70,11 +70,11 @@ export const three = {
     {kind:'talk',when:{...LAM,route:['river',null]},lines:[
       ['Vy','Cắt, tin xấu. Thuyền bị chặn giữa sông, chúng bắt lại Lâm rồi. Tôi nhảy xuống nước mới thoát.'],
       ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.'],
-      ['Vy','Trên đó còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
+      ['Vy','Lên thuyền, anh ấy hỏi ngay: anh uống cà phê đặc hay loãng.']]},
     {kind:'talk',when:{...LAM,route:'road'},lines:[
       ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
-      ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
+      ['Vy','Lên xe, anh ấy hỏi ngay: anh uống cà phê đặc hay loãng.']]},
     ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...DRUMS,...LAUGHS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     raid(0,'oil'),raid(1,'ammo'),raid(2,'aerial'),
 
@@ -89,7 +89,7 @@ export const three = {
       ['Vy','Nó không bắt máy. Tắt đây.',HA]]},
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:SIX,place:'bomb',prop:'bomb',on:quay(63,-1977),folk:'aboard',within:3.4,lines:[
-      ['Vy','Cắt! Sáu người dân không chịu rời thành phố, chúng tới từng nhà bắt, dồn lên sà lan!'],
+      ['Vy','Cắt! Sáu người dân không chịu rời thành phố, chúng đến từng nhà bắt, dồn lên sà lan!'],
       ['Vy','Họ biết không khí vẫn sạch. Chúng gài bom cạnh sà lan để không ai nghe họ kể nữa.'],
       ['Vy','Trên đó có ông Tư lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ, nhanh lên!']]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:SIX,place:'bomb',folk:'aboard',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
@@ -107,10 +107,10 @@ export const three = {
     {kind:'talk',when:{barge:'saved'},folk:'ashore',lines:[
       [null,'',null,{for:3}],
       ['Ông Tư','Năm, sáu. Tôi đếm hai lần rồi, đủ cả!'],
-      ['Ông Tư','Chúng tới đúng từng nhà, chẳng nhầm cửa nào. Bảo đưa chúng tôi về với gia đình.'],
+      ['Ông Tư','Chúng đến đúng từng nhà, chẳng nhầm cửa nào. Bảo đưa chúng tôi về với gia đình.'],
       ['Ông Tư','Có anh lính to con ném bánh mì xuống. Anh ta tưởng chúng tôi được về nhà thật.'],
       ['Cắt','Lối cổng phía bắc trống rồi. Đi từng tốp nhỏ, đừng dừng lại.'],
-      ['Ông Tư','Chúng tôi biết đường. Đi tới đâu tôi báo tin tới đó, anh cứ đi trước đi.']]},
+      ['Ông Tư','Chúng tôi biết đường. Đi đến đâu tôi báo tin đến đó, anh cứ đi trước đi.']]},
 
     {kind:'choose',id:'port',save:true,quiet:'boatmen-early',goal:'Chọn việc phải làm ngay',options:[
       {id:'boatmen',title:'Cứu hai người lái thuyền',text:'Chúng sắp xử họ trong nhà thuyền. Họ biết mọi lối đi trên sông.'},
@@ -148,7 +148,7 @@ export const three = {
       ['Kền','Đừng bắt tôi bắn cậu.']]},
     {kind:'boss',phase:1,save:true,timed:true,cut:true,goal:'Vượt qua Kền, kẻ giữ cầu tàu',place:'quayside',on:quay(78,-1964),gift:{kind:'rocket',id:'port-r'},lines:[
       ['Vy','Tấm chắn dày lắm! Nấp đi, đợi nòng súng bốc khói rồi bắn, hoặc vòng ra sau lưng!']],
-      at:[[.34,['Kền','Hồi trước cậu nhắm khá hơn thế!']]]},
+      at:[[.34,['Kền','Ngày trước cậu nhắm khá hơn thế!']]]},
     {kind:'boss',phase:2,save:true,timed:true,cut:true,goal:'Hạ Kền để ra cầu tàu',place:'quayside',on:quay(78,-1964),lines:[
       ['Kền','Nặng quá, bỏ bớt cho mát!'],
       ['Vy','Súng hắn ăn đạn từ cái thùng! Bắn cái thùng, đừng bắn hắn!']],
@@ -185,12 +185,12 @@ export const three = {
       ['Vy','Hắn đang nổ máy! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
       ['Vy','Giấy nằm trong cặp, có lớp chống nước. Thuyền hắn chìm thì cặp sẽ nổi lên.']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
-    ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường tới chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
-      ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống tới khi có cuốn sổ".',LAM],
+    ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường đến chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
+      ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống đến khi có cuốn sổ".',LAM],
       ['Vy','Vậy là Lâm còn sống! Đường lên đó phải qua bờ tây. Chúng giữ bãi cát, cập bờ dọn sạch đi!',LAM],
-      ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống tới khi có cuốn sổ".',HA],
-      ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống! Đường tới đó qua bờ tây, dọn sạch bãi cát đi.',HA],
-      ['Vy','Chúng đổi sóng, tôi không nghe được gì. Hai tốp tuần trên bãi, xong tốp này là tới tốp kia.',{radio:'lost'}]]}))),
+      ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống đến khi có cuốn sổ".',HA],
+      ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống! Đường đến đó qua bờ tây, dọn sạch bãi cát đi.',HA],
+      ['Vy','Chúng đổi sóng, tôi không nghe được gì. Hai tốp tuần trên bãi, xong tốp này là đến tốp kia.',{radio:'lost'}]]}))),
     {kind:'talk',cut:true,lines:[
       ['Vy','Muốn chúng giữ Lâm sống thì phải có cuốn sổ trước. Nó ở khu Kyoto, sau Chốt B.',LAM],
       ['Cắt','Anh ấy còn nợ tôi một cốc cà phê.',LAM],

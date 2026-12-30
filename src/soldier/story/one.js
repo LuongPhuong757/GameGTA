@@ -29,7 +29,7 @@ export const one = {
   // Theirs is shut (locks.js). To break in while one is still asked where to go
   // first is an answer too.
   locks:[{id:'family',place:'family',look:'wood',key:'family',when:{first:['family',null]},
-    early:{bell:'family-early',before:now => (now.facts.first ?? null) === null,facts:() => ({first:'family'}),lines:() => [['Vy','Anh tới thẳng đó rồi à? Vậy cứu họ trước. Xe thùng thì đành để nó chạy.']]}}],
+    early:{bell:'family-early',before:now => (now.facts.first ?? null) === null,facts:() => ({first:'family'}),lines:() => [['Vy','Anh đến thẳng đó rồi à? Vậy cứu họ trước. Xe thùng thì đành để nó chạy.']]}}],
   friend:{place:'family',yaw:.4,seed:52}, friends:[{place:'family',yaw:-.6,seed:29,dx:1.4,dz:.3},{place:'family',yaw:1,seed:64,dx:-1.3,dz:.5}],
   beats:[
     {kind:'talk',lines:[
@@ -40,7 +40,7 @@ export const one = {
       ['Cắt','Giọng này... Chính cô đọc tin khí độc, bảo cả thành phố phải đi.'],
       [HER,'Ừ, tôi đọc. Rồi tôi mở cửa sổ hai ngày nay, mà vẫn thở đây.'],
       ['Cắt','Xe tôi vừa bị phục kích thì cô gọi. Trùng hợp quá.'],
-      [HER,'Vậy đừng tin tôi. Gần anh có trạm đo khí của Hoàn Cầu, tự tới mà xem.']]},
+      [HER,'Vậy đừng tin tôi. Gần anh có trạm đo khí của Hoàn Cầu, tự đến mà xem.']]},
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
       ['Cắt','Có một phát súng, tôi ngã. Tỉnh dậy, mũ thủng một lỗ mà đầu không sao.',{many:null}],
       ['Cắt','Có mấy phát súng, cả tổ ngã. Tỉnh dậy, mũ ai cũng thủng một lỗ mà đầu không sao.',{many:'yes'}],
@@ -62,7 +62,7 @@ export const one = {
     {kind:'go',timed:true,roll:['found',1],goal:'Chạy thoát toán lính',place:'hide-2',far:[60,74],within:4,force:{waves:1,shooters:1,skill:.7},lines:[
       ['Vy','Khoá này tôi không mở được! Sang cửa khác, cuối phố bên kia!']],
       wake:{goal:'Chặn chúng ở cửa, đừng để chúng thấy lối anh đi',force:{waves:1,shooters:1,skill:.72,size:3},lines:[['Vy','Cửa mở rồi, nhưng chúng bám sát quá! Hạ mấy tên này đã, không thì chúng theo vào tận trong!']]}},
-    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cô mở cửa đúng lúc đấy.'],['Cắt','Cắt đuôi được rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],...SIX]},
+    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cô mở cửa đúng lúc đấy.'],['Cắt','Thoát rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],...SIX]},
     {kind:'talk',roll:['found',0],lines:[['Cắt','Cô báo đúng lúc đấy.'],['Cắt','Số bảy hai gạch. Cô biết người đó à?'],...SIX]},
 
     {kind:'go',save:true,patrol:2,goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',prop:'case',far:[58,74],gift:{kind:'grenade',id:'first'},lines:[
@@ -77,8 +77,8 @@ export const one = {
     {kind:'talk',lines:[
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],
       ['Cắt','Câu đó chỉ tổ tôi dùng. Có người của tôi ở bên đó sao?'],
-      ['Vy','Chúng nói tới hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
-    {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi tới trước',options:[
+      ['Vy','Chúng nhắc đến hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
+    {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi đến trước',options:[
       {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
       {id:'truck',title:'Chặn xe thùng',text:'Trong xe có giấy tờ của Hoàn Cầu. Bằng chứng này về sau rất đáng giá.'}]},
 
@@ -127,7 +127,7 @@ export const one = {
     {kind:'talk',cut:true,lines:[
       ['Vy','Tờ tin tôi đọc là do Lâm viết, theo lệnh trên. Bản gốc có chữ ký cũng chỉ anh ấy giữ.'],
       ['Cắt','Venice cách đây bao xa?'],
-      ['Vy','Đủ xa để chúng tới chỗ Lâm trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
+      ['Vy','Đủ xa để chúng đến chỗ Lâm trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
   ]
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.

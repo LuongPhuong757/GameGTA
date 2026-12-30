@@ -45,25 +45,25 @@ export const BRIDGES = {
   3:[
     ['Cắt','Nước kênh chảy lại, thuyền chở Lâm và Vy xuôi về phía nam.',{...LAM,route:['river',null]}],
     ['Cắt','Cổng kênh kẹt hẳn. Lâm và Vy đi đường bộ, tôi ở lại chặn đuôi.',{...LAM,route:'road',canal:'shut'}],
-    ['Cắt','Lâm và Vy đi đường bộ. Tôi chặn đuôi, tới khi không còn nghe tiếng máy.',{...LAM,route:'road',canal:['open',null]}],
+    ['Cắt','Lâm và Vy đi đường bộ. Tôi chặn đuôi, đến khi không còn nghe tiếng máy.',{...LAM,route:'road',canal:['open',null]}],
     ['Cắt','Tôi đắp áo lên mặt Lâm rồi mới đi. Viên đạn đó là của tôi.',HA],
     ['Cắt','Số đo thật nằm trong một cuốn sổ, ở khu Kyoto. Tôi đi cả đêm.']],
   4:[
     ['Cắt','Trên bến còn sáu đôi dép ướt. Sáu người trên sà lan đều tự đi được.',{barge:'saved'}],
     ['Cắt','Sáu người trên sà lan để lại sáu đôi dép. Tôi xếp lại cho ngay hàng rồi đi.',{barge:'lost'}],
-    ['Cắt','Chúng cần Lâm sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',LAM],
-    ['Cắt','Chúng cần Hà sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',HA]],
+    ['Cắt','Chúng cần Lâm sống đến khi có cuốn sổ. Vậy tôi phải có nó trước.',LAM],
+    ['Cắt','Chúng cần Hà sống đến khi có cuốn sổ. Vậy tôi phải có nó trước.',HA]],
   5:[
     ['Cắt','Cuốn sổ nằm trong áo tôi, còn mùi hương trầm.',{book:'read'}],
     ['Cắt','Nửa trang sổ cháy, gói trong khăn tay. Tôi cứ sờ lại mãi.',{book:'lost'}],
     ['Cắt','Em trai Vy ở lại trong đó, đợi ngày mở cửa cho người khác.',{brother:'friend'}],
     ['Cắt','Tôi trói em trai Vy, chặt đúng như cậu ấy bảo. Tay tôi còn vết dây.',{brother:'bound'}],
-    ['Cắt','Trong túi tôi có phong bì của em trai Vy. Cô ấy không hỏi tới.',{brother:'dead'}],
+    ['Cắt','Trong túi tôi có phong bì của em trai Vy. Cô ấy không hỏi đến.',{brother:'dead'}],
     ['Cắt','Đường bộ hết ở đây. Phía trước là cửa sông.']],
   6:[
     ['Cắt','Số đo của bác Mẫn sáng nay vẫn đủ từng giờ.',{bombs:'clear'}],
     ['Cắt','Đảo im rồi. Cây bút chì của bác Mẫn còn trong túi tôi.',{bombs:'lost'}],
-    ['Cắt','Giờ tới người trên núi.']],
+    ['Cắt','Giờ đến người trên núi.']],
   7:[
     ['Cắt','Tôi đã đặt máy gọi vào tay Lâm.',{...LAM,lam:'dead'}],
     ['Cắt','Tôi đã đặt bảng số dưới tay Hà.',{ha:'dead'}],
@@ -78,11 +78,11 @@ export const BRIDGES = {
   9:[
     ['Cắt','Cuốn sổ ở trong tay thầy Khôi. Còn Vy thì ông ta không trả.',{deal:'real'}],
     ['Cắt','Số bảy thiếu một gạch. Vì một gạch đó mà Vy vẫn ở chỗ thầy Khôi.',{deal:'fake'}],
-    ['Cắt','Tôi không đổi cuốn sổ. Lúc tôi tới nơi, ghế của Vy còn ấm.',{deal:'refused'}],
+    ['Cắt','Tôi không đổi cuốn sổ. Lúc tôi đến nơi, ghế của Vy còn ấm.',{deal:'refused'}],
     ['Cắt','Sau lưng tôi đèn sáng lại rồi. Có nhà mở cửa sổ nhìn xuống.',{grid:'lit'}],
-    ['Cắt','Kỹ sư Tín giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'tin'}],
-    ['Cắt','Kỹ sư Hà giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'ha'}],
-    ['Cắt','Kỹ sư Nguyệt giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'nguyet'}],
+    ['Cắt','Kỹ sư Tín giữ cầu dao đến cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'tin'}],
+    ['Cắt','Kỹ sư Hà giữ cầu dao đến cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'ha'}],
+    ['Cắt','Kỹ sư Nguyệt giữ cầu dao đến cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'nguyet'}],
     ['Cắt','Tôi không nối được lưới điện. Đèn vẫn không lên.',{grid:'dark',fallen:null}],
     ['Cắt','Giấy ghi chỗ giữ Vy nằm trong Tổng hành dinh, cuối con đường này.']],
   10:[

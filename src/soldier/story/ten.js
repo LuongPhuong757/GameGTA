@@ -55,15 +55,15 @@ const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
-  ['Vy',when.arms === 'loose' ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, coi chừng lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
+  ['Vy',when.arms === 'loose' ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, cẩn thận lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
 
 const freed = (when, line, more) => ({kind:'use',save:true,when,goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
 const wires = (k, level, limit, where, order, waves, lines = []) => ({kind:'solve',save:true,roll:['bomb',k],when:{order},riddle:'bomb',level,limit,goal:'Gỡ bom dưới cột phát',place:'bomb',prop:'bomb',on:BOMBS[k].at,panel:'sheet',panelProp:'panel',panelOn:BOMBS[k].sheet,up:LEVEL.two,...order === 'got' && {least:50},
   force:{waves,size:3,shooters:2,skill:1},gift:{kind:'medkit',id:'six-b'+k+(order ?? '')},facts:{signal:'strong'},
   stake:{name:'Bom dưới cột phát',won:'Cột phát còn nguyên, lời Vy nói ra cả nước nghe được.',lost:'Cột phát gãy. Không ai sửa được thì chỉ vài khu phố nghe thấy.'},lines:[
     ['Vy',`Khôi gài bom dưới cột phát, ${where}! Bảng hướng dẫn chúng dựng ở phía đối diện.`],
-    ['Khôi','Đồng hồ chạy rồi, Cắt. Cậu lúc nào cũng tới muộn.'],...lines],
-  fail:{facts:{signal:'weak'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Cột phát gãy rồi... Tín hiệu giờ chỉ tới được vài khu phố.']]}})
+    ['Khôi','Đồng hồ chạy rồi, Cắt. Lúc nào cậu cũng đến muộn.'],...lines],
+  fail:{facts:{signal:'weak'},lines:[['Cắt','Lùi lại! Nằm xuống!'],['Vy','Cột phát gãy rồi... Tín hiệu giờ chỉ đến được vài khu phố.']]}})
 const bomb = (k, level, limit, where) => [wires(k,level,limit,where,null,1),
   wires(k,level-1,limit,where,'got',1,[['Cắt','Tờ lệnh vẽ rõ dây nào giả. Tôi cắt bỏ mấy sợi đó trước rồi, chỉ còn phải xem dây thật.']]),
   wires(k,level,limit.map(s => s+30),where,'lost',2,[['Cắt','Tờ lệnh cháy mất rồi, phải đọc hết từng dòng trên bảng. Và chúng gửi thêm người lên.']])]
@@ -96,20 +96,20 @@ const beats = [
   // Over the lawn: through them against the clock, or past them unseen.
   {kind:'go',save:true,roll:['lawn',0],goal:'Vào bãi cỏ dưới chân tháp',place:'lawn',on:tower(216,0),within:9,gift:{kind:'grenade',id:'six'}},
   stormed({arms:['sunk',null]},['captain','rush','medic']),stormed({arms:'loose'},['captain','bomber','bomber','medic']),
-  {kind:'go',save:true,roll:['lawn',0],goal:'Tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t',by:'arch'}},
-  {kind:'go',save:true,roll:['lawn',1],patrol:2,shields:1,goal:'Lẻn qua bãi cỏ tới chân tháp',place:'lawn',on:tower(196,2),within:9,gift:{kind:'flash',id:'six-f'},lines:[
+  {kind:'go',save:true,roll:['lawn',0],goal:'Đến chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t',by:'arch'}},
+  {kind:'go',save:true,roll:['lawn',1],patrol:2,shields:1,goal:'Lẻn qua bãi cỏ đến chân tháp',place:'lawn',on:tower(196,2),within:9,gift:{kind:'flash',id:'six-f'},lines:[
     ['Vy','Hai tốp đang rà bãi cỏ. Đi thấp, nấp sau bao cát, để chúng đi qua. Đừng nổ súng.']]},
-  {kind:'go',save:true,roll:['lawn',1],patrol:1,timed:true,goal:'Lẻn qua bãi cỏ tới chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t2',by:'arch'},lines:[
+  {kind:'go',save:true,roll:['lawn',1],patrol:1,timed:true,goal:'Lẻn qua bãi cỏ đến chân tháp',place:'arch',on:tower(86,0),within:7,gift:{kind:'tnt',id:'six-t2',by:'arch'},lines:[
     ['Vy','Còn một tốp nữa trước cổng trại. Chưa ai biết anh ở đây đâu.']]},
   {kind:'post',save:true,timed:true,goal:'Mở cầu thang tháp: lấy thẻ, tắt hai máy phá sóng',post:'e',gift:{kind:'grenade',id:'six-e'},lines:[
     ['Vy','Cầu thang bị khóa. Chỉ huy trại giữ thẻ. Cổng bên trái phá được bằng TNT.']],
-    at:[[.5,['Vy','Thẻ chỉ mở được khi tắt hai máy phá sóng ở hai chân tháp phía đông! Tắt liền cả hai!']]]},
+    at:[[.5,['Vy','Thẻ chỉ mở được khi tắt hai máy phá sóng ở hai chân tháp phía đông! Tắt ngay cả hai!']]]},
 
   // Up, one stage after another.
   {kind:'clear',save:true,cut:true,stage:'a',goal:'Đánh lên hai tầng giàn thép',place:'a',on:tower(0,0,LEVEL.a),lines:[
     ['Vy','Chúng treo hai tầng giàn thép trong lòng tháp. Lính bắn từ trên xuống, bám lan can mà lên!']]},
   {kind:'clear',save:true,timed:true,stage:'b',limit:[150,180],goal:'Chiếm giàn trên trước khi chúng cắt cầu thang',place:'b',on:tower(0,-9.5,LEVEL.b),lines:[
-    ['Khôi','Cắt cầu thang phía trên đi. Để cậu ta đứng đó mà nhìn.'],
+    ['Khôi','Cưa cầu thang phía trên đi. Để cậu ta đứng đó mà nhìn.'],
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
   ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],timed:true,captors:6,shields:2,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
     ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bảy tên, hai tên cầm khiên.`]]})),
@@ -130,15 +130,15 @@ const beats = [
     ['Vy','Thang máy mất điện rồi. Còn cầu thang ngoài phía tây, chúng chặn ở chiếu nghỉ giữa đường!']]},
   {kind:'talk',cut:true,place:'up',on:UP,lines:[['Vy','Tôi leo bộ lên. Thang máy thì nó có bao giờ chịu đi đâu.',{brother:'dead'}],['Vy','Tôi lên tới rồi. Khoan... tiếng gì tích tắc thế?']]},
 
-  ...bomb(0,2,[150,180],'mé nam'),...bomb(1,3,[190,220],'mé bắc'),
+  ...bomb(0,2,[150,180],'phía nam'),...bomb(1,3,[190,220],'phía bắc'),
   // The engineer who mends what is broken, or makes it stronger still.
-  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Cột gãy à? Cho tôi hai phút. ...Một phút 58 giây. Xong, sóng lên lại rồi!',LAM],
-    ['Kỹ sư Nguyệt','Cột gãy à? Xin lỗi mày, để tao mở ra xem nào. ...Xong, sóng lên lại rồi!',HA]]},
+  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Cột gãy à? Cho tôi hai phút. ...Xong. Thử nói đi, Vy.',LAM],
+    ['Kỹ sư Nguyệt','Cột gãy à? Cho tôi hai phút. ...Xong. Thử nói đi, Vy.',HA]]},
   // Vy does not know: she was shut up already.
-  ...[['ha','Gọi Hà đi, cô ấy sửa được!','Hà ở trạm bắc. Hồi tối.'],['nguyet','Gọi Nguyệt đi, máy nào cô ấy dỗ cũng chạy!','Nguyệt ở trạm bắc. Hồi tối.']].map(([fallen,call,word]) => ({kind:'talk',when:{fallen,signal:'weak'},lines:[
+  ...[['ha','Gọi Hà đi, cô ấy sửa được!','Hà giữ cầu dao ở trạm bắc. Cô ấy không về.'],['nguyet','Gọi Nguyệt đi, máy nào cô ấy dỗ cũng chạy!','Nguyệt giữ cầu dao ở trạm bắc. Cô ấy không về.']].map(([fallen,call,word]) => ({kind:'talk',when:{fallen,signal:'weak'},lines:[
     ['Vy',call],SILENT(2.6),['Cắt',word],SILENT(3),['Vy','...Vậy thì còn bao nhiêu sóng, phát bấy nhiêu.']]})),
   {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',LAM],
-    ['Kỹ sư Nguyệt','Nguyệt đây, tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',HA]]},
+    ['Kỹ sư Nguyệt','Tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',HA]]},
 
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
     ['Khôi','Đủ rồi. Để tôi.'],['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']],
@@ -165,7 +165,7 @@ const beats = [
     ['Khôi','Đêm lụt, điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu bốn mươi lính. Mất cả bốn mươi.'],
     ['Khôi','Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
     ['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}],
-    ['Khôi','Không ai hỏi tới họ. Chỉ Hoàn Cầu nuôi vợ con họ, rồi đòi một thành phố.']]},
+    ['Khôi','Không ai hỏi đến họ. Chỉ Hoàn Cầu nuôi vợ con họ, rồi đòi một thành phố.']]},
 
   // The two votes.
   {kind:'choose',id:'colonel',save:true,goal:'Quyết định số phận của Khôi',lines:[['Vy','Còn mười phút là hết giờ, Cắt. Anh quyết đi.']],options:[
@@ -189,12 +189,12 @@ const beats = [
   // many of these as there are ways to have come to it, and one is said.
   {kind:'talk',cut:true,mood:'sorrow',when:{air:'hide',...GONE},lines:[['Cắt','Bỏ trang cuối đi.'],SILENT(2.4),
     ['Vy','Anh bắn em tôi lúc tôi đang xin anh đừng bắn.',{brother:'dead'}],
-    ['Vy','Tôi dặn anh coi chừng Lâm. Anh vẫn bắn trúng anh ấy.',{...OTHER,...HA}],
+    ['Vy','Tôi đã dặn anh cẩn thận. Anh vẫn bắn trúng Lâm.',{...OTHER,...HA}],
     ['Vy','Tôi xin anh đừng tắt micro. Anh tắt.',{...OTHER,...LAM,mic:'off'}],
     ['Vy','Anh bỏ Lâm nằm đó mà chạy theo Khôi.',{...OTHER,...LAM,mic:['on',null]}],
     ['Vy','Hôm đó họ bảo đọc, tôi đọc. Giờ anh bảo giấu. ...Không.'],
     ['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.'],['Vy','Tên đầu tiên: Cắt.'],SILENT(2)]},
-  {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
+  {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe đến đón thật.']]},
 
   heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',WITH],['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',{...GONE,air:'all'}],
     ['Vy','Cả nước đang nghe. Không ai chối được nữa. Cả anh.',{...GONE,air:'hide'}]]),

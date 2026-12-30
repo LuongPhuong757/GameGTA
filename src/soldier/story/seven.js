@@ -25,7 +25,7 @@ const HURT = 'hurt', LED = ['free',null], DEAD = ['dead',null]
 // Who may be on the hospital boat; `NONE`: no one is.
 const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,ha:DEAD}
 // The first drive: who comes, by the dice; a hurt colonel has fewer to send.
-const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy tới phòng thu của Vy',place:'chan',on:street(3142,88),within:18,lines:[
+const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy đến phòng thu của Vy',place:'chan',on:street(3142,88),within:18,lines:[
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines],
   at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
@@ -51,14 +51,14 @@ const BY = (share, more) => [[share,['Cắt','Xe của bác tài đây. ...Năm 
 // The tank, in its lane or on the plaza; led by the colonel, or alone.
 const LANE = [['Cắt','Tia đỏ là nó đang ngắm. Hai giây: nấp sau tường đất, hoặc chạy ra khỏi vòng.'],['Cắt','Ba quả tên lửa. Bắn xong là đổi chỗ nấp.']]
 const PLAZA = [['Cắt','Nó chạy vòng quanh đài phun nước giữa quảng trường, cứ đều đều một vòng.'],['Cắt','Đặt TNT trên đường nó đi, chờ nó tới. Thêm một quả tên lửa là xong.']]
-const tank = (k, when, force, lines) => ({kind:'break',save:true,cut:true,roll:['tank',k],when,goal:'Phá hủy xe tăng chặn đường tới phòng thu',what:k ? 'xe-b' : 'xe-7',gift:k ? {kind:'tnt',id:'seven-r',on:street(-198,-120)} : {kind:'rocket',id:'seven-r'},...force ? {force} : {wake:CREW},lines:[...lines,PAST,...k ? PLAZA : LANE]})
-const PAST = ['Cắt','Phải hạ chiếc xe tăng này thì mới qua được quảng trường, tới phòng thu.']
+const tank = (k, when, force, lines) => ({kind:'break',save:true,cut:true,roll:['tank',k],when,goal:'Phá hủy xe tăng chặn đường đến phòng thu',what:k ? 'xe-b' : 'xe-7',gift:k ? {kind:'tnt',id:'seven-r',on:street(-198,-120)} : {kind:'rocket',id:'seven-r'},...force ? {force} : {wake:CREW},lines:[...lines,PAST,...k ? PLAZA : LANE]})
+const PAST = ['Cắt','Phải hạ chiếc xe tăng này thì mới qua được quảng trường, đến phòng thu.']
 // Driven past, it burns behind him.
 const BURNS = [null,'',null,{for:.4,sets:'lua'}]
 const GUARD = {waves:1,size:4,shields:1,shooters:2,skill:.94,roles:['captain','rush','medic']}
 // Alone it has only those who were asleep in the houses by it.
-const CREW = {goal:'Hạ toán lính của xe tăng',force:{waves:1,size:3,shooters:2,skill:.92,roles:['rush']},lines:[['Cắt','Xe cháy rồi, giờ bộ binh của nó mới chạy ra. Trễ quá.']]}
-const HAIL = ['Khôi','Chào mừng tới phố nhà cô ấy. Bộ binh, theo xe tăng. Đừng để cậu ta tới gần cánh cửa.']
+const CREW = {goal:'Hạ toán lính của xe tăng',force:{waves:1,size:3,shooters:2,skill:.92,roles:['rush']},lines:[['Cắt','Xe cháy rồi, giờ bộ binh của nó mới chạy ra. Muộn rồi.']]}
+const HAIL = ['Khôi','Chào mừng đến phố nhà cô ấy. Bộ binh, theo xe tăng. Đừng để cậu ta tới gần cánh cửa.']
 const ALONE = ['Lính Khôi','Đại tá không trả lời... Cứ thấy gì động đậy là bắn!']
 
 // Where they look first for the bus, the set they left by it and its sheet; and
@@ -68,7 +68,7 @@ const ROOM = [['Cắt','Cửa sau bị phá, ghế đổ. Trên bàn có hai c�
   ['Cắt','Dấu giày nhỏ xíu trên sàn, đi về phía cửa sau. Không phải giày lính.'],
   // How she saw him, the first day (traces.js, `screen`).
   ['Cắt','Màn hình còn bật. Đúng ngã tư tôi đứng hôm đầu.'],
-  ['Cắt','Cạnh máy là tờ giấy ghi giờ gọi cho Út. Cô ấy vẫn ghi tới tận hôm nay.',{brother:'dead'}]]
+  ['Cắt','Cạnh máy là tờ giấy ghi giờ gọi cho Út. Cô ấy vẫn ghi đến tận hôm nay.',{brother:'dead'}]]
 
 // How the last of it goes: against those who come in, or out through them.
 const TRAP = ['Cắt','Chúng để cái máy lại làm mồi. Cả phố đang kéo tới.']
@@ -84,7 +84,7 @@ export const seven = {
     {kind:'talk',when:{lam:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
       ['Lâm','Cô ấy tắt máy từ sáng rồi, Cắt. Tôi được đưa sang thuyền cứu thương, ngoài hồ kia.'],
-      ['Lâm','Tôi nghe được sóng của chúng. Cho thuyền vào bờ đi, tôi dò đường tới chỗ Vy cho anh.']]},
+      ['Lâm','Tôi nghe được sóng của chúng. Cho thuyền vào bờ đi, tôi dò đường đến chỗ Vy cho anh.']]},
     // She has not forgiven him, and helps for Vy's sake.
     {kind:'talk',when:{ha:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
@@ -132,7 +132,7 @@ export const seven = {
       ['Cắt','Trạm ở góc công viên là mắt của ông ta. Bắn nát ba cái máy rồi đi.']],
       at:[[1,['Cắt','Giờ thì ông ta mù rồi. Về phía tây, nhanh.']]]},
     ...COURIER.map((way,k) => ({kind:'chase',save:true,cut:true,when:{khoi:HURT},roll:['courier',k],goal:'Chặn xe đưa thư của Khôi',quarry:{who:'car',way,men:3},wake:{goal:'Giữ lấy bức thư',force:{waves:1,size:4,shooters:3,skill:.92,roles:['rush','medic']},lines:[['Cắt','Lấy được thư rồi. Nhưng hộ tống của hắn quay lại, chúng muốn đốt nó hơn là cứu hắn.']]},lines:[
-      ['Lính Khôi','Xe đưa thư chạy ngay đi! Lệnh của đại tá phải tới phòng thu trước nó!'],
+      ['Lính Khôi','Xe đưa thư chạy ngay đi! Lệnh của đại tá phải đến phòng thu trước nó!'],
       ['Cắt','Lệnh gì ở phòng thu của Vy? Phải chặn chiếc xe đó lại.']],
       at:[[.4,['Cắt','Bắn tài xế thì xe dừng. Không thì ép sát, đừng rời ra.']]]})),
     {kind:'talk',cut:true,when:{khoi:HURT},lines:[
@@ -178,11 +178,11 @@ export const seven = {
       ['Cô Thảo','Xe tới tận cửa, nên ai cũng tưởng được đón đi.'],
       ['Người trên xe','Chúng tôi nhớ mặt anh rồi.'],
       ['Người trên xe','Khi nào anh cần, cả khu này sẽ ra. Đi cứu bạn anh đi!']]},
-    {kind:'go',save:true,when:{bus:'stay'},limit:[160,185],hounds:{n:2,men:3,at:[.25,.6]},sides:[[900,101.2],[540,-212.6]],size:4,goal:'Chạy lên phố phía bắc, tới gần phòng thu',place:'dailo',on:street(6,-226),within:16,lines:[
-      ['Cắt','Vy, tôi vẫn nói đây, phòng khi cô nghe được. Tôi tới trễ. Đừng giận.']]},
-    {kind:'go',save:true,when:{bus:'on',arms:['sunk',null]},limit:[200,230],hounds:{n:2,men:2,at:[.12,.5]},sides:[[900,101.2],[540,-212.6]],size:4,facts:{folk:'lost'},goal:'Tới phố phía bắc trước khi chúng đốt băng của Vy',place:'dailo',on:street(6,-226),within:16,at:BY(.38),lines:[BURNS,
+    {kind:'go',save:true,when:{bus:'stay'},limit:[160,185],hounds:{n:2,men:3,at:[.25,.6]},sides:[[900,101.2],[540,-212.6]],size:4,goal:'Chạy lên phố phía bắc, đến gần phòng thu',place:'dailo',on:street(6,-226),within:16,lines:[
+      ['Cắt','Vy, tôi vẫn nói đây, phòng khi cô nghe được. Tôi đến muộn. Đừng giận.']]},
+    {kind:'go',save:true,when:{bus:'on',arms:['sunk',null]},limit:[200,230],hounds:{n:2,men:2,at:[.12,.5]},sides:[[900,101.2],[540,-212.6]],size:4,facts:{folk:'lost'},goal:'Đến phố phía bắc trước khi chúng đốt băng của Vy',place:'dailo',on:street(6,-226),within:16,at:BY(.38),lines:[BURNS,
       ['Cắt','Xin lỗi... Vy, giữ máy. Tôi tới đây.'],['Cắt','Đừng nhìn gương chiếu hậu.']]},
-    {kind:'go',save:true,when:{bus:'on',arms:'loose'},limit:[200,230],hounds:{n:2,men:3,at:[.12,.5]},sides:[[900,101.2],[540,-212.6]],size:4,facts:{folk:'lost'},goal:'Tới phố phía bắc trước khi chúng đốt băng của Vy',place:'dailo',on:street(6,-226),within:16,at:BY(.38),lines:[BURNS,
+    {kind:'go',save:true,when:{bus:'on',arms:'loose'},limit:[200,230],hounds:{n:2,men:3,at:[.12,.5]},sides:[[900,101.2],[540,-212.6]],size:4,facts:{folk:'lost'},goal:'Đến phố phía bắc trước khi chúng đốt băng của Vy',place:'dailo',on:street(6,-226),within:16,at:BY(.38),lines:[BURNS,
       ['Cắt','Xin lỗi... Vy, giữ máy. Tôi tới đây.'],['Cắt','Con tàu đạn hôm đó tới bờ rồi. Xe nào của chúng cũng chật súng.']]},
 
     {kind:'talk',when:{barge:'saved'},gift:{kind:'rocket',id:'seven-d'},lines:[
@@ -191,10 +191,10 @@ export const seven = {
       tank(k,{khoi:LED,arms:['sunk',null]},GUARD,[HAIL]),
       tank(k,{khoi:LED,arms:'loose'},{...GUARD,size:5,roles:['captain','bomber','bomber','rush']},[HAIL]),
       tank(k,{khoi:HURT},null,[ALONE])]),
-    ...[[['saved',null],4],['lost',5]].map(([barge,size]) => ({kind:'go',save:true,when:{barge},limit:[150,180],patrol:2,sides:[[-196,-95]],size,goal:'Tới phòng thu của Vy',place:'phong',on:street(-123.6,-18.6),within:5,lines:[
+    ...[[['saved',null],4],['lost',5]].map(([barge,size]) => ({kind:'go',save:true,when:{barge},limit:[150,180],patrol:2,sides:[[-196,-95]],size,goal:'Đến phòng thu của Vy',place:'phong',on:street(-123.6,-18.6),within:5,lines:[
       ['Cắt','Xưởng may bỏ hoang phía nam quảng trường. Cô ấy giấu phòng thu ở cuối xưởng.'],
       ['Cắt','Không còn ai dưới bến dụ bớt chúng đi. Toán tuần nào cũng đông.',{barge:'lost'}],
-      ['Cắt','Khóa cửa đi, Vy. Tôi tới rồi.']]})),
+      ['Cắt','Khóa cửa đi, Vy. Tôi đến rồi.']]})),
     // Her door (./chalk.js). He has stood there before.
     {kind:'talk',cut:true,lines:[
       ['Cắt','Cửa số hai mươi bảy. Có một vạch phấn.'],[null,'',null,{for:2.5}],
@@ -202,16 +202,16 @@ export const seven = {
     {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
       stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 9, 10'},lines:[
       ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
-      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...anh Cắt, họ lên cầu thang rồi...'],['Cắt','Hết rồi. Nó xóa tới giây cuối.']]}},
+      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...anh Cắt, họ phá cửa rồi...'],['Cắt','Hết rồi. Nó xóa đến giây cuối.']]}},
     {kind:'talk',tune:'vy',when:{bus:'on',tape:'kept'},lines:[
       [null,'',null,{for:4}],
       ['Vy (băng ghi)','Thử máy, thử máy. ...Đúng nốt đó là Út toàn huýt sai.'],
       ['Vy (băng ghi)','Tôi là Vy. Đây là số đo thật, và tên những người đã ký. Đừng tin bản tin ngày mai.'],
-      ['Vy (băng ghi)','Cắt, họ lên cầu thang rồi. Lấy băng rồi đi đi, đừng tìm tôi trước...']]},
+      ['Vy (băng ghi)','Cắt, họ phá cửa rồi. Lấy băng rồi đi đi, đừng tìm tôi trước...']]},
     {kind:'use',save:true,cut:true,when:{bus:'stay'},goal:'Tìm xem cuộn băng của Vy còn gì',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),within:3,time:5,lines:[
-      ...ROOM,['Cắt','Trễ rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.'],
+      ...ROOM,['Cắt','Muộn rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.'],
       ['Cắt','Nhãn còn đọc được: "Lâm, 6 giờ". Mỗi tháng một cuộn.']],
-      at:[[.5,['Vy (băng ghi)','...Cắt, nếu anh trễ vì dừng lại cứu ai đó, thì tôi không giận đâu...']]]},
+      at:[[.5,['Vy (băng ghi)','...Cắt, nếu anh đến muộn vì dừng lại cứu ai đó, thì tôi không giận đâu...']]]},
     {kind:'fight',save:true,roll:['away',0],limit:[155,185],goal:'Phá vòng vây ở phòng thu',gift:{kind:'grenade',id:'seven-e'},force:{waves:2,size:4,shields:1,shooters:3,skill:.96,roles:['captain','rush','medic']},lines:[
       TRAP,['Cắt','Có đứa chỉ huy. Hạ nó trước, bọn còn lại sẽ rối.']]},
     {kind:'go',save:true,roll:['away',1],limit:[170,200],goal:'Chạy thoát khỏi khu phòng thu',place:'thoat',on:street(-196,-95),within:7,gift:{kind:'smoke',id:'seven-s'},force:{waves:2,size:5,shields:0,shooters:3,skill:.96,roles:['rush','rush','bomber']},lines:[
@@ -227,7 +227,7 @@ export const seven = {
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.'],
       ['Khôi','Đêm nay tôi tắt đèn thành phố. Để xem không có cô ấy, cậu đi bằng gì.']]},
     {kind:'talk',cut:true,when:{khoi:HURT},lines:[
-      ['Khôi','Cậu bắn tôi đau thật đấy, Cắt. Nhưng tôi vẫn tới chỗ cô ấy trước cậu.'],
+      ['Khôi','Cậu bắn tôi đau thật đấy, Cắt. Nhưng tôi vẫn đến chỗ cô ấy trước cậu.'],
       ['Cắt','Cô ấy đâu?'],
       LISTED,
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.'],

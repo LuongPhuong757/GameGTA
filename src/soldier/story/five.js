@@ -22,13 +22,13 @@ const WAYS = [
 // Who can be got out: Hà, who knows transmitters, or Nguyệt where Hà is held
 // elsewhere; or Tín, who knows the grid.
 const HAS = {id:'radio',when:LAM,why:'Dựng được máy phát từ đồ bỏ đi. Cô ấy đã cãi với Lâm từng số đo một.',name:'kỹ sư Hà',says:'Kỹ sư Hà',place:'ha',word:'Tôi dựng được máy phát từ đồ bỏ đi. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Câu đó của Lâm mà. Chuyện gì tôi cũng cãi anh ấy, trừ câu đó.'}
-const NGUYET = {id:'radio',when:HA,why:'Máy phát hỏng mấy cũng sửa được. Cô ấy đã đo cùng Lâm suốt bốn năm.',name:'kỹ sư Nguyệt',says:'Kỹ sư Nguyệt',place:'nguyet',word:'Máy phát hỏng tới mấy tôi cũng làm cho kêu được. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Chưa. Hồi trước Lâm cũng hay hỏi câu đó.'}
+const NGUYET = {id:'radio',when:HA,why:'Máy phát hỏng mấy cũng sửa được. Cô ấy đã đo cùng Lâm suốt bốn năm.',name:'kỹ sư Nguyệt',says:'Kỹ sư Nguyệt',place:'nguyet',word:'Máy phát hỏng đến mấy tôi cũng làm cho nó chạy được. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Chưa. Ngày trước Lâm cũng hay hỏi câu đó.'}
 const TIN = {id:'power',when:{},name:'kỹ sư Tín',says:'Kỹ sư Tín',place:'tin',word:'Lưới điện là tôi vẽ, cầu dao nào cũng mang tên mèo của con gái tôi. Cứ hỏi tôi.',ate:'Chưa. Anh nói y như Lâm.'}
 // What he is told of them on the way over: by Vy, or, she having nothing to say
 // to him, by himself.
 const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
 const OF_THEM = VOICE.flatMap(([who,when]) => [
-  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi tới cùng. Lần nào cũng đúng.',{...when,...LAM}]],
+  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]],
   [.12,[who,'Nguyệt hay nói chuyện với máy. Mở nắp máy nào cũng xin lỗi nó trước.',{...when,...HA}]],
   [.12,[who,'Còn Tín đặt tên cầu dao theo mấy con mèo của con gái.',when]]])
 // Someone on the enemy's wave, whom he knows by how he speaks.
@@ -65,9 +65,9 @@ const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,enginee
 // What the ledger tells of the hours before the prison, and how many teams walk
 // about there: without it one; burnt, the two of WATCH (isle.js), who are always there.
 const HOURS = [
-  ['read',0,['Cắt','Theo tờ ca gác kẹp trong sổ, giờ này không có tốp nào đi tuần. Chỉ còn toán gác cửa.'],['Vy','Vậy đi thẳng tới nhà giam ở giữa đảo, tường bê tông, không mái.']],
+  ['read',0,['Cắt','Theo tờ ca gác kẹp trong sổ, giờ này không có tốp nào đi tuần. Chỉ còn toán gác cửa.'],['Vy','Vậy đi thẳng đến nhà giam ở giữa đảo, tường bê tông, không mái.']],
   [null,1,['Vy','Nhà giam ở giữa đảo, tường bê tông, không mái. Một toán gác cửa trước, một toán đi tuần.']],
-  ['lost',0,['Vy','Nhà giam ở giữa đảo. Cuốn sổ cháy nên chúng biết ta sẽ tới đây: có tới hai toán đi tuần.']]]
+  ['lost',0,['Vy','Nhà giam ở giữa đảo. Cuốn sổ cháy nên chúng biết ta sẽ đến đây: có những hai toán đi tuần.']]]
 // Who comes where he was done sooner than anyone would think (`wake`, director.js).
 const HEARD = {goal:'Đánh lui toán chạy lên từ bờ',force:{waves:1,size:4,shooters:2,skill:.88,roles:['rush']},lines:[
   ['Vy','Chúng nghe tiếng súng rồi, một toán đang chạy lên từ bờ! Hạ chúng đã rồi hãy vào nhà giam!']]}
@@ -95,7 +95,7 @@ export const five = {
   friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:37},{place:'captives',yaw:.6,seed:46,dx:.3,dz:1.5},{place:'man',yaw:.3,seed:15},{place:'boatman',yaw:-2.2,seed:33}],
   beats:[
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'tnt',id:'isle-kin'},place:'boatman',on:BOATMAN,lines:[
-      ['Người lái thuyền','Tôi chở anh tới đây là hết nước sâu rồi. Hai ca nô kia anh lấy mà đi.'],
+      ['Người lái thuyền','Tôi chở anh đến đây là hết nước sâu rồi. Hai ca nô kia anh lấy mà đi.'],
       ['Người lái thuyền','Anh cứu mạng tôi. Thùng này tôi lấy của chúng, anh cầm theo.'],
       // One thing he asks or tells of, never both (traces.js).
       ['Người lái thuyền','Em gái tôi ở khu phố trống. Anh có gặp nhà nó không?',{family:'lost'}],
@@ -109,7 +109,7 @@ export const five = {
       ['Vy','Hai người từng đo cùng Lâm, kỹ sư Tín và kỹ sư Nguyệt, bị giam trên đảo trước mặt anh.',HA]]},
     {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[
       ['Vy','Út đó. Em lại sợ à?',null,{for:4}],
-      ['Em trai Vy','Có chút xíu. Anh Cắt, em cho tốp thứ hai nghỉ rồi, trên bờ còn một tốp thôi.']]},
+      ['Em trai Vy','Có một tí. Anh Cắt, em cho tốp thứ hai nghỉ rồi, trên bờ còn một tốp thôi.']]},
     {kind:'talk',when:{brother:'dead'},lines:[
       ['Cắt','Sáng nay cô không hát.'],[null,'',null,{for:3}],['Vy','Hai tốp canh trên bờ. Hết.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
@@ -127,7 +127,7 @@ export const five = {
       ['Vy','Gấp thì dùng TNT phá cửa, nhưng cả bên trong lẫn bên ngoài đều nghe thấy.']]})),
     {kind:'break',save:true,unless:'prison-clear',what:PRISON_ROOMS,part:'Còn phòng',goal:'Vào nhà giam cứu người, dọn từng phòng',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
       ['Vy','Sáu phòng, thông nhau. Trong thùng có lựu đạn choáng: ném vào phòng trước, rồi mới vào.'],
-      ['Vy','Toán ngoài bãi nghe thấy rồi, chúng sẽ đánh vào sau lưng anh. Coi chừng cả bốn cửa!'],
+      ['Vy','Toán ngoài bãi nghe thấy rồi, chúng sẽ đánh vào sau lưng anh. Canh cả bốn cửa!'],
       ['Vy','Phòng góc tây có dân bị nhốt. Bắn trúng họ thì hỏng hết.']]},
     {kind:'use',save:true,goal:'Cởi trói cho dân đảo',place:'captives',on:CAPTIVES,time:3,within:3.4,lines:[
       ['Người đánh cá','Bom! Chỉ huy đảo đặt hai quả: một ngay phòng này, một ngoài trạm đo!'],
@@ -142,14 +142,14 @@ export const five = {
       fail:{facts:{bombs:'lost'},lines:[['Cắt','Không kịp rồi! Ra khỏi đây, nằm xuống!'],['Bác Mẫn','Ra hết đi! Cửa này tôi giữ cho.']]}},
     // He stands by the door he said he would hold, and is given back what is his.
     {kind:'use',when:{bombs:'clear'},goal:'Trả cây bút chì cho bác Mẫn',place:'man',on:DOORWAY,time:2,within:3,at:[
-      [.1,['Bác Mẫn','Bút chì của tôi đâu? Trễ bốn phút rồi, phải ghi bù.']],
+      [.1,['Bác Mẫn','Bút chì của tôi đâu? Muộn bốn phút rồi, phải ghi bù.']],
       [.3,['Cắt','Đây. Còn nguyên.']],
-      [.5,['Bác Mẫn','Đêm lụt tôi ghi bốn mươi cái tên. Chưa ai tới hỏi xin.']]],lines:[
+      [.5,['Bác Mẫn','Đêm lụt tôi ghi bốn mươi cái tên. Chưa ai đến hỏi xin.']]],lines:[
       ['Vy','Cả hai im rồi. Máy trong trạm đo còn nguyên số liệu thật, tôi đang chép.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân đảo thoát ra bãi, hạ toán đuổi theo',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra rồi, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},
     // Who is missing is seen once it is quiet; and then it stays so for a while.
-    {kind:'go',cut:true,when:{bombs:'lost'},goal:'Tới chỗ dân đảo đang nấp ngoài bãi',place:'captives',on:BEACH,within:8},
+    {kind:'go',cut:true,when:{bombs:'lost'},goal:'Đến chỗ dân đảo đang nấp ngoài bãi',place:'captives',on:BEACH,within:8},
     {kind:'talk',cut:true,when:{bombs:'lost'},lines:[
       [null,'',null,{for:2.5}],
       ['Người đánh cá','Ra được hết rồi. Chỉ có bác Mẫn... cửa sập khi bác ấy còn giữ.'],
@@ -168,7 +168,7 @@ export const five = {
     ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Đuổi ca nô chỉ huy đảo, đừng để hắn báo tin',quarry:{who:'boat',way,board:'Lên ca nô, đuổi theo chỉ huy đảo',name:'Ca nô của chỉ huy đảo'},lines:[
       ['Vy','Chỉ huy đảo kìa, tên đặt bom! Hắn phóng ca nô đi báo tin cho lâu đài, chặn lại!'],
       ['Cắt','Hắn định chạy vòng quanh đảo cho ta mất dấu. Bám theo cho máy hắn đuối, rồi đâm.']],
-      at:[[.4,['Cắt','Hắn mà tới nơi thì Lâm bị chuyển đi mất.',LAM]],[.4,['Cắt','Hắn mà tới nơi thì Hà bị chuyển đi mất.',HA]],[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
+      at:[[.4,['Cắt','Hắn mà đến nơi thì Lâm bị chuyển đi mất.',LAM]],[.4,['Cắt','Hắn mà đến nơi thì Hà bị chuyển đi mất.',HA]],[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
     // One goes along in the boat, and is asked what Lâm used to ask.
     ...WHO.map(p => ({kind:'talk',cut:true,when:{...p.when,engineer:p.id},lines:[
       ['Cắt','Ngồi thấp xuống. Ăn sáng chưa?'],[p.says,p.ate]]})),

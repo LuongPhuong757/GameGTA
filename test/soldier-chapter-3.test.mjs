@@ -100,7 +100,7 @@ test('the officer: behind the gate as Kền is down, out along the jetty, aboard
 test('the goals alone say it: who holds the jetty, who flees with what, the gate, the chase, the papers, and why the beach', () => {
   for (const [held,name] of [['lam','Lâm'],['ha','Hà']]) {
     const facts = {held}, goals = beats.slice(first(b => b.place === 'quayside')).filter(b => b.goal && met(b.when,facts) && (!b.roll || b.roll[1] === 0) && b.when?.radio !== 'lost' && !(b.when?.radio?.includes?.('lost'))).map(b => b.goal)
-    assert.deepEqual(goals,['Ra cầu tàu, chặn tên sĩ quan giữ giấy tờ','Vượt qua Kền, kẻ giữ cầu tàu','Hạ Kền để ra cầu tàu','Phá cổng cầu tàu, tên sĩ quan đang chạy','Đuổi ca nô của tên sĩ quan, lấy cặp giấy','Cập bờ phía tây, mở đường tới chỗ '+name])
+    assert.deepEqual(goals,['Ra cầu tàu, chặn tên sĩ quan giữ giấy tờ','Vượt qua Kền, kẻ giữ cầu tàu','Hạ Kền để ra cầu tàu','Phá cổng cầu tàu, tên sĩ quan đang chạy','Đuổi ca nô của tên sĩ quan, lấy cặp giấy','Cập bờ phía tây, mở đường đến chỗ '+name])
   }
 })
 
