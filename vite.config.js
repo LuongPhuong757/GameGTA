@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import sharp from 'sharp'
 import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/card.js'
 import { count as phrases } from './src/sound/phrases.js'
 import { headersFile, uploadable } from './worker/files.js'
+import { squeeze } from './scripts/shelf.mjs'
 
 // How links to the game look when shared. Crawlers read only the static
 // HTML and need absolute URLs, so the page head is written for one address:
@@ -246,6 +249,7 @@ export default defineConfig(({command,mode})=>{
     .filter(f=>f.endsWith('.bin')).sort().map(f=>[f.slice(0,-4),split(readFileSync('out/people/'+f))]))
   const card=readFileSync(site.image)
   const version=hash(card).slice(0,10)
+  let written=null
   return {
     base:'./',
     envDir:false,
@@ -312,6 +316,7 @@ export default defineConfig(({command,mode})=>{
       // one it may send so, or one kept behind the Worker.
       name:'headers',
       writeBundle({dir:out}){
+        written=out
         writeFileSync(out+'/_headers',headersFile())
       },
       closeBundle(){
@@ -322,6 +327,18 @@ export default defineConfig(({command,mode})=>{
         }}
         walk('')
         if(stray.length)throw Error('Not served, or not served as the Worker would: '+stray.slice(0,5).join(', '))
+      }
+    },{
+      // What one's own server sends, squeezed beforehand (scripts/shelf.mjs):
+      // friends load the game over the room maker's home line. The asset host
+      // squeezes by itself. SQUEEZE=0 leaves it out, for a quicker build.
+      name:'squeeze',
+      async closeBundle(){
+        if(!['build','trial'].includes(target)||process.env.SQUEEZE==='0'||!written)return
+        const files=readdirSync(written,{recursive:true,withFileTypes:true}).filter(f=>f.isFile())
+          .map(f=>[f.name,readFileSync(f.parentPath+'/'+f.name)])
+        const [before,after]=await squeeze(files,pathToFileURL(resolve(written)+'/'))
+        console.log(`squeezed ${(before/1e6).toFixed(1)} MB to ${(after/1e6).toFixed(1)}`)
       }
     }]
   }
