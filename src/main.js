@@ -907,7 +907,7 @@ function realtime(ctx,game,wardrobe){
       if(sound.enabled)sound.update(game.listen())
     }
     // The radio is still but on a quiet way; in a film the city is far off.
-    if(soldier){const {on}=soldier.voice.score;radio?.hush(on);sound.hush(on,!!soldier.film?.on)}
+    if(soldier){const {on}=soldier.voice.score;radio?.hush(on);sound.hush(on,!!soldier.film?.on||!!soldier.coda?.on)}
     const {frame}=perf
     frame.step=perf.now()-began
     // Count new game frames. Fast displays may call paint several times per tick.
@@ -941,9 +941,11 @@ function realtime(ctx,game,wardrobe){
     mates?.draw(ui.hide||state.paused)
     dash?.draw(ui.hide||state.paused||soldier.player.down||!!soldier.story?.now.done)
     pack?.draw(ui.hide||state.paused||soldier.drive.on||soldier.player.down||!!soldier.story?.now.done)
-    game.render(n*beat,ui.hide)
+    // Behind the pictures at a chapter's end nothing of the city is to be seen.
+    const covered=!!soldier?.covered
+    if(!covered)game.render(n*beat,ui.hide)
     frame.render=perf.now()-drawing
-    if(n&&tempo===1){
+    if(n&&tempo===1&&!covered){
       // The governor sees the wall time between drawn frames and how much
       // of it the main thread used. A new scale applies from the next frame.
       pace.frame(span,frame.step+frame.render,now)

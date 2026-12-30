@@ -50,6 +50,9 @@ export const CANDLES = [[-206.6,-100],[-206.6,-90],[-206.6,-80],[-206.6,-70],[-2
 // In its last yard, by the radio where her trace is found (`spot`, eight.js):
 // what she sat bound on (traces.js).
 export const CHAIR = {kind:'chair',yaw:.9,y:STREET,...out(SITES.find(s => s.id === 'd'),.5,-8.3)}
+// The tents one looks into on the way there, where that camp stands open: beside
+// one in its outer yard, and one in the next.
+export const TENTS = [['leu-1',13.4,91],['leu-2',-4.4,60.2]].map(([id,u,v]) => { const {x,z} = out(SITES.find(s => s.id === 'd'),u,v); return {id,on:[x,z,STREET]} })
 export const MANNED = {d:{drawn:70,name:'Trại của Khôi',
   teams:[[[3.4,42.6],[-1.4,37.6],[-9,48],[2.4,50.4]],[[-3.6,12.8],[4.4,10.2],[10,14.6,1],[-1.4,17.6]]],
   // The commander is the second man of the last yard.

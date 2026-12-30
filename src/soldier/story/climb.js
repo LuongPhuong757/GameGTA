@@ -337,7 +337,7 @@ const COME = {truth:260,heroes:260,witness:26,silence:0}
 export const reached = (up, at) => !!at && up.some(c => Math.abs(c.position.y-at.y) < 4 && Math.hypot(c.position.x-at.x,c.position.z-at.z) < 34)
 // Which ending it is to be, from the moment the news is out: they set out at
 // once, so that they are seen from the rail (ten.js has the same by its beats).
-export const due = f => f.end ?? (f.reach === 'far' ? f.air === 'hide' ? 'heroes' : 'truth' : f.reach === 'near' ? f.colonel === 'kill' ? 'silence' : 'witness' : null)
+export const due = f => f.end ?? (f.reach === 'far' ? f.air === 'hide' && f.trust !== 'gone' ? 'heroes' : 'truth' : f.reach === 'near' ? f.colonel === 'kill' ? 'silence' : 'witness' : null)
 function drawCrowd(ctx) {
   const n = 260, spots = Array.from({length:n},(_,k) => { const a = Math.sin(k*12.9898)*43758.5453, b = Math.sin(k*78.233)*12543.21; return {u:a-Math.floor(a),v:b-Math.floor(b)} })
   const uniforms = {time:{value:0},power:{value:0},police:{value:0}}

@@ -50,11 +50,13 @@ test('odd lengths, gaps, and numbers that go round',async()=>{
   await unfold(sliced(folded('newyork.bin',readFileSync(at('newyork.bin')))),()=>t+=6,async()=>{rests++})
   assert.ok(rests>20)
 })
+// A list in the head of a file is text, where -0 is 0.
+const even=m=>({...m,...m.skull&&{skull:m.skull.map(v=>v+0)}})
 test('those on foot by themselves are the same as among the rest',()=>{
   const all=readFileSync(at('kit.bin')),some=walkers(all),a=readKit(sliced(all)),b=readKit(sliced(some))
   assert.ok(some.length<all.length/2.5)
   assert.deepEqual(Object.keys(b.meshes),Object.keys(a.meshes).filter(n=>n.startsWith('w-')))
-  for(const [name,mesh] of Object.entries(b.meshes))assert.deepEqual(mesh,a.meshes[name],name)
+  for(const [name,mesh] of Object.entries(b.meshes))assert.deepEqual(even(mesh),even(a.meshes[name]),name)
 })
 test('a builder whose script did not come is started again, with its work',async t=>{
   t.mock.timers.enable({apis:['setTimeout']})

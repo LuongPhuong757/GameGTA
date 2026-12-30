@@ -99,7 +99,12 @@ test('while a room plays all files share one allowance, the nearly done first; s
   c.run(2000)
   assert.ok(a.got-was<=2*LEAST_RATE+2*PIECE&&a.got>was)
   for(let k=0;k<20;k++)line.late(10)
-  assert.ok(line.rate>LEAST_RATE*4)
+  assert.ok(line.rate>LEAST_RATE*3)
+  // Near where it was too much it goes by small steps, and yet past it at last.
+  const near=line.rate;line.late(10)
+  assert.ok(line.rate<near*1.05)
+  for(let k=0;k<100;k++)line.late(10)
+  assert.ok(line.rate>START*3)
 })
 test('it is the home\'s line if all are late, and one\'s own if he alone is',()=>{
   const told=[],line={late:ms=>told.push(ms)},c={t:0}
@@ -115,6 +120,12 @@ test('it is the home\'s line if all are late, and one\'s own if he alone is',()=
   assert.ok(told.at(-1)<5,'his own line')
   a.delay=700;second();second()
   assert.ok(told.at(-1)>600)
+  // One who answers no more holds nobody up.
+  a.onPong=b.onPong=()=>{}
+  for(let k=0;k<12;k++){tick();c.t+=1000}
+  assert.equal(line.playing(),false)
+  a.way.asked=0
+  assert.equal(line.playing(),true)
   rooms.get('A').begun=false
   assert.equal(line.playing(),false)
 })

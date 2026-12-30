@@ -183,7 +183,7 @@ export const CAMP = work('e',0,0,{letter:'E',name:'Trại dưới tháp',w:88,d:
     towers:[[36,-35],[36,35]],crates:[[32,-28],[-20,33],[-27,-24]],
     lamps:[[22.6,-11],[22.6,15],[-23,-12],[-19.6,17],[0,-24],[2,26],[-28,-28.6],[34,-1]],mast:[-26,22,17],
   teams:[[[27,-12],[20,-20],[36,-35,1]],[[26,14],[29,26],[36,35,1]]],
-  tasks:[{kind:'card',guard:3},{kind:'jammer',at:[[40.6,40.6],[40.6,-40.6]],time:2.5,limit:60,rush:{waves:1,size:4,shooters:2,skill:1.05}}]})
+  tasks:[{kind:'card',guard:3},{kind:'jammer',at:[[40.6,40.6]],time:2.5,limit:60,rush:{waves:1,size:4,shooters:2,skill:1.05}}]})
 
 // ---- who stands where on the way up (climb.js) ----------------------------
 // By the place they hold, and about which point they keep, [u, v, r]: [u, v,

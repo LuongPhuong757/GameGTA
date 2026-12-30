@@ -266,7 +266,8 @@ test('a chapter begun by itself, with none of it settled, has no word of what ca
   for (const [n,key] of [[4,'ken'],[5,'ken'],[7,'vac'],[9,'vac'],[9,'nhan'],[10,'ken'],[10,'vac'],[10,'nhan']]) for (const b of chapterOf(n).beats) {
     const own = b.when?.[key], lines = [...Array.isArray(b.lines) ? b.lines : [],...(b.at ?? []).map(a => a[1])]
     assert.ok(own === undefined || !met({[key]:own},{}),`${n}: ${JSON.stringify(b.when)}`)
-    if (own === undefined) for (const l of lines) if (l?.[2]?.[key]) assert.ok(!met({[key]:l[2][key]},{}))
+    // What is said in their stead to one who never met them does not name them.
+    if (own === undefined) for (const l of lines) if (l?.[2]?.[key] && met({[key]:l[2][key]},{})) assert.ok(!/Kền|Vạc|Nhạn/.test(l[0]+l[1]),l[1])
   }
 })
 test('they are on the last card, on the side where they came to be; one who was never met is not', () => {

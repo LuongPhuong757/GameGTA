@@ -21,15 +21,19 @@
 // lead's is about to begin; film.watch(): once more for the player alone, from
 // the pause menu, `film.alone` meanwhile: the others play on; film.past(): the
 // room is past it, for one who comes late.
-import {BRIDGES,OPENING} from './script.js'
+import {met} from '../story/director.js'
+import {BETWEEN,BRIDGES,OPENING} from './script.js'
 import {BRIDGE,along,cutAt,ways} from './bridges.js'
 import {createScreen} from './screen.js'
 import {createStage,still} from './stage.js'
 import {cues} from './sounds.js'
 import {opening} from './opening.js'
-import {due,partAt,plan} from './plan.js'
+import {between,due,partAt,plan} from './plan.js'
+import {createTaken} from './taken.js'
+import {FORCE,HELD} from './keys.js'
 
-export const HELD = .6, FORCE = 1.6, OFFER = 9
+export {FORCE,HELD}
+export const OFFER = 9
 // How long the lead's next chapter waits for the pages that still load.
 export const PATIENT = 25
 const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }
@@ -41,20 +45,28 @@ const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); ret
 export function createFilm(env) {
   const {ctx, motor, lens, squad, crew, story, chapter, say} = env, n = chapter.number, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const first = n === 1, screen = createScreen({number:'Chương '+n,title:chapter.title,left:chapter.left},touch)
-  let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
+  let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, taken = null, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
   const home = {x:0,y:0,z:0}, eye = [0,0,0], look = [0,0,0], keep = {position:ctx.camera.position.clone(),turn:ctx.camera.quaternion.clone(),fov:50}
   const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,past,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
     get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
     // For the tools: to a moment of it, all before it gone through in steps.
-    seek(to) { if (to < t) { part = -1; stage?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
+    seek(to) { if (to < t) { part = -1; stage?.clear(); taken?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
   const cue = (name, ...more) => env.play((bell, out) => cues[name](bell,out,...more))
   const sound = (name, ...more) => cues[name] ? cue(name,...more) : say(name,...more)
+  // What is seen between the two pictures of a short one, if anything is.
+  const middle = () => first ? null : BETWEEN[n]?.find(o => met(o.when,env.facts())) ?? null
   const make = () => {
-    if (stage || !first) return
+    if (!first) { if (!taken && middle()) taken = createTaken(env); return }
+    if (stage) return
     stage = createStage(env)
     Object.assign(stage,{home,yaw:0,mix:0,say:sound})
   }
-  const parts = () => first ? OPENING : [{id:'cau',...BRIDGE,lines:BRIDGES[n] ?? []}]
+  function written() {
+    const facts = env.facts()
+    if (first) return plan(OPENING,facts)
+    const whole = plan([{id:'cau',...BRIDGE,lines:BRIDGES[n] ?? []}],facts)
+    return between(whole,cutAt(whole),middle(),facts)
+  }
   const wanted = () => due({begun:env.begun,asked:env.asked})
   // Made ready with everything else where it is going to be seen at once.
   if (env.off) { state = 'off'; film.on = false } else if (wanted() === 'play' || squad.asked) make()
@@ -98,7 +110,7 @@ export function createFilm(env) {
   function begin(from = 0) {
     if (gone && first && !stage) gone = false
     make()
-    score = plan(parts(),env.facts())
+    score = written()
     if (!score.lines.length && !first) return off()
     env.speech()?.ready(score.lines.map(l => [l.who,l.text]))
     if (squad.cast) film.squad = squad.cast()
@@ -130,7 +142,7 @@ export function createFilm(env) {
     lent = env.mouse?.(true) || lent
   }
   function offer() { state = 'offer'; film.on = false; passed = held = 0; down.clear(); screen.show(false,true) }
-  function off() { state = 'off'; film.on = false; screen.show(false); down.clear(); if (stage && !gone) { stage.strike(); stage = null; gone = true } }
+  function off() { state = 'off'; film.on = false; screen.show(false); down.clear(); if (stage && !gone) { stage.strike(); stage = null; gone = true } taken?.strike(); taken = null }
   // `cut`: left out by someone; else it has run to its end, in his own view.
   function finish(cut) {
     if (state !== 'play') return
@@ -143,6 +155,7 @@ export function createFilm(env) {
   }
   function release() {
     stage?.clear()
+    taken?.clear()
     ctx.camera.position.copy(keep.position); ctx.camera.quaternion.copy(keep.turn); ctx.camera.fov = keep.fov; ctx.camera.updateProjectionMatrix()
     ctx.cut?.()
     screen.dark(0)
@@ -222,7 +235,7 @@ export function createFilm(env) {
     if (now === 'off' || now === 'running') {
       dumb = false
       screen.gate('')
-      if (!squad.on && t < Math.min(20,score.long/2)) { stage?.clear(); t = 0; part = -1; line = null; fresh = true }
+      if (!squad.on && t < Math.min(20,score.long/2)) { stage?.clear(); taken?.clear(); t = 0; part = -1; line = null; fresh = true }
     } else screen.gate(t > .8 ? touch ? 'Chạm để bật tiếng' : 'Bấm chuột hoặc một phím bất kỳ để bật tiếng' : '')
   }
   function hold(dt) {
@@ -263,8 +276,9 @@ export function createFilm(env) {
     const {camera} = ctx
     keep.position.copy(camera.position); keep.turn.copy(camera.quaternion); keep.fov = camera.fov
     const k = partAt(score,t), p = score.parts[k], at = t-p.at, long = p.end-p.at
-    if (!first) bridge(at,long)
-    else scene(p,k,at,long,dt)
+    if (first) scene(p,k,at,long,dt)
+    else if (taken && p.id !== 'cau' && p.id !== 'cau-2') caught(p,at,long,dt)
+    else { if (score.by) taken?.clear(); bridge(t < score.cut ? t : Math.max(score.cut,t-score.by),score.long-score.by,score.cut) }
     if (state === 'play') words()
   }
   function words() {
@@ -308,9 +322,16 @@ export function createFilm(env) {
     screen.dark(it.black ? 1 : Math.max(come ? 1-at/come : 0,go ? 1-(long-at)/go : 0))
     screen.title(!!it.title && at < long-.5)
   }
-  function bridge(at, long) {
-    const {camera} = ctx, w = ways[n], cut = cutAt(score), over = at >= cut, shot = over ? w.to : w.from, k = Math.min(1,over ? (at-cut)/(long-.2-cut) : at/cut), c = Math.cos(lens.yaw), s = Math.sin(lens.yaw)
-    if (part !== +over) { part = +over; ctx.cut?.() }
+  // What came between, whole, from dark to dark.
+  function caught(p, at, long, dt) {
+    if (part !== p.id) { part = p.id; ctx.cut?.() }
+    taken.draw(p.id,at,long,dt,score.lines.filter(l => l.at >= p.at && l.at < p.end).map(l => ({at:l.at-p.at,end:l.end-p.at})),sound)
+    screen.dark(Math.max(1-at/.7,1-(long-at)/.8))
+    screen.title(false)
+  }
+  function bridge(at, long, cut) {
+    const {camera} = ctx, w = ways[n], over = at >= cut, shot = over ? w.to : w.from, k = Math.min(1,over ? (at-cut)/(long-.2-cut) : at/cut), c = Math.cos(lens.yaw), s = Math.sin(lens.yaw)
+    if (part !== (over ? 'to' : 'from')) { part = over ? 'to' : 'from'; ctx.cut?.() }
     along(shot.eye,k,eye,over)
     along(shot.look,k,look,over)
     const put = ([r,h,f]) => [home.x+r*c-f*s,home.y+h,home.z-r*s-f*c]

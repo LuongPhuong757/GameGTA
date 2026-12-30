@@ -38,7 +38,7 @@ export function ask(site, c) {
   if (t.kind === 'radio') return 'Bắn phá máy liên lạc '+tally(c)
   if (t.kind === 'charge') return c.timer > 0 ? 'Chạy xa ra! Nổ sau '+left(c) : 'Gài thuốc nổ vào kho đạn'
   if (t.kind === 'breaker') return 'Ngắt cầu dao '+tally(c)
-  if (t.kind === 'jammer') return 'Cắt máy phá sóng '+tally(c)+(c.timer > 0 ? ' · còn '+left(c) : '')
+  if (t.kind === 'jammer') return 'Cắt máy phá sóng'+(t.at?.length > 1 ? ' '+tally(c) : '')+(c.timer > 0 ? ' · còn '+left(c) : '')
   return c.guards ? 'Hạ hết lính canh' : 'Đứng giữ dưới cờ'
 }
 // What is being done, and how far it is: {text, share}, or null.
@@ -105,6 +105,8 @@ export function tend(site, c, dt, up, busy, on) {
     const p = out(site,x,z)
     if (!near(p.x,p.z,REACH)) { c.work[k] = Math.max(0,c.work[k]-dt/t.time*.5); continue }
     c.doing = k
+    // Of a pair they come once the first is cut; of one alone as it is begun.
+    if (t.limit && t.at.length < 2) rush()
     if ((c.work[k] += dt/t.time) < 1) continue
     c.work[k] = 1
     c.doing = -1

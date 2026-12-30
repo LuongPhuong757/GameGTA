@@ -28,8 +28,11 @@ const site={
   // share/icon-16.png, -32.png, -48.png and -512.jpg
   icon:'share/icon',
   color:'#18152f',
+  // Where this copy is kept, for link previews (SITE_ORIGIN=https://...). Without
+  // one they carry its name and words alone, and no one else's address.
+  home:process.env.SITE_ORIGIN??'',
   // The X account credited on cards. Optional.
-  handle:'@earthtojake',
+  handle:'',
   // On X the link plays the game inside the post, framed at this size (the
   // share image's shape). Set it to null for a large image card instead.
   player:{width:1200,height:630}
@@ -46,8 +49,11 @@ const escape=text=>String(text).replace(/&/g,'&amp;').replace(/"/g,'&quot;').rep
 
 // The page's tags, for search results and link previews.
 function head(version){
-  const url=site.origin+'/'
-  const image=site.origin+'/share.jpg?v='+version
+  if(!site.home)return [['name','description',site.description],['property','og:type','website'],['property','og:site_name',site.name],
+    ['property','og:title',site.name],['property','og:description',site.description],['name','twitter:card','summary']]
+    .map(([key,name,value])=>`<meta ${key}="${name}" content="${escape(value)}">`).join('\n')
+  const url=site.home+'/'
+  const image=site.home+'/share.jpg?v='+version
   const {player}=site
   const tags=[
     ['name','description',site.description],
@@ -274,6 +280,9 @@ export default defineConfig(({command,mode})=>{
       // The streets' surfaces and models keep their names: this is what changes,
       // with them or with how they are folded.
       __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat([Buffer.from('folded 1'),...readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f))])).slice(0,10):''),
+      // So for the pictures at the ends of the chapters: by themselves, or a new one
+      // among them would have everybody fetch the streets again.
+      __CODA__:JSON.stringify(existsSync('data/coda')?hash(Buffer.concat(readdirSync('data/coda').sort().filter(f=>f.endsWith('.webp')).map(f=>readFileSync('data/coda/'+f)))).slice(0,10):''),
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
@@ -327,6 +336,8 @@ export default defineConfig(({command,mode})=>{
             for(const [file,part] of cut.has(name)?pieces(name,bytes):[[name,bytes]])writeFileSync(out+'/music/'+file,part)
           }
         }
+        // What is shown at the end of a chapter (tools/film/scenes.py).
+        if(existsSync('data/coda'))cpSync('data/coda',out+'/coda',{recursive:true,filter:src=>!src.endsWith('.md')})
         // What the characters say (tools/voices).
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})

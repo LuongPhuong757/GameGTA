@@ -57,7 +57,7 @@ test('he trusts her only after he has seen the meter himself: until then she has
   const name = said.findIndex(([who,text]) => who === 'Vy' && /tên Vy/.test(text))
   assert.ok(name > 0 && said.slice(0,name).every(([who]) => who !== 'Vy'))
   assert.ok(one.beats.slice(0,meter).every(b => (b.lines ?? []).every(([,text]) => !/là Cắt|tên Vy/.test(text))))
-  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự tới/)
+  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự đến/)
   assert.ok(one.beats[0].lines.some(([who,text]) => who === 'Cắt' && /đọc tin khí độc/.test(text)))
 })
 // Not those said only when several play.
@@ -162,10 +162,10 @@ test('every chapter can be played through, and is written as it should be', () =
     for (const b of c.beats) {
       if (b.force) { assert.ok(b.force.waves >= 1 && b.force.waves <= {1:1,2:2,3:2,4:3,5:3,6:3,7:3,8:3,9:2,10:4}[c.number] && b.force.shooters <= 3); assert.notEqual(b.kind,'post') }
       if (b.kind === 'hold') assert.ok([c.friend,...c.friends ?? []].some(f => f?.place === b.place) || c.beats.some(o => o.prop && o.place === b.place))
-      // Khôi is not to be named before the castle of chapter 6.
+      // Before the courtyard of chapter 6 Khôi is a name out of the past: the dead
+      // teacher, by one who knew him. He says nothing, and nobody has heard of him.
       const known = c.number > 6 || c.number === 6 && c.beats.indexOf(b) >= c.beats.findIndex(b => b.scene === 'khoi')
-      for (const [who,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok((known || !/Khôi/.test(who+line)) && line.length < 110,line)
-      if (c.number < 6) for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(!/Khôi/.test(line),line)
+      for (const [who,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok((known || !/Khôi/.test(who) && (!/Khôi/.test(line) || c.number < 7 && ['Cắt','Bác ghi sổ'].includes(who) && !/Khôi/.test(line.replace(/[Tt]hầy Khôi/g,'')))) && line.length < 110,line)
       for (const [,line] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]) assert.ok(line.length < 110,line)
     }
     // Each has a post of its own; what stands there is taken once at most, and
@@ -363,7 +363,8 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
 test('the last chapter asks twice, and both answers are remembered to the end', () => {
   const last = chapterOf(10), asked = last.beats.filter(b => b.kind === 'choose')
   assert.deepEqual(asked.map(b => b.id),['colonel','air'])
-  for (const wish of [['spare','all'],['arrest','hide'],['kill','all']]) {
+  // Arrested he tells of the page himself: that is not asked then.
+  for (const wish of [['spare','all'],['spare','hide'],['arrest','all'],['kill','all']]) {
     const {director,state,run} = stage(last)
     state.wish = wish
     run(() => director.now.done)

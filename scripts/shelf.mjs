@@ -107,13 +107,18 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 // give way at once; not, and they get a little more. Nobody telling, it stays.
 export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80
 export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
-  let rate=START,had=0,at=now(),timed=false,was=false
+  let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false
   const waiting=new Set()
   const line={send,playing,get rate(){return rate},get waiting(){return waiting.size},
-    late(ms){rate=ms>SLOW?Math.max(LEAST_RATE,rate*.6):Math.min(MOST_RATE,rate*1.1)}}
+    // Where it was too much last time it goes on by small steps.
+    late(ms){
+      if(ms>SLOW){if(!full)top=rate;rate=Math.max(LEAST_RATE,rate*.6)}
+      else rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.03:1.12))
+      full=ms>SLOW
+    }}
   function turn(){
     const slow=line.playing(),t=now()
-    if(slow&&!was){rate=START;had=0;at=t}
+    if(slow&&!was){rate=START;top=Infinity;full=false;had=0;at=t}
     was=slow
     had=Math.min(Math.max(PIECE,rate*.1),had+rate*(t-at)/1000)
     at=t

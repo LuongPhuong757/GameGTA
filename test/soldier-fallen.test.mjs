@@ -45,8 +45,8 @@ function past(n, k) {
   return f
 }
 // Who is gone in each case, and by what names he would speak.
-const GONE = [[f => f.lam === 'dead',['Lâm']],[f => f.ha === 'dead',['Hà']],[f => f.brother === 'dead',['Em trai Vy']],[f => f.fallen === 'tin',['Kỹ sư Tín']],[f => f.fallen === 'ha' || f.held === 'ha',['Kỹ sư Hà']],[f => f.fallen === 'nguyet',['Kỹ sư Nguyệt']],
-  [f => f.bombs === 'lost',['Bác Mẫn']],[f => f.folk === 'lost',['Cô Thảo','Bà con']],[f => f.boatmen === 'lost',['Người lái thuyền']],[f => f.family === 'lost',['Người mẹ']]]
+const GONE = [[f => f.lam === 'dead',['Lâm']],[f => f.ha === 'dead',['Hà']],[f => f.brother === 'dead',['Em trai Vy']],[f => f.fallen === 'tin',['Kỹ sư điện']],[f => f.fallen === 'ha' || f.held === 'ha',['Kỹ sư Hà']],[f => f.fallen === 'nguyet',['Kỹ sư sóng']],
+  [f => f.bombs === 'lost',['Bác ghi sổ']],[f => f.folk === 'lost',['Người trên xe','Bà con']],[f => f.boatmen === 'lost',['Người lái thuyền']],[f => f.family === 'lost',['Người mẹ']]]
 
 test('whoever is dead is not heard in chapters 8 to 10, and no one speaks for those who were never saved', () => {
   const heard = new Set()
@@ -58,7 +58,7 @@ test('whoever is dead is not heard in chapters 8 to 10, and no one speaks for th
     // One riddle in each, told of as won or lost.
     assert.deepEqual([run.played.filter(b => b.kind === 'solve').length,run.log.map(l => l.well)],[1,[k%3 !== 1]],why)
   }
-  for (const w of ['Lâm','Hà','Em trai Vy','Kỹ sư Tín','Kỹ sư Hà','Kỹ sư Nguyệt','Bác Mẫn','Cô Thảo']) assert.ok(heard.has(w),w)
+  for (const w of ['Lâm','Hà','Em trai Vy','Kỹ sư điện','Kỹ sư Hà','Kỹ sư sóng','Bác ghi sổ','Người trên xe']) assert.ok(heard.has(w),w)
 })
 test('no one says more than three things in a row', () => {
   for (const n of [8,9,10]) for (let k = 0; k < 40; k++) {
@@ -67,7 +67,7 @@ test('no one says more than three things in a row', () => {
   }
 })
 test('the grid of chapter 8 lost: who held the switch dies at it, once, and nobody comes till it has been quiet', () => {
-  for (const [facts,fallen,name] of [[{engineer:'power'},'tin','Kỹ sư Tín'],[{engineer:'radio'},'ha','Kỹ sư Hà'],[{engineer:'radio',held:'ha',lam:'dead'},'nguyet','Kỹ sư Nguyệt']]) {
+  for (const [facts,fallen,name] of [[{engineer:'power'},'tin','Kỹ sư điện'],[{engineer:'radio'},'ha','Kỹ sư Hà'],[{engineer:'radio',held:'ha',lam:'dead'},'nguyet','Kỹ sư sóng']]) {
     const lost = play(8,facts,{dull:true,votes:{deal:'refused'}}), won = play(8,facts,{votes:{deal:'refused'}})
     assert.deepEqual([lost.facts.grid,lost.facts.engineer,lost.facts.fallen],['dark','dead',fallen])
     assert.deepEqual([won.facts.grid,won.facts.engineer,won.facts.fallen],['lit',facts.engineer,undefined])
@@ -77,7 +77,7 @@ test('the grid of chapter 8 lost: who held the switch dies at it, once, and nobo
     // The beat of it stands by itself, with no force; there is a way to go before the next fight.
     const k = lost.played.findIndex(b => b.when?.fallen === fallen)
     assert.ok(!lost.played[k].force && lost.played[k].lines.at(-1)[3].for >= 6 && lost.played[k+1].kind === 'go' && lost.played[k+1].rival)
-    assert.match(won.all,new RegExp(name+': (Mướp|3,2|Nó chạy)'))
+    assert.match(won.all,new RegExp(name+': (Mướp|3,2|Điện chạy)'))
   }
   // With no engineer it costs no one.
   const none = play(8,{},{dull:true})
@@ -97,12 +97,12 @@ test('what the riddles before came to is felt in chapter 8, with a line that say
   // The island.
   const riddle = r => r.played.find(b => b.kind === 'solve')
   assert.ok(gifts(run({bombs:'clear'})).includes('eight-isle') && riddle(run({bombs:'clear'})).limit[0] > riddle(run({})).limit[0])
-  assert.match(run({bombs:'lost'}).all,/bút chì của bác Mẫn/)
+  assert.match(run({bombs:'lost'}).all,/bút chì của bác ấy/)
   assert.deepEqual(riddle(run({bombs:'lost'})).limit,riddle(run({})).limit)
   // Those of the bus: as many candles as are said, and a team less, beside the one at the doors.
   assert.equal(CANDLES.length,12)
   assert.deepEqual(['saved','lost',null].map(folk => run({folk}).played.find(b => b.place === 'goc-pho').patrol),[undefined,1,1])
-  assert.match(run({folk:'lost',bus:'stay'}).all,/Không ngọn nến nào/)
+  assert.match(run({folk:'lost',bus:'stay'}).all,/chỗ vệt đèn rọi tới/)
   // The safe.
   assert.match(run({safe:'open'}).all,/lên bản đồ/)
   assert.ok(!/bản đồ/.test(run({safe:'shut'}).all) && !/bản đồ/.test(run({}).all))

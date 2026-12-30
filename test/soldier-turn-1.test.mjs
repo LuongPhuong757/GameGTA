@@ -5,9 +5,11 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {createDirector,spoken,unwiped} from '../src/soldier/story/director.js'
 import {createChalk,drawn} from '../src/soldier/story/chalk.js'
-import {CALLERS,CANDLES,DOORS,RINGS} from '../src/soldier/story/dark.js'
+import {CALLERS,CANDLES,DOORS,RINGS,TENTS} from '../src/soldier/story/dark.js'
 import {eight} from '../src/soldier/story/eight.js'
 import {DOOR,seven} from '../src/soldier/story/seven.js'
+import {gap} from '../src/soldier/slots.js'
+import {SITES,solids,within} from '../src/soldier/posts.js'
 import {createPatrols} from '../src/soldier/patrol.js'
 import {createGuide,seek} from '../src/soldier/guide.js'
 import {geometry} from '../src/game/motion/geometry.js'
@@ -208,13 +210,20 @@ test('who has seen him comes for him, and goes back to his doors after', () => {
 test('the doors are where one can stand before them, no two at once, and the same whatever the dice say', () => {
   assert.equal(RINGS.length,4)
   for (const [k,r] of RINGS.entries()) for (const o of RINGS.slice(k+1)) assert.ok(Math.hypot(r.on[0]-o.on[0],r.on[1]-o.on[1]) > 25)
-  const all = eight.beats.filter(b => b.kind === 'wipe'), before = eight.beats.filter(b => b.visit && b.kind === 'go')
+  const all = eight.beats.filter(b => b.kind === 'wipe' && b.spots === RINGS), before = eight.beats.filter(b => b.visit && b.kind === 'go')
   assert.equal(all.length,2)
   assert.deepEqual(all.map(b => b.roll[1]),[0,1])
   // No more men about than there were: one team, or two.
   assert.deepEqual(before.map(b => 1+(b.patrol ?? 0)),[1,2,1,2])
-  assert.ok(all.every(b => !b.patrol && b.visit === CALLERS && b.spots === RINGS) && before.every(b => b.visit === CALLERS))
+  assert.ok(all.every(b => !b.patrol && b.visit === CALLERS) && before.every(b => b.visit === CALLERS))
   assert.equal(CANDLES.length,12)
+})
+test('the two tents, for him who gave the ledger: no clock, no men, nothing of the doors', () => {
+  const [b,...more] = eight.beats.filter(b => b.kind === 'wipe' && b.spots !== RINGS), d = SITES.find(s => s.id === 'd'), own = solids([d])
+  assert.ok(!more.length && b.when.deal === 'real' && b.spots === TENTS && !b.roll)
+  for (const k of ['limit','visit','force','patrol','sides','timed']) assert.ok(!b[k],k)
+  assert.ok(Math.hypot(TENTS[0].on[0]-TENTS[1].on[0],TENTS[0].on[1]-TENTS[1].on[1]) > 25)
+  for (const {id,on:[x,z,y]} of TENTS) assert.ok(y === -19.2 && within(d,x,z) && own.every(s => gap(s,x,z) > .5) && !RINGS.some(r => r.id === id),id)
 })
 test('no word tells more than there is to be seen, and each chapter has its own', () => {
   const said = (c, facts) => c.beats.filter(b => b.kind !== 'choose').flatMap(b => spoken([...b.lines ?? [],...(b.at ?? []).map(a => a[1])],facts)).map(l => l[1]).join('\n')
