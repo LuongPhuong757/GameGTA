@@ -186,7 +186,7 @@ def san(players=1):
         # Nhạn: sets her cup down, takes the bread in both hands, bites.
         down = ease(t/.50); lift = ease((t-.62)/1.25); eat = ease((t-2.75)/.65)*(1-ease((t-4.05)/.8)); nhan.rest().play('f_sit_chair_idle_relaxed_01',6+t); nhan.lean(forward=9+15*down*(1-lift)-3*L+1.1*shake,side=1+.8*math.sin(t*1.3)); nhan.sit(nhan.where[2]+.42); foot = np.array(place(.55,.72,.86))*(1-down)+np.array(place(.50,.33,top))*down
         c_ = foot+up*.040; lap = np.array(place(.40,.66,.80)); hold_ = np.array(place(.27,.62,.835)); m = c_*(1-lift)+hold_*lift+up*.05*math.sin(math.pi*lift); m = m*(1-back)+lap*back; m = m*(1-eat)+(np.array(head(nhan,MOUTH))+b*.045-up*.012)*eat
-        nhan.reach('R',m-s*.045+b*-.03,elbow=-s*.6+[0,0,-1.],hand=s*.35+b*.75+[0,0,.35-.5*(1-lift)],palm=s); m2 = np.array(place(.62,.72,.74))*(1-back)+(m+s*.09)*back; nhan.reach('L',m2+s*.0-b*.03,elbow=s*.6+[0,0,-1.],hand=-s*.35+b*.75+[0,0,.35],palm=-s); nhan.curl('R',(26,28,30,32),16+14*(1-lift)); nhan.curl('L',(26,28,30,32),16)
+        nhan.reach('R',m-s*.045+b*-.03,elbow=-s*.6+[0,0,-1.],hand=s*.35+b*.75+[0,0,.35-.5*(1-lift)],palm=s); m2 = np.array(place(.62,.72,.74))*(1-back)+(m+s*.09)*back; nhan.reach('L',m2+s*.0-b*.03,elbow=s*.6+[0,0,-1.]-b*.7*back,hand=-s*.35+b*.75+[0,0,.35],palm=-s); nhan.curl('R',(26,28,30,32),16+14*(1-lift)); nhan.curl('L',(26,28,30,32),16)
         to = foot*(1-ease((t-.25)/.5))+g(ken)*ease((t-.25)/.5); nhan.look(to+[0,0,-.02],.75,.6,roll=10); chew = eat*(.25+.75*max(0,math.sin((t-3.2)*9))) if t > 3.3 else 0; nhan.face(.55+.5*max(L,back)*(1-eat),.05+.30*eat*chew+.20*L,brows=.3,blink=lids(t,.9,3.9,6.1)).write(f)
         key(hers,f,location=foot.tolist()); p = np.array(ken.spot('L Finger2'))+up*.030; q_ = np.array(nhan.spot('R Finger2'))*.5+np.array(nhan.spot('R Finger1'))*.5+b*.012+up*.012; key(bread,f,location=(p*(1-taken)+q_*taken).tolist(),rotation_euler=(.1,.2+.5*eat,math.radians(face(70-40*taken))))
         # Vạc: the wind; then, at the laugh, them.
@@ -367,22 +367,23 @@ def doorstep(where, to, lens, stop=2.8):
     gun = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n and 'wrap' not in n); fly = blown(5,(56.5,Y+1.2,.3),(60,Y+9,1.3),(-.3,-.9,.02),seed=9); white = hard('chalk',(.80,.79,.74,1),.95); cord = hard('cord',(.20,.15,.09,1),.9)
     stick = link(bpy.data.objects.new('stick',None)); o = lathe('stick',[(0,0),(.0050,0),(.0056,.003),(.0056,.062),(.004,.065),(0,.065)],(0,0,-.065),white,20); o.parent = stick; o = tube('cord',[(0,0,-.012),(.003,.001,.05),(-.002,0,.10),(0,0,.150)],.0011,cord); o.parent = stick
     def hang(f, t):   # the chalk on its cord, at his left side, swinging a little with him
-        h = v.world(v.P[v.at_['Pelvis']]+v.R[v.at_['Pelvis']]@v.R0[v.at_['Pelvis']].T@np.array([-.175,-.045,.045])); key(stick,f,location=(h-[0,0,.150]).tolist(),rotation_euler=(.05*math.sin(t*3.1),.07*math.sin(t*2.6+1),0))
+        h = v.world(v.P[v.at_['Pelvis']]+v.R[v.at_['Pelvis']]@v.R0[v.at_['Pelvis']].T@np.array([-.222,-.030,.035])); key(stick,f,location=(h-[0,0,.150]).tolist(),rotation_euler=(.05*math.sin(t*3.1),.07*math.sin(t*2.6+1),0))
     def sling(f, off=(.02,.17,.02)): s = np.array(v.spot('Spine2',off)); key(gun,f,location=(s-[.045,0,0]).tolist(),rotation_euler=on_back)
     look = lambda: (bpy.context.scene.frame_set(1),bpy.context.view_layer.update(),dict(ev=.3,fog=130,most=.8,air=(.40,.33,.28),glow=(1.5,.78,.36),to=on_screen(Vector(cam.location)+Vector(sun_way(106,11))*500),wide=.5,start=8,skyfog=.3,bloom=.18))[2]
     return SimpleNamespace(**locals())
-def knuckle(v, side, at_, elbow, much=1.):
+def knuckle(v, side, at_, elbow, much=1., turned_=1.):
     """A fist whose knuckles touch a point of the door, his fingers towards it."""
-    v.reach(side,np.array(at_)-[.105,0,.012],elbow=elbow,hand=(1.,0,.30),palm=(.2,.55,-.8)); v.fist(side,.92*much); p = (np.array(v.spot(f'{side} Finger11'))+np.array(v.spot(f'{side} Finger21')))/2; v.reach(side,np.array(at_)-[.105,0,.012]+(np.array(at_)-p),elbow=elbow,hand=(1.,0,.30),palm=(.2,.55,-.8)); v.fist(side,.92*much)
+    mid = lambda: (np.array(v.spot(f'{side} Finger11'))+np.array(v.spot(f'{side} Finger21')))/2; off = np.array([.105,0,.012])*turned_+(mid()-np.array(v.spot(f'{side} Hand')))*(1-turned_)
+    v.reach(side,np.array(at_)-off,elbow=elbow,hand=(1.,0,.30),palm=(.2,.55,-.8),much=turned_); v.fist(side,.92*much); p = mid(); v.reach(side,np.array(v.spot(f'{side} Hand'))+(np.array(at_)-p),elbow=elbow,hand=(1.,0,.30),palm=(.2,.55,-.8),much=turned_); v.fist(side,.92*much)
 @shot
 def cua(players=1):
     """The city empty: one who goes last, knocking at a door, to hear whether anyone is left. Three knocks, slowly."""
-    X, Y = DOOR; D = doorstep((58.65,Y-3.1,1.50),(60.45,Y+1.5,1.42),32); v, z = D.v, D.z; hits = (2.3,3.1,3.9)
+    X, Y = DOOR; D = doorstep((58.65,Y-3.1,1.50),(60.45,Y+1.5,1.42),32); v, z = D.v, D.z+.16; v.where = np.array([X-.42,Y-.05,z]); hits = (2.3,3.1,3.9)   # on the step: from the pavement his arm is a foot too short
     def pose(f):
         t = f/24; v.rest().play('m_idle_neutral_06',6+t); v.ground(z); up = ease((t-1.25)/.75)*(1-ease((t-4.55)/.9)); on = max(math.exp(-((t-h)/.075)**2) for h in hits); lean_ = ease((t-4.6)/1.2)
         v.lean(forward=2+3.5*up+1.2*on+5*lean_,twist=-10*up); v.look((X+.1,Y-.06+.30*lean_,z+1.62-.10*ease((t-.3)/.8)*(1-up)-.06*lean_),.85,.3,roll=9*lean_); k = 1-on; ready = np.array([X+.092-.110*k,Y+.10,z+1.46+.020*k])
-        low = np.array(v.spot('R Hand')); v.curl('R',(20,22,24,26),10) if up < .02 else 0
-        if up >= .02: far = 1-up; knuckle(v,'R',ready*(1-far)+(low+[.09,0,.0])*far+[-.06*math.sin(math.pi*far),0,0],(-.35,-.8,-.75),.35+.65*up)
+        v.curl('R',(20,22,24,26),10); low = (np.array(v.spot('R Finger11'))+np.array(v.spot('R Finger21')))/2
+        if up > 0: far = 1-up; knuckle(v,'R',ready*(1-far)+low*far+[-.06*math.sin(math.pi*far),0,0],np.array([-.35,-.8,-.75])*up+np.array([-1.,-.5,.2])*(1-up),.66*up,min(1.,up*2.))
         v.write(f); D.fly(f); D.sling(f); D.hang(f,t); k = ease(t/6); camera(f,np.array([58.60+.12*k,Y-3.2+.35*k,1.50])+sway(t,.006,3.),(60.45,Y+1.5,1.40),v.spot('Head'))
     pose(1); return dict(pose=pose,seconds=6,look=D.look())
 

@@ -91,15 +91,16 @@ class Actor:
         k = self.at_[n]; D = onto(self.bone(tail)-self.bone(n),way)
         for j in self.kids[k]: self.R[j] = D@self.R[j]
         return self.solve()
-    def reach(self, side, to, elbow=(0,0,-1), hand=None, world=True, palm=None, amount=1.):
-        """The wrist to a point; `elbow`: which way it points; `hand`: which way the fingers, `palm`: which way the palm looks."""
+    def reach(self, side, to, elbow=(0,0,-1), hand=None, world=True, palm=None, amount=1., much=1.):
+        """The wrist to a point; `elbow`: which way it points; `hand`: which way the fingers, `palm`: which way the palm looks. `much` below 1: elbow and hand are turned so far only from how they are."""
         U, F, H = (f'{side} {x}' for x in ('UpperArm','Forearm','Hand')); w = lambda v: np.asarray(v,float)@self.Q if world else np.asarray(v,float); g = self.local(to) if world else np.asarray(to,float); s = self.bone(U); g = self.bone(H)*(1-amount)+g*amount
-        a, b = np.linalg.norm(self.bone(F)-s), np.linalg.norm(self.bone(H)-self.bone(F)); d = g-s; l = np.clip(np.linalg.norm(d),abs(a-b)+.01,(a+b)*.998); d = unit(d); e = w(elbow); e = unit(e-d*(e@d)); c = (a*a+l*l-b*b)/(2*a*l); self.aim(U,F,d*c+e*math.sqrt(max(0,1-c*c))); self.aim(F,H,s+d*l-self.bone(F))
-        if hand is not None: self.hand(side,hand,palm,world)
+        a, b = np.linalg.norm(self.bone(F)-s), np.linalg.norm(self.bone(H)-self.bone(F)); d = g-s; l = np.linalg.norm(d); k = .97*(a+b); l = k+.03*(a+b)*(1-math.exp((k-l)/(.03*(a+b)))) if l > k else l; l = np.clip(l,abs(a-b)+.01,(a+b)*.9995);   # an arm is never quite straight: the elbow would snap
+        d = unit(d); e = w(elbow); e = unit(e-d*(e@d)); o = self.bone(F)-s; o = unit(o-d*(o@d)); e = e if much >= 1 else unit(e*much+o*(1-much)); e = unit(e-d*(e@d)); c = (a*a+l*l-b*b)/(2*a*l); self.aim(U,F,d*c+e*math.sqrt(max(0,1-c*c))); self.aim(F,H,s+d*l-self.bone(F))
+        if hand is not None: self.hand(side,hand,palm,world,much)
         return self
-    def hand(self, side, fingers, palm=None, world=True):
+    def hand(self, side, fingers, palm=None, world=True, much=1.):
         w = lambda v: unit(np.asarray(v,float)@self.Q if world else v); H = f'{side} Hand'; y = w(fingers); m, i, p = (self.bone(f'{side} Finger{x}') for x in ('2','1','4')); a = unit(m-self.bone(H)); s = unit(i-p); n = unit(np.cross(s,a))*(1 if side == 'R' else -1); s = np.cross(n,a)
-        z = w(palm) if palm is not None else n; z = unit(z-y*(z@y)); D = np.stack([y,z,np.cross(y,z)],1)@np.stack([a,n,np.cross(a,n)],1).T; k = self.at_[H]
+        z = w(palm) if palm is not None else n; z = unit(z-y*(z@y)); D = np.stack([y,z,np.cross(y,z)],1)@np.stack([a,n,np.cross(a,n)],1).T; k = self.at_[H]; D = D if much >= 1 else square(np.eye(3)*(1-much)+D*much)
         for j in self.kids[k]: self.R[j] = D@self.R[j]
         # Part of the turning is the forearm's.
         return self.solve()

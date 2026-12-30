@@ -51,7 +51,7 @@ def ken(players=1):
         look_ = soft(t,1.0,1.5); ken.look((c-up*.05)*(1-look_)+(g(nhan) if nhan.keyed else place(.5,.9,1.15))*look_,.8,.45); ken.face(.45+.55*look_+.3*L,.03+.30*L*(.65+.35*math.sin(t*27)),brows=.15+.25*look_,squint=.25+.4*L,blink=lids(t,1.12,2.75)).write(f)
         pl, pr = hl, hr; taken = soft(t,3.12,3.30)
         nhan.rest().play('f_sit_chair_idle_relaxed_01',6+t); nhan.lean(forward=8+3*give-2*L+1.*shake,side=2+.8*math.sin(t*1.3)); nhan.sit(nhan.where[2]+.42); lap = np.array(place(.55,.72,.78)); m = lap*(1-give)+np.array(place(.24,.46,.89))*give; has = soft(t,3.34,3.9); m = m*(1-has)+np.array(place(.42,.62,.90))*has
-        nhan.reach('R',m-s*.05+b*-.03,elbow=-s*.5-up,hand=-s*.15+b*.75+up*.45,palm=s*.3+up*.9); nhan.reach('L',np.array(place(.62,.72,.80))+up*.05*give,elbow=s*.6-up,hand=-s*.35+b*.75+up*.35,palm=-s); [nhan.curl(q,(24,27,30,34),18) for q in 'LR']; nhan.look((c-up*.05)*(1-give)+g(ken)*give if t > .1 else c,.7,.6,roll=8); nhan.face(1.0+.5*give,.0+.10*L,brows=.10+.12*snap*(1-give),blink=lids(t,.85,2.95)).write(f)
+        nhan.reach('R',m-s*.05+b*-.03,elbow=(-s*.5-up)*(1-has)+(-s*.7-up*.5+fw*.7)*has,hand=-s*.15+b*.75+up*.45,palm=s*.3+up*.9); nhan.reach('L',np.array(place(.62,.72,.80))+up*.05*give,elbow=s*.6-up,hand=-s*.35+b*.75+up*.35,palm=-s); [nhan.curl(q,(24,27,30,34),18) for q in 'LR']; nhan.look((c-up*.05)*(1-give)+g(ken)*give if t > .1 else c,.7,.6,roll=8); nhan.face(1.0+.5*give,.0+.10*L,brows=.10+.12*snap*(1-give),blink=lids(t,.85,2.95)).write(f)
         q2 = grip(nhan,'R')*.6+np.array(nhan.spot('R Finger01'))*.4; pl = pl*(1-taken)+(q2+up*.018)*taken; rot = lambda e: upright(up*math.cos(math.radians(e))+way*math.sin(math.radians(e)),way); turned(one,f,pr+up*.012,rot(tilt)); turned(two,f,pl+up*.012,rot(-tilt)); bits(f,(pl+pr)/2,.74); more(f,pl-way*.03,2.08)
         vac.rest().play('m_idle_neutral_06',3+7+t).ground(vac.where[2]); h = np.array(place(1.12,1.74,1.16)); vac.reach('L',h,elbow=s*.7+b*.5-up*.8,hand=-s*.9+up*.35,palm=fw); vac.fist('L',1.); vac.look(place(-14,30,2.6),.8,.3).write(f); h = np.array(vac.spot('L Finger2'))+fw*.030+s*.030; key(gun,f,location=(h-up*.40).tolist(),rotation_euler=(0,-math.pi/2,math.radians(face(90)))); lay(f,h+up*.13,np.array(place(-.95,.12))-np.array(place(0,0)))
         k = ease(t/4); camera(f,np.array(place(.80-.12*k,-1.42+.10*k,1.30-.02*k))+sway(t,.003,1.),place(.13,.92,1.10),head(ken) if t < 2.2 else mean_of(head(ken),head(nhan)))
@@ -90,7 +90,7 @@ def mu(players=1):
         about_ = about(Y_,-9*off)@about(Z_,13*off)@about(X_,-4*off); capped(cap,me,f,about_,(0,0,.010*off)); k = me.at_['Head']; at_rest = lambda p: me.world(me.P[k]+me.R[k]@me.R0[k].T@(np.array(cap['mid'])-me.P0[k]+about_@np.array(p)))
         old.rest().play('m_idle_neutral_03',9+t).ground(old.where[2]); old.lean(forward=3+1.5*come); old.look(np.array(head(me))+up*.04,.8,.3); sh = [np.array(me.spot(f'{q} UpperArm'))+up*.055+fw*.02+s*g_*.045 for q,g_ in (('R',-1),('L',1))]
         for q,x,shoulder in (('L',-1,sh[0]),('R',1,sh[1])):   # his left hand is at the pupil's right
-            side = at_rest((x*.098,-.030,-.030)); low = np.array(place(-2.62-x*-.20,.32,1.15)); p = low*(1-come)+side*come; p = p*(1-down)+(shoulder if q == 'L' else np.array(place(-2.28,.42,.95)))*down+up*.05*math.sin(math.pi*down); ahead = b*.72+up*.62*(1-down)-up*.22*down; old.reach(q,p-ahead*.115+s*x*.030*(1-down)+up*.03*down+up*.012*pat,elbow=s*x*.9-up*.6,hand=ahead,palm=-s*x*(1-down)-up*down); old.curl(q,[a_*(1-.55*down) for a_ in (20,24,28,33)],24)
+            side = at_rest((x*.098,-.030,-.030)); low = np.array(place(-2.62-x*-.20,.32,1.15)); p = low*(1-come)+side*come; p = p*(1-down)+(shoulder if q == 'L' else np.array(place(-2.28,.42,.95)))*down+up*.05*math.sin(math.pi*down); ahead = b*.72+up*.62*(1-down)-up*.22*down; old.reach(q,p-ahead*.115+s*x*.030*(1-down)+up*.03*down+up*.012*pat,elbow=s*x*.9-up*.6*(1-down)+fw*(.7*down if q == 'R' else 0),hand=ahead,palm=-s*x*(1-down)-up*down); old.curl(q,[a_*(1-.55*down) for a_ in (20,24,28,33)],24)
         old.face(.12+.25*soft(t,2.2,3.0),0,blink=lids(t,1.1,3.6)).write(f)
         camera(f,np.array(place(-2.32-.03*t/5,-1.55,1.78))+sway(t,.0022,6.),place(-2.6,.1,1.655),np.array(head(me,(0,.10,.07))))
     pose(1); return dict(pose=pose,seconds=5,look=dawn_look(cam,R.az))
@@ -135,7 +135,7 @@ def cuoi(players=1):
     S = studio((-.62,-1.42,1.24),(.05,0,1.155),85,1.8); v = S.v; e = S.e; lamp((-.9,-1.2,1.5),1.6,.8,(.62,.74,1.),to=(0,0,1.15))
     aim = []
     def pose(f):
-        t = f/24; say = saying('thu',t-.35); L = ease((t-.10)/.35)*(1-.75*ease((t-.75)/.5)); peak = ease((t-1.45)/.70)*(1-.25*ease((t-2.45)/.5)); shy = ease((t-1.05)/.5)*(1-ease((t-1.65)/.45)); air_ = ease((t-.02)/.25)*(1-ease((t-.33)/.3))
+        t = f/24; say = saying('thu',t-.35); L = ease((t-.10)/.35)*(1-.75*ease((t-.75)/.5)); peak = ease((t-1.25)/1.25)*(1-.2*ease((t-2.55)/.5)); shy = ease((t-.85)/.6)*(1-ease((t-1.35)/1.0)); air_ = ease((t-.02)/.25)*(1-ease((t-.33)/.3))
         v.rest().play('f_sit_table_idle_relaxed_01',3.6+.45*t); v.lean(forward=6-3*L-2*air_+1.2*math.sin(t*1.6)-3.5*peak,side=-1-2.5*peak,twist=-4-3*peak); v.sit(.47); v.look(np.array([.10,-.62,1.03])*(1-peak)*(1-shy)+np.array([.18,-.55,.90])*shy+np.array([-.75,-1.3,1.20])*peak,.9,.5,roll=3+6*peak); S.headset(t,.25*peak)
         v.face(.60+.40*L+1.5*peak,.04+.05*air_+.50*say+.20*peak,blink=lids(t,1.12,2.62),brows=.15+.30*L+.20*peak,squint=.35*peak,round=.8*say*shaping(t+.7)*(1-.6*peak)).write(f); drifting(S.mote,f)
         aim[:] = aim or (np.array(v.spot('Head',e))+[-.075,0,-.022]).tolist(); k = ease(t/3); camera(f,np.array([-.62+.04*k,-1.42+.05*k,1.24-.01*k])+sway(t,.0018,5.),np.array(aim)+[.01*k,0,0],v.spot('Head',e))
@@ -150,21 +150,20 @@ def nghe(players=1):
     cord = link(bpy.data.objects.new('hanging',None)); c = tube('cord',[(0,0,0),(.004,.002,-.10),(-.01,.02,-.30),(-.03,.05,-.60)],.0011,D.cord); c.parent = cord; mark = np.array([X+.0765,Y-.150,D.z+2.005]); tall = .115
     s = drawn([[(0,-tall*k/40) for k in range(41)]],[(3.98,4.17)],.0125,(.80,.79,.74),0,'chalk'); s.rotation_euler = (math.pi/2,0,-math.pi/2); s.location = mark; s.location.x -= .0012
     def pose(f):
-        t = f/24; near = ease((t-.05)/.75); gone = ease((t-4.18)/.55); take = ease((t-2.85)/.65); write = ease((t-3.45)/.40); low = ease((t-4.17)/.40); bow = near*(1-.55*write)*(1-gone); still = 1-.65*there(t,.9,1.2,2.6,2.9)
-        def body(lean_): v.rest().play('m_idle_neutral_06',12+t); v.ground(z); v.lean(forward=lean_+.5*still*math.sin(t*1.7),side=2*bow,twist=8*write*(1-low)-14*gone); v.look(np.array([X+.2-.9*bow,Y+.25+2.2*bow,z+1.52-.02*bow])*(1-write)+np.array([X+.09,Y-.12,D.z+1.97])*write*(1-gone)+np.array([X-3.,Y+4,z+1.4])*write*gone,.95,.3,roll=4*bow,level=.8-1.5*max(bow,gone))
-        lo, hi = 2.,34.
-        for _ in range(9 if bow > .9 else 0):
-            m = (lo+hi)/2; body(m)
-            if v.spot('Head',e+[-.078,.095,-.030])[0] > X+.090: hi = m
-            else: lo = m
-        full = getattr(pose,'full',None)
-        if bow > .9: pose.full = full = lo; print('LEAN',round(lo,1)) if f%8 == 0 else 0
-        if full is None: full = 24.
-        body(2+(full-2)*bow if bow <= .9 else full); v.reach('L',(X+.060-.25*gone,Y+.34,z+1.30-.5*gone),elbow=(-.4,.9,-.7),hand=(.35*(1-gone),-.15,.9-1.8*gone),palm=(1.,0,-.1)); v.curl('L',(10,12,14,18),6)
-        belt = np.array(v.spot('Pelvis',(-.20,-.09,.03))); ny = mark+np.array([-.012,0,-tall*min(1,max(0,(t-3.98)/.19))]); hang_ = np.array(v.spot('R Hand')); tip = belt*(1-write)+ny*write+np.array([-.10,-.10,0])*math.sin(math.pi*write); tip = tip*(1-low)+np.array([X-.42,Y-.30,z+.98])*low; way = np.array([.55,-.10,.62]); way = way/np.linalg.norm(way)
+        t = f/24; near = ease((t-.05)/.75); gone = ease((t-4.18)/.55); take = ease((t-2.85)/.65); write = ease((t-3.30)/.58); low = ease((t-4.17)/.50); poised = write*(1-low); bow = near*(1-.55*write)*(1-gone); still = 1-.65*there(t,.9,1.2,2.6,2.9)
+        def body(lean_, t=t, bow=bow, write=write, gone=gone, low=low): v.rest().play('m_idle_neutral_06',12+t); v.ground(z); v.lean(forward=lean_+.5*still*math.sin(t*1.7),side=2*bow,twist=8*write*(1-low)-14*gone); v.look(np.array([X+.2-.9*bow,Y+.25+2.2*bow,z+1.52-.02*bow])*(1-write)+np.array([X+.09,Y-.12,D.z+1.97])*write*(1-gone)+np.array([X-3.,Y+4,z+1.4])*write*gone,.95,.3,roll=4*bow,level=.8-1.5*max(bow,gone))
+        if not hasattr(pose,'full'):   # how far he must lean until his ear is at the wood: the same for every picture
+            lo, hi = 2.,34.
+            for _ in range(12):
+                m = (lo+hi)/2; body(m,2.,1.,0.,0.,0.)
+                if v.spot('Head',e+[-.078,.095,-.030])[0] > X+.090: hi = m
+                else: lo = m
+            pose.full = lo; print('LEAN',round(lo,1))
+        body(2+(pose.full-2)*bow); v.reach('L',(X+.060-.25*gone,Y+.34,z+1.30-.5*gone),elbow=(-.4,.9,-.7),hand=(.35*(1-gone),-.15,.9-1.8*gone),palm=(1.,0,-.1)); v.curl('L',(10,12,14,18),6)
+        belt = np.array(v.spot('Pelvis',(-.20,-.09,.03))); ny = mark+np.array([-.012,0,-tall*min(1,max(0,(t-3.98)/.19))]); hang_ = np.array(v.spot('R Hand')); tip = belt*(1-write)+ny*write+np.array([-.10,-.10,0])*math.sin(math.pi*write); tip = tip*(1-low)+np.array([X-.12,Y-.44,z+1.05])*low; way = np.array([.55,-.10,.62]); way = way/np.linalg.norm(way)
         dir_ = np.array([.72,-.10,.42])*write+np.array([.2,.1,-.7])*(1-write); dir_ = dir_/np.linalg.norm(dir_)
         if take > 0:
-            hold_ = lambda w: (v.reach('R',w,elbow=(-.5,-.75,-.6),hand=np.array([.72,.05,.62])*write+np.array([.25,.1,-.95])*(1-write),palm=(.55,.55,-.5)),v.curl('R',(34,42,48,52),28)); w = tip-dir_*.15; near_ = lambda: mean_of(v.spot('R Finger12'),v.spot('R Finger02'))
+            hold_ = lambda w: (v.reach('R',w,much=min(1.,take*2),elbow=np.array([-.3,-1.,-.7])*poised+np.array([-.5,-1.,.0])*(1-poised),hand=np.array([.72,.05,.62])*write+np.array([.25,.1,-.95])*(1-write),palm=(.55,.55,-.5)),v.curl('R',(34,42,48,52),28)); w = tip-dir_*.15; near_ = lambda: mean_of(v.spot('R Finger12'),v.spot('R Finger02'))
             for _ in range(3): hold_(w); m = near_(); w = w+(tip-dir_*.040-m)
             hold_(hang_*(1-take)+w*take)
         if take > .95: q = near_(); turned(D.stick,f,q+dir_*.040,upright(dir_,(0,1,0))); key(cord,f,location=(q-dir_*.02).tolist())
