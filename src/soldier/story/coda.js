@@ -14,7 +14,9 @@ import {HA,LAM} from './saga.js'
 // Who speaks in 5: she does not say more to him than she must, where her
 // brother is dead by his hand.
 const TALKS = {brother:['friend','bound',null]}, SILENT = {brother:'dead'}
-const both = (text, when = {}) => [['Vy',text,{...when,...TALKS}],['Cắt',text,{...when,...SILENT}]]
+// `his`: where he would put it in other words: to listen for a signal is her work.
+const both = (text, when = {}, his = text) => [['Vy',text,{...when,...TALKS}],['Cắt',his,{...when,...SILENT}]]
+const carried = (who, when) => both(`Ca nô chở ${who} đi mất rồi. Tôi dò mãi, không thấy sóng nào.`,when,`Ca nô chở ${who} đi mất rồi. Ra tới bãi chỉ còn vệt nước.`)
 // Over so many seconds the city is gone, black lies between two pictures, and
 // it is black after the last; and how long the pictures of one chapter may
 // take together. A line that nobody has spoken stands just long enough to be read.
@@ -50,9 +52,9 @@ export const SCENES = {
     {id:'bench-nguyet',when:{engineer:'radio',...HA},...WARM,a:'bench-nguyet-a',about:[850,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Cô kỹ sư sóng an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
     {id:'bench-tin',when:{engineer:'power'},...WARM,a:'bench-tin-a',about:[940,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư điện an toàn rồi. Vừa đến nơi anh ấy đã vẽ lại lưới điện.')},
     {id:'cell-open',when:{engineer:['radio','power'],bombs:'clear'},...SAD,a:'cell-open-a',b:'cell-open-b',light:'away',about:[700,420],dust:[900,40,420,620],sound:'engine',lines:[
-      ...both('Ca nô chở anh kỹ sư điện đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'radio'}),
-      ...both('Ca nô chở kỹ sư Hà đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'power',...LAM}),
-      ...both('Ca nô chở cô kỹ sư sóng đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'power',...HA})]},
+      ...carried('anh kỹ sư điện',{engineer:'radio'}),
+      ...carried('kỹ sư Hà',{engineer:'power',...LAM}),
+      ...carried('cô kỹ sư sóng',{engineer:'power',...HA})]},
     {id:'cell-shut',when:{engineer:['radio','power'],bombs:'lost'},...SAD,a:'cell-shut-a',b:'cell-shut-b',light:'sway',about:[1000,300],sound:'creak',lines:[
       ...both('Anh kỹ sư điện bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'radio'}),
       ...both('Kỹ sư Hà bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'power',...LAM}),
