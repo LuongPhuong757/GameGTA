@@ -209,7 +209,7 @@ test('it is the home\'s line if all are late, and one\'s own if he alone is',()=
 // A home's line behind a tunnel: it takes in four megabytes before it says that it
 // is full, and lets out `bears` bytes a second, first come first served; the files,
 // the signs and the words of the game, all in one queue. Then `way` ms there and back.
-function home({bears,way=80,friends=4,asked=true,files=8,size=1e6,begins=Infinity,voices=0}){
+function home({bears,way=80,friends=4,asked=true,files=8,size=1e6,begins=Infinity,voices=0,again=false}){
   const c=clock(),queue=[],timers=[],words=[],loads=[]
   let held=0,free=0
   const put=(n,then)=>{held+=n;free=Math.max(free,c.t)+1000*n/bears;const at=free;queue.push([at,n,then])}
@@ -222,7 +222,8 @@ function home({bears,way=80,friends=4,asked=true,files=8,size=1e6,begins=Infinit
   }
   const line=createLine({now:c.now,later:c.later})
   const conn=()=>({far:true,ping(note=''){put(note.length+2,at=>c.due.push([at+way,()=>this.onPong?.(Buffer.from(note))]))}})
-  const room={begun:false,seats:[{conn:{far:false}},...Array.from({length:friends},()=>({conn:conn()}))]}
+  // `again`: the room has begun long ago, and its pages load the next chapter.
+  const room={begun:again,seats:[{conn:{far:false}},...Array.from({length:friends},()=>({conn:conn(),idle:again}))]}
   giveWay(line,{rooms:new Map([['A',room]])},{now:c.now,every:(fn,ms)=>{if(ms===1000||asked)timers.push([ms,fn])}})
   let left=friends*files
   for(let k=0;k<friends;k++){
@@ -231,7 +232,7 @@ function home({bears,way=80,friends=4,asked=true,files=8,size=1e6,begins=Infinit
     for(let i=0;i<4;i++)next()
   }
   for(let t=0;t<120000&&(left||t<begins+30000);t+=20){
-    if(t===begins){room.begun=true;for(let k=0;k<friends&&voices;k++)line.send(new Far(),Buffer.alloc(voices),true,1)}
+    if(t===begins){room.begun=true;for(const s of room.seats)s.idle=false;for(let k=0;k<friends&&voices;k++)line.send(new Far(),Buffer.alloc(voices),true,1)}
     for(const [ms,fn] of timers)if(t%ms===0)fn()
     if(t>=begins&&t%100===0){const at=c.t;put(700,out=>words.push([at-begins,out-at]))}
     c.run(20);step()
@@ -247,6 +248,8 @@ test('while the room waits the line is full and no fuller: the load takes no lon
     const begins=20000,was=home({...all,asked:false,begins,voices:1e6}),is=home({...all,begins,voices:1e6})
     assert.ok(was.worst(0,2000)>800,'before '+name+': '+was.worst(0,2000))
     assert.ok(is.worst(0,2000)<600,'first words '+name+': '+is.worst(0,2000)+' against '+was.worst(0,2000))
+    const later=home({...all,begins,voices:1e6,again:true})
+    assert.ok(later.worst(0,2000)<600,'at the next chapter '+name+': '+later.worst(0,2000))
     assert.ok(is.worst(3000,30000)<600,'then '+name+': '+is.worst(3000,30000)+' against '+was.worst(3000,30000))
   }
 })

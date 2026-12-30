@@ -55,7 +55,8 @@ export function stock(chapter, {film = null, voices = true, music = true, people
 const home = path => new URL(path,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
 const later = ms => new Promise(done => setTimeout(done,ms))
 
-/* `busy`: () => whether there is fighting: nothing is begun then. */
+/* `busy`: () => whether there is fighting: nothing is begun then. lay(paths,
+   first): `first` puts them before what still waits, which was the last chapter's. */
 export function createLarder({busy = () => false, get = path => again(home(path),{priority:'low',headers:{'X-Ahead':'1'}}).then(r => r.arrayBuffer()), rest = later} = {}) {
   const had = new Set(), queue = []
   let on = false
@@ -70,5 +71,10 @@ export function createLarder({busy = () => false, get = path => again(home(path)
     on = false
   }
   return {get left() { return queue.length+(on ? 1 : 0) },
-    lay(paths) { for (const p of paths) if (!had.has(p)) { had.add(p); queue.push(p) } return run() }}
+    lay(paths, first = false) {
+      const fresh = [...new Set(paths)].filter(p => !had.has(p) || first && queue.includes(p))
+      for (const p of fresh) { had.add(p); if (queue.includes(p)) queue.splice(queue.indexOf(p),1) }
+      queue.splice(first ? 0 : queue.length,0,...fresh)
+      return run()
+    }}
 }

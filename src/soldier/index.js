@@ -121,7 +121,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null,film:endless ? 0 : chapter.number})
   const score = voice.score = createScore({ctx:() => voice.bell?.() ?? null,wanted:() => voice.tunes?.() ?? true,chapter:endless ? 1 : chapter.number})
   // What will be heard and seen is laid in from the waiting room on (larder.js); `filmed`: the music of its film.
-  const larder = createLarder({busy:() => ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true,people:!endless,fine:!!ctx.kit})
+  const larder = createLarder({busy:() => !story?.now.done && ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true,people:!endless,fine:!!ctx.kit})
   speech.load = async () => {
     const {voices} = heard(), n = endless ? 1 : chapter.number
     // Those of the film first: it is the first that is heard.
@@ -417,7 +417,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   function play(dt) {
     const said = speech.due < SOONER || speech.soft
     // The next chapter's, once this one is over: before its card, while nobody fights.
-    if (story?.now.done && !stored && chapter.number < 10) { stored = true; larder.lay(stock(chapter.number+1,{...heard(),film:toneOf(chapter.number+1)})) }
+    if (story?.now.done && !stored && chapter.number < 10) { stored = true; larder.lay(stock(chapter.number+1,{...heard(),film:toneOf(chapter.number+1)}),true) }
     score.step(dt,{mood:keeper(dt,moodOf(feel(dt))),talk:!!story?.now.line || speech.busy || said,said,quiet:voice.radio?.()})
   }
   const dipped = [true,true]

@@ -67,8 +67,20 @@ test('one at a time; none is begun while there is fighting; one that fails holds
   await l.lay(['a','e'])
   assert.deepEqual(got.slice(4),['e'])
 })
+test('the next chapter\'s go before what the fights kept waiting of this one, its voices first of all', async () => {
+  const got = [], next = stock(10,{film:'walk',people:true})
+  assert.match(next[0],/^voices\/film-/)
+  assert.match(next[1],/^voices\/c10-/)
+  let free
+  const l = createLarder({rest:() => tick(),get:async p => { got.push(p); if (p === 'now') await new Promise(done => { free = done }) }})
+  const old = l.lay(['now','old-1',next[3],'old-2'])
+  await tick()
+  const all = l.lay(next,true)
+  free(); await old; await all
+  assert.deepEqual(got,['now',...next,'old-1','old-2'])
+})
 test('the page lays them in once it is ready, and the next chapter\'s once this one is over', () => {
   const page = readFileSync(new URL('../src/main.js',import.meta.url),'utf8'), game = readFileSync(new URL('../src/soldier/index.js',import.meta.url),'utf8')
   assert.match(page,/soldier\?\.speech\.load\(\)/)
-  assert.match(game,/story\?\.now\.done && !stored && chapter\.number < 10/)
+  assert.match(game,/story\?\.now\.done && !stored && chapter\.number < 10.*larder\.lay\(stock\(chapter\.number\+1,.*,true\)/)
 })
