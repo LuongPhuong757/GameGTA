@@ -150,7 +150,7 @@ test('every chapter can be played through, and is written as it should be', () =
   for (const [n,c] of chapters.entries()) {
     const {director,log,state,run} = stage(c)
     run(() => director.now.done)
-    assert.equal(log.length,state.played.filter(b => b.force).length,c.title)
+    assert.equal(log.length,state.played.filter(b => b.force && !b.force.after).length,c.title)
     assert.ok(c.number > (chapters[n-1]?.number ?? 0))
     // What it says comes next does.
     if (chapters[n+1]?.number === c.number+1) assert.equal(c.next,'Chương '+chapters[n+1].number+': '+chapters[n+1].title)

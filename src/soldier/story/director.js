@@ -164,6 +164,8 @@ export function lasts(who, text, more) {
 // `shields`: how many of a wave come behind a shield (../riot.js).
 // `roles`: what kinds of men may be among them (../roles.js).
 // `early`: so many seconds sooner than usual it is told where they come from.
+// `after`: they set out only so long after the beat has begun, that something
+// may be seen first; for a beat that does not last till they are down (`free`).
 export function forceFor({waves, shooters, skill, beside = 0, shields = 0, size = TEAM, roles = null, early = 0}, squad = 1, most = 8) {
   const more = Math.max(0,squad-1), team = Math.min(most,Math.round(size*teamOf(squad)/TEAM))-beside
   return {waves,team,...roles && {roles},...early && {early},...shields && {shields:Math.min(team-1,shields+Math.floor(more/2))},shooters:Math.max(1,Math.min(team,shooters+1+besides(squad))),
@@ -238,6 +240,8 @@ export function createDirector(chapter, world, random = Math.random) {
   const say = (...lines) => { now.queue.push(...told(lines)) }
   // What is said may also hang on whether there is more than one of them: a
   // line's `when` {many: 'yes'} or {many: null}. It is no fact, nor kept.
+  // For how long into the beat its men are held back (`after`), or 0.
+  let held = 0
   let many = null
   // The beat whose men have been told that there is nothing left to come for.
   let enough = -1
@@ -274,7 +278,8 @@ export function createDirector(chapter, world, random = Math.random) {
     if (b.kind === 'choose') Object.assign(now,{votes:{},sure:0,tally:null})
     // Under the clock of the one before there is no start of its own.
     if (b.save && !again && !(b.timed === true && !b.limit && now.limit > 0)) keep(at,b.back)
-    if (b.force) send(b,squad)
+    held = b.force?.after ?? 0
+    if (b.force && !held) send(b,squad)
   }
   // The men of a beat, and for how long there are more of them.
   function send(b, squad) {
@@ -360,6 +365,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) return
     now.clock += dt
     if (now.late) return
+    if (held && now.clock >= held) { held = 0; send(b,squad.length) }
     if (now.broken[b.quiet] || now.broken[b.without]) { if (b.without && b.force) world.ease?.(); now.stake = null; now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
     if (b.visit && now.limit > 0 && world.cleared?.(b.visit.name)) now.limit = 0
     if (now.riddle?.wait && world.won()) for (const r of riddles()) r.wait = false

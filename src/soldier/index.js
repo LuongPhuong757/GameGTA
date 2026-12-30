@@ -236,7 +236,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const held = story && friends.length ? createHeld({crew,foes,battle,say,marks,wrecks,fired,geo:motor.geo},{held:now => friends.map(f => f.held(now)).filter(Boolean),speaks:chapter.number !== 10}) : null
   // Who is to be brought out, and may be lost by the squad's own fire.
   const ward = story && chapter.ward ? createWard(ctx,chapter.ward,{motor,crew,foes,battle,marks,wrecks,fired,geo:motor.geo,say}) : null
-  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry})
+  const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry,seen:() => scene?.seen?.(story.now) ?? []})
   radar.read = () => [...breaks.marks(motor.position),...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...ward?.marks() ?? [],...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
