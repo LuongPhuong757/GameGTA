@@ -14,7 +14,8 @@ def lids(t, *when):
     """How far the eyes are shut: down in two pictures, up again in five. `when`: the seconds they begin at; never at a cut."""
     return max([0.]+[ease((t-w)/.085) if t < w+.10 else 1-ease((t-w-.10)/.20) for w in when if w <= t < w+.31])
 # How far a mouth is open for a line, picture by picture: the loudness of the voice that says it.
-SAID = dict(so=(0,0,0,0,1,1,3,4,2,6,7,5,4,5,5,4,5,6,5,4,4,6,5,2,0,0,0,0,0,0,0,0,0,0,0,2,5,4,2,2,5,3,3,1,2,4,9,9,6,3,0,0,0))
+SAID = dict(chao=(0,0,4,9,8,7,1,9,8,4,0,0,5,6,6,4,2,0,0,0,0,1,7,9,9,7,9,8,2,1,7,9,8,4,0,0,0,0,5,7,4,0,5,5,1,2,3,3,1,0,3,7,7,7,4,0),
+    lam=(0,1,1,9,7,9,9,8,2,5,4,3,5,6,4,5,2,7,6,3,1,0,0,0,0,0,0,0,0,0,0,0,0,6,3,1,1,7,6,2,0,1,6,9,9,5,1,0,0,0,6,7,4,1,0))
 def saying(line, t):  # a little before it is heard, and rounder than it is loud
     v = np.convolve(np.pad(np.array(SAID[line])/9.,4),[.2,.6,.2],'same'); return float(np.interp(t*24+4+.8,np.arange(len(v)),v,0,0))**.8
 def key(o, frame, **k):
@@ -68,9 +69,9 @@ def vy(players=1):
     v = Actor('vy',(0,.02,0),14,.955); v.bare(lambda p: (p[:,0] > -.005)&(p[:,0] < .080)&(p[:,1] < -.045)&(p[:,2] < 1.632)&(p[:,2] > 1.53),'worn'); mote = motes((-1.2,-.7,.9),(.9,1.2,1.7),60,.0005)
     chair = thing('metal_stool_01',(0,.05,0),0,tall=.47)
     def pose(f):
-        t = f/24; v.rest().play('f_sit_table_idle_relaxed_01',3+.45*t); v.lean(forward=9+1.0*math.sin(t*1.5)); v.sit(.47); glad = ease((t-3.2)/1.1)
+        t = f/24; v.rest().play('f_sit_table_idle_relaxed_01',3+.45*t); v.lean(forward=9+1.0*math.sin(t*1.5)); v.sit(.47); say = saying('chao',t-.55); glad = ease((t-3.3)/1.0)
         ear = v.spot('Head',(.0,0,0)); v.look((.13,-.60,1.02+.10*ease((t-1.2)/1.2)),.9,.5); side = v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]+[-.092,.085,-.025])
-        v.reach('R',np.array(side)+[-.060,-.010,-.085],elbow=(-.35,-.55,-1.),hand=(.10,.22,.97),palm=(1,.1,-.2)); v.curl('R',(14,16,20,26),12); v.reach('L',(.20,-.42,.775),elbow=(.9,.2,-.5),hand=(-.55,-.80,-.10),palm=(0,0,-1)); v.curl('L',(16,18,20,22),6); v.face(.45+.45*glad,.06,blink=lids(t,1.25,3.95),brows=.15+.15*glad).write(f); drifting(mote,f)
+        v.reach('R',np.array(side)+[-.060,-.010,-.085],elbow=(-.35,-.55,-1.),hand=(.10,.22,.97),palm=(1,.1,-.2)); v.curl('R',(14,16,20,26),12); v.reach('L',(.20,-.42,.775),elbow=(.9,.2,-.5),hand=(-.55,-.80,-.10),palm=(0,0,-1)); v.curl('L',(16,18,20,22),6); v.face(.45+.45*glad,.05+.55*say,blink=lids(t,1.25,3.95),brows=.15+.15*glad).write(f); drifting(mote,f)
         k = ease(t/5); w = np.array([-.52+.10*k,-1.88+.14*k,1.37-.03*k])+sway(t,.002); camera(f,w,(.13+.02*k,0,1.095),v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]))
     return dict(pose=pose,seconds=4.5,look=dict(ev=.35,bloom=.12))
 def stuff_of(r): c = r.choice([(.10,.03,.02),(.03,.05,.08),(.12,.11,.09),(.02,.02,.02),(.05,.08,.05),(.16,.10,.03)]); k = 'tape %.2f'%c[0]; return bpy.data.materials.get(k) or hard(k,(*c,1),.55)
@@ -90,8 +91,8 @@ def lam(players=1):
     v = Actor('lam',(0,.10,0),-8,1.); thing('wooden_stool_01',(0,.12,0),0,tall=.46); mote = motes((-.9,-.9,.85),(1.6,1.4,1.8),130,.0005)
     def pose(f):
         t = f/24; v.rest().play('m_sit_chair_idle_relaxed_01',5+t); v.lean(forward=13+.8*math.sin(t*1.4)); v.sit(.46); look_ = np.array([.20,-.75,.86]); up = ease((t-1.0)/1.2); v.look(look_*(1-up)+np.array([1.5,-1.1,1.30])*up,.85,.5,roll=6); e = np.array(v.eyes)-v.P0[v.at_['Head']]; ear, mouth = v.spot('Head',e+[-.094,.088,-.036]), v.spot('Head',e+[-.050,-.036,-.098]); x = np.array(ear)-np.array(mouth); x = x/np.linalg.norm(x); o = np.array(v.spot('Head',e+[-.2,.03,-.06]))-np.array(v.spot('Head',e+[-.1,.03,-.06])); z = o-x*(o@x); z = z/np.linalg.norm(z); M = np.stack([x,np.cross(z,x),z],1); mid = (np.array(ear)+np.array(mouth))/2-x*.012; q = Matrix(M.tolist()).to_quaternion(); phone.rotation_mode = 'QUATERNION'; key(phone,f,location=mid.tolist(),rotation_quaternion=q)
-        v.reach('R',mid+z*.050-x*.060+np.array([0,.0,-.045]),elbow=(-.45,-.35,-1.),hand=x*.75+np.array([.10,-.25,.55]),palm=-z); v.curl('R',(34,38,40,44),26); v.reach('L',(.24,-.40,.775),elbow=(1.,.1,-.4),hand=(-.35,-.93,-.12),palm=(-.1,0,-1)); v.curl('L',(14,22,28,32),12); say = saying('so',t+1.2); hears = ease((t-1.9)/1.2); v.face(.65+.45*hears,.06+.42*say,blink=lids(t,1.05,3.55),brows=.25+.1*hears).write(f); drifting(mote,f)
-        k = ease(t/4.5); w = np.array([.46-.10*k,-1.86+.12*k,1.56-.03*k])+sway(t,.002,2.); camera(f,w,(.06,0,1.0-.02*k),v.spot('Head',e))
+        v.reach('R',mid+z*.050-x*.060+np.array([0,.0,-.045]),elbow=(-.45,-.35,-1.),hand=x*.75+np.array([.10,-.25,.55]),palm=-z); v.curl('R',(34,38,40,44),26); v.reach('L',(.24,-.40,.775),elbow=(1.,.1,-.4),hand=(-.35,-.93,-.12),palm=(-.1,0,-1)); v.curl('L',(14,22,28,32),12); say = saying('lam',t+1.2); hears = ease((t-2.3)/1.2); v.face(.65+.45*hears,.06+.42*say,blink=lids(t,1.05,3.55),brows=.25+.1*hears).write(f); drifting(mote,f)
+        k = ease(t/4.5); w = np.array([.46-.10*k,-1.86+.12*k,1.56-.03*k])+sway(t,.002,2.); camera(f,w,(.06,0,1.0+.035*up),v.spot('Head',e))
     return dict(pose=pose,seconds=4.5,look=dict(ev=.12,bloom=.14))
 
 # ---- the squad ------------------------------------------------------------------------------
@@ -104,6 +105,7 @@ def ribbon(length=.55, wide=.035, color=(.42,.03,.025,1)):
     """A strip of cloth in the wind; → how to lay it at a time, from a point, along a way."""
     n = 28; T = [t for i in range(n-1) for t in ((2*i,2*i+1,2*i+3),(2*i,2*i+3,2*i+2))]; m = Net('ribbon'); m.tell(color=color,rough=.85); d = m.add('BsdfTranslucent'); d.inputs[0].default_value = color; x = m.add('MixShader'); x.inputs[0].default_value = .35; m.join(m.p.outputs[0],x.inputs[1]); m.join(d.outputs[0],x.inputs[2]); m.join(x.outputs[0],m.out.inputs[0]); o = mesh('ribbon',np.zeros((2*n,3)),T,mat=m.m); o.data.polygons.foreach_set('use_smooth',np.ones(len(T),bool)); q = o.modifiers.new('r','SUBSURF'); q.levels = q.render_levels = 1
     def lay(f, at_, way, fall=.35):
+        if o.data.shape_keys and f'{f}' in o.data.shape_keys.key_blocks: return   # laid twice it would fly twice as far
         t = f/24; way = np.array(way,float)/np.linalg.norm(way); side = np.cross(way,[0,0,1.]); u = np.linspace(0,1,n); P = np.array(at_)+np.outer(u*length,way)+np.outer(-fall*length*u*u*(1+.25*math.sin(t*2.2)),[0,0,1.])+np.outer(.055*u**1.1*np.sin(9*u-t*9.),side)+np.outer(.030*u*np.sin(13*u-t*12.+1),[0,0,1.]); tw = .5*np.sin(5*u-t*5)+.2; e = np.outer(np.cos(tw),[0,0,1.])+np.outer(np.sin(tw),side); V = np.stack([P-e*wide/2,P+e*wide/2],1).reshape(-1,3); k = o.shape_key_add(name=f'{f}',from_mix=False) if o.data.shape_keys else (o.shape_key_add(name='rest'),o.shape_key_add(name=f'{f}',from_mix=False))[1]; k.data.foreach_set('co',V.astype('f4').ravel())
         for g,v in ((f-1,0.),(f,1.),(f+1,0.)): k.value = v; k.keyframe_insert('value',frame=g)
     return lay
