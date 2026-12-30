@@ -50,7 +50,7 @@ const YARDS = [[['clear',null],2,[175,205]],['lost',3,[215,245]]].map(([bombs,wa
   ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, thuốc nổ là đổ.',{engineer:null}]]}))
 
 // Who that is who has the village to himself, before it matters.
-const WHOM = [['Cắt','Một tay súng mà giữ cả làng... Chỉ có Vạc.'],['Cắt','Tám năm ngồi cạnh tôi. Giờ anh ấy bắn cho bên kia.']]
+const WHOM = [['Cắt','Một tay súng mà giữ cả làng... Chỉ có Vạc.'],['Cắt','Tám năm ngồi cạnh tôi. Anh ấy bắn thì chẳng ai kịp nghe tiếng.']]
 // He who comes for the wounded, and what the squad is to do meanwhile.
 const TAKEN = [['anh ấy',LAM],['cô ấy',HA]].flatMap(([him,when]) => [['Người lái thuyền','Để tôi dìu '+him+' ra thuyền. Anh qua cầu, xuống núi đi!',{...when,boatmen:'saved'}],['Vy','Ca nô tới rồi, người ta dìu '+him+' ra. Anh qua cầu, xuống núi đi!',{...when,boatmen:['lost',null]}]])
 
@@ -163,9 +163,9 @@ export const six = {
       ['Hà','Lâm viết ba, tôi cãi rồi. Phải là...',HA],
       ['Vạc','Đứa vừa bắn, tôi hạ rồi. Cái sân này để tôi giữ.',{vac:'asked'}],
       ['Vy','Cắt, Khôi đang chạy ra cầu!']]},
-    ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,rival:'wait',goal:'Chọn đi, '+name+' mất máu nhiều',options:[
+    ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,rival:'wait',goal:'Chọn: ở lại cứu '+name+', hay đuổi theo Khôi',options:[
       {id:'stay',title:'Ở lại cứu '+name,text:'Băng cho '+him+', giữ sân đến khi thuyền vào. Khôi sẽ thoát, và trút giận lên đường về thành phố.',facts:{[fact]:'alive',khoi:'free'}},
-      {id:'go',title:'Đuổi theo Khôi',text:'Ông ta đang nhắm đến Vy, đuổi theo thì may ra chặn được. '+name+' sẽ không qua khỏi.',facts:{[fact]:'dead',khoi:'hurt'}}]})),
+      {id:'go',title:'Đuổi theo Khôi',text:'Ông ta đang nhắm đến Vy. Bắn trúng thì lính của ông ta sẽ rối, cô ấy có thêm giờ. Nhưng '+name+' sẽ không qua khỏi.',facts:{[fact]:'dead',khoi:'hurt'}}]})),
 
     // His guard first, who are to keep them in the court while he gets away.
     {kind:'fight',save:true,cut:true,when:{court:'go'},limit:[185,215],goal:'Phá toán cận vệ chặn đường',gift:{kind:'grenade',id:'six-g'},force:{waves:2,size:4,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[
@@ -197,7 +197,7 @@ export const six = {
     {kind:'talk',cut:true,rival:'laid',mood:'sorrow',place:'grave',on:BOOK,prop:'notebook',till:true,lines:[
       [null,'',null,{for:2.5}],
       ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.',{vac:'asked'}],
-      ['Cắt','Vạc nằm dưới chân cầu. Một phát từ sau lưng, súng còn chưa hạ.',{vac:'obeyed'}],
+      ['Cắt','Vạc nằm dưới chân cầu. Cận vệ của Khôi bắn từ sau lưng. Súng anh ấy còn chưa hạ.',{vac:'obeyed'}],
       ['Cắt','Viên trúng Lâm cũng là của anh ấy.',{vac:'obeyed',...LAM}],
       ['Cắt','Viên trúng Hà cũng là của anh ấy.',{vac:'obeyed',...HA}]]},
     {kind:'use',save:true,rival:'laid',mood:'sorrow',goal:'Nhặt cuốn sổ của Vạc',place:'grave',prop:'notebook',till:true,time:3,within:2.6},
@@ -208,7 +208,7 @@ export const six = {
       ['Cắt','"Ba mươi mét. Gió lặng. Trượt. Để lại súng lục."'],
       [null,'',null,{for:3}],
       // Said once in plain words: who it was, that he meant to miss, and what the pistol was for.
-      ['Cắt','Là anh ấy bắn. Cố tình trượt, rồi để lại khẩu súng đầy đạn.'],
+      ['Cắt','Ba mươi mét, lặng gió, mà Vạc trượt. Anh ấy cố ý, rồi để súng lại cho tôi.'],
       [null,'',null,{for:2}],
       ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"',{vac:'asked'}],
       ['Cắt','Sổ của anh ấy, dòng cuối: "Hai mươi lăm mét. Gió lặng. Theo lệnh."',{vac:'obeyed'}],
@@ -219,7 +219,10 @@ export const six = {
       ['Cắt','Vy, cô ra khỏi đó chưa?',{court:'go'}]]},
 
     {kind:'talk',cut:true,lines:[
-      ['Vy','Chưa. Tôi đang đọc nốt số đo vào băng, cả tên người ký. ...Khoan, có người ngoài cửa.'],
+      ['Vy','Chưa. Tôi đang đọc nốt số đo vào băng, cả tên người ký. ...Khoan, có người ngoài cửa.',{court:'stay'}],
+      // What it was good for that he went after him: she had the time, and in 7 they have changed no codes.
+      ['Vy','Ông ta ngã, lính rối cả lên. Nhờ thế tôi đọc kịp hết tên người ký vào băng.',{court:'go'}],
+      ['Vy','...Khoan, có người ngoài cửa.',{court:'go'}],
       ['Cắt','Ra bằng lối sau, Vy! Tôi xuống núi ngay.'],
       ['Vy','Cắt, nếu tôi mất sóng...']]}
   ]

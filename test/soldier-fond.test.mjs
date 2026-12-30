@@ -90,7 +90,7 @@ test('his last words wait till the shooting is over, but not for ever', () => {
 // ---- the people ---------------------------------------------------------------------
 test('told of before they are met: the seven, six o\'clock, the brother and his roof, the coffee, the tune', () => {
   for (const rolls of ways[1]) for (const pick of [0,1]) {
-    const {said} = play(one,{},{rolls,pick}), at = re => said.findIndex(l => re.test(l.text)), order = [/số bảy nào cũng gạch hai gạch/,/lúc sáu giờ/,/"Ăn sáng chưa\?"/,/thằng Út/,/Là Lâm,/]
+    const {said} = play(one,{},{rolls,pick}), at = re => said.findIndex(l => re.test(l.text)), order = [/số bảy nào cũng gạch hai gạch/i,/lúc sáu giờ/,/"Ăn sáng chưa\?"/,/thằng Út/,/Là Lâm,/]
     const found = order.map(at)
     assert.ok(found.every((k,n) => k >= 0 && k > (found[n-1] ?? -1)),found.join())
     assert.equal(said.findIndex(l => /Lâm/.test(l.text)),found.at(-1),'no name before she knows the voice')

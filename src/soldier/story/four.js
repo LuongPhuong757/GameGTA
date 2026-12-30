@@ -121,7 +121,7 @@ export const four = {
     ...SETS.map((s,k) => ({kind:'solve',save:true,watch:true,roll:['set',k],riddle:'cipher',level:3,limit:[150,180],goal:'Giải mã xem cuốn sổ giấu ở đâu',place:'set',prop:'case',on:s.on,panel:'sheet',panelProp:'panel',panelOn:s.sheet,lines:[
       ['Vy','Máy ghi chỗ giấu bằng mã. Bảng khoá treo ở phía '+(k ? 'đông' : 'tây')+', cách đó một đoạn.']],
       stake:{name:'Mã chỗ giấu sổ',won:'Có trọn cuốn sổ làm bằng chứng, và biết ca gác ở chương sau.',lost:'Sổ cháy còn nửa cuốn. Chương sau có thêm một tốp lính chờ bạn.',later:'chương 5, 8, 9'},
-      fail:{facts:{book:'lost'},lines:[['Vy','Máy tự khoá rồi! Khoan... có khói kìa. Chúng tìm mãi không ra cuốn sổ nên đốt luôn chỗ đó!']]}})),
+      fail:{facts:{book:'lost'},lines:[['Vy','Máy tự khoá, mà chỗ giấu hiện ra cho cả bọn chúng rồi! Khói kìa, chúng đọc xong là đốt!']]}})),
     // Someone goes by beyond the houses, and has seen him.
     {kind:'talk',when:{book:null},tune:'ut',lines:[['Cắt','Có ai đang huýt sáo sau dãy nhà. Đứng im đã.',null,{for:4.3}]]},
     {kind:'talk',lines:[
@@ -151,7 +151,7 @@ export const four = {
       [null,'',null,{for:3.6}]]},
     {kind:'talk',when:{kyoto:null},gift:{kind:'cover',id:'four-still'},facts:{kyoto:'quiet'},lines:[
       ['Vy','Anh đi êm quá, nửa trại của chúng còn đang ngủ. Lúc ra sẽ bớt hẳn một toán.',{book:'read'}],
-      ['Vy','Chỉ toán đốt sổ biết anh ở đây, nửa trại kia chưa hay. Lúc ra sẽ bớt hẳn một toán.',{book:'lost'}]]},
+      ['Vy','Toán đốt sổ chưa kịp gọi ai thì anh hạ hết rồi. Lúc ra sẽ bớt hẳn một toán.',{book:'lost'}]]},
 
     // Who let him go by the device comes round the corner, and stands before him.
     ...HIDES.map((h,k) => ({kind:'talk',cut:true,spares:true,tune:'ut',roll:['hide',k],goal:'Đứng yên',place:'soldier',on:h.brother.stand,lines:[
@@ -208,18 +208,19 @@ export const four = {
     {kind:'talk',cut:true,when:{book:'read'},lines:[
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
     {kind:'talk',when:{brother:'friend'},lines:[
-      ['Vy','Út vừa nhắn: hai kỹ sư từng đo cùng Lâm đang bị giam trên Đảo San Hô, giữa cửa sông.'],
+      // Why those two, and why now: with the ledger out they are the last who measured.
+      ['Vy','Út nhắn: lộ cuốn sổ, chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô.'],
       ['Cắt','Cậu ấy còn ở trong đó à?'],
       ['Vy','Nó nói ở lại thì giúp được nhiều hơn. ...Tôi có cản được nó bao giờ đâu.']]},
     {kind:'talk',when:{brother:'bound'},tune:'ut',lines:[
       ['Cắt','Kênh của chúng có tiếng huýt sáo.',null,{for:4}],
       ['Vy','Chúng cởi trói, rồi đánh nó. ...Ít nhất nó còn sống.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
-      ['Vy','Hai kỹ sư từng đo cùng Lâm đang bị giam trên Đảo San Hô, giữa cửa sông. Cứu họ trước.']]},
+      ['Vy','Lộ cuốn sổ rồi, chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Đi ngay.']]},
     {kind:'talk',when:{brother:'dead'},lines:[
       ['Cắt','Trong áo cậu ấy có phong bì tiền. Ngoài ghi: "Lợp mái".'],
       [null,'',null,{for:4}],
-      ['Vy','Hai kỹ sư đo cùng Lâm bị giam trên Đảo San Hô, giữa cửa sông.'],
+      ['Vy','Lộ cuốn sổ rồi. Chúng sẽ bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô.'],
       ['Vy','Cứu họ đi.']]}
   ]
 }

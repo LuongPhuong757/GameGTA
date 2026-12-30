@@ -70,7 +70,7 @@ const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện
 const both = (id, more) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:LEFT[id],
   lines:[...QUARTERS[id].fell,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
   open:[...rest(id).map(k => ({id:k,lines:QUARTERS[k].fell})),{id:'power',lines:[['Cắt','Đèn Tổng hành dinh tắt hết rồi! Khóa điện nhả ra, cổng tây đang mở.']]}],
-  count:[[['Khôi','Bẻ từng ngón tay trước, rồi mới đến cánh tay. Bài đó tôi dạy.']]],...more})
+  count:[[['Khôi','Đánh từ ngoài vào. Bài đó tôi dạy cậu trên sân thượng.']]],...more})
 
 export const nine = {
   title:'Tổng hành dinh', number:9, left:'Còn 4 giờ', next:'Chương 10: Tháp Eiffel', post:'h', base:HQ, outposts:OUTPOSTS, from:[-588,430], dark:true, knows:['grenade','rocket'],

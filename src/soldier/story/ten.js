@@ -54,8 +54,8 @@ const HAS = [...some(PAPERS).map(([names,when]) => said([ALWAYS,...names],when))
 const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['near',null]}],
   ['Vy','Họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['wary','gone']}],
-  ['Vy','Bản tin đó là: không còn ai ở lại. Giọng tôi đọc thì cả nước mới tin.'],
-  ['Vy','Tôi vừa lấy trộm được bộ đàm của tên gác. Nói nhanh nhé. Anh có gì trong tay?'],
+  ['Vy','Bản tin đó là: không còn ai ở lại. Tôi đọc thì cả nước tin. Đài đọc thì họ còn hỏi lại.'],
+  ['Vy','Tên gác bỏ quên bộ đàm ngay cạnh chân tôi. Nói nhanh nhé. Anh có gì trong tay?'],
   ...HAS,
   // The plainest of all, and out of the lorry of chapter 1.
   ['Cắt','Thêm tờ phiếu giao thùng: "Đặt quanh trạm đo, đợi lệnh".',{family:'lost'}],
@@ -175,8 +175,8 @@ const beats = [
     ['Cắt','Giờ tôi hỏi. Sao thầy để tôi khiêng một cỗ quan tài rỗng?'],
     ['Khôi','Đại tá mà đuổi cả thành phố đi thì phải ra tòa. Người chết thì không.'],
     ['Cắt','Còn tờ báo cáo? Sao lại là tổ tôi ký?'],
-    ['Khôi','Vì các cậu không bao giờ hỏi. Tôi dạy các cậu thế mà.'],
-    ['Cắt','Còn thành phố này? Sao thầy bán?'],
+    ['Khôi','Vì tôi dạy các cậu rồi: giấy thầy đưa thì cứ ký.'],
+    ['Cắt','Bốn mươi người. Thầy đổi tám triệu người lấy bốn mươi?'],
     // The lamp and the forty he has told already, in chapter 9.
     ['Khôi','Vợ con bốn mươi người đó, chỉ Hoàn Cầu nuôi. Rồi họ đòi trả bằng một thành phố.'],
     ['Khôi','Đèn bến là tôi tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
@@ -220,7 +220,7 @@ const beats = [
     ['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.'],['Vy','Tên đầu tiên: Cắt.'],SILENT(2)]},
   {kind:'talk',cut:true,lines:[['Cắt','Cửa nào có vòng phấn là do tôi khoanh. Cứ ở yên trong nhà, tôi tự đến gõ.']]},
 
-  heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',WITH],['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!',{...GONE,air:'all'}],
+  heard('far',{proof:MANY,signal:'strong'},[['Vy','Kênh nào cũng có người gọi vào, Cắt. Cả nước nghe thấy rồi.',WITH],['Vy','Kênh nào cũng có người gọi vào, Cắt. Cả nước nghe thấy rồi.',{...GONE,air:'all'}],
     ['Vy','Cả nước đang nghe. Không ai chối được nữa. Cả anh.',{...GONE,air:'hide'}]]),
   heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Giấy tờ có đủ, mà sóng yếu quá. Chỉ mấy khu phố nghe được.']]),
   heard('near',{proof:FEW,signal:'strong'},[['Vy','Cả nước nghe được... mà họ hỏi giấy tờ đâu. Nhiều người tắt máy rồi.']]),
@@ -229,7 +229,7 @@ const beats = [
   // How it ends: seen from the grating, by who comes up the avenue.
   {kind:'go',save:true,goal:'Ra lưới sắt phía đông, xem ai đã nghe thấy',place:'rail',on:RAIL,within:1.7,aloft:true},
   last('truth',{reach:'far',air:'all'},[
-    ['Vy','Nhìn xuống kìa, Cắt! Đèn... Họ đang kéo về chân tháp!'],
+    ['Vy','Một ngọn. Hai ngọn. ...Cắt, tôi đếm không kịp nữa.'],
     ['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.',LAM],['Cắt','Để họ tìm. Tôi còn phải khai chuyện của Lâm nữa.',HA]]),
   last('truth',{reach:'far',air:'hide',...GONE},[
     ['Vy','Nhìn xuống kìa. Đèn... Họ đang kéo về chân tháp.'],['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],
