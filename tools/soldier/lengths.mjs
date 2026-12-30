@@ -25,7 +25,7 @@ import {GUARDS} from '../../src/soldier/story/eiffel.js'
 
 // Metres a second: at a run where no one is about, going from cover to cover,
 // unseen; by car, with the bends; and how much longer the way is than a line.
-const RUN = 7.5, WARY = 5, SNEAK = 2.4, CAR = 19, BEND = 1.25, DRIVE = 380, BOARD = 14
+const RUN = 7.5, WARY = 5, SNEAK = 2.4, LOW = 3.9, CAR = 19, BEND = 1.25, DRIVE = 380, BOARD = 14
 // Till a team is there to be shot at once it has set out; seconds for one of
 // them by a good shot: finding him, and the rounds into him, two in five on
 // the mark; more for one behind a shield, or up a tower.
@@ -34,7 +34,7 @@ const COME = 7, FIND = 3.5, HIT = 45/.13*.42, PLATE = 4, HIGH = 9
 const RIDDLE = {radio:[0,60,75],cipher:[0,60,85,100],locks:[0,60,80],bomb:[0,45,75,95],grid:[0,55,95,130],safe:[0,60,80]}
 // Those who watch and are not to be woken, by the team; a house: the way
 // there, and what each of its rooms takes besides the men.
-const GUARD = 12, INDOORS = 60, CORNER = 5
+const GUARD = 12, PASS = 11, INDOORS = 60, CORNER = 5
 // Khôi's parts, and those of the three of the old squad, by their chapter.
 const CELL = 16, TNT = 12, BOSS = [0,45,60,75], RIVAL = {3:[0,55,65],6:[0,60,60],8:[0,55,60]}, TANK = 70
 
@@ -82,6 +82,8 @@ export function lengths(number) {
       else if (b.kind === 'use') work = travel+b.time
       // From one to the next, and what men there are about.
       else if (b.kind === 'wipe') { let [x,z] = at ?? b.spots[0].on, long = 0; for (const {on} of b.spots) { long += Math.hypot(on[0]-x,on[1]-z); [x,z] = on } work = long*BEND/WARY+b.spots.length*b.time+(b.visit ? 22 : 0)+extra; end = [x,z] }
+      // From door to door behind them, and in each till they are by.
+      else if (b.kind === 'hide') { let [x,z] = at ?? b.spots[0].on, long = 0; for (const {on} of b.spots) { long += Math.hypot(on[0]-x,on[1]-z); [x,z] = on } work = long*BEND/LOW+b.spots.length*(b.time+PASS); end = [x,z] }
       else if (b.kind === 'fight') work = fight+extra
       else if (b.kind === 'hold') work = travel+fight
       else if (b.kind === 'boss') work = (RIVAL[number] ?? BOSS)[b.phase]
@@ -112,6 +114,8 @@ export function lengths(number) {
       if (!task && small) { left = Infinity; continue }
       if (!task || !(small || b.timed)) { close(); task = {k,b,work:0,task:0,parts:0,tight:Infinity,least:LEAST} }
       if (plain(b)) task.least = SOON
+      // A search with nobody about, which may be shorter: as long as it says itself.
+      if (b.kind === 'wipe' && b.least) task.least = b.least
       task.work += work; task.task += clock-was; task.parts++; task.clock = b.timed ? clock : clock-was
       if (b.limit) task.limit ??= [b.limit].flat().map(s => Math.round(s*(b.alone ?? ALONE[b.kind] ?? ALONE.other))).join('-')
       if (left < Infinity) task.tight = Math.min(task.tight,left)

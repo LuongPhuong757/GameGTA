@@ -23,6 +23,11 @@
 // `yaw`, and go on to each of the others once so much of the beat's time is
 // gone. The beats that name the same one share it. They are as good as
 // `cleared` when down, and else walk off to `away` once the last of these is over.
+// Or, in place of the clock, `legs`: [{id, on: [x, z], way, near, from}, ...], a street
+// they go up and down at a trot, by one door after another ('hide', director.js):
+// for the first that is not done with yet they stand at z `from`, and come by,
+// `way` 1 to the south and -1 to the north, once someone is as `near` to it as that. `passed` tells
+// when all of them are by. Nobody is seen who stands in an open door (refuge.js).
 //
 // Those who hold a place that is locked up (story/locks.js) are there before
 // any beat asks for them, `ahead`: [{place, at: {x, y, z, ...}, captors or
@@ -34,6 +39,7 @@ import {berths,room} from './few.js'
 import {createCrew,strength} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
 import {keepers,posts,strollers} from './story/houses.js'
+import {sheltered} from './story/refuge.js'
 
 // Seconds out of sight till they search, how long and how far about; how far
 // off they are dropped; how near captors are put there; how far a shot is
@@ -46,12 +52,18 @@ const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFA
 const CALL = 140
 const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
+// From door to door: how far beyond one of them they are by; from how far
+// off they turn back at the sound of a door; how far from anyone they are put
+// there; how long nobody at all may be about; and how long it takes them by an
+// open door at the very most.
+const BY = 10, CREAK = 18, OFF = 34, NOBODY = 12, PAST = 40
+
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
   // Of a place's men, who are down by now; and when it is looked at again.
   const lost = new Map(), tries = new Map()
   let ahead_ = []
-  let at = -2, wait = 0, clock = 0, last = null, turn = 0
+  let at = -2, wait = 0, clock = 0, last = null, turn = 0, none = 0
   // Teams that had met him and were not all down when he fell: he meets them
   // again, whole, though the story has gone on to another beat since.
   let owed = []
@@ -184,13 +196,33 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
   // Those who go from house to house by the clock.
   let whole = 0
-  function visitors(v, shields, n) {
-    const [x,z] = v.ends[0], places = Array.from({length:n},(_,k) => ({x:x-(k%2)*2.2,z:z+Math.floor(k/2)*2.4,yaw:v.yaw}))
+  const due = (v, now) => v.legs?.find(l => !now.broken[l.id])
+  function visitors(v, shields, n, now) {
+    const leg = due(v,now), first = v.legs ? [v.ends[0][0],leg?.from ?? v.away[1]] : v.ends[0], [x,z] = v.legs && crew.off(...first) < OFF ? v.away : first, places = Array.from({length:n},(_,k) => ({x:x-(k%2)*2.2,z:z+Math.floor(k/2)*2.4,yaw:v.yaw}))
     if (plain(v.name,places)) return null
     yieldTo(n)
     return raise(places,{visit:v,ends:v.ends.map(([x,z]) => [x,z]),shields})
   }
-  function rounds(t, now) {
+  // Up and down before the doors, and by each of them once someone is at it.
+  function pass(t, now, beat) {
+    const {visit:v} = t, men = alive(t), leg = t.off ? null : due(v,now), at = m => m.march.position.z, far = m => (at(m)-leg.on[1])*leg.way
+    if (!men.length) return
+    if (t.leg !== leg?.id) Object.assign(t,{leg:leg?.id,going:false,past:null})
+    if (leg && !t.going && beat?.kind === 'hide') t.going = now.door ? men.every(m => far(m) < -CREAK) : Math.abs(at(men[0])-leg.from) < 3 && crew.off(...leg.on) < leg.near
+    if (!t.going || !now.door) t.went = clock
+    // One of them caught on something must not keep anybody in there for ever.
+    if (leg && t.going && (men.every(m => far(m) > BY) || clock-t.went > PAST)) t.past = leg.id
+    const x = leg ? v.ends[0][0] : v.away[0], z = leg ? t.going ? leg.on[1]+leg.way*(BY+8) : leg.from : v.away[1]
+    if (t.aim !== z) { t.aim = z; for (const m of men) m.way = null }
+    for (const [k,m] of men.entries()) {
+      const q = m.march.position, u = x-(k%2)*2.2, w = z+Math.floor(k/2)*2.4
+      m.trot = true
+      if (Math.hypot(u-q.x,w-q.z) > 1.5) { if (!m.way && !m.halt && m.wait <= 0) m.way = ground.route(q.x,q.z,u,w,7000) ?? [u,w] }
+      else if (!m.halt && !m.way) m.turn = v.yaw
+    }
+  }
+  function rounds(t, now, beat) {
+    if (t.visit.legs) return pass(t,now,beat)
     const {visit:v} = t, men = alive(t), lead = men[0]
     if (!lead) return
     whole = Math.max(whole,now.limit ?? 0)
@@ -294,8 +326,11 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     t.mode = 'chase'
     t.t = 0
     t.home.chase = !t.place || !!t.roams
+    // Lost again, they begin with that door anew.
+    t.going = false
+    t.aim = null
     if (t.home.chase) Object.assign(t.home,{x:where.x,z:where.z})
-    for (const m of alive(t)) Object.assign(m,{calm:false,halt:false,turn:null,aim:false,way:null,wait:0,aware:Math.max(m.aware ?? 0,.2)})
+    for (const m of alive(t)) Object.assign(m,{calm:false,halt:false,turn:null,aim:false,way:null,wait:0,trot:false,aware:Math.max(m.aware ?? 0,.2)})
     if (!again) tell('Bị phát hiện',t.place ? 'Hạ bọn canh giữ' : 'Hạ cả tốp, hoặc chạy khỏi tầm mắt chúng','wave')
     return true
   }
@@ -346,12 +381,14 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     }
   }
   // How sure each is; whether the team goes for him.
-  function watch(t, dt, loud) {
+  function watch(t, dt, loud, now, beat) {
     for (const m of alive(t)) {
       const p = m.march.position, d = crew.off(p.x,p.z)
       let rate = 0, where = null
       for (const c of crew.up()) {
-        const {position:q,velocity:v} = c, n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
+        const {position:q,velocity:v} = c
+        if (sheltered(now,beat,q.x,q.z)) continue
+        const n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
         if (n > rate) { rate = n; where = {x:q.x,z:q.z} }
       }
       const s = t.doubt.get(m) ?? {v:0,calm:0,t:0,last:null}
@@ -388,6 +425,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     guard(t,place)
   }
   const patrols = {teams,cleared,shown,
+    // Which door those of that name are by; null for none yet, and undefined
+    // while there is nobody at all to wait for.
+    passed(name) { const t = teams.find(t => t.visit?.name === name); return t ? t.past ?? null : none > NOBODY ? undefined : null },
     get ahead() { return ahead_ },set ahead(list) { ahead_ = list },
     // The house they keep has been broken into: all of them are up, and those
     // who are outside come in after him.
@@ -431,7 +471,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       for (const t of [...teams]) {
         if (t.place && (t.place === beat?.bar?.name || ahead_.some(o => o.place === t.place || o.place === t.of))) t.beat = at
         const along = t.visit && beat?.visit?.name === t.visit.name
-        if (along) t.beat = at
+        if (along) { t.beat = at; t.visit = beat.visit }
         else if (t.visit && t.mode === 'walk') t.off = true
         const p = alive(t)[0]?.march.position ?? (t.yet.length ? t.last ?? t.home : null), d = p ? crew.off(p.x,p.z) : Infinity
         if (d > GONE && !along || t.place && d > FIELD && t.mode !== 'chase' || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side && !t.visit) spent.delete(t.key); drop(t) }
@@ -450,7 +490,8 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (t) { t.owed = owed.shift(); wait = 6 }
       }
       const v = beat?.visit
-      if (v && !cleared.has(v.name) && !teams.some(t => t.visit?.name === v.name) && ground.ready && !later(v.name) && crew.off(v.ends[0][0],v.ends[0][1]) < CALL) visitors(v,beat.shields,size(beat.size))
+      if (v && !cleared.has(v.name) && !teams.some(t => t.visit?.name === v.name) && ground.ready && !later(v.name) && crew.off(v.ends[0][0],v.ends[0][1]) < CALL) visitors(v,beat.shields,size(beat.size),now)
+      none = v?.legs && !cleared.has(v.name) && !teams.some(t => t.visit?.name === v.name) ? none+dt : 0
       if (beat?.patrol && ground.ready && wait <= 0 && !busy() && !foes.hunters) {
         const mine = teams.filter(t => t.beat === at && !t.place && !t.side && !t.visit && !t.owed).length, key = at+':'+mine
         const n = [...spent].filter(k => k.startsWith(at+':') && !k.includes('side')).length
@@ -473,7 +514,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         relieve(t,dt)
         if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
         if (t.mode === 'chase') chase(t,dt)
-        else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') t.visit ? rounds(t,now) : walk(t) }
+        else { watch(t,dt,loud,now,beat); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') t.visit ? rounds(t,now,beat) : walk(t) }
         if (was !== 'chase' && t.mode === 'chase') t.since = clock
       }
       signs()

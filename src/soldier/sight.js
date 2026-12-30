@@ -12,9 +12,11 @@ const VIEWS = {
   throw:[.56,.30,2.9,56],move:[.42,.16,3.05,54],sprint:[.34,.14,3.35,60],ready:[.52,.15,2.35,52],sights:[.47,.13,1.32,37],down:[0,.55,4.3,54]}
 
 export function createSight(camera, motor, ctx, arms) {
-  const lens = {look,reset,update,face(){},yaw:0,pitch:0,focus:3,flight:0,speed:0,assist:false,still:true,rise:0,arm:3,close:false}
+  const lens = {look,reset,update,face(){},yaw:0,pitch:0,focus:3,flight:0,speed:0,assist:false,still:true,rise:0,arm:3,close:false,peep:null}
   const pivot = new Vector3(), way = new Vector3(), right = new Vector3(), up = new Vector3(), eye = new Vector3(), side = new Vector3(), to = new Vector3()
   const now = [...VIEWS.move]
+  // How far he is behind a door that stands ajar (story/refuge.js), and which: `peep`, {x, y, z, yaw}.
+  let door = null, ajar = 0
   let zoom = 1, height = 0, arm = 3, sway = 0, kickYaw = 0, kickPitch = 0, bob = 0, shoulder = 1, hand = 1, settled = 0
   // The street is no solid of the city's (camera.js): the eye keeps over it.
   function cast(a, b, r) {
@@ -130,6 +132,22 @@ export function createSight(camera, motor, ctx, arms) {
     // So close that he would fill the picture, he is left out of it.
     lens.close = arm < .62
     if (arms.scoped && !lens.fallen) through(dt,p,ground)
+    else if (lens.peep || ajar) behindDoor(dt)
+  }
+  // Out through the gap, which he can turn in only so far.
+  const GAP = 1.05
+  function behindDoor(dt) {
+    if (lens.peep && !lens.fallen) {
+      door = lens.peep
+      const off = Math.atan2(Math.sin(lens.yaw-door.yaw),Math.cos(lens.yaw-door.yaw)), k = 1-Math.exp(-9*dt)
+      lens.yaw += (clamp(off,-GAP,GAP)-off)*k
+      lens.pitch += (clamp(lens.pitch,-.3,.35)-lens.pitch)*k
+    }
+    ajar += ((lens.peep && !lens.fallen ? 1 : 0)-ajar)*(1-Math.exp(-8*dt))
+    if (ajar < .01 && !lens.peep) { ajar = 0; return }
+    camera.position.lerp(eye.set(door.x,door.y,door.z),ajar)
+    camera.updateMatrixWorld()
+    lens.close ||= ajar > .4
   }
   // His own eye at the scope. It never lies quite still, less so on his feet;
   // while he holds his breath it nearly does.

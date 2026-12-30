@@ -8,7 +8,7 @@ import {out} from '../src/soldier/posts.js'
 import {chapterOf} from '../src/soldier/story/chapters.js'
 import {spoken} from '../src/soldier/story/director.js'
 
-const lines = (n, facts = {}) => chapterOf(n).beats.flatMap(b => spoken([...b.lines ?? [],...(b.at ?? []).map(a => a[1])],facts)).map(l => l[0]+': '+l[1])
+const lines = (n, facts = {}) => chapterOf(n).beats.flatMap(b => spoken([...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...(b.spots ?? []).flatMap(s => s.lines ?? [])],facts)).map(l => l[0]+': '+l[1])
 test('as many as are said, on the side of the tent towards the desk, clear of the ground', () => {
   // Each cap by where its middle is; the cords and the three bulbs are boxes.
   const tops = [], cords = hung(WALL,(x,y) => tops.push([x,y])), parts = [...tops.map(([x,y]) => [x,y-.03,-.075,.33,.33]),...cords.filter(p => p[1] < 2)]

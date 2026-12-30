@@ -16,7 +16,7 @@
 // those who come along wait there; `shells`, seconds between two of the
 // enemy's shells about the squad; `burns`, a fire at its place, or
 // at these [x, z] from it.
-import {BREAKS,DESK,DRAIN,HORNS,HQ,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
+import {BREAKS,DESK,DRAIN,HORNS,HQ,KEPSAKES,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './nine-scene.js'
 
@@ -34,6 +34,11 @@ const WHO = {
 const KINDS = ['brother','boatmen','folk']
 // What one of those who live says over the radio, or else he himself.
 const COMPANY = (theirs, his = theirs) => [['Lâm',theirs,{lam:'alive'}],['Hà',theirs,{ha:'alive'}],['Cắt',his,{lam:['dead',null],ha:['dead',null]}]]
+// What he tells of the forty: at their names, at the sheet about the lamp, at the book.
+const TOLD = [
+  [['Cắt','Danh sách đêm lụt. Đủ bốn mươi cái tên, ông ta viết tay.'],['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.']],
+  [['Cắt','Tờ lệnh gốc: ngắt đèn bến số bốn.'],['Khôi','Đêm đó điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu họ. Vẫn mất cả bốn mươi.']],
+  [['Cắt','Sổ gửi tiền cho vợ con họ. Tháng nào cũng đủ bốn mươi nhà.'],['Cắt','Sao hồi đó thầy không nói?'],['Khôi','Có ai hỏi đâu, Cắt.']]]
 // One vote for every company there can be, and none where there is no one.
 const votes = Array.from({length:8},(_,n) => KINDS.filter((_,k) => n >> k&1)).map(some => {
   const when = Object.fromEntries(KINDS.map(k => [k,(some.includes(k) ? THERE : NOT)[k]]))
@@ -63,9 +68,7 @@ const first = id => ({kind:'break',save:true,when:{wing:id},post:id,what:id,goal
 // The other two at once, against the clock.
 const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện binh tới',radar:'Cho nổ kho xăng và doanh trại, trước khi viện binh tới',barracks:'Phá kho xăng và đài liên lạc, trước khi viện binh tới'}
 const both = (id, more) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:LEFT[id],
-  // What the forty were to Khôi, before their caps are seen: on the way there.
-  lines:[...QUARTERS[id].fell,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.'],
-    ['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.'],['Cắt','Sao hồi đó thầy không nói?'],['Khôi','Có ai hỏi đâu, Cắt.']],
+  lines:[...QUARTERS[id].fell,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
   open:[...rest(id).map(k => ({id:k,lines:QUARTERS[k].fell})),{id:'power',lines:[['Cắt','Đèn Tổng hành dinh tắt hết rồi! Khóa điện nhả ra, cổng tây đang mở.']]}],
   count:[[['Khôi','Bẻ từng ngón tay trước, rồi mới đến cánh tay. Bài đó tôi dạy.']]],...more})
 
@@ -155,10 +158,12 @@ export const nine = {
     {kind:'talk',when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
-    // On the wall of the tent beside it.
-    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),
-      // Why the lamp went out that night: his to tell, and before the tower.
-      ['Khôi','Đêm đó điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu họ. Vẫn mất cả bốn mươi.'],SILENT(2)]},
+    // On the wall of the tent beside it, and what he keeps about them: nobody is
+    // left in the yard, and nobody comes. Three things to look at, in any order,
+    // and what the forty were to him, told at each. Why the lamp went out that
+    // night is his to tell, and before the tower; who pays he does not say yet.
+    {kind:'wipe',save:true,cut:true,mood:'still',goal:'Xem ba thứ Khôi giữ lại từ đêm lụt',place:'mu',on:KEPSAKES[0].on,of:'thứ',spots:KEPSAKES.map((s,k) => ({id:s.id,on:s.on,lines:TOLD[k]})),time:8,within:1.9,least:50,lines:[
+      ['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5)]},
     // Her voice, out of a loudspeaker: she is up the tower, and is only heard. What
     // she is about nobody can know yet; there is as much to be said for her as
     // against her, and one may not ask her. One vote, and none is the wrong one

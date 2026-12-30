@@ -6,7 +6,9 @@
 // grid again (../riddle/grid.js), or does not. There Nhạn waits, who took
 // Vy (nhan.js); what stands in the station's log is all that can be said to her. Then Khôi offers Vy for
 // the ledger: the real one, a false one, or none; and whatever he is given
-// he keeps her: she is taken to the general headquarters of chapter 9. See
+// he keeps her: she is taken to the general headquarters of chapter 9. Who has
+// not paid is looked for in every street, and hides behind the doors he wiped
+// the rings off (`hide`), or is heard and has to fight. See
 // director.js for how a chapter is written, dark.js for the ground.
 //
 // The grid is the one thing here that may be lost for good: the city stays
@@ -16,7 +18,7 @@
 // the island sends a box and a word about the board; the safe of chapter 6
 // open, his guards are on the maps (eight-scene.js).
 import {HA,LAM} from './saga.js'
-import {BREAKS,CALLERS,CANDLES,CHAIR,CORNER,DEAL,DOORS,FRONT,HIDDEN,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,RINGS,TENTS,WORKS} from './dark.js'
+import {BREAKS,CALLERS,CANDLES,CHAIR,CORNER,DEAL,DOORS,FOOT,FRONT,HEAD,HIDDEN,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,RINGS,TENTS,WORKS,lane,shelters} from './dark.js'
 import {scene} from './eight-scene.js'
 
 const SILENT = n => [null,'',null,{for:n}]
@@ -34,7 +36,7 @@ const POSTS = ['Cắt','Giấy trong két của Khôi ghi chỗ đặt lính gá
 const sneak = (k, {lines, ...more}) => [['saved',0],[['lost',null],1]].map(([folk,patrol]) => ({kind:'go',save:true,roll:['night',k],when:{folk},...patrol && {patrol},visit:CALLERS,size:5,...PARK,...more,lines:folk === 'saved' ? [CANDLE,...lines] : lines}))
 // The doors with a ring on them, in any order, with those men on their way. The
 // team counts as one of the two that are about there.
-const doors = (k, more) => ({kind:'wipe',save:true,timed:true,cut:true,roll:['night',k],limit:[150,175],visit:CALLERS,size:5,...more,goal:'Xóa bốn vòng phấn, trước khi lính vào bắt người',place:'cua',on:[-187.4,-81],spots:RINGS,time:2.5,lines:[
+const doors = (k, more) => ({kind:'wipe',save:true,timed:true,cut:true,roll:['night',k],limit:[150,175],lapse:'cham',visit:CALLERS,size:5,...more,goal:'Xóa bốn vòng phấn, trước khi lính vào bắt người',place:'cua',on:[-187.4,-81],spots:RINGS,time:2.5,lines:[
   ['Lính Khôi','Cửa có vạch thì đi qua. Cửa có vòng phấn thì vào.'],
   ['Cắt','Vòng phấn đó tôi khoanh. Để xe quay lại đón họ.'],SILENT(3),
   // What he did, all three times: the report of 4, the door of 7, and this.
@@ -78,6 +80,16 @@ const ISLE = ['Bác ghi sổ','Dò ngược từ đường ra về tủ thì nha
 const HANDS = [['Cắt','Sơ đồ trong cánh tủ mới vẽ lại. Anh kỹ sư điện từng bị đưa tới đây.',{engineer:'radio'}],['Cắt','Máy chỉnh tới số lẻ thứ hai. Hà từng bị đưa tới đây.',{engineer:'power',...LAM}],
   ['Cắt','Trong nắp máy có dòng chữ: "Đo cùng Lâm, bốn năm." Cô kỹ sư sóng từng bị đưa tới đây.',{engineer:'power',...HA}]]
 const MORE = ['Cắt','Toán Khôi gọi thêm tới rồi. Nửa cuốn sổ thì không giữ chân được ông ta.',{book:'lost'}]
+// To be let in at some of the doors by the park, `ids`, while those who look for
+// him go by (dark.js, lane): he took too long over the rings, and fewer of them
+// dare to. What is said through the gap.
+const FOUR = RINGS.map(r => r.id), TWO = [FOUR[0],FOUR[2]], IN = 'Người trong nhà', OLD = 'Ông cụ trong nhà'
+const DOOR = [
+  [[IN,'Vào mau. Nãy tôi nhìn qua khe cửa, thấy anh xóa cái vòng.']],
+  [[OLD,'Hôm sơ tán anh cũng gõ thế này. Tôi sợ, không dám mở.'],['Cắt','Hôm đó ông đừng mở là đúng.']],
+  [[IN,'Ai khoanh cái vòng ngoài cửa, anh biết không?'],['Cắt','Tôi khoanh.'],[IN,'Tôi đoán vậy. Đứng sát tường vào.']],
+  [[OLD,'Khuya rồi cậu còn đi đâu?'],['Cắt','Đi đón một người về.'],[OLD,'Đón được thì ghé đây ăn cơm.']]]
+const hide = (ids, said, by, lines) => ({kind:'hide',save:true,timed:true,...by,visit:lane(ids),bell:'on-ao',goal:'Gõ cửa xin trốn, chờ toán đèn pin đi qua',place:'cua-tron',on:RINGS[0].on,spots:shelters(ids,said),time:2.4,lines})
 // Who has not given it away.
 const KEPT = ['fake','refused',null]
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
@@ -216,19 +228,29 @@ export const eight = {
 
     // Who gave what was asked finds the camp left open for that hour, and nobody
     // fires: from tent to tent, and out again at a walk. Else with all of them
-    // after him, or through one last team.
+    // after him: see below.
     {kind:'wipe',save:true,when:{deal:'real'},goal:'Tìm dấu của Vy trong hai lều ở trại của Khôi',place:'leu',on:TENTS[0].on,of:'lều',spots:TENTS,time:9,lines:[
       ['Cắt','Không ai nổ súng thật. Ông ta giữ đúng một nửa lời hứa.']]},
     ...[{when:{deal:'real'},timed:true},{when:{deal:KEPT},save:true}].map(so => ({kind:'use',...so,goal:'Tìm dấu của Vy trong trại của Khôi',post:'d',spot:[-1.6,-10],place:'radio',prop:'mast',time:6,lines:[
       ['Cắt','Ghế còn ấm. Dây trói vứt dưới sàn. Và một tờ lệnh chuyển người.']],
       at:[[.4,['Cắt','"Phát thanh viên: đưa lên tháp Eiffel, qua ngả Tổng hành dinh." Ký tên: Khôi.']],...[COLD,WARM,PAID].map(so => [.8,['Vy (băng ghi)',so === COLD ? 'Họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. ...Ai nghe được thì báo giúp.' : 'Cắt, họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. Tôi biết anh sẽ đến.',so]])]})),
     {kind:'go',timed:true,when:{deal:'real'},goal:'Rời trại, đi sang Tổng hành dinh',place:'thoat-3',on:[-588,420],within:12,lines:[]},
-    ...[[['read',null],2],['lost',3]].map(([book,waves]) => ({kind:'go',save:true,timed:true,roll:['out',0],when:{book,deal:KEPT},limit:[190,220],flares:16,goal:'Thoát khỏi trại, về phía Tổng hành dinh',place:'thoat',on:[-420,84],within:9,gift:{kind:'grenade',id:'eight-o'+waves},force:{waves,size:5,shooters:2,skill:.94},lines:[MORE,
-      ['Cắt','Chúng quay lại đông lắm. Không đánh nữa, chạy!']]})),
-    {kind:'go',timed:true,roll:['out',0],when:{deal:KEPT},flares:16,sides:[[-588,300]],size:4,goal:'Thoát khỏi trại, về phía Tổng hành dinh',place:'thoat-2',on:[-588,420],within:12,force:{waves:1,size:5,shooters:2,skill:.94,roles:['rush']},lines:[
-      ['Cắt','Ra tới phố lớn rồi. Còn chừng bốn trăm mét!']]},
+    // Every way south is watched: back to the doors he wiped the rings off, in the
+    // dark, and from one to the next while they go up and down before them.
+    // Half a ledger, and there is one more of them; `out`: with flares or without.
+    ...[[['read',null],5],['lost',6]].flatMap(([book,size]) => [0,1].flatMap(k => { const by = {roll:['out',k],when:{book,deal:KEPT},size,mood:'tense',...k && {flares:19}}; return [
+      {kind:'go',save:true,timed:true,...by,visit:lane(FOUR),goal:'Rời trại, lẻn về dãy nhà đã xóa vòng phấn',place:'day-nha',on:HEAD,within:14,gift:{kind:'smoke',id:'eight-o'+size+k},lines:[MORE,
+        ['Cắt','Phố nào về phía nam cũng có lính. Còn mấy nhà tôi xóa vòng phấn, may ra họ nhận ra tôi.'],
+        ['Cắt','Lần này tôi gõ cửa để xin vào. Không biết họ có mở không.']]},
+      hide(FOUR,DOOR,{...by,unless:'cham'},[]),
+      hide(TWO,[DOOR[0],DOOR[2]],{...by,loud:'cham'},[['Cắt','Lúc nãy tôi xóa chậm, lính đến tận cửa. Chắc ít nhà còn dám mở.']])] })),
+    // Whoever puts those down is heard: the team that was to close the way south.
     // With a bullet in his shoulder he has fewer about him.
-    ...[[['read',null],1,[150,180]],['lost',2,[190,220]]].flatMap(([book,waves,limit]) => [[['free',null],6],['hurt',4]].map(([khoi,size]) => ({kind:'fight',save:true,timed:true,roll:['out',1],when:{khoi,book,deal:KEPT},limit,goal:'Hạ toán chặn đường đến Tổng hành dinh',gift:{kind:'grenade',id:'eight-p'+size+waves},force:{waves,size,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[MORE,
-      ['Cắt','Một toán chặn lối ra, đang gọi thêm người. Phá nhanh rồi đi.']]})))
+    ...[[['read',null],1,[150,180]],['lost',2,[190,220]]].flatMap(([book,waves,limit]) => [[['free',null],6],['hurt',4]].map(([khoi,size]) => ({kind:'fight',save:true,loud:'on-ao',when:{khoi,book,deal:KEPT},limit,goal:'Hạ toán chặn đường đến Tổng hành dinh',gift:{kind:'grenade',id:'eight-p'+size+waves},force:{waves,size,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[
+      ['Cắt','Ồn thế này thì cả phố biết. Một toán nữa đang tới chặn lối ra.']]}))),
+    {kind:'go',timed:true,unless:'on-ao',when:{deal:KEPT},goal:'Rời khỏi phố, sang Tổng hành dinh',place:'cuoi-pho',on:FOOT,within:9,mood:'still',lines:[
+      ['Cắt','Tôi từng khoanh cửa nhà họ. Vậy mà họ vẫn mở cho tôi.']]},
+    {kind:'go',loud:'on-ao',when:{deal:KEPT},goal:'Rời khỏi phố, sang Tổng hành dinh',place:'cuoi-pho',on:FOOT,within:9,lines:[
+      ['Cắt','Đường thông rồi. Đi, trước khi chúng gọi thêm.']]}
   ]
 }

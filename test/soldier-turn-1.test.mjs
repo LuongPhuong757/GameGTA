@@ -210,7 +210,7 @@ test('who has seen him comes for him, and goes back to his doors after', () => {
 test('the doors are where one can stand before them, no two at once, and the same whatever the dice say', () => {
   assert.equal(RINGS.length,4)
   for (const [k,r] of RINGS.entries()) for (const o of RINGS.slice(k+1)) assert.ok(Math.hypot(r.on[0]-o.on[0],r.on[1]-o.on[1]) > 25)
-  const all = eight.beats.filter(b => b.kind === 'wipe' && b.spots === RINGS), before = eight.beats.filter(b => b.visit && b.kind === 'go')
+  const all = eight.beats.filter(b => b.kind === 'wipe' && b.spots === RINGS), before = eight.beats.filter(b => b.visit && !b.visit.legs && b.kind === 'go')
   assert.equal(all.length,2)
   assert.deepEqual(all.map(b => b.roll[1]),[0,1])
   // No more men about than there were: one team, or two.

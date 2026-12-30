@@ -161,8 +161,8 @@ export function createGearHud(gear, motor, camera, stands, men = []) {
       node.style.setProperty('--left',Math.min(1,m.daze/5.5).toFixed(2))
     })
     // What he has room for, the nearest first. What heals has a mark of its
-    // own (soldier/status.js).
-    const near = gear.loot.list.filter(l => l.kind !== 'bandage' && l.kind !== 'medkit' && (l.kind === 'gun' || (WORN.includes(l.kind) ? gear.armour.better(l.item) : l.gun || l.armour || Object.entries(l.holds).some(([k,n]) => n && (k === 'ammo' ? rack.short : gear.pouch.room(k))))))
+    // own (soldier/status.js). Behind a door that stands ajar he has none of it to go to.
+    const near = stands.hid ? [] : gear.loot.list.filter(l => l.kind !== 'bandage' && l.kind !== 'medkit' && (l.kind === 'gun' || (WORN.includes(l.kind) ? gear.armour.better(l.item) : l.gun || l.armour || Object.entries(l.holds).some(([k,n]) => n && (k === 'ammo' ? rack.short : gear.pouch.room(k))))))
       .map(l => ({l,d:l.p.distanceTo(motor.position)}))
       .filter(o => o.d < (o.l.near ?? (best(o.l) ? FAR : o.l.item ? 30 : FAR))).sort((a,b) => a.d-b.d)
     items.forEach((node,i) => {

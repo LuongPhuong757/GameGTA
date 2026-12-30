@@ -13,7 +13,9 @@ export const CAST = {
  
   'Người đánh cá':'Adam', 'Người trên xe':'Đoan Trang',
   // Those who stand at the wall in the end.
-  'Người đàn ông':'Phạm Tuyên', 'Người phụ nữ':'Thục Đoan', 'Cô gái':'Đoan Trang', 'Ông cụ':'Quang Sơn'
+  'Người đàn ông':'Phạm Tuyên', 'Người phụ nữ':'Thục Đoan', 'Cô gái':'Đoan Trang', 'Ông cụ':'Quang Sơn',
+  // Behind the doors of chapter 8.
+  'Người trong nhà':'Trúc Ly', 'Ông cụ trong nhà':'Quang Sơn'
 }
 // One person under another name. The soldier's voice of chapter 4 is Vy's
 // brother before she knows him; the voice on the enemy's radio is the colonel's.
@@ -118,8 +120,10 @@ export const MOOD = [
 
   // The doors
   ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Người trên xe','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],
+  ['Người trong nhà','Vào mau. Nãy','fear'],['Người trong nhà','Ai khoanh','cold'],['Người trong nhà','Tôi đoán vậy','soft'],['Ông cụ trong nhà','Hôm sơ tán anh','sad'],['Ông cụ trong nhà','Khuya rồi','soft'],['Ông cụ trong nhà','Đón được thì','soft'],
+  ['Cắt','Hôm đó ông đừng','soft'],['Cắt','Tôi khoanh.','sad'],['Cắt','Đi đón một','soft'],['Cắt','Lúc nãy tôi xóa','sad'],['Cắt','Tôi từng khoanh','sad'],['Cắt','Lần này tôi gõ','soft'],
   ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Cửa nào có vòng','soft'],['Cắt','Bom đấy','urgent'],
-  ['Cắt','Bốn mươi cái mũ','sad'],['Bác ghi sổ','Đêm lụt tôi','sad'],['Khôi','Nhạn chờ cậu','weak'],['Khôi','Vạc bắn trượt vì','weak'],['Khôi','Đại tá mà đuổi','weak'],['Khôi','Vì các cậu không','weak'],['Cắt','Giờ tôi hỏi','grave'],['Cắt','Còn tờ báo cáo','grave'],['Vy','Trang cuối còn trong áo Khôi','sad'],
+  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Danh sách đêm lụt','sad'],['Cắt','Tờ lệnh gốc','cold'],['Cắt','Sổ gửi tiền','sad'],['Bác ghi sổ','Đêm lụt tôi','sad'],['Khôi','Nhạn chờ cậu','weak'],['Khôi','Vạc bắn trượt vì','weak'],['Khôi','Đại tá mà đuổi','weak'],['Khôi','Vì các cậu không','weak'],['Cắt','Giờ tôi hỏi','grave'],['Cắt','Còn tờ báo cáo','grave'],['Vy','Trang cuối còn trong áo Khôi','sad'],
   // Headquarters
   ['Cắt','...Để tôi tự tìm','sad'],['Người trên xe','Bấm còi','urgent'],['Vy','Tôi lên tới rồi. Còn','startled'],['Khôi','Đêm nay tôi tắt đèn thành phố. Tối','cold'],['Cắt','Hôm đó tôi cũng ký','sad'],['Khôi','Đêm lụt, bốn mươi lính của tôi','soft'],['Cắt','Sao hồi đó thầy','soft'],['Khôi','Có ai hỏi đâu','soft'],['Khôi','Tôi dạy cậu gõ cửa','cold'],['Cắt','Còn thành phố này','soft'],['Vy','Ông ta sẽ khai cả tên','soft'],['Cắt','Không ai nổ súng thật','calm'],['Cắt','Sáng đó Lâm chưa','sad'],['Khôi','Lấy Vy, tôi nói thế','cold'],['Cắt','Vẫn còn người, mà','sad'],['Lính Hoàn Cầu','Hắn đây rồi','urgent'],['Em trai Vy','Chị! Em tập mãi','glad'],['Bác ghi sổ','Đêm lụt tôi ghi','soft'],
   ['Cắt','Không ai cãi nhau','sad'],['Cắt','Lâm, Hà. Khóa','sad'],
@@ -159,7 +163,7 @@ export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3],['Vy','Khoan. Nghe t�
 const held = b => b.kind === 'use' || b.kind === 'talk'
 export const THERE = [
   [0,'Cắt'],[7,'Người trên xe'],[1,'Người mẹ'],
-  [2,'Lâm',b => b.when?.route !== 'river'],[3,'Ông cụ lái đò'],[3,'Người lái thuyền'],[3,'Kền'],[6,'Vạc',b => ['down','wait'].includes(b.rival)],[6,'Người lái thuyền'],[8,'Nhạn'],[8,'Giọng con gái'],
+  [2,'Lâm',b => b.when?.route !== 'river'],[3,'Ông cụ lái đò'],[3,'Người lái thuyền'],[3,'Kền'],[6,'Vạc',b => ['down','wait'].includes(b.rival)],[6,'Người lái thuyền'],[8,'Nhạn'],[8,'Giọng con gái'],[8,'Người trong nhà'],[8,'Ông cụ trong nhà'],
   [4,'Giọng lính'],[4,'Em trai Vy',(b,t) => !/^Cửa tôi mở rồi, nhưng/.test(t)],
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác ghi sổ'],[5,'Kỹ sư Hà'],[5,'Kỹ sư sóng'],[5,'Kỹ sư điện'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],

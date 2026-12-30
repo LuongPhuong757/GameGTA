@@ -77,7 +77,8 @@ export const ZONES = {
     {name:'studio',n:3,till:'bang',spots:[mine([-190.5,-166]),wire([-190.5,-140],0,2.8,1),bell([-190.5,-78],0,2.8,-1),mine([-190,-52])],more:[flash([-190.5,-120,WALK],NS,2.8,1),mine([-190.5,-186])]}
   ],
   8:[
-    {name:'doors',n:2,spots:[wire([-191,-112],0,2.6,-1),mine([-189,-74]),bell([-191,-45],0,2.6,-1)],more:[flash([-191,-20],0,2.6,-1)]},
+    // Gone by the time he comes back to these doors in the dark, to be let in.
+    {name:'doors',n:2,till:'truoc-tram',spots:[wire([-191,-112],0,2.6,-1),mine([-189,-74]),bell([-191,-45],0,2.6,-1)],more:[flash([-191,-20],0,2.6,-1)]},
     {name:'park',n:3,spots:[wire([-210,-14,WALK],NS,2.7,1),mine([-215,12]),bell([-243.02,-24.2,WALK],NS,4,-1),flash([-257,8],NS,4,-1),mine([-252,-22])],more:[mine([-222,-34]),wire([-214,28],NS,4,1),bell([-256,26],0,4,1)]},
     {name:'avenue',n:2,till:'truoc-tram',spots:[wire([-244,-102],NS,3,-1),mine([-262,-112]),flash([-272,-104],NS,3,1)],more:[bell([-254,-112],NS,3,-1),mine([-279,-113])]},
     {name:'camp',n:2,spots:[mine([-265,2]),wire([-276,16],NS,4,1),bell([-270,-6],NS,4,1)],more:[mine([-266,14]),flash([-262,-8],NS,4,-1)]}

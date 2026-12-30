@@ -183,7 +183,8 @@ test('whatever came before and whatever is chosen: one riddle, one choice, each 
     // Who gave it is shot at by nobody after that; who did not is.
     const after = been.slice(been.findIndex(b => b.kind === 'choose')+1).filter(b => b.scene !== 'khoi' && b.kind !== 'talk' && b.place !== 'so'), quiet = after.slice(after.findIndex(b => b.spots))
     if (wish === 'real') assert.ok(quiet.length === 3 && quiet.every(b => !b.force && !b.patrol && !b.limit && !b.sides && !b.flares),quiet.map(b => b.goal).join())
-    else assert.ok(!after.some(b => b.spots) && after.some(b => b.force))
+    // He is looked for, and hides behind their doors; here he has put those down (`world`), and the last team comes.
+    else assert.deepEqual([after.filter(b => b.spots).map(b => b.kind),after.filter(b => b.visit).length,after.filter(b => b.kind === 'fight' && b.loud).length],[['hide'],2,1])
     // On to the general headquarters in every one of them.
     assert.ok(/Tổng hành dinh/.test(been.at(-1).goal) && /đưa lên tháp Eiffel, qua ngả Tổng hành dinh/.test(told))
     assert.equal(n(b => b.kind === 'fight' && b.when?.deal === 'fake'),+(wish === 'fake'))

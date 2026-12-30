@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {createDirector,met,spoken} from '../src/soldier/story/director.js'
+import {createDirector,met,spoken,unwiped} from '../src/soldier/story/director.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
 import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
 import {RELIEF,missing} from '../src/soldier/story/nine-scene.js'
@@ -75,7 +75,8 @@ function walk({facts = {}, rolls = {}, pick = {}, dull = false}) {
     const b = d.beat
     if (!b) break
     if (seen.at(-1) !== b) seen.push(b)
-    if (b.on) Object.assign(where,{x:b.on[0],z:b.on[1]})
+    const next = b.kind === 'wipe' ? unwiped(b,d.now)[0]?.on : b.on
+    if (next) Object.assign(where,{x:next[0],z:next[1]})
     if (b.kind === 'choose') d.vote(0,pick[b.id] ?? b.options[0].id)
     if (b.kind === 'solve') { if (dull) d.now.riddle.misses = 9; else d.act(0,d.hint()) }
     if (b.kind === 'break') for (const id of [b.what].flat()) d.now.broken[id] = 1

@@ -2,6 +2,7 @@
 // arrow over it on the screen (status.js). `seek()` says what is asked now.
 import {createTrail} from './trail.js'
 import {goalOf,mopping,unwiped} from './story/director.js'
+import {sheltered} from './story/refuge.js'
 
 // How far off the line he may be before another is drawn, in metres; how
 // near the goal needs no line; and seconds between two looks at it.
@@ -29,6 +30,8 @@ export function seek({story, battle, p, tanks = null, quarry = null}, last = nul
   if (mopping(beat,now)) return last && {...last,name:goalOf(beat,now),arrow:false,way:false}
   // Of several things to be seen to in any order, the nearest to him.
   if (beat.kind === 'wipe') { const s = nearestOf(unwiped(beat,now),p,last); return s && {x:s.on[0],y:s.on[2]+2.6,z:s.on[1],name:beat.goal,id:s.id,arrow:true,way:true} }
+  // Of doors, the one whose turn it is; none while they are after him.
+  if (beat.kind === 'hide') { const s = unwiped(beat,now)[0]; return s && !now.hunted ? {x:s.on[0],y:s.on[2]+2.6,z:s.on[1],name:beat.goal,id:s.id,arrow:!sheltered(now,beat,p.x,p.z),way:true} : null }
   const camp = beat.open ? ahead(story,battle,p,last) : beat.post && !beat.place ? nearest(battle.camps?.list ?? [],[beat.post].flat(),p) : null
   if (beat.kind === 'fight' || beat.kind === 'boss') return camp ? {...post(camp,battle,p),name:beat.goal,arrow:false,way:false} : last && {...last,name:beat.goal,arrow:false,way:false}
   if (camp) return {...post(camp,battle,p),name:beat.open ? 'Đánh '+camp.name : beat.goal,id:camp.id}

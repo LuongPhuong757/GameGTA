@@ -3,7 +3,7 @@
 // can have been settled before.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDirector,lasts,met,spoken} from '../src/soldier/story/director.js'
+import {createDirector,lasts,met,spoken,unwiped} from '../src/soldier/story/director.js'
 import {HA,brought,recall,remember,trust} from '../src/soldier/story/saga.js'
 import {eight} from '../src/soldier/story/eight.js'
 import {nine} from '../src/soldier/story/nine.js'
@@ -25,7 +25,7 @@ function play(chapter, facts, {votes = {}, many = 1, solve = true, rolls = {}} =
     quarry:() => ({share:1,caught:true}),saga:() => facts,run:of => of ?? {seed:5,rolls},spot:() => ({position:[0,0,0],yaw:0})})
   let last = 0
   for (let k = 0; k < 9000 && !d.now.done; k++) {
-    const b = d.beat, p = d.place
+    const b = d.beat, next = unwiped(b,d.now)[0]?.on, p = next ? {x:next[0],y:next[2],z:next[1]} : d.place
     if (b && b !== played.at(-1)) played.push(b)
     if (b?.kind === 'choose') for (let n = 0; n < many; n++) d.vote(n,[votes[b.id] ?? b.options[0].id].flat()[n%[votes[b.id]].flat().length] ?? b.options[0].id)
     if (b?.kind === 'solve') { if (solve) d.act(0,d.hint()); else d.now.riddle.misses = 9 }

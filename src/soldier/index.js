@@ -33,6 +33,7 @@ import {createProps} from './story/props.js'
 import {createLast} from './story/last.js'
 import {createClosing} from './story/closing.js'
 import {createChalk} from './story/chalk.js'
+import {createRefuge} from './story/refuge.js'
 import {createTraces} from './story/traces.js'
 import {createTraps} from './story/traps.js'
 import {ZONES} from './story/trap-zones.js'
@@ -214,7 +215,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Nor close by a post of the enemy's, whose guards would have him there.
   const clear = Object.create(streets,{paved:{value:(i,j) => !sites.some(s => Math.hypot(s.x-i,s.z-j) < (s.r ?? 10)+42) && streets.paved(i,j)}})
   const spots = createSpots(clear)
-  const props = endless ? null : createProps(ctx), chalk = !endless && chapter.chalk ? createChalk(ctx,chapter.chalk) : null, traces = !endless && chapter.traces ? createTraces(ctx,chapter.traces) : null, friends = [chapter.friend,...chapter.friends ?? []].filter(f => f && !endless).map(f => createFriend(ctx,f))
+  const props = endless ? null : createProps(ctx), chalk = !endless && chapter.chalk ? createChalk(ctx,chapter.chalk) : null, refuge = chalk && chapter.beats.some(b => b.kind === 'hide') ? createRefuge({doors:chapter.chalk,motor,lens,player}) : null, traces = !endless && chapter.traces ? createTraces(ctx,chapter.traces) : null, friends = [chapter.friend,...chapter.friends ?? []].filter(f => f && !endless).map(f => createFriend(ctx,f))
   const barricades = createPosts(ctx,works)
   // A chapter's own doings, if it has any: scene(env) → {step(dt, now), reset()}.
   // `glow`: what lights men up at night there, [x, y, z, strength].
@@ -243,7 +244,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     // Asked for by the squad itself (a choice, `back`): as after a fall, but
     // nobody fell.
     again:() => { squad.redo = battle.again = true },
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => brought(chapter.number),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
+    boss:() => scene?.boss?.share ?? 1,passed:name => patrols.passed(name),hunted:() => battle.state !== 'calm' || !!camps?.engaged || patrols.engaged,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => brought(chapter.number),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
@@ -343,7 +344,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     if (now.done) coda?.tick(dt); else if (now.at >= soon) { coda?.ready(now.facts,dt); last?.ready(now.facts) }
     if (now.done) battle.clock = last?.on || coda?.on ? 0 : battle.clock+dt
     props.step(dt,chapter.beats,now,motor.position)
-    chalk?.step(now)
+    chalk?.step(now,story.beat)
+    refuge?.step(now,story.beat)
     traces?.step(dt,now,motor.position)
     for (const f of friends) f.step(dt,now,motor.position,ctx.camera.position,drive.boats)
     // The doors first: nobody is put at a house before it is shut.
@@ -439,8 +441,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     if (!player.down && !up) { rest.on = false; first = true; lens.fallen = false }
     up = !player.down
     if (player.down && drive.on) { drive.leave(); root.position.copy(motor.position); root.rotation.y = motor.yaw }
-    // At the wheel, or with the rifle in, he is inside.
-    const within = !drive.afloat && (drive.steering && !(drive.armed && arms.ready) || drive.riding && !arms.ready && arms.reload < 0)
+    // At the wheel, or with the rifle in, he is inside; so he is in a door.
+    const within = !!refuge?.on || !drive.afloat && (drive.steering && !(drive.armed && arms.ready) || drive.riding && !arms.ready && arms.reload < 0)
     inside = within
     root.rotation.set(player.down ? 0 : -arms.low.slope,root.rotation.y,0,'YXZ')
     if (player.down && dt) {
@@ -545,7 +547,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {lessons,breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && !coda?.on && battle.clock > 1 },get covered() { return !!coda?.covered },get coda() { return coda },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,traps,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks,lessons); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {lessons,breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && !coda?.on && battle.clock > 1 },get covered() { return !!coda?.covered },get coda() { return coda },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,traps,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower,get hid() { return !!lens.peep }},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks,lessons); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
