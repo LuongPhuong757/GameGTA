@@ -45,7 +45,8 @@ export const placesOf = zone => [...zone.spots,...zone.more ?? []]
 export function laid(zone, seed, squad = 1) {
   const roll = seeded(seed+zone.name.length*7717+zone.name.charCodeAt(0)*131), left = zone.spots.map((_,k) => k), out = [], all = placesOf(zone)
   while (left.length > zone.n) out.unshift(...left.splice(Math.floor(roll()*left.length),1))
-  for (let k = zone.spots.length; k < all.length; k++) out.push(k)
+  const more = all.slice(zone.spots.length).map((_,k) => zone.spots.length+k)
+  while (more.length) out.push(...more.splice(Math.floor(roll()*more.length),1))
   left.push(...out.slice(0,Math.max(0,many(zone,squad)-left.length)))
   return left.sort((a,b) => a-b).map(k => ({id:idOf(zone,k),zone,...all[k]}))
 }
@@ -90,10 +91,10 @@ export function parts(t) {
 // Where the lamps and the wire are farther off they are drawn a little thicker,
 // so that whoever looks finds them. In a city without power only the lamps
 // are to be seen, and what one's own torch falls on.
-const VERTEX = `attribute float part; varying vec3 n_,at_; varying float part_;
+const VERTEX = `uniform float night; attribute float part; varying vec3 n_,at_; varying float part_;
 void main(){ part_=part; n_=normal; vec4 p=modelMatrix*vec4(position,1.);
   float far=distance(p.xyz,cameraPosition);
-  if(part>2.5&&part<5.5) p.xyz+=normal*min(.045,far*.0016); else if(part>1.5&&part<2.5) p.xyz+=normal*min(.018,far*.0009);
+  if(part>2.5&&part<5.5) p.xyz+=normal*min(.045,far*.0016)*(1.+.7*night); else if(part>1.5&&part<2.5) p.xyz+=normal*min(.018,far*.0009);
   at_=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`
 const FRAGMENT = `uniform float night,mains,clock,torch; uniform vec3 sun; varying vec3 n_,at_; varying float part_;
 void main(){ vec3 n=normalize(n_);
@@ -105,6 +106,8 @@ void main(){ vec3 n=normalize(n_);
   vec3 way=at_-cameraPosition; float far=length(way); way/=far;
   float light=(.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night))*mix(1.2,mix(.16,.55,mains),night);
   light+=torch*smoothstep(.90,.975,dot(way,-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])))*clamp(1.2-far/24.,0.,1.);
+  // By night its lamp lights the box it sits on, and a little of the wire: blue is still blue.
+  if(part_>.5&&part_<1.5||part_>5.5&&part_<7.5) light+=night*.42; else if(part_>1.5) light+=night*.14;
   if(part_>1.5&&part_<2.5) light+=light*2.2*smoothstep(.90,1.,fract(dot(at_.xz,vec2(.31,.29))-clock*.35));
   gl_FragColor=vec4(base*light,1.); }`
 
