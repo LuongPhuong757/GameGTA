@@ -3,10 +3,10 @@ Nothing is rendered; the poses alone are reckoned, four to a picture.  usage: to
 import sys, os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-import shots, pose as P
+import shots, more, wide, pose as P
 a = sys.argv[sys.argv.index('--')+1:]; name = a[0]; near = float(a[1]) if len(a) > 1 else 9.; begin(); seen, now = {}, [0.]
 def note(self, frame=None): seen.setdefault(self,{})[now[0]] = self.world(self.P); return self   # reckoned only, not written down
-told = shots.SHOTS[name](1); P.Actor.write = note; shots.key = shots.camera = lambda *k, **q: None; S = 4; T = np.arange(-S,round(told['seconds']*24)*S)/S
+told = shots.SHOTS[name](1); P.Actor.write = note; [setattr(m,n,lambda *k, **q: None) for m in (shots,more,wide) for n in ('key','camera')]; S = 4; T = np.arange(-S,round(told['seconds']*24)*S)/S
 for f in T: now[0] = f; told['pose'](f)
 eye_ = np.array(bpy.context.scene.camera.location)
 for n,(m,W) in enumerate(seen.items()):

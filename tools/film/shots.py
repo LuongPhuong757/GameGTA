@@ -4,7 +4,7 @@ import math, random, numpy as np
 from types import SimpleNamespace
 from lib import *
 from props import *
-from pose import Actor, about
+from pose import Actor, about, square
 from cars import Car
 from street import ground
 import lib
@@ -27,6 +27,7 @@ def key(o, frame, **k):
 def camera(frame, where, to, focus=None, roll=0.):
     c = bpy.context.scene.camera; look(c,where,to,roll); q = c.rotation_euler.to_quaternion(); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = q; c.keyframe_insert('location',frame=frame); c.keyframe_insert('rotation_quaternion',frame=frame)
     if focus is not None: c.data.dof.focus_distance = (Vector(focus)-Vector(where)).length; c.data.dof.keyframe_insert('focus_distance',frame=frame)
+def there(t, a, b, c, d): return ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)))
 def sway(t, much=.004, seed=0.):  # a hand that holds the camera, breathing
     return np.array([math.sin(t*.9+seed)*.6+math.sin(t*2.1+seed*3)*.25,math.sin(t*.7+seed*2)*.4,math.sin(t*1.1+seed+1)*.5+math.sin(t*2.7+seed)*.2])*much
 def view(path, where, size, bright=1., tint=(1,1,1), turn=0.):
@@ -222,9 +223,20 @@ def walk(a, f, z=0.):
     a.solve(); a.drop = z-a.where[2]; s = 1 if a.side == 'L' else -1
     if a.bag is not None:
         sh = a.bone(f'{a.side} UpperArm'); swing = a.bone(f'{a.side} Hand')-sh; a.reach(a.side,sh+np.array([s*.07,-.02+.12*swing[1],-.545*np.linalg.norm(a.P0[a.at_[a.side+' UpperArm']]-a.P0[a.at_[a.side+' Forearm']])/.27]),elbow=(s*.4,.9,0),hand=(s*.05,-.10,-1.),palm=(-s,0,0),world=False); a.fist(a.side,.95); a.lean(side=-s*3.5)
-    if a.eye_ is not None: a.look(a.eye_,.75,.3)
+    if getattr(a,'back',0):   # now and then over the shoulder, back at what is left
+        k = a.back*ease((t-a.when)/.45)*(1-ease((t-a.when-1.25)/.5)); a.lean(twist=30*k); h = np.array(a.spot('Head')); w = a.Q@np.array([math.sin(math.radians(82*k)),-math.cos(math.radians(82*k)),-.05]); a.look(h+w*6,.9,.35)
+    elif a.eye_ is not None: a.look(a.eye_,.75,.3)
+    if getattr(a,'fear',0): a.face(0,.14+.12*max(0,math.sin(t*3.1+a.start*5)),worry=.8*a.fear,brows=.35*a.fear,blink=lids(t,.4+a.start%.9,2.6+a.start%.8))
     a.write(f)
     if a.bag is not None: p = a.spot(f'{a.side} Finger2'); key(a.bag,f,location=(np.array(p)+[0,0,-.022]).tolist(),rotation_euler=(.05*math.sin(t*4+a.start),0,math.radians(a.turned+90)))
+def halted(a, t, stop, z=0., long=.55, idle=None):
+    """One who walks, and at `stop` begins to stand still: his steps die away, and what is left of them turns into standing."""
+    w = t if t < stop else stop+long*.42*(1-math.exp(-(t-stop)/(long*.42))); on = ease((t-stop-.05)/(long+.25)); a.rest().play(a.gait,a.start+w,a.pace)
+    if not hasattr(a,'hips0'): a.rest().play(a.gait,a.start,a.pace); a.hips0 = a.hips[1]; a.rest().play(a.gait,a.start+w,a.pace)
+    h = a.hips-np.array([0,a.hips0,0])
+    if on > 0: b = a.R.copy(); a.rest().play(idle or a.idle,3+t+a.start,1.); q = a.R.copy(); from_ = a.hips.copy(); a.R = np.stack([square(b[i]*(1-on)+q[i]*on) for i in range(len(b))]); a.hips = np.array([h[0],h[1],h[2]*(1-on)+from_[2]*on])
+    else: a.hips = h
+    a.solve(); a.drop = z-a.where[2]; return a.ground(z) if on > .02 else a
 def wheels(o, them):
     """Cuts the wheels out of a model, each (its middle, its radius) as the model is told at rest; → [(object, radius)], to be turned about x."""
     import bmesh; body = next(c for c in o.children if c.type == 'MESH'); own = body.data; out = []; M = np.array(body.matrix_local); mid = None
@@ -284,15 +296,30 @@ def don(players=1):
     c = Car('police','newyork' and (55.4,-8,0),14,(.5,.5,.5),'newyork',1.); blue = lamp((55.2,-8.2,1.75),0,.08,(.05,.16,1.),kind='POINT'); red = lamp((55.9,-8.0,1.75),0,.08,(1.,.03,.02),kind='POINT')
     case = lambda k: carried(which=('suitcase_01','suitcase_02')[k%2]); P = []
     # Near: a man with two cases and his wife; an old one pushed in a chair; then the many.
-    P += [walker('d02',49.55,-27.9,4,'m_walk_neutral',.1,1.,case(0),'L',(49.9,-44,1.5)),walker('d05',48.75,-27.3,-3,'f_walk_neutral',.45,.95,None,'R',(49.6,-40,1.45)),walker('d11',52.6,-28.6,-6,'f_walk_fast_01',.62,.97,case(1),'R',(52,-40,1.5))]
-    chair = thing('wheelchair_01',(51.0,-20.8,0),0); spin = wheels(chair,[((-.36,.148,.343),.35),((.36,.148,.343),.35),((-.28,-.507,.109),.104),((.28,-.507,.109),.104)]); old = Actor('d04',(51.0,-20.85,0),0,.96); push = walker('d01',51.0,-19.95,0,'f_walk_neutral',.2,.97)
-    who = ['d14','d03','d08','d07','d10','d09','d12','d13','d12','d15','d16','d17','d18','d19','d00','d04','d01','d10','d05','d11']; k = 0; y = -23.
+    P += [walker('e5',49.45,-27.9,4,'m_walk_fast_01',.1,1.,case(0),'L'),walker('e4',48.65,-27.1,-3,'f_walk_fast_01',.45,.95),walker('e7',52.75,-28.4,-6,'f_walk_fast_01',.62,.97,case(1),'R'),walker('e2',50.10,-24.2,1,'f_walk_fast_01',.2,.97),walker('d08',47.7,-15.5,-1,'m_run_slow_01',.1,1.),walker('d09',53.5,-14.,3,'f_run_slow_01',.4,.95),walker('e3',51.95,-24.6,-3,'m_walk_fast_01',.8,1.,case(2),'L')]
+    chair = thing('wheelchair_01',(51.0,-20.8,0),0); spin = wheels(chair,[((-.36,.148,.343),.35),((.36,.148,.343),.35),((-.28,-.507,.109),.104),((.28,-.507,.109),.104)]); old = Actor('e1',(51.0,-20.85,0),0,.96); push = walker('e6',51.0,-19.95,0,'f_walk_neutral',.2,.97)
+    # What his feet rest on, his hat, and a blanket somebody laid over his knees.
+    steel = metal('rests',(.42,.42,.43,1),.35); black = hard('plates',(.02,.02,.02,1),.6); own_ = []
+    for x in (-.13,.13): own_ += [box('plate',(.15,.20,.014),(x,-.66,.135),black,bevel=.004),tube('post',[(x*1.45,-.36,.46),(x*1.45,-.50,.34),(x*1.3,-.62,.15)],.010,steel)]
+    n, m = 17,14; prof = np.array([(-.02,.67),(-.14,.685),(-.28,.69),(-.42,.685),(-.52,.655),(-.575,.58),(-.60,.48),(-.615,.38),(-.62,.29)]); V, T = [], []
+    for j in range(m):
+        u = j/(m-1)*(len(prof)-1); i = min(int(u),len(prof)-2); y_, h_ = prof[i]+(prof[i+1]-prof[i])*(u-i)
+        for k in range(n): q = (k/(n-1)-.5)*2; side = max(0,abs(q)-.62)/.38; V.append((.235*min(1,abs(q)/.80)*(1 if q > 0 else -1)*(1+.05*math.sin(j*1.3+q*3)),y_-.012*math.cos(q*9+j*.4),h_-.035*math.cos(min(1,abs(q)*1.1)*math.pi)*(-.25)-.20*side**1.3+.010*math.sin(q*13+j)))
+    for j in range(m-1):
+        for k in range(n-1): a_, b_ = j*n+k, (j+1)*n+k; T += [(a_,b_,b_+1),(a_,b_+1,a_+1)]
+    rug = mesh('blanket',np.array(V),T,mat=stuff('blanket','rough_linen',.35,(.20,.055,.035,1),bump=.0015,keep=.35)); rug.data.polygons.foreach_set('use_smooth',np.ones(len(T),bool)); q = rug.modifiers.new('t','SOLIDIFY'); q.thickness = .010; q = rug.modifiers.new('s','SUBSURF'); q.levels = q.render_levels = 1; own_.append(rug); f_ = lamp((-1.0,-2.6,1.75),15,.9,(1.,.80,.62),to=(0,-.2,1.15)); f_.visible_glossy = False; own_.append(f_)
+    for o in own_: o.parent = chair
+    hat = thing('fishermans_hat',(0,0,0),size=.98)
+    who = ['d14','d03','d16','d13','d10','d15','d12','d13','d12','d15','d16','d17','d18','d17','d06','d02','d01','d10','d05','d11']; k = 0; y = -23.
     while y < 60:
         for x in r.sample([47.6,48.5,49.4,50.4,51.6,52.6,53.6,54.4,58.6,59.6],3 if y < 15 else 4):
             if y < -20 and 49.9 < x < 52.2: continue
-            w = who[(k+k//20)%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
+            w = who[(k+k//20)%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02','m_walk_fast_01','m_run_slow_01']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02','f_walk_fast_03','f_run_slow_01']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
         y += 1.9 if y < 15 else 3.2
-    apart(P,[push,(51.0,-20.8)],6)
+    apart(P,[push,(51.0,-20.8)],6); r2 = random.Random(3)
+    for i,a in enumerate(P): a.fear = r2.uniform(.6,1.)
+    for i,w_ in ((1,1.1),(6,2.9),(2,3.4),(9,1.9),(12,.6),(15,3.2)): P[i].back, P[i].when = (1 if i%2 else -1), w_
+    mum = P[3]; kid = walker('e0',mum.where[0]-.47,mum.where[1]+.05,1,'f_walk_fast_01',.62,.80); go_ = lambda a: abs(Actor.play(a.rest(),a.gait,4.,1.).hips[1]-Actor.play(a.rest(),a.gait,0.,1.).hips[1])*a.size; kid.pace = go_(mum)/go_(kid); kid.fear = .9; print('KID',round(kid.pace,2),kid.eyes)
     litter(46,46,58,-31,20); fly = blown(12,(44,-21,.2),(56,-2,2.4),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
     lamp((49.5,-35.5,3.2),70,3.0,(.62,.76,1.),to=(49.6,-26,1.2)).visible_glossy = False   # a little sky on those near, but not in their eyes
     if FOG: haze(FOG)
@@ -300,9 +327,10 @@ def don(players=1):
         t = f/24
         for c,v,q in cars: c.drive(f,v*max(0,t*.8-q))
         for a in P: walk(a,f,.15 if getattr(a,'kerb',0) else 0.)
-        walk(push,f); go = -push.hips[1]*push.size; [key(o,f,rotation_euler=(go/q,0,0)) for o,q in spin]; key(chair,f,location=(51.0,-20.8-go,0)); old.where = np.array([51.0,-20.90-go,0]); old.rest().play('m_sit_chair_idle_relaxed_01',5.2+t); old.sit(.53); old.lean(forward=8); old.look((50.2-.5*math.sin(t*.7),-20.8-go-9,1.15),.85,level=-1.).write(f)
+        walk(kid,f); up = np.array([0,0,1.]); sh, sk = np.array(mum.spot('R UpperArm')), np.array(kid.spot('L UpperArm')); m_ = (sh*.45+sk*.55)*[1,1,0]+up*(kid.eyes[2]*kid.size*.67+.015*math.sin(t*9))+np.array([0,-.10,0]); mum.reach('R',m_+up*.075+[.02,.02,0],elbow=(-.5,.8,-.2),hand=(-.25,-.25,-1.),palm=(-.9,0,.1)); mum.curl('R',(38,40,42,44),26); mum.look(np.array(kid.spot('Head'))*(1-ease((t-2.2)/.5)*.999)+np.array([50.5,-60,1.5])*ease((t-2.2)/.5),.6,.4); mum.write(f); kid.reach('L',m_-up*.045+[0,.01,0],elbow=(.6,.6,-.6),hand=(.25,-.15,1.),palm=(.9,.2,0)); kid.curl('L',(34,36,38,40),20); kid.look((50.7,-36,1.5+.3*math.sin(t*1.3)),.8,.4); kid.write(f)
+        walk(push,f); go = -push.hips[1]*push.size; [key(o,f,rotation_euler=(go/q,0,0)) for o,q in spin]; key(chair,f,location=(51.0,-20.8-go,0)); old.where = np.array([51.0,-20.90-go,0]); old.rest().play('m_sit_chair_idle_relaxed_01',5.2+t); old.sit(.53); old.lean(forward=8); [old.reach(q,(51.0+x*.10,-20.8-go-.30,.735),elbow=(x*.9,.5,-.5),hand=(-x*.75,-.6,-.05),palm=(0,0,-1.)) for q,x in (('L',1),('R',-1))]; [old.curl(q,(20,24,28,30),12) for q in 'LR']; w_ = ease((t-1.2)/.9); old.look((50.6-2.6*w_,-20.8-go-4,1.10),.85,level=-1.); old.face(0,.05,worry=.7,blink=lids(t,.8,3.3)).write(f); k = old.at_['Head']; D_ = old.Q@old.R[k]@old.R0[k].T; hat.rotation_mode = 'QUATERNION'; key(hat,f,location=np.array(old.spot('Head',np.array(old.eyes)-old.P0[k]+np.array([0,.078,.036]))).tolist(),rotation_quaternion=Matrix(D_.tolist()).to_quaternion())
         [push.reach(q,(51.0+x*.275,-20.8-go+.50,1.115),elbow=(x*.5,.6,-.8),hand=(0,-1.,-.12),palm=(0,.1,-1.)) for q,x in (('L',1),('R',-1))]; push.fist('L',.8); push.fist('R',.8); push.write(f); fly(f)
-        for l,p in ((blue,0.),(red,.5)): key(l.data,f,energy=1400. if (t*2.2+p)%1 < .34 else 30.)
+        for l,p in ((blue,0.),(red,.5)): key(l.data,f,energy=(330. if l is blue else 520.) if (t*2.2+p)%1 < .34 else 8.)
         k = ease(t/6); camera(f,np.array([51.0-.15*k,-33.5+.5*k,1.02+.10*k])+sway(t,.012),(48.4,0,1.75),(49.4,-28.,1.3))
     return dict(pose=pose,seconds=6,look=dict(ev=.08,fog=95,most=.76,contrast=1.3,air=(.27,.19,.16),glow=(1.7,.70,.26),to=(.60,.40),wide=.40,start=9,skyfog=.45,bloom=.2,hot=1.4))
 FOG = 0.
@@ -365,13 +393,20 @@ def toi(players=1):
     for x,y,t,n,k in ((41.6,-14.5,12,'suv','newyork'),(46.4,-12.0,-3,'van','newyork'),(51.6,-14.8,-14,'g','rare')): Car(n,(x,y,0),t,(.008,.008,.010),k,2.2,beams=2600,dirt=.2)
     car = Car('sedan',(49.9,-35.4,0),201,(.012,.016,.024),'newyork',1.6,dirt=.15); men = []
     guns = []
-    for i,(x,y,w,s) in enumerate(((42.9,-21.0,'v0',.0),(44.7,-23.6,'v2',.35),(46.0,-20.0,'v0',.7),(49.0,-22.6,'v0',.2),(50.6,-19.0,'v2',.9))): men.append(walker(w,x,y,(-1)**i*3,'m_walk_slow_01',s*1.5,[1.03,1.,1.02,.99,1.05][i])); guns.append(thing('bolt_action_rifle_7_62',(0,0,0),.0,.92,only=lambda n: 'bullet' not in n and 'wrap' not in n))
+    for i,(x,y,w,s,p,st) in enumerate(((42.6,-21.2,'v0',.0,.94,3.75),(44.6,-23.4,'v2',.35,1.06,3.35),(46.15,-20.4,'v0',.7,1.0,3.05),(48.9,-22.8,'v0',.2,.90,3.60),(50.7,-19.2,'v2',.9,1.10,3.90))):
+        a = walker(w,x,y,[3,-2,0,-4,5][i],['m_walk_slow_01','m_walk_neutral','m_walk_slow_01','m_walk_slow_01','m_walk_neutral'][i],s*1.5,[1.03,1.,1.05,.98,1.02][i],pace=p*[1.,.80,1.,1.,.78][i]); a.stop, a.idle = st, ['m_idle_neutral_06','m_idle_waiting_01','m_idle_neutral_03','m_idle_neutral_06','m_idle_breathe_02'][i]; men.append(a); guns.append(thing('bolt_action_rifle_7_62',(0,0,0),.0,.92,only=lambda n: 'bullet' not in n and 'wrap' not in n))
     v = Actor('toi0-q',(47.35,-37.6,0),188,1.); g0 = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n and 'wrap' not in n); lamp((49.0,-37.9,.75),9,.25,(1.,.05,.03),to=(47.4,-37.6,1.0)); lamp((44.5,-41,3.6),22,1.2,(.38,.55,1.),to=(47.4,-37.6,1.1)); lamp((45.2,-31.5,1.9),26,.35,(.86,.94,1.),to=(47.4,-37.6,1.2),spread=40,air=0.); litter(18,43,51,-38,-14)
-    def hold(a, g, f, low=True):
-        m = np.array(a.bone('Spine2')); c = m+np.array([-.02,-.27,-.20]); d = np.array([.80,-.35,-.42]) if low else np.array([.25,-.9,.0]); d = d/np.linalg.norm(d); a.reach('R',c-d*.13,elbow=(-.8,.5,-.6),hand=d*.6+[0,-.4,-.2],palm=(.6,.4,.4),world=False); a.reach('L',c+d*.24,elbow=(.8,.1,-.8),hand=d*.4+[-.5,-.3,.3],palm=(0,.3,1),world=False); a.fist('R',.7); a.fist('L',.6); w = a.Q@d; q = Matrix(np.stack([-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)),np.cross(-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)))],1).tolist()).to_quaternion(); g.rotation_mode = 'QUATERNION'; key(g,f,location=(np.array(a.world(c))+[0,0,-.10]).tolist(),rotation_quaternion=q)
+    puff = steam((0,0,0),.30,.11,.32,(.80,.90,1.),seed=2.,speed=1.6); flash = lamp((0,0,0),0.,.05,(1.,.80,.50),kind='POINT')
+    def hold(a, g, f, low=True, aim=0.):
+        m = np.array(a.bone('Spine2')); c = m+np.array([-.02,-.27,-.20+.24*aim]); d = np.array([.80,-.35,-.42])*(1-aim)+np.array([.08,-1.,-.10])*aim if low else np.array([.25,-.9,.0]); d = d/np.linalg.norm(d); a.reach('R',c-d*.13,elbow=(-.8,.5,-.6),hand=d*.6+[0,-.4,-.2],palm=(.6,.4,.4),world=False); a.reach('L',c+d*.24,elbow=(.8,.1,-.8),hand=d*.4+[-.5,-.3,.3],palm=(0,.3,1),world=False); a.fist('R',.7); a.fist('L',.6); w = a.Q@d; q = Matrix(np.stack([-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)),np.cross(-w,np.cross([0,0,1.],-w)/np.linalg.norm(np.cross([0,0,1.],w)))],1).tolist()).to_quaternion(); g.rotation_mode = 'QUATERNION'; key(g,f,location=(np.array(a.world(c))+[0,0,-.10]).tolist(),rotation_quaternion=q); return np.array(a.world(c)), w
     def pose(f):
         t = f/24
-        for a,g in zip(men,guns): walk(a,f); hold(a,g,f); a.write(f)
-        v.rest().play('m_crouch_idle',1+t); v.ground(0); v.lean(forward=6); v.look((46.6,-10,1.5),.8,.2); hold(v,g0,f,False); v.write(f)
+        lift = ease((t-3.95)/.40)*(1-ease((t-4.65)/.4)); aim_ = ease((t-4.25)/.50)
+        for i,(a,g) in enumerate(zip(men,guns)):
+            halted(a,t,a.stop); a.look((47.35,-37.6,1.0),[.5,.7,.95,.6,.8][i],.3); a.lean(forward=[2,1,0,3,1][i]+(4*aim_ if i == 3 else 0),side=.8*math.sin(t*1.1+i)); c, w = hold(a,g,f,aim=aim_ if i == 3 else 0.)
+            if i == 2 and lift > 0: h_ = np.array(a.spot('L Hand')); a.reach('L',h_*(1-lift)+(np.array(a.spot('L UpperArm'))+a.Q@np.array([.24,-.16,.12]))*lift,elbow=a.Q@np.array([.6,.1,-.9]),hand=a.Q@np.array([.15,-.1,1.]),palm=a.Q@np.array([0,-1.,0])); a.curl('L',(4,4,6,8),4)
+            if i == 3: tip_ = c+w*.72; key(flash,f,location=tip_.tolist()); key(flash.data,f,energy=1100. if f >= 118 else 0.)
+            a.write(f)
+        inn = .5+.5*math.sin(2*math.pi*(t-.35)/1.9); v.rest().play('m_crouch_idle',1+t); v.ground(0); v.lean(forward=7-4.0*inn+3*ease((t-3.9)/.3)); turn_ = there(t,1.3,1.75,2.7,3.1); v.look(np.array([46.6,-10,1.5])*(1-turn_)+np.array([42.2,-22,1.4])*turn_,.85,.25); hold(v,g0,f,False); e_ = np.array(v.eyes)-v.P0[v.at_['Head']]; key(puff,f,location=(np.array(v.spot('Head',e_+[0,-.09,-.09]))).tolist(),scale=(1,1,.35+.9*(1-inn))); v.write(f)
         k = ease(t/5); camera(f,np.array([47.6-.25*k,-41.5+.5*k,.92])+sway(t,.012,5.),(46.6,0,1.62),v.spot('Head'))
     return dict(pose=pose,seconds=5,look=dict(steady=1,ev=.1,bloom=.26,hot=1.6,vignette=.38,contrast=1.28,cool=(.82,1.0,1.20)))

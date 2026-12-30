@@ -8,7 +8,7 @@ def kind(who, gait, pace=1.):
     """The moving mesh of one of them; a gait that ends in ^ is one who looks up."""
     k = (who,gait,pace)
     if k in kinds: return kinds[k]
-    os.makedirs(HOME,exist_ok=True); tag = f'{who}-{gait.replace("^","-up")}-{pace:.2f}'; note = f'{HOME}/{tag}.json'; a = P.Actor(who,(0,0,0),0); own = gait.rstrip('^'); goes = 'walk' in own or 'run' in own
+    os.makedirs(HOME,exist_ok=True); tag = f'{who}-{gait.replace("^","-looks")}-{pace:.2f}'; note = f'{HOME}/{tag}.json'; a = P.Actor(who,(0,0,0),0); own = gait.rstrip('^'); goes = 'walk' in own or 'run' in own
     for o in a.skin:
         for m in list(o.modifiers):
             if m.type != 'ARMATURE': o.modifiers.remove(m)
@@ -17,7 +17,7 @@ def kind(who, gait, pace=1.):
         for f in range(n):
             a.rest().play(own,f/24,pace); y = a.hips[1]; first = y if first is None else first; a.hips = a.hips-np.array([0,y if goes else first,0]); a.solve(); a.drop = 0
             if not goes: a.ground(0)
-            if gait.endswith('^'): a.look((.8*np.sin(f/60),-5.,6.4),.9,.35)
+            if gait.endswith('^'): a.look((.8*np.sin(f/60),-6.,4.3),.9,.35)
             a.write(); bpy.context.view_layer.update(); d = bpy.context.evaluated_depsgraph_get()
             for q,o in enumerate(a.skin): e = o.evaluated_get(d); v = np.empty(3*len(e.data.vertices),'f4'); e.data.vertices.foreach_get('co',v); m = np.array(e.matrix_world,'f4'); out[q].append(v.reshape(-1,3)@m[:3,:3].T+m[:3,3])
         a.rest().play(own,LONG,pace); go = (a.hips[1]-first)/LONG if goes else 0.

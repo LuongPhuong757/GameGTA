@@ -4,7 +4,7 @@ usage: tools/film/n.sh tools/film/check.py SHOT [players]"""
 import sys, os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-import shots, pose as P
+import shots, more, wide, pose as P
 a = sys.argv[sys.argv.index('--')+1:]; name = a[0]; begin(); seen, now = {}, [0]; write = P.Actor.write
 def note(self, frame=None):
     if frame is not None: seen.setdefault(self,{})[now[0]] = self.world(self.P)
