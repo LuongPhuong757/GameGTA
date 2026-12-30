@@ -114,12 +114,12 @@ export const two = {
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
       ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
-      ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
+      ['Lâm','Chỗ giấu tôi ghi bằng mã, trong máy ở đó. Đừng hỏi: ai biết là bị đánh, mà tôi thì nhát.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Tôi với Lâm xuôi sông về phía nam, gặp nhau ở Bến du thuyền nhé, Cắt.']]}),
     lam({kind:'talk',cut:true,when:{route:'road'},facts:{held:'lam'},lines:[
       ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
-      ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
+      ['Lâm','Chỗ giấu tôi ghi bằng mã, trong máy ở đó. Đừng hỏi: ai biết là bị đánh, mà tôi thì nhát.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),
 

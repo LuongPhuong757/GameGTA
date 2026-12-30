@@ -9,7 +9,7 @@ import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {bearing,clear} from './top.js'
 import {standing} from './guide.js'
-import {PATIENCE,SECOND,goalOf,mopping,unwiped} from './story/director.js'
+import {SECOND,goalOf,mopping,unwiped} from './story/director.js'
 import {afresh,evidence} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -112,9 +112,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     hide(vote,!show)
     if (!show) return
     // How long it may still take: another vote is another beat.
-    const left = Math.max(0,Math.ceil(PATIENCE-story.now.clock)), key = story.now.at+' '+options.length
+    const left = Math.max(0,Math.ceil(story.now.wait-story.now.clock)), key = story.now.at+' '+options.length
     const {sure,votes} = story.now
-    vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : options.some(o => o.back) && !Object.keys(votes).length ? 'Không cần vội' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : !Object.keys(votes).length ? squad?.on ? 'Chưa ai chọn' : '' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
     // Who is for what, by name and colour; who is alone needs no telling.
     const shown = squad?.on ? JSON.stringify(Object.keys(votes).map(id => { const {name,hue} = squad.looks.look(+id); return [votes[id],name,hue] })) : '[]'
     if (vote.dataset.of === key && vote.dataset.cast !== shown) { vote.dataset.cast = shown; voters(options,JSON.parse(shown)) }

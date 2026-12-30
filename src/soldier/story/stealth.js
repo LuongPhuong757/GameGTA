@@ -309,7 +309,7 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     him.age += dt
     man.calm = true
     if (spare && fate === 'dead') {
-      deed.by ??= crew.nearest(at.x,at.z).id ?? 0
+      deed.by ??= whose(at,now) ?? 0
       if (who.shot && now.broken[who.shot]) return shoot(man,p)
     }
     // The rifle comes down as the player answers him; then it is settled.
@@ -324,6 +324,12 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     if (him.fate === 'bound') { man.low = 1; man.halt = true }
     man.turn = him.left ? null : Math.atan2(-(p.x-at.x),-(p.z-at.z))
     if (him.left && (him.age > 5 && !man.seen && (him.fate !== 'bound' || crew.off(at.x,at.z) > 45) || him.age > 22 && him.fate !== 'bound' || him.fate !== 'bound' && !man.way)) { foes.dismiss(man); him = spare ? him : null }
+  }
+  // Whose rifle it is: the nearest of those who were for it; if none of them
+  // is on his feet, the nearest there is.
+  function whose(at, now) {
+    const far = p => Math.hypot(p.position.x-at.x,p.position.z-at.z), those = crew.up().filter(p => now.votes?.[p.id ?? 0] === 'dead').sort((a,b) => far(a)-far(b))
+    return (those[0] ?? crew.nearest(at.x,at.z)).id
   }
   // One round, and he falls; no one's to count.
   function shoot(man, p) {

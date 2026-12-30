@@ -91,7 +91,7 @@ export const BRIDGES = {
     ['Cắt','Em trai Vy đi sau tôi một quãng, vừa đi vừa huýt sáo.',{ally:'brother'}],
     ['Cắt','Hai người lái thuyền đợi dưới bến, máy vẫn nổ.',{ally:'boatmen'}],
     ['Cắt','Bảy người trên xe buýt đang gõ từng cánh cửa, lần này để gọi người về.',{ally:'folk'}],
-    ['Cắt','Tôi bảo mọi người ở lại. Đi ít người nhẹ chân hơn.',{ally:'alone'}],
+    ['Cắt','Lần này không có ai đi cùng. Ít người thì nhẹ chân hơn.',{ally:'alone'}],
     ['Cắt','Năm ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa họ bắt cô đọc lần cuối.']]
 }
 

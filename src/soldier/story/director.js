@@ -41,8 +41,9 @@
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
 // and an option may have `facts` of its own; one with `back` is not on but the
-// last task over again, all of it, asked for of the world (`again`); the time for it
-// (PATIENCE) runs from the first vote on, and without one nothing is settled. 'solve': a riddle (../riddle/),
+// last task over again, all of it, asked for of the world (`again`). The time for any of them
+// (PATIENCE, HALF) runs from the first vote on, once all is said that leads up
+// to it, and without one nothing is settled. 'solve': a riddle (../riddle/),
 // `riddle` its kind, `level` how hard, `panel` and `panelOn` [x, z, y] the
 // name and spot of the place where the others read its rules; solved it is done with, once the men
 // of its `force`, if any, are down. Every miss costs so many seconds of the
@@ -205,8 +206,11 @@ export function reckon(votes, revives = {}) {
   const by = level.every(id => votes[id] === choice) ? 'most' : level.some(id => votes[id] !== choice && (revives[id] ?? 0) === (revives[who] ?? 0)) ? 'order' : 'revives'
   return {choice,by,who,counts:Object.values(count).sort((a,b) => b-a)}
 }
-// How long the others wait for one who does not vote.
-export const PATIENCE = 30
+// How long the others wait for one who does not vote, once half of them have;
+// and how long the few wait for that half, who may still be reading.
+export const PATIENCE = 30, HALF = 90
+// Which of the two it is, of so many votes and so many who may vote.
+export const patience = (votes, squad) => votes >= needed(squad) ? PATIENCE : HALF
 // All have voted: so long one of them may still think better of it.
 export const SECOND = 3
 // So long the clock of a fight stands while no one comes.
@@ -223,7 +227,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null,meet:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,wait:PATIENCE,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null,meet:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -466,12 +470,14 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       // Whoever came in the middle of it (`fresh`) may vote, and is not waited for.
-      // Of a choice with a way `back` the time runs from the first vote on.
-      if (b.options.some(o => o.back) && !Object.keys(now.votes).length) now.clock = 0
+      // The time runs from the first vote on, and not while something is being said.
+      const cast = Object.keys(now.votes).length
+      if (!cast || !quiet) now.clock = 0
+      now.wait = patience(cast,squad.length)
       const all = squad.every((p,k) => p.fresh || now.votes[p.id ?? k])
       // `sure`: how long they have all been agreed that it is said; who is alone is at once.
       now.sure = all ? now.sure+dt : 0
-      const said = all && (squad.length < 2 || now.sure >= SECOND) || now.clock > PATIENCE ? reckon(now.votes,now.revives) : null
+      const said = all && (squad.length < 2 || now.sure >= SECOND) || now.clock > now.wait ? reckon(now.votes,now.revives) : null
       now.choice = said?.choice ?? null
       if (said && squad.length > 1) now.tally = {at:now.at,...said}
       over = !!now.choice

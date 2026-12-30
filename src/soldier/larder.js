@@ -5,6 +5,9 @@
 // in the waiting room, watch the film and talk, one file after another; none is
 // begun while there is fighting; and the next chapter's once this one is over.
 //
+// It tells the server that it is ahead of time (scripts/shelf.mjs, rankOf):
+// whatever is wanted now goes before it.
+//
 // It only sees to it that the browser has the files. Whoever plays them
 // (score.js, speech.js) asks for them as ever, and gets them from there.
 import {again} from '../again.js'
@@ -26,7 +29,7 @@ const home = path => new URL(path,location.href.replace(/[?#].*$/,'').replace(/[
 const later = ms => new Promise(done => setTimeout(done,ms))
 
 /* `busy`: () => whether there is fighting: nothing is begun then. */
-export function createLarder({busy = () => false, get = path => again(home(path),{priority:'low'}).then(r => r.arrayBuffer()), rest = later} = {}) {
+export function createLarder({busy = () => false, get = path => again(home(path),{priority:'low',headers:{'X-Ahead':'1'}}).then(r => r.arrayBuffer()), rest = later} = {}) {
   const had = new Set(), queue = []
   let on = false
   async function run() {
