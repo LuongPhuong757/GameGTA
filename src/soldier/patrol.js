@@ -214,9 +214,11 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // know nothing of it, make room (camps.js puts them back when there is some).
   // So do those in the rooms of a house he is not at (quarters.js), and then
   // those before one, the farthest first.
+  // Against a squad they do so too where more would stand about than are to.
   function yieldTo(n) {
+    const over = many() < 2 ? 0 : Math.min(n,aboutOf(many(),foes.fewer ?? 0))-berths(foes,many())
     const spare = foes.men.filter(m => (!m.on || m.dead) && !m.kept).length, off = m => crew.off(m.march.position.x,m.march.position.z)
-    for (const m of foes.men.filter(m => m.on && !m.dead && (m.camp && off(m) > AFAR || m.home?.lends && off(m) > ASIDE) && m.calm && !m.seen).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare))) foes.dismiss(m)
+    for (const m of foes.men.filter(m => m.on && !m.dead && (m.camp && off(m) > AFAR || m.home?.lends && off(m) > ASIDE) && m.calm && !m.seen).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare,over))) foes.dismiss(m)
     const away = t => { const m = alive(t)[0]?.march.position; return m ? crew.off(m.x,m.z) : 0 }
     const others = teams.filter(t => t.led && t.mode === 'walk' && away(t) > ASIDE && !alive(t).some(m => m.seen)).sort((a,b) => away(b)-away(a))
     while (others.length && foes.men.filter(m => (!m.on || m.dead) && !m.kept).length < n) drop(others.shift())

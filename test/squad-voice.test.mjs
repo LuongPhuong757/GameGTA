@@ -211,7 +211,7 @@ test('the server passes a voice on under its sender, apart from the words of the
   seats[1].receive(frame({kind:OPUS,body:new Uint8Array(LONGEST_VOICE)}),2000)
   seats[1].receive(frame({to:ROOM,kind:OPUS,body:[1]}),2000)
   seats[1].receive(frame({to:77,kind:OPUS,body:[1]}),2000)
-  assert.deepEqual(pages.map(p => p.got.length),[0,0,0])
+  assert.deepEqual(pages.map(p => p.got.filter(b => !('took' in unpack(b).data)).length),[0,0,0])
 })
 
 test('a line that is full takes no voice, and what comes of others goes by the game', () => {

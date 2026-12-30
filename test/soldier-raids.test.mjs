@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3,ShaderMaterial} from 'three'
 import {createSlots,gap} from '../src/soldier/slots.js'
 import {breakSolids,createBreaks,LEAST} from '../src/soldier/breaks.js'
-import {TEAM} from '../src/soldier/growth.js'
+import {TEAM,aboutOf} from '../src/soldier/growth.js'
 import {coverSolids,createCovers,HP,MOST,OWN,ROUND} from '../src/ordnance/cover.js'
 import {PLATE,shielded} from '../src/soldier/riot.js'
 import {createPatrols,LOSE,SEARCH} from '../src/soldier/patrol.js'
@@ -142,7 +142,8 @@ test('for two players a team is twice as large', () => {
   const s = streets(), beat = {kind:'clear',captors:3,place:'here'}
   s.crew.list.push({...s.crew.list[0],id:2})
   s.run(beat,{x:0,y:0,z:20},1)
-  assert.equal(s.men.length,2*TEAM)
+  assert.equal(s.p.teams[0].n,2*TEAM)
+  assert.equal(s.men.length,aboutOf(2),'not all of them at once')
 })
 
 test('time runs over all that is timed; once it is up the squad goes back, with as much as before', () => {

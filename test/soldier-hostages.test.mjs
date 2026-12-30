@@ -117,7 +117,10 @@ test('for two there are twice as many, and those who watch a post far off make r
   const crew = {list:pair,up:() => pair,off:(x,z) => Math.hypot(x-pair[0].position.x,z-pair[0].position.z),nearest:() => pair[0]}
   const p = createPatrols({foes,ground:Object.create(g,{ready:{value:true}}),motor:pair[0],crew,battle:{state:'calm'},say() {},rooms:[r]})
   p.step(.1,{at:3},{kind:'clear',captors:4,place:'boatmen'},pickHouse([r],pair[0].position,[0,.5]))
-  assert.equal(p.teams[0].men.length,9)
+  // No more stand there at once than are to; the rest come as they fall.
+  assert.equal(p.teams[0].n,9)
+  assert.ok(p.teams[0].men.length >= 3 && p.teams[0].men[0].bound)
+  assert.ok(men.slice(0,8).filter(m => m.home === post && m.on).length < 5,'those far off gave way')
   // Neither the one who has them, nor those near by.
   assert.ok(men[3].home === post && men[3].on && men.slice(8,16).every(m => m.on && m.home === post))
 })

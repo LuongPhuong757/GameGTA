@@ -236,13 +236,13 @@ test('to break in before one is asked is to choose: once, and nothing is asked a
     w.at(0); w.step()
     const l = w.lock(side), d = l.doors[0], [x,z] = ahead(d,1)
     w.go(...ahead(d,8),-20.6); w.now.queue = []; w.step()
-    assert.ok(w.now.queue.some(([,line]) => /Hai kỹ sư/.test(line)),'he is told first')
+    assert.ok(w.now.queue.some(([,line]) => /Chỉ kịp cứu một/.test(line)),'he is told first')
     w.locks.blast({x,y:d.y+.2,z},1.8); w.step()
     const who = w.now.facts.engineer
     assert.equal(heldIn(who,held),side)
     assert.ok(w.now.broken['engineer-early'])
     const line = w.now.queue.find(([,line]) => /Nhà bên kia/.test(line))[1]
-    assert.match(line,who === 'power' ? /Tín/ : lam === 'lam' ? /Hà/ : /Nguyệt/)
+    assert.match(line,who === 'power' ? /chọn kỹ sư điện/ : lam === 'lam' ? /chọn kỹ sư Hà/ : /chọn cô kỹ sư sóng/)
     assert.ok(w.lock(side === 'w' ? 'e' : 'w').off && !l.off,'nobody is held at the other end')
     // The choice is passed over, and his part follows.
     const left = five.beats.filter(b => b.kind === 'choose' && !(b.quiet && w.now.broken[b.quiet]))

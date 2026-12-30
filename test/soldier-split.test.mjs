@@ -191,7 +191,8 @@ test('two at once: each at a device has a part of its sheet, the rest are shared
     while (!o.d.now.riddle.done) o.d.act(1,o.d.hint(1))
     parts = o.look()
     held(o,parts)
-    assert.ok(parts[2].mine.length && parts[2].at === 1)
+    // Three rules: of four there one keeps watch.
+    assert.ok([0,2].filter(k => parts[k].mine.length && parts[k].at === 1).length >= (n > 3 ? 1 : 2))
     while (o.d.hint(2)) o.d.act(2,o.d.hint(2))
     o.d.step(.1,o.squad)
     assert.equal(o.d.now.at,1)

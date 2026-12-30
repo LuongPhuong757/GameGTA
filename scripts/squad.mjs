@@ -43,7 +43,7 @@ export function attach(server,{most}={}){
     conn.onMessage=bytes=>seat.receive(bytes,Date.now())
     conn.onClose=()=>seat.leave(Date.now())
   })
-  setInterval(()=>rooms.tend(Date.now()),2000).unref()
+  setInterval(()=>rooms.tend(Date.now()),1000).unref()
   if(server.line)giveWay(server.line,rooms)
   return rooms
 }

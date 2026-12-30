@@ -150,7 +150,7 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
     assert.ok(run.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
     assert.ok(run.filter(b => ['fight','break','clear'].includes(b.kind)).every(b => (b.force?.waves ?? 0)*(b.force?.size ?? 0) >= 4 || b.captors && (b.patrol || b.wake)))
     // Whoever is saved tells of the wall that chapter 6 needs.
-    assert.ok(free.lines.some(([,l]) => /tường nứt, dấu vàng/.test(l)))
+    assert.ok(free.lines.some(([,l]) => /đoạn tường nứt/.test(l)))
     assert.equal(run.filter(b => b.force).length,(bombs === 'lost' ? 6 : 5)-(off ? 0 : 1))
   }
 })
@@ -285,14 +285,14 @@ test('a guard in doubt goes to see; a team that loses him searches, and goes bac
 })
 
 test('the man of the measurements: named and heard before the bombs; lost, he holds the door and is not heard again, and it stays quiet after', () => {
-  const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []].filter(l => l[0] === 'Bác Mẫn').map(l => l[1])
-  assert.match(who(all[solve-1]).join(' '),/Mẫn.*bút chì/)
+  const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []].filter(l => l[0] === 'Bác ghi sổ').map(l => l[1])
+  assert.match(who(all[solve-1]).join(' '),/ghi số đo ở đây.*bút chì/)
   const clear = all.slice(solve+1).filter(b => met(b.when,{bombs:'clear'})), lost = all.slice(solve+1).filter(b => met(b.when,{bombs:'lost'}))
   assert.equal(clear.flatMap(who).length,2)
-  assert.equal(all[solve].fail.lines.at(-1)[0],'Bác Mẫn')
+  assert.equal(all[solve].fail.lines.at(-1)[0],'Bác ghi sổ')
   assert.equal(lost.flatMap(who).length,0)
   // After the fight for the others; some seconds with neither men nor an order.
-  const k = lost.findIndex(b => /bác Mẫn/.test(JSON.stringify(b.lines ?? '')))
+  const k = lost.findIndex(b => /bác ghi sổ/.test(JSON.stringify(b.lines ?? '')))
   assert.ok(lost[k-2].kind === 'fight' && lost[k-1].kind === 'go' && lost[k].kind === 'talk' && !lost[k].force && lost[k].lines.at(-1)[3].for >= 6)
 })
 
@@ -301,10 +301,10 @@ test('those who are dead say nothing in it: the brother, and whoever was not got
     const facts = {brother,held,engineer,bombs:'clear'}, lines = beats(b => met(b.when,facts)).flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(a => a[1])]).filter(l => met(l[2],facts)), who = new Set(lines.map(l => l[0]))
     assert.equal(who.has('Em trai Vy'),brother === 'friend')
     assert.equal(beats(b => b.tune && met(b.when,facts)).length,brother === 'friend' ? 1 : 0)
-    for (const [name,there] of [['Kỹ sư Hà',engineer === 'radio' && held === 'lam'],['Kỹ sư Nguyệt',engineer === 'radio' && held === 'ha'],['Kỹ sư Tín',engineer === 'power']]) assert.equal(who.has(name),there,name)
-    // Of either of the two something is told before the choice, by someone who still talks.
-    const told = beats(b => b.place === 'shore').flatMap(b => b.at.map(a => a[1])).filter(l => /^(Hà|Nguyệt|Còn Tín) /.test(l[1]) && met(l[2],facts))
-    assert.equal(new Set(told.map(l => l[1])).size,2)
+    for (const [name,there] of [['Kỹ sư Hà',engineer === 'radio' && held === 'lam'],['Kỹ sư sóng',engineer === 'radio' && held === 'ha'],['Kỹ sư điện',engineer === 'power']]) assert.equal(who.has(name),there,name)
+    // Of the one who is not in his own words before the choice something is told, by someone who still talks.
+    const told = beats(b => b.place === 'shore').flatMap(b => b.at.map(a => a[1])).filter(l => /^(Hà mà|Cô kỹ sư sóng) /.test(l[1]) && met(l[2],facts))
+    assert.equal(new Set(told.map(l => l[1])).size,1)
     assert.ok(told.every(l => l[0] === (brother === 'dead' ? 'Cắt' : 'Vy')))
   }
 })
@@ -357,7 +357,7 @@ test('the engineer goes along in the boat the squad is in, where a seat is free'
   assert.deepEqual(now.places.tin,{boat:2},'he stays in it')
 })
 test('no line is longer than can be read, and nobody speaks in it whom no one can see, but by radio', () => {
-  const radio = ['Vy','Ông Tư','Em trai Vy','Giọng trầm','Cắt',null], there = {'Người lái thuyền':'boatman','Người đánh cá':'captives','Bác Mẫn':'man','Kỹ sư Hà':'ha','Kỹ sư Nguyệt':'nguyet','Kỹ sư Tín':'tin'}
+  const radio = ['Vy','Ông cụ lái đò','Em trai Vy','Giọng trầm','Cắt',null], there = {'Người lái thuyền':'boatman','Người đánh cá':'captives','Bác ghi sổ':'man','Kỹ sư Hà':'ha','Kỹ sư sóng':'nguyet','Kỹ sư điện':'tin'}
   for (const b of five.beats) for (const [who] of [...b.lines ?? [],...(b.at ?? []).map(a => a[1]),...b.fail?.lines ?? []]) assert.ok(radio.includes(who) || figures.some(f => f.place === there[who]),who)
   assert.ok(five.beats.every(b => !b.goal || b.goal.length <= 46))
 })
