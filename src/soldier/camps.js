@@ -217,11 +217,14 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     s.vain = 0
     return [next.reduce((a,b) => crew.off(all[b].x,all[b].z) > crew.off(all[a].x,all[a].z) ? b : a)]
   }
-  // The one of a team in thick armour, against a squad: the first of those on
-  // the ground, where there are four of them at the least and no commander.
+  // Those in thick armour, against a squad: one for every eight of a post, each
+  // the first on the ground of another team, of three at the least and without
+  // the commander.
   function thickset(c, all, k) {
-    const {team} = all[k], own = all.flatMap((w,n) => w.team === team && !w.high ? [n] : []), chief = chiefOf(site(c))
-    return forSquad('heavy',strength(crew)) > 0 && own.length > 3 && all[chief]?.team !== team && own[0] === k
+    if (!(forSquad('heavy',strength(crew)) > 0)) return false
+    const chief = all[chiefOf(site(c))]?.team, none = absent(c), first = new Map(), size = new Map()
+    for (const [n,w] of all.entries()) if (!none.has(n) && !w.high && w.team !== chief) { if (!first.has(w.team)) first.set(w.team,n); size.set(w.team,(size.get(w.team) ?? 0)+1) }
+    return [...first].filter(([team]) => size.get(team) > 2).slice(0,Math.max(1,all.length-none.size >> 3)).some(([,n]) => n === k)
   }
   // Room for a man there. They are put up from farther off than the ground
   // about the player is known (ground.js): there, what is built has to do.

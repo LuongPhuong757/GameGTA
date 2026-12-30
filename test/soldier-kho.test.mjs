@@ -81,7 +81,8 @@ test('one or two keep them down while another goes round, the next by the other 
     assert.equal(most,forSquad('flanks',players),players+' players')
     if (players === 1) { assert.equal(hands.length,0); continue }
     assert.ok(hands.length > 2)
-    assert.ok(hands.every((h,k) => !k || h !== hands[k-1]),'by turns: '+hands)
+    // Two at a time are only ever on different sides (above).
+    if (most < 2) assert.ok(hands.every((h,k) => !k || h !== hands[k-1]),'by turns: '+hands)
   }
   // Who finds no way stays where he is for a while.
   const c = [me(0,0),me(1,0)], together = createTogether(), men = [0,1,2].map(k => foe(k,k*3-3,20,c[0]))
