@@ -158,3 +158,19 @@ test('a post fills up as its guards fall, also with the squad looking on; two in
     assert.equal(new Set(men.filter(m => m.role === 'heavy' && m.home === c).map(m => m.post)).size,players > 1 ? 2 : 0)
   }
 })
+
+test('with the squad at two posts far apart the places are shared, and stay so', () => {
+  const shapes = solids(), geo = geometry({shapes},new Vector3()), feet = body(geo), men = []
+  const list = ['a','d'].flatMap(id => { const s = SITES.find(s => s.id === id); return [0,1].map(() => ({id:0,position:new Vector3(s.x,-19.18,s.z),velocity:new Vector3(),shots:0})) }).map((c,id) => ({...c,id,me:!id}))
+  const flat = (c, x, z) => Math.hypot(x-c.position.x,z-c.position.z), off = (x, z) => Math.min(...list.map(c => flat(c,x,z)))
+  const crew = {list,self:list[0],up:() => list,off,nearest:(x,z) => list.reduce((a,b) => flat(a,x,z) <= flat(b,x,z) ? a : b)}
+  const foes = {men,MOST:20,fewer:0,watched:() => false,gate:() => null,get hunters() { return 0 },dismiss(m) { m.on = false },
+    enlist({x,z}, skill, more) { const m = {name:men.length,on:true,dead:false,known:1,calm:true,aware:0,away:99,march:{position:new Vector3(x,-19.2,z)},...more}; men.push(m); return m }}
+  const camps = createCamps({shapes,camera:{},scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}},{motor:{geo,feet,position:list[0].position},foes,ground:{open:() => true},crew,on() {}})
+  const run = s => { for (let t = 0; t < s; t += .05) camps.step(.05,false) }
+  run(20)
+  const had = men.length
+  assert.equal(men.filter(m => m.on).length,SQUAD.stands[3])
+  run(20)
+  assert.equal(men.length,had,'no one is put there and taken off again without end')
+})
