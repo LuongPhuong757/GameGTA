@@ -208,7 +208,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     if ([...turns.values()].some(o => o.at > clock-.3 && o.claim < s.claim)) return [-1]
     // Before any of them knows of the squad they are simply there, as ever.
     if (!c.alert && c.team < 0) { s.hush = 0; return [next[0]] }
-    for (const k of next.slice(0,2)) {
+    // None of a team much farther off: he would have to give way to it again.
+    const near = next.filter(k => far[all[k].team] <= s.claim+NEARER)
+    for (const k of near.slice(0,2)) {
       const w = all[k]
       if (crew.off(w.x,w.z) > OPEN) return [k]
       const at = beside(w)
@@ -217,14 +219,14 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     // His place lies open: from somewhere about it that does not, or in from
     // the streets round it; at long last from as far off as there is. Up on a
     // tower he can only be put there: those on the ground go before him.
-    const k = next.find(k => !all[k].high) ?? next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
+    const k = near.find(k => !all[k].high) ?? near[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
     if (!w.high && room(x,z) && within(site(c),x,z,0) && !seen({x,z},c)) { s.vain = 0; return [k,{...w,x,z}] }
     s.vain += .2
     const from = s.vain > 1.5 && !w.high && foes.gate?.(ctx.camera,true)
     if (from) { s.vain = 0; return [k,{...w,x:from.x,z:from.z}] }
     if (s.vain < 14) return [-1]
     s.vain = 0
-    return [next.reduce((a,b) => crew.off(all[b].x,all[b].z) > crew.off(all[a].x,all[a].z) ? b : a)]
+    return [near.reduce((a,b) => crew.off(all[b].x,all[b].z) > crew.off(all[a].x,all[a].z) ? b : a)]
   }
   // Those in thick armour, against a squad: one for every eight of a post, each
   // the first on the ground of another team, of three at the least and without
