@@ -222,6 +222,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const traps = !endless && ZONES[chapter.number]?.length ? createTraps(ctx,{zones:ZONES[chapter.number],beats:chapter.beats,crew,marks,wrecks,battle,foes,say,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null, last = null, coda = null
+  // The pictures of the end are fetched from the last thing on that there is to
+  // do, with some talk still to come: not a byte of them any sooner.
+  const soon = endless ? 0 : chapter.beats.findLastIndex(b => b.kind !== 'talk')
   const begun = !endless && !!running(chapter.number)
   const story = endless ? null : createDirector(chapter,{
     pick,
@@ -322,7 +325,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     // lead has done with his is no matter.
     last?.tick(dt)
     // And for what his choice has cost (story/closing.js), which all see together.
-    if (now.done) coda?.tick(dt); else if (now.at > 0) { coda?.ready(now.facts,dt); last?.ready(now.facts) }
+    if (now.done) coda?.tick(dt); else if (now.at >= soon) { coda?.ready(now.facts,dt); last?.ready(now.facts) }
     if (now.done) battle.clock = last?.on || coda?.on ? 0 : battle.clock+dt
     props.step(dt,chapter.beats,now,motor.position)
     chalk?.step(now)
