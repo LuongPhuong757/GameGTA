@@ -17,6 +17,8 @@ import {createSummit} from './summit.js'
 // On the drive there, of the brother she cannot reach.
 const KNOWN = {ken:['spared','dead']}
 const UT = [[.3,['Vy','Út, em tôi, gác kho ở xa. Tháng nào cũng gửi tiền lợp mái, tôi dặn giữ mà nó không nghe.']],[.3,['Cắt','Vậy cậu ấy an toàn hơn cả hai ta.']],
+  // Of the night they were stopped (six.js, his notebook).
+  [.46,['Cắt','Khẩu súng lục hôm đó nạp đủ đạn. Ai đi cướp mà lại nạp đạn cho mình?']],
   // Of the two whom he has not met yet; where Kền was met.
   [.62,['Cắt','Kền làm vì nợ. Hai người còn lại trong tổ tôi, Vạc với Nhạn, thì không đời nào.',KNOWN]],[.64,['Vy','Nhạn là ai?',KNOWN]],[.66,['Cắt','Đứa nhỏ nhất tổ. Đi đâu về cũng trèo cửa sổ, chưa bao giờ đi cửa chính.',KNOWN]]]
 const GATE = {goal:'Tới cổng Kyoto, nơi giấu cuốn sổ',place:'gate',on:kyoto(226,239),within:12}

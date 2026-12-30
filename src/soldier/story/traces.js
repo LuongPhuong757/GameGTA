@@ -8,6 +8,7 @@ import {copies,sendCopies,vehicleGeometry,vehiclePaint} from '../../render/kit.j
 import {met} from './director.js'
 import {shape} from './props.js'
 import {HIGH,WIDE} from './chalk.js'
+import {CORNER} from './corner.js'
 
 // How far off they are still drawn, and how near a car stops whoever walks into it.
 export const SEEN = 130
@@ -36,6 +37,8 @@ const SHAPES = {
   // of the table that stands there, and the prints of a small shoe that go out.
   room:[[.3,.24,.2,.44,.44,.05,3],[.52,.44,.22,.05,.05,.92,3],[.52,.06,.22,.05,.05,.92,3],[.02,.44,.22,.42,.04,.04,3],[.02,.06,.22,.42,.04,.04,3],[.52,.25,.66,.03,.4,.12,3],
     ...[[-.62,.1],[-.6,-.38]].flatMap(([x,z]) => [[x,.99,z,.09,.12,.09,4],[x,1.045,z,.07,.012,.07,0],[x+.06,.995,z,.04,.07,.02,4]]),...steps(.9,.5,2.5,2.4,6),...steps(1.0,-.2,2.2,1.5,4)],
+  // A small old screen on a table, still on; what is on it: `corner`, below.
+  screen:[[0,.02,-.1,.3,.04,.24,0],[0,.24,-.05,.54,.42,.1,0],[0,.24,-.2,.4,.32,.24,0],[.2,.055,.005,.03,.02,.02,1],[.13,.055,.005,.03,.02,.02,2],[-.3,.02,.12,.03,.03,.5,0]],
   // A chair with cut ropes about it, and what is left of them on the ground.
   chair:[[0,.45,0,.46,.05,.44,3],...[[-.2,-.19],[.2,-.19],[-.2,.19],[.2,.19]].map(([x,z]) => [x,.22,z,.05,.44,.05,3]),[-.2,.72,-.2,.05,.56,.05,3],[.2,.72,-.2,.05,.56,.05,3],[0,.9,-.2,.42,.14,.04,3],[0,.7,-.2,.42,.08,.04,3],
     [-.2,.6,-.2,.09,.05,.09,4],[.2,.6,-.2,.09,.05,.09,4],[-.2,.12,.19,.09,.04,.09,4],[.2,.12,.19,.09,.04,.09,4],[.42,.015,.3,.5,.03,.03,4],[.62,.015,.42,.03,.03,.26,4],[-.36,.015,.42,.03,.03,.44,4],[-.24,.015,.6,.26,.03,.03,4]],
@@ -67,6 +70,20 @@ function sheet(words) {
   map.colorSpace = T.SRGBColorSpace
   return map
 }
+// A still of a street corner as a camera on a mast has it (corner.js), its lines and its number over it.
+function still() {
+  const c = Object.assign(document.createElement('canvas'),{width:256,height:192}), g = c.getContext('2d'), map = new T.CanvasTexture(c), image = new Image()
+  map.colorSpace = T.SRGBColorSpace
+  image.onload = () => {
+    g.drawImage(image,0,0,256,192)
+    g.fillStyle = 'rgba(0,10,14,.28)'
+    for (let y = 0; y < 192; y += 3) g.fillRect(0,y,256,1)
+    g.fillStyle = '#dff4ea'; g.font = '600 13px Barlow,sans-serif'; g.fillText('CAM 14',10,20)
+    map.needsUpdate = true
+  }
+  image.src = CORNER
+  return map
+}
 export const SIGN = ['ĐÓN NGƯỜI','CÒN Ở LẠI']
 
 // One of these by itself, for a chapter's own doings to put about.
@@ -89,6 +106,13 @@ export function createTraces(ctx, list) {
     mesh.name = 'Story trace'
     mesh.userData.dynamic = true
     root.add(mesh)
+    if (kind === 'screen') {
+      const glass = new T.Mesh(new T.PlaneGeometry(.46,.345),new T.MeshBasicMaterial({map:still(),color:new T.Color(1.9,1.9,1.9)}))
+      glass.name = 'Story trace screen'
+      glass.position.set(0,.25,.003)
+      glass.userData.dynamic = true
+      root.add(glass)
+    }
     if (kind === 'car') {
       const sign = new T.Mesh(new T.PlaneGeometry(.62,.31),new T.MeshBasicMaterial({map:sheet(SIGN),color:0xb8b4aa}))
       sign.name = 'Story trace sign'

@@ -13,17 +13,20 @@ import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
 import {FOLK} from './marina.js'
+import {dressed,garment} from './officer.js'
 
-// By the numbers bodies.js knows them by: an odd one is a man's. Two of them
-// share a body, in other colours.
-export const WHO = [13,11,10,8,2,18]
+// By the numbers bodies.js knows them by: an odd one is a man's. The first is
+// ông Tư, in a blue shirt and a pale cap as on his portrait (faces.js).
+export const WHO = [23,8,10,11,2,6]
 const QUAY = -19.2, SEEN = 170, HATCH = .33
 // Metres a second off the barge and away; one after the other; how near the
 // first comes to the player, and in what part of the quay.
-const HURRY = 2.7, WALK = 1.55, AFTER = .7, NEAR = 2.4, ROOM = [57,71,-1990.4,-1979.5]
+const HURRY = 2.7, WALK = 1.55, AFTER = .7, NEAR = 2.4, BESIDE = .62, ROOM = [57,71,-1990.4,-1979.5]
 // Seconds till each leaves: the second and third with the fourth, then he
 // with the last two.
 const OFF = [6.4,.2,.9,1.7,5.4,7.2]
+// Rings and boxes about the joint of the head (officer.js).
+const CAP = [[2,0,.028,5,[[1.735,.098,.122],[1.79,.103,.128],[1.84,.09,.112],[1.872,.055,.07],[1.882,0,0]]]], BRIM = [[2,0,1.75,.185,.15,.012,.11,5],[2,0,1.888,.028,.022,.012,.022,5]]
 const {clamp} = T.MathUtils, wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
 // Where they are, as the story stands: 'aboard', 'ashore', 'away' or null.
@@ -46,6 +49,7 @@ export function createFolk(ctx, beats) {
   Object.assign(shade,{name:'Folk shade',visible:false,frustumCulled:false,count:0})
   shade.userData.dynamic = true
   ctx.scene.add(shade)
+  const cap = dressed(ctx,garment(CAP,BRIM),'Folk cap')
   let real = null, plain = null
   // On the low setting there are no detailed bodies: the drawn ones do.
   if (!ctx.kit) plain = company({...ctx,crowdTiers:() => [n,0,0]})
@@ -85,7 +89,10 @@ export function createFolk(ctx, beats) {
       if (o.leg < 3) { still = false; if (walk(o,...stops[o.leg],HURRY,dt)) o.leg++ }
       // He who counts goes up to whoever is there, wherever on this quay that is.
       else if (!k && away > NEAR+.4 && away < 26) {
-        const x = clamp(p.x+(o.x-p.x)/away*NEAR,ROOM[0],ROOM[1]), z = clamp(p.z+(o.z-p.z)/away*NEAR,ROOM[2],ROOM[3])
+        // A little to the right of him as he looks at the barge, or his own back
+        // is before them all the while.
+        const [hx,hz] = FOLK.ashore[0], turn = Math.atan2(hx-p.x,hz-p.z)-BESIDE
+        const x = clamp(p.x+Math.sin(turn)*NEAR,ROOM[0],ROOM[1]), z = clamp(p.z+Math.cos(turn)*NEAR,ROOM[2],ROOM[3])
         if (Math.hypot(x-o.x,z-o.z) > .5) still = walk(o,x,z,WALK,dt)
       }
       o.y = level(o.z)
@@ -130,12 +137,16 @@ export function createFolk(ctx, beats) {
     const actors = list.map(o => o.a), gait = phase === 'ashore' && list[0]?.leg < 3 ? 'jog' : 'walk'
     if (plain) { for (const o of list) if (o.go > .5) o.a.role = gait; plain.update(clock,actors,() => {}); return }
     if (!real) return
+    cap.mesh.visible = false
     list.forEach((o,i) => {
       const {a,go} = o, role = a.role, as = phase === 'ashore' && o.leg < 3 ? 'jog' : 'walk'
       if (go >= 1) a.role = as
       paletteRow(a,i,data,clock)
       if (go > 0 && go < 1) { a.role = as; paletteRow(a,0,other,clock); for (let c = 0; c < 256; c++) data[256*i+c] += (other[c]-data[256*i+c])*go }
       a.role = role
+      if (o.k || o.shown < .5) return
+      cap.mesh.visible = true
+      cap.joints.forEach((m,j) => { const c = 256*i+12*j; m.set(...data.subarray(c,c+12),0,0,0,1) })
     })
     if (list.length) sheet.needsUpdate = true
     real.draw(actors,list.length)

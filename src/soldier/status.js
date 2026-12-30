@@ -335,12 +335,14 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     // Those that are open and he is not on his way to, from a way off.
     // Whom he is after, while he has still to find a boat himself.
     const hers = !down && beat?.kind === 'chase' && guide?.quarry?.board && guide.quarry.at
-    const open = hers ? [{...hers,letter:'!',name:beat.quarry.name ?? '',up:4}] : down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
+    const seen = down || now.done ? [] : (guide?.seen?.() ?? []).filter(c => Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 4)
+    const open = hers ? [{...hers,letter:'!',name:beat.quarry.name ?? '',up:4}] : seen.length ? seen : down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
     others.forEach((node,k) => {
       const c = open[k], at = c && locate(p.set(c.x,c.up ? c.y+c.up : -19.2+14,c.z))
       hide(node,!c || at.out)
       if (!c || at.out) return
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      node.classList.toggle('kin',!!c.kin)
       text(node.children[0],c.letter)
       text(node.children[1],c.name+' '+Math.round(Math.hypot(c.x-motor.position.x,c.z-motor.position.z))+' m')
     })

@@ -74,7 +74,7 @@ export function createSquad(env) {
     // Whether he is in the middle of the chapter, who makes a room now.
     get under() { return !!story && story.now.time > 5 && !story.now.done },
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get aiming() { return arms.ready }, get name() { return looks.nameOf(self.id) }}
-  const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y})
+  const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y,stowed:() => !!squad.stowed})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
   // Which beginning of the fight this is: never the same number by chance.
   let host = 1, epoch = Math.floor(Math.random()*1e6), due = {own:0,fight:0,story:0,cars:0}, last = 0, spoke = 0, shot = 0, ordered = false, press = false, told = null, heard = 0, credit = 0, word_ = 0, haven = null, rest = 0

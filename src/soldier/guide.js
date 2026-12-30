@@ -72,9 +72,9 @@ function post(c, battle, p) {
   return {x:(at ?? c).x,y:-19.2+(there && at?.high ? at.high+1.4 : there ? 3.4 : 7.4),z:(at ?? c).z,arrow:go,way:go && !there}
 }
 
-export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx = {}, tanks = null, quarry = null}) {
+export function createGuide({geo, feet, hills, motor, story, battle, arms, ctx = {}, tanks = null, quarry = null, seen = () => []}) {
   const trail = createTrail(geo,feet,hills), p = motor.position
-  const guide = {goal:null,way:null,trail,step,marks,reset,quarry,get dim() { return arms.sights }}
+  const guide = {goal:null,way:null,trail,step,marks,reset,quarry,seen,get dim() { return arms.sights }}
   let asked = false
   let key = '', clock = 0, wait = 0, full = null, at = 0, sought = false, reachable = true
   // How far he is from the line, and where on it: at, in points.

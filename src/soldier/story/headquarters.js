@@ -58,7 +58,8 @@ export const WALL = {x:X,y:FLOOR,z:Z+13.4-2.5,rows:4,row:10}
 // the north gate; the street west of it, by the side gate; and the avenue where
 // the horns are, to draw off who hears them.
 export const DRAIN = {hole:[X-37,Z+6],out:hq(-14.5,24.4)}
-export const MEET = {brother:[-588,551],boatmen:[-745,556],folk:[-664,556],alone:[-588,551]}
+// All on the pavement at a corner, never on the crossing.
+export const MEET = {brother:[-601,560.8],boatmen:[-735,564],folk:[-655,563.4],alone:[-601,560.8]}
 export const CORNER = [-636,705], WEST = [X-35,Z-8], HORNS = [-668,624]
 
 // The fuel store: broken once its tanks are blown up, or all its men are down.

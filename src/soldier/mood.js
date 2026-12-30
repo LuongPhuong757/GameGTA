@@ -37,8 +37,7 @@ export const APART = [
   [10,/nhưng họ đòi bằng chứng|bật lại trạm bắc/,'tender'],
   [10,/Đưa máy cho tôi|Chính tôi ra lệnh/,'tender'],
   [10,/Không có ngọn đèn nào cả/,'sorrow'],
-  [10,/Phong bì lợp mái|Qua sáu giờ rồi/,'sorrow'],
-  [10,/Số đo hôm nay: không/,'tender']
+  [10,/Phong bì lợp mái/,'sorrow']
 ]
 const facts = when => Object.values(when ?? {}).filter(v => typeof v === 'string')
 export const wordsOf = beat => [beat.goal ?? '',...(beat.lines ?? []).map(([who,text]) => (who ?? '')+':'+text)].join('\n')

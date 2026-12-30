@@ -19,7 +19,7 @@
 // `phase` and the men of its `force`, if any, are down. `endings` of a chapter,
 // by the last vote, are what the card says then. `base`: a post of its own,
 // after those of the city, which are the squad's. `start`: just where he stands at first.
-import {ASKS} from './passage.js'
+import {ASKS,WORDS} from './passage.js'
 import {BOMBS,BREAKS,CAMP,CELLS,LEVEL,MET,RAIL,UP,WORKS,tower} from './eiffel.js'
 import {scene,solids} from './climb.js'
 import {HA,LAM,endings} from './saga.js'
@@ -95,7 +95,7 @@ const beats = [
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
 
-  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới gọi anh.']]},
+  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới tìm anh trên camera, rồi gọi.']]},
 
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
@@ -180,20 +180,16 @@ const beats = [
   // The last one home puts out the lamp (chapter 1).
   {kind:'talk',when:{nhan:'home'},lines:[['Nhạn','Em ở dưới bến đây. Tắt đèn đi anh, về cả rồi.'],['Cắt','Khoan. Để anh đếm lại đã.']]},
   {kind:'talk',when:{nhan:'lost'},lines:[['Vy','Đèn trên này, tắt nhé?'],SILENT(2.4),['Cắt','Để đó. Còn người chưa về.'],SILENT(2.6)]},
-  // Who speaks last: her brother, or his tune; and he who rang at six every day,
-  // or who has to ask it in his stead.
+  // Who speaks last up here: her brother, or his tune. He who rang at six every
+  // day does so only after the wall (passage.js, WORDS).
   {kind:'talk',tune:'ut',when:{brother:'friend'},place:'met',on:MET,lines:[[null,'',null,{for:3.9}],[brother,'Chị! Em leo bộ lên đấy, thang máy sợ quá.'],['Vy','Bảy tầng thì chị còn cõng được. Lại đây.']]},
   {kind:'talk',tune:'ut',when:{brother:'bound'},lines:[[null,'',null,{for:3.9}],['Vy','Nghe không? Sai một nốt. ...Nó ở dưới kia.']]},
   {kind:'talk',tune:'ut',when:{brother:'dead'},lines:[['Vy','♪ ♪ ♪',null,{for:4}],['Cắt','Sai một nốt.'],['Vy','Nó toàn sai đúng chỗ đó.'],SILENT(3),
-    ['Cắt','Phong bì lợp mái, tôi vẫn giữ. Chỉ nhà cho tôi, tôi biết lợp.']]},
-  {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.'],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
-  {kind:'talk',when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.'],SILENT(4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.']]},
-  {kind:'talk',when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.'],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
-  {kind:'talk',when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.'],SILENT(4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.']]}
+    ['Cắt','Phong bì lợp mái, tôi vẫn giữ. Chỉ nhà cho tôi, tôi biết lợp.']]}
 ]
 export const ten = {
   title:'Tháp Eiffel', number:10, left:'Còn 1 giờ', next:'Hết truyện', post:'e', base:CAMP, start:{position:[-290,-19.15,1278],yaw:Math.PI/2,pitch:-.09}, dark:true, knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, solids, scene, glow:[-556,40,1277,1], beats, ending, passage:true, asks:ASKS,
+  works:WORKS, breaks:BREAKS, solids, scene, glow:[-556,40,1277,1], beats, ending, passage:true, asks:ASKS, words:WORDS,
   friend:{place:'vy',yaw:.9,seed:22}, friends:[{place:'up',yaw:1.57,seed:22},{place:'met',yaw:1.9,seed:41}]
 }
 // Bound she keeps low, and is gone from there once she is on her way up; on

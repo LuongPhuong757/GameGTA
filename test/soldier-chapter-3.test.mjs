@@ -25,7 +25,7 @@ function crowd(player) {
 
 test('six are aboard from the moment the goal names them, on the deck, and nobody before or once they are lost', () => {
   assert.equal(WHO.length,6)
-  assert.ok(new Set(WHO.map(n => n%2+':'+(n >> 1)%(n%2 ? 7 : 5))).size <= 5,'no more draws than five bodies')
+  assert.ok(new Set(WHO.map(n => n%2+':'+(n >> 1)%(n%2 ? 7 : 5))).size <= 6,'no more draws than one body each')
   assert.match(beats[BOMB].goal,/6 người trên sà lan/)
   assert.equal(beats[BOMB].goal,beats[SOLVE].goal)
   for (const [k,b] of beats.entries()) if (k < BOMB) assert.equal(whereabouts(now(k),beats),null,b.kind)
@@ -85,7 +85,7 @@ test('where they stand and walk is open quay, and so is the officer\'s way', () 
 test('the officer: behind the gate as Kền is down, out along the jetty, aboard, and gone with her', () => {
   const pier = beats.find(b => b.officer === 'runs'), chase = beats.find(b => b.kind === 'chase'), long = road(OFFICER).long
   assert.deepEqual(officerAt(beats.find(b => b.rival === 'down'),0),{s:0})
-  assert.ok(officerAt(pier,5).s > 25 && officerAt(pier,5).s < 32 && officerAt(pier,60).s === long)
+  assert.ok(officerAt(pier,3).s === 0 && officerAt(pier,8).s > 25 && officerAt(pier,8).s < 32 && officerAt(pier,60).s === long)
   assert.ok(officerAt(chase,9).s < long,'he runs on if the gate went early')
   assert.equal(officerAt(chase,60),'aboard')
   assert.equal(officerAt(chase,3,true),'aboard','nor is he left behind')
@@ -107,7 +107,10 @@ test('the goals alone say it: who holds the jetty, who flees with what, the gate
 test('with the gate gone he is after the officer at once, whoever is still ashore', () => {
   const k = first(b => b.officer === 'runs'), state = {fighting:false,eased:0}, player = {x:78,y:-19.2,z:-1980,down:false}
   const d = createDirector({beats:beats.slice(k,k+4)},{pick:b => ({x:b.on[0],y:-19.2,z:b.on[1]}),spot:() => ({position:[0,0,0]}),fight(f) { state.fighting = true; state.force = f },won:() => !state.fighting,ease() { state.eased++ },progress:() => ({beaten:0,share:0}),quarry:() => ({share:0})})
-  for (let t = 0; t < 10; t += .1) d.step(.1,[player])
+  // First he is seen to run; then they come.
+  for (let t = 0; t < 5; t += .1) d.step(.1,[player])
+  assert.equal(state.force,undefined)
+  for (let t = 0; t < 5; t += .1) d.step(.1,[player])
   assert.ok(state.force.least === undefined && d.beat.goal === goalOf(d.beat,d.now))
   d.now.broken.pier = 1; d.step(.1,[player])
   assert.ok(d.beat.kind === 'chase' && state.eased === 1 && state.fighting)

@@ -20,7 +20,7 @@ const BURNS = 14, SHOWN = 170
 export const there = ({roll, when}, now) => !now || (!roll || roll.slice(1).includes(now.run?.rolls?.[roll[0]])) && Object.entries(when ?? {}).every(([k,v]) => [v].flat().includes(now.facts?.[k] ?? null))
 
 // [x, y, z, w, h, d, stuff]: 0 dark metal, 1 yellow, 2 concrete, 3 lamp,
-// 4 brick, 5 olive, 6 rust red, 7 white, 8 black crack.
+// 4 brick, 5 olive, 6 rust red, 7 white, 8 black crack, 9 worn deck plates.
 const bars = (w, h) => Array.from({length:Math.max(2,Math.round(w/.32))},(_,k,n = Math.max(2,Math.round(w/.32))) => [-w/2+.12+k*(w-.24)/(n-1),h/2,0,.05,h-.1,.05,0])
 const mark = (w, h, d) => [-1,1].flatMap(s => [[0,h*.52,s*(d/2+.012),.72,.72,.02,1],[0,h*.52,s*(d/2+.026),.5,.12,.02,8],[0,h*.52,s*(d/2+.026),.12,.5,.02,8]])
 const SHAPES = {
@@ -49,7 +49,7 @@ const SHAPES = {
     ...[-1,1].map(s => [w*.12,h*.34,s*d*.435,.34,.12,.03,3]),...mark(w*.7,h*.52,d*.86)],
   // A flat barge moored along a quay that lies to its +z: a hatch to sit on,
   // bollards, tyres along the quay's side, and a step up.
-  barge:({w,h,d}) => [[0,h*.46,0,w,h*.92,d,6],[0,h-.05,0,w-.1,.1,d-.1,4],[0,h+.15,-.1,4.8,.3,1.1,2],[0,h+.31,-.1,4.9,.04,1.2,0],[0,h+.12,-d/2+.08,w,.24,.12,7],
+  barge:({w,h,d}) => [[0,h*.46,0,w,h*.92,d,6],[0,h-.05,0,w-.1,.1,d-.1,9],[0,h+.15,-.1,4.8,.3,1.1,2],[0,h+.31,-.1,4.9,.04,1.2,0],[0,h+.12,-d/2+.08,w,.24,.12,7],
     ...[-1,1].flatMap(s => [[s*(w/2-.08),h+.12,0,.12,.24,d,7],[s*(w/2-.6),h+.2,d/2-.5,.22,.4,.22,0],[s*(w/2-.6),h+.2,-d/2+.6,.22,.4,.22,0]]),...[-.4,-.05,.25,.42].map(x => [w*x,h*.7,d/2+.08,.7,.7,.16,8]),
     [-2.5,h+.13,d/2-.3,1.2,.26,.9,1],[-2.5,h+.38,d/2+.35,1.2,.08,1.3,1]],
   // Her bow along +x.
@@ -72,10 +72,16 @@ export function createBreaks(ctx, list, {slots, blaze, on = () => {}}) {
     vertexShader:'attribute float part; varying vec3 n_,p_; varying float part_; void main(){ part_=part; p_=position; n_=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_; varying float part_;
 float h1(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5); }
+float soft(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(vec3(i,1.)),h1(vec3(i+vec2(1.,0.),1.)),f.x),mix(h1(vec3(i+vec2(0.,1.),1.)),h1(vec3(i+1.,1.)),f.x),f.y); }
 void main(){
   vec3 n=normalize(n_);
   vec3 base=part_<.5?vec3(.075,.08,.09):part_<1.5?vec3(.80,.52,.05):part_<2.5?vec3(.40,.39,.37):part_<3.5?vec3(.4,1.,.6):part_<4.5?vec3(.34,.17,.12):part_<5.5?vec3(.17,.20,.10):part_<6.5?vec3(.34,.09,.06):part_<7.5?vec3(.66,.66,.62):vec3(.02);
-  base*=.86+.28*h1(floor(p_*vec3(3.,6.,3.)));
+  if(part_>8.5){
+    vec2 q=p_.xz, e=abs(fract(q/vec2(2.35,1.75)+.5)-.5)*vec2(2.35,1.75);
+    float rust=smoothstep(.5,.78,.6*soft(q*.9)+.28*soft(q*3.1)+.12*soft(q*11.)), seam=1.-smoothstep(.012,.03,min(e.x,e.y));
+    base=mix(vec3(.20,.225,.225)*(.86+.28*soft(q*vec2(1.3,7.))),vec3(.25,.115,.06)*(.75+.5*soft(q*17.)),rust);
+    base*=(1.-.55*seam)*(1.-.25*(1.-smoothstep(.0,.22,min(e.x,e.y))));
+  } else base*=.86+.28*h1(floor(p_*vec3(3.,6.,3.)));
   float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
   gl_FragColor=vec4(base*light*mix(1.2,.5,night),1.);
 }`})

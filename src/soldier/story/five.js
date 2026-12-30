@@ -92,7 +92,7 @@ export const five = {
   // The prison and both guardhouses are shut, and manned from the landing on
   // (locks.js, quarters.js).
   locks:[{id:'prison',house:HOUSES[0],look:'iron',key:'gate',step:'gate',team:{place:'gate',on:GATE,captors:4,shields:1},rooms:PRISON_ROOMS,places:['captives'],hint:'Toán trưởng trước cửa chính giữ chìa'},either('w'),either('e')],
-  friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:37},{place:'captives',yaw:.6,seed:46,dx:.3,dz:1.5},{place:'man',yaw:.3,seed:53},{place:'boatman',yaw:-2.2,seed:33}],
+  friend:{place:'ha',yaw:.43,seed:58}, friends:[{place:'nguyet',yaw:.43,seed:84},{place:'tin',yaw:.1,seed:71},{place:'captives',yaw:.9,seed:37},{place:'captives',yaw:.6,seed:46,dx:.3,dz:1.5},{place:'man',yaw:.3,seed:15},{place:'boatman',yaw:-2.2,seed:33}],
   beats:[
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'tnt',id:'isle-kin'},place:'boatman',on:BOATMAN,lines:[
       ['Người lái thuyền','Tôi chở anh tới đây là hết nước sâu rồi. Hai ca nô kia anh lấy mà đi.'],
@@ -172,6 +172,11 @@ export const five = {
     // One goes along in the boat, and is asked what Lâm used to ask.
     ...WHO.map(p => ({kind:'talk',cut:true,when:{...p.when,engineer:p.id},lines:[
       ['Cắt','Ngồi thấp xuống. Ăn sáng chưa?'],[p.says,p.ate]]})),
+    // On the way back, of the night they were stopped: one man, by himself.
+    {kind:'talk',cut:true,lines:[
+      [null,'',null,{for:2.5}],
+      ['Cắt','Trước khi lịm đi, tôi nghe một đôi giày tới gần. Đứng lâu lắm, rồi báo máy: "Xong."'],
+      [null,'',null,{for:2}]]},
     {kind:'talk',cut:true,lines:[
       ['Vy','Lâm ở trong lâu đài trên núi. Đường lên đó phải qua Căn cứ C.',LAM],
       ['Vy','Hà ở trong lâu đài trên núi. Đường lên đó phải qua Căn cứ C.',HA],

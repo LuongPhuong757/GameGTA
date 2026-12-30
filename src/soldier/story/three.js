@@ -149,6 +149,7 @@ export const three = {
     {kind:'talk',rival:'wait',mood:'tense',lines:[
       ['Vy','Kền? Anh biết hắn à?'],
       ['Cắt','Người của tổ tôi. Ăn chung mâm tám năm. Tôi tưởng anh ấy chết rồi.'],
+      ['Kền','Họ bảo tôi là cậu chết rồi. Người về báo nói chắc lắm.'],
       ['Kền','Đông đủ thế này, y như bữa cơm hồi trước.',{many:'yes'}],
       ['Cắt','Tránh ra, Kền. Tên sĩ quan ở sau lưng anh, tôi cần giấy tờ của hắn.'],
       ['Kền','Không được. Hoàn Cầu trả hết nợ cho tôi. Họ bảo giữ cầu tàu tới khi ông ta đi thoát.'],
@@ -185,10 +186,10 @@ export const three = {
       [null,'',null,{for:3}]]},
     // The officer runs for his boat behind the shut gate (officer.js): with the gate
     // gone it is after him at once, whoever is still ashore (`free`).
-    {kind:'break',save:true,free:true,limit:[150,180],goal:'Phá cổng cầu tàu, tên sĩ quan đang chạy',officer:'runs',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},force:{waves:1,size:3,shooters:2,skill:.86,roles:['rush']},lines:[
+    {kind:'break',save:true,free:true,limit:[150,180],goal:'Phá cổng cầu tàu, tên sĩ quan đang chạy',officer:'runs',place:'pier',what:'pier',on:quay(78,-1988.4),gift:{kind:'tnt',id:'port-p'},force:{after:6,waves:1,size:3,shooters:2,skill:.86,roles:['rush']},lines:[
       ['Vy','Kìa, sau cổng! Tên sĩ quan đội mũ, ôm cặp giấy, đang chạy ra ca nô!'],
       ['Vy','Cổng hàn kín rồi. Đặt TNT phá cổng, rồi nhảy lên chiếc ca nô nào cũng được!']]},
-    ...RUNS.map((way,k) => ({kind:'chase',save:true,back:MOLE,roll:['escape',k],goal:'Đuổi ca nô của tên sĩ quan, lấy cặp giấy',officer:'aboard',quarry:{who:'boat',way,waits:[8,45],board:'Lên ca nô, đuổi theo tên sĩ quan',name:'Ca nô của tên sĩ quan',load:'Vớt cặp giấy của tên sĩ quan'},facts:{proof:'+1'},lines:[
+    ...RUNS.map((way,k) => ({kind:'chase',save:true,back:MOLE,roll:['escape',k],goal:'Đuổi ca nô của tên sĩ quan, lấy cặp giấy',officer:'aboard',quarry:{who:'boat',way,waits:[12,45],board:'Lên ca nô, đuổi theo tên sĩ quan',name:'Ca nô của tên sĩ quan',load:'Vớt cặp giấy của tên sĩ quan'},facts:{proof:'+1'},lines:[
       ['Vy','Hắn đang nổ máy! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
       ['Vy','Giấy nằm trong cặp, có lớp chống nước. Thuyền hắn chìm thì cặp sẽ nổi lên.']],
       at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
