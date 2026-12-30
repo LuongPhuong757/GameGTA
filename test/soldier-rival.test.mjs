@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4,Object3D,Quaternion,Skeleton,Vector3} from 'three'
 import {BLAST,ROUND,TOUGH,behind,createRival,toughOf,worn} from '../src/soldier/story/rival.js'
-import {kenSpec} from '../src/soldier/story/ken.js'
+import {FAN,LOB,SWING,TURN,kenSpec} from '../src/soldier/story/ken.js'
 import {SAYS,nearest,pick,vacSpec} from '../src/soldier/story/vac.js'
 import {nhanSpec} from '../src/soldier/story/nhan.js'
 import {createDanger,inside} from '../src/soldier/danger.js'
@@ -150,6 +150,55 @@ test('Kền: his plate stops what comes from before him, not from behind; a stun
   let shut = 0
   for (let k = 0; k < 600 && r.mode !== 'hot'; k++) { f.step(1/60); const at = r.spec.aimAt(r); if (at && ++shut < 30 && (r.mode === 'aim' || r.mode === 'fire')) for (const hit of f.env.fired) hit(at.clone(),f.list[0].position.clone()) }
   assert.ok(r.opened,'choked by his own rounds')
+})
+test('Kền: he is ahead of one who goes on round him, and turns sooner than one runs so far off', () => {
+  assert.ok(TURN > 9/12,'a run round him at twelve metres does not leave him behind')
+  const f = field(kenSpec,KEN), {r,man} = f, me = f.list[0]
+  let on = 0, all = 0
+  f.beat({kind:'boss',phase:1})
+  f.step(24,() => {
+    const m = man.march.position, turn = Math.atan2(me.position.x-m.x,me.position.z-m.z)+5.2/12/60, was = me.position.clone()
+    me.position.set(m.x+Math.sin(turn)*12,me.position.y,m.z+Math.cos(turn)*12)
+    me.velocity.subVectors(me.position,was).multiplyScalar(60)
+    if (r.mode === 'fire' && r.t > .3) { all++; const red = r.danger.list[0], by = r.toward(me.position)-r.yaw; if (inside(red,me.position.x,me.position.z) && Math.abs(Math.atan2(Math.sin(by),Math.cos(by))) < .06) on++ }
+  })
+  assert.ok(all > 100 && on/all > .95,on+' of '+all)
+  assert.ok(FAN.wide < .2)
+})
+test('Kền: his back is no place to stay: warned of, he swings round; who steps away is not struck', () => {
+  for (const stays of [true,false]) {
+    const f = field(kenSpec,KEN), {r,man} = f, me = f.list[0]
+    let red = 0, struck = 0, swung = 0, last = ''
+    me.struck = h => { if (h === SWING.harm) struck++ }
+    f.beat({kind:'boss',phase:1})
+    f.step(.1)
+    f.step(14,() => {
+      const m = man.march.position, l = r.mode === 'swing' && !stays ? 5 : 2
+      if (r.mode === 'swing' && last !== 'swing') swung++
+      if (r.mode === 'swing' && r.danger.list.length === 2) red++
+      if (r.mode !== 'swing' || !stays) me.position.set(m.x+Math.sin(r.yaw)*l,me.position.y,m.z+Math.cos(r.yaw)*l)
+      last = r.mode
+    })
+    assert.ok(swung > 0 && red > 20,swung+' '+red)
+    assert.equal(struck > 0,stays)
+  }
+})
+test('Kền: whoever keeps to one place gets a grenade there, with its ring; the others see it; who moves about gets none', () => {
+  for (const moves of [false,true]) {
+    const bursts = [], hall = {rifle:{trace:(o, d, most) => { const t = (KEN.first[2] ?? -19.2)-o.y; return d.y < 0 && t/d.y <= most ? {d:t/d.y,n:new Vector3(0,1,0)} : null }},wrecks:{burst:(...o) => bursts.push(o)}}
+    const make = (ctx, data) => kenSpec(ctx,data,hall), f = field(make,KEN), b = field(make,KEN,1,true), me = f.list[0], from = me.position.clone()
+    b.man.on = true
+    let ring = 0, same = 0, t = 0
+    f.beat({kind:'boss',phase:1})
+    f.step(26,() => { t += 1/60; if (moves) me.position.x = from.x+Math.sin(t)*7; b.r.watch(1/60,JSON.parse(JSON.stringify(f.r.pack()))); if (f.r.spec.nade.ring.visible) { ring++; if (b.r.spec.nade.ring.visible) same++ } })
+    assert.equal(bursts.length > 0,!moves)
+    if (moves) continue
+    assert.ok(ring > (LOB.warn+.5)*60 && same > ring-6,'seen for long enough, by all: '+ring+' '+same)
+    const [at,,,foe] = bursts[0]
+    assert.ok(Math.hypot(at.x-from.x,at.z-from.z) < 2.5 && foe === LOB.harm,'there, and it hurts the squad alone')
+    f.r.reset()
+    assert.ok(!f.r.spec.nade.ring.visible && !f.r.spec.nade.flying)
+  }
 })
 test('Vạc says how far it is, truly, and goes on up the street', () => {
   assert.deepEqual([12,29,31,55,71,94,170].map(nearest),[20,20,40,60,80,100,100])
