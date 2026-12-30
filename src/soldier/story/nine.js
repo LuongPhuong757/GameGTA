@@ -80,7 +80,7 @@ export const nine = {
       ['Khôi','Giấy ghi chỗ cô ấy ở Tổng hành dinh của tôi, cùng mọi lệnh tôi đã ký. Vào mà đọc.']]},
     {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Tôi rút bớt một toán cho cậu. Nhưng nói thật: đừng vào.']]},
     {kind:'talk',when:{deal:'fake'},lines:[['Khôi','Cậu đưa tôi đồ giả. Đêm nay không ai ở đây bắt tù binh đâu.']]},
-    {kind:'talk',when:{deal:'refused'},gift:{kind:'rocket',id:'nine-no'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.'],['Cắt','Kho súng trong trại của ông tôi mang theo đây rồi.']]},
+    {kind:'talk',when:{deal:'refused'},gift:{kind:'rocket',id:'nine-no'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.'],['Cắt','Kho súng trong trại của ông, tôi mang hết theo đây.']]},
     {kind:'talk',when:{grid:'dark'},lines:[['Cắt','Cả thành phố còn tối, chỉ chỗ ông ta sáng đèn. Khỏi cần bản đồ.']]},
     // Nhạn, as it went at the station.
     {kind:'talk',cut:true,when:{nhan:'lost'},lines:[['Cắt','Nhạn quay lại trạm điện tìm tờ lệnh tắt đèn. Lính Khôi bắn. Cách chỗ tôi mười bước.'],SILENT(5)]},
