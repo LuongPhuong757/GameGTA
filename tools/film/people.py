@@ -43,6 +43,19 @@ heroes.dyed = dyed
 CROWD = ['Male_Adult_02','Female_Adult_02','Male_Adult_07','Female_Adult_05','Male_Adult_13','Female_Adult_11','Male_Adult_17','Business_Female_03','Business_Male_03','Female_Adult_03','Male_Adult_12','Female_Adult_09','Business_Male_02','Female_Adult_12','Male_Adult_14','Business_Female_02','Male_Adult_18','Business_Female_01','Male_Adult_20','Female_Adult_14']
 heroes.HEROES += [dict(id=f'd{i:02d}',body=n,head=n,street=True,plain=True) for i,n in enumerate(CROWD)]
 heroes.HEROES += [dict(id=f'v{i}',body=n,head=n,street=True,plain=True) for i,n in enumerate(('Military_Male_04','Police_Male_03','Military_Male_02'))]   # men with guns, dark against the light
+# (out/rbsrc: her hair dyed black, her top ochre, and in the .fbx 'Bip02' written 'Bip01', as with the others.)
+# Those near the eye in the evacuation: black-haired, dark-eyed, each in clothes nobody else there wears; an old man, a child.
+NEAR = [('Female_Child_01','Female_Child_01',None),
+  ('Male_Adult_14','Male_Adult_14',dict(mould=[('scale',(0,-60,10),14,40,(.95,1.,.98)),('neck',.10)],tone=(.70,.545,.430),even=-1.1,grey=1.,dye=(1.55,1.55,1.55),brows=-.9,rested=-.8,flush=0.,lips=[.86,.86,.88],relief=1.5,matt=.6)),
+  ('Female_Adult_02','Female_Adult_03',dict(tone=(.775,.590,.465),flush=.2)),
+  ('Wood_Male_01','Business_Male_02',dict(mould=[('wide',.05),('jaw',-.05,-.03),('scale',(0,-40,28),11,30,(1.06,.97,.98))],tone=(.700,.525,.400))),
+  ('Female_Adult_12','Female_Adult_05',dict(tone=(.745,.560,.435),flush=.2)),
+  ('Male_Adult_05','Business_Male_02',dict(mould=[('jaw',.06,.03),('scale',(0,-48,5),28,80,(.94,1.04,1.))],tone=(.660,.490,.365))),
+  ('Female_Adult_11','Business_Female_01',dict(tone=(.760,.575,.450),flush=.15)),
+  ('Business_Female_01','Female_Adult_02',dict(tone=(.780,.595,.470),dye=(.42,.40,.42),flush=.2))]
+for i,(b,h,l) in enumerate(NEAR):
+    heroes.HEROES.append(dict(id=f'e{i}',body=b,head=h,street=True,plain=True))
+    if l: beauty.LOOKS[f'e{i}'] = beauty.natural(**{'mould':[],'toned':1.,'iris':(.17,.09,.05),'even':.2,**l})
 for o in flock.WHO:
     if o['id'] in ('vac-q','ken-q','nhan-q'): o['extra'] = []   # bareheaded, that their faces are seen; the caps are for those who play
 # One who plays: the squad's green and its cap, five men of one country, black-haired and dark-eyed, no two the same.
