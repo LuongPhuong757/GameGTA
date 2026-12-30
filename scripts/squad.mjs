@@ -15,9 +15,10 @@ export function addresses(nets=networkInterfaces()){
 }
 // `open`: whether the others can reach it, and not this computer alone.
 // Such a page also asks for its scene blocks in plain (src/delivery.js).
-export const where=(port,open)=>(request,assets)=>{
+// `online`: how the way in from outside stands (online.mjs), if one is opened.
+export const where=(port,open,online=null)=>(request,assets)=>{
   const {pathname}=new URL(request.url)
-  if(pathname==='/squad/where')return Response.json({urls:open?addresses().map(a=>'http://'+a+':'+port+'/'):[]},{headers:{'Cache-Control':'no-store'}})
+  if(pathname==='/squad/where')return Response.json({urls:open?addresses().map(a=>'http://'+a+':'+port+'/'):[],...online&&{online:online()}},{headers:{'Cache-Control':'no-store'}})
   return open&&request.method==='GET'&&/^\/scene\/[0-9a-f]{16}-\d+$/.test(pathname)?assets.fetch(request):null
 }
 

@@ -144,8 +144,12 @@
 .war .veil h1 {margin:4px 0 8px;font:italic 800 clamp(46px,8vw,104px)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
 .war .veil small {font-size:20px;color:#b9b6ad}
 .war .veil p {margin:0;font-size:20px;color:#ffc83d}
-.war .card .on {margin-left:10px;background:#3a3f47}
-.war .card .on:hover {background:#4c525c}
+/* Over: the way on is the big one, and to play it again a small one under it. */
+.war .card .on {display:block;box-sizing:border-box;width:100%;padding:15px 22px;font-size:26px}
+.war .card .on[hidden] {display:none}
+.war .card.over button:not(.on) {margin-top:12px;padding:7px 14px;font-size:15px;background:#3a3f47}
+.war .card.over button:not(.on):hover {background:#4c525c}
+.war .card.over>small {display:none}
 @media (max-width:700px) {.war .line div {font-size:16px} .war .line {--face:72px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)}}
 
 /* The colonel's bar, and the squad's vote (story/six.js). */

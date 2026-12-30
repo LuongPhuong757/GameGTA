@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {eight} from '../src/soldier/story/eight.js'
-import {DEAL,JAMMER,KHOI,LAMPS,LEVERS,LIST,MANNED,WORKS} from '../src/soldier/story/dark.js'
+import {DEAL,JAMMER,KHOI,LAMPS,LEVERS,LIST,MANNED,TENTS,WORKS} from '../src/soldier/story/dark.js'
 import {SITES,out,solids,stations} from '../src/soldier/posts.js'
 import {MISSES,createDirector,unwiped} from '../src/soldier/story/director.js'
 import {FLARE,FLASH,createBlackout,flareAt,powered} from '../src/soldier/blackout.js'
@@ -149,7 +149,8 @@ test('the ground: the places can be got at, with cover near, away from the guard
   assert.ok(Math.hypot(LIST[0]-LEVERS[0],LIST[1]-LEVERS[1]) > PANEL+12)
   const away = Math.hypot(KHOI.x-DEAL[0],KHOI.z-DEAL[1])
   assert.ok(away > 9 && away < 16 && KHOI.door < KHOI.z-15)
-  for (const b of eight.beats) if (b.on) assert.ok(guards.every(g => Math.hypot(g.x-b.on[0],g.z-b.on[1]) >= 42),b.goal)
+  // But for the two tents: that camp is given up by then (eight-scene.js, deal).
+  for (const b of eight.beats) if (b.on && b.spots !== TENTS) assert.ok(guards.every(g => Math.hypot(g.x-b.on[0],g.z-b.on[1]) >= 42),b.goal)
 })
 
 // All there is of what came before, and what is chosen.

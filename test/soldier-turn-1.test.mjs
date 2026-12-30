@@ -221,6 +221,7 @@ test('the doors are where one can stand before them, no two at once, and the sam
 test('the two tents, for him who gave the ledger: no clock, no men, nothing of the doors', () => {
   const [b,...more] = eight.beats.filter(b => b.kind === 'wipe' && b.spots !== RINGS), d = SITES.find(s => s.id === 'd'), own = solids([d])
   assert.ok(!more.length && b.when.deal === 'real' && b.spots === TENTS && !b.roll)
+  assert.deepEqual(b.on,TENTS[0].on)
   for (const k of ['limit','visit','force','patrol','sides','timed']) assert.ok(!b[k],k)
   assert.ok(Math.hypot(TENTS[0].on[0]-TENTS[1].on[0],TENTS[0].on[1]-TENTS[1].on[1]) > 25)
   for (const {id,on:[x,z,y]} of TENTS) assert.ok(y === -19.2 && within(d,x,z) && own.every(s => gap(s,x,z) > .5) && !RINGS.some(r => r.id === id),id)

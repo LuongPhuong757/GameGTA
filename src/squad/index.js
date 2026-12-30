@@ -34,6 +34,8 @@ const EASED = 3
 // So near an enemy, no place is a safe one, seen or not.
 const CLEAR = 12
 const HAVEN = 1
+// For so long the lead's second press, that all play the chapter anew, is waited for.
+const SURE = 5
 
 // A place beside `spot` for the k-th of them, on the same ground.
 export function beside(motor, spot, k) {
@@ -79,13 +81,17 @@ export function nook(ground, about, hidden) {
 // Whether any of `mates` may still be at the last passage, `left` seconds before
 // it is over for all; `through`: the ids of those who have said they are done.
 export const awaited = (left, mates, through) => left > 0 && mates.some(m => m.known && !m.away && !through.has(m.id))
+// What comes of one who asks for it all anew: 'yes', at once; 'sure', the lead at
+// a chapter's end, where it is all of theirs, once more; 'please', the lead is
+// asked, a task being lost; 'only', that end is his alone to undo; or nothing.
+export const asked = ({done, over, lead, mates, sure}) => lead ? done && mates && !sure ? 'sure' : 'yes' : done ? 'only' : over ? 'please' : ''
 
 /* `env`: what the soldier is made of (soldier/index.js); `hall`: the room, if
    the page is in one already (hall.js). */
 export function createSquad(env) {
   const {ctx, kit, mode, crew, motor, lens, arms, foes, battle, camps, story, scene, gear, wrecks, drive, guests, player, marks, far, say, figure} = env
   const {self} = crew, hall = env.hall ?? createHall({mode})
-  const squad = {mode,hall,on:false,lead:true,note:'',held:false,guard:0,share:0,helping:null,mates:[],step,send:after,open:hall.open,join:hall.join,leave:hall.leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,mirror:make => make(ctx,kit),
+  const squad = {mode,hall,on:false,lead:true,note:'',held:false,guard:0,share:0,helping:null,mates:[],sure:0,step,send:after,open:hall.open,join:hall.join,leave:hall.leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,mirror:make => make(ctx,kit),
     get code() { return hall.code }, get waiting() { return hall.waiting }, get count() { return hall.company().n }, cast:hall.company,
     // Whether he is in the middle of the chapter, who makes a room now.
     get under() { return !!story && story.now.time > 5 && !story.now.done },
@@ -119,7 +125,7 @@ export function createSquad(env) {
       news.renew()
       // The lead's page was loaded anew: it knows no more of the story, but
       // those who stayed do.
-      if (id === host && squad.following) { told = null; if (hall.begun) send(host,{kept:story?.now.save ? story.snapshot() : {},mode}) }
+      if (id === host && squad.following) known()
       // Who has played already and knows another beginning says so (`kept`).
       else if (squad.lead && hall.begun && e === null) receive(id)
     },
@@ -208,6 +214,9 @@ export function createSquad(env) {
     const own = fit.find(c => c.me), to = own && env.ground?.ready ? nook(env.ground,own.position,q => unseen(q,CLEAR)) : null
     return to ? {position:to,yaw:lens.yaw,pitch:.04,hid:1} : haven ?? (fit.length && battle.state === 'calm' ? at(fit[0]) : story?.now.save?.spot ?? ctx.summit)
   }
+  // To the lead: what this page knows of the story, and by its city's report
+  // (hall.js) which beginning; if that is an old one he is told the new.
+  function known() { told = null; if (hall.begun) send(host,{kept:story?.now.save ? story.snapshot() : {},mode}) }
   function come(id) {
     if (mateOf(id)) return
     const mate = mates.recruit(id)
@@ -230,6 +239,8 @@ export function createSquad(env) {
   function alone() {
     squad.lead = true
     squad.held = false
+    // The one before may have begun anew by himself since, and counts on from the same.
+    epoch = Math.floor(Math.random()*1e6)
     follow(false)
     order(story?.now.save?.spot)
   }
@@ -343,8 +354,9 @@ export function createSquad(env) {
   // ---- what is heard ------------------------------------------------------
   // At once, paused or not, but only once the room has begun. Whether it was.
   function heed(who, m) {
-    // One who has said nothing of his city plays all the same (tools/soldier/five.mjs).
-    if (m.me && !mateOf(who)) { hall.seats.get(who).p = 100; come(who); news.renew(); return false }
+    // One who has said nothing of his city plays all the same: a bot (tools/soldier/five.mjs),
+    // or, to one whose line is new, all of them, whose next step may be heard before their report.
+    if (m.me && !mateOf(who)) { hall.seats.get(who).p = 100; come(who); news.renew(); if (who === host && squad.following) known(); return false }
     if (!m.place || who !== host || squad.lead) return false
     const {e,spot,kit} = m.place
     if (!Array.isArray(spot?.position) || !spot.position.every(fine)) return true
@@ -362,7 +374,8 @@ export function createSquad(env) {
       mate.tell(m.me,now())
       if (lead) heard = now()
     }
-    if (m.away) { mate.away = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
+    if (m.me) mate.rests = false
+    if (m.away) { mate.away = mate.rests = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
     if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
     if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
@@ -381,7 +394,8 @@ export function createSquad(env) {
       if (m.kept?.save && m.mode === mode && story && !story.now.save) { story.follow(m.kept); order(m.kept.save.spot) }
       else if (m.kept && (hall.seats.get(who)?.e ?? epoch) !== epoch) receive(who)
       if (m.past) through.add(who)
-      if (m.again && over() && !wait()) squad.restart?.()
+      // A lost task any of them may begin again; a chapter that is over, only the lead.
+      if (m.again && over() && !story?.now.done && !wait()) squad.restart?.()
       if (m.next && story?.now.done) squad.ask?.()
       return
     }
@@ -436,19 +450,24 @@ export function createSquad(env) {
   // The last passage (story/last.js) each sees by himself: the lead takes nobody
   // away from it, neither back nor on, as long as it can last.
   const through = new Set()
-  let hint = 0
+  let hint = 0, hinted = ''
   function wait() {
     if (!squad.on || squad.following || !awaited(env.rest?.() ?? 0,squad.mates,through)) return false
-    hint = 4
+    note('Đợi cả đội xem hết đã')
     return true
   }
+  const note = text => { hint = 4; hinted = text }
   squad.wait = wait
   squad.past = () => { if (squad.on && squad.following) send(host,{past:1}) }
   // Asked for by the player here: whether it may be done at once.
   function again() {
-    if (!squad.following || ordered) return ordered || !wait()
-    if (over()) send(host,{again:1})
-    return false
+    if (ordered) return true
+    const what = asked({done:!!story?.now.done,over:over(),lead:!squad.following,mates:squad.mates.length,sure:squad.sure > 0})
+    if (what === 'only') note('Chỉ chủ phòng cho cả tổ chơi lại chương được')
+    if (what === 'please') send(host,{again:1})
+    if (squad.following || wait()) return false
+    squad.sure = what === 'sure' ? SURE : 0
+    return what === 'yes'
   }
   function onReset() {
     ordered = false
@@ -477,6 +496,7 @@ export function createSquad(env) {
   // ---- each tick --------------------------------------------------------
   function step(dt) {
     if (squad.guard > 0) squad.guard -= dt
+    if (squad.sure > 0) squad.sure -= dt
     const {link} = hall
     if (!link) return
     const t = now()
@@ -488,7 +508,7 @@ export function createSquad(env) {
     drive.boats?.seated(inside('boat'))
     // Not so while he only sees a film: his page plays on behind it.
     squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away && !mateOf(host).watching)
-    if (link.open) squad.note = squad.held ? why() : (hint -= dt) > 0 ? 'Đợi cả đội xem hết đã' : ''
+    if (link.open) squad.note = squad.held ? why() : (hint -= dt) > 0 ? hinted : ''
     assist(dt)
     // Where they were last left in peace, for one who comes late.
     if (squad.lead && (rest += dt) > HAVEN) {
@@ -499,7 +519,7 @@ export function createSquad(env) {
   // Why all stands still.
   function why() {
     const seat = hall.seats.get(host)
-    return heldFor({leader:looks.nameOf(host),gone:seat?.gone ? (now()*1000-seat.gone)/1000 : null,loads:seat && seat.p < 100 ? seat.p : null,paused:!!mateOf(host)?.away,long:LEAD/1000})
+    return heldFor({leader:looks.nameOf(host),gone:seat?.gone ? (now()*1000-seat.gone)/1000 : null,loads:seat && seat.p < 100 ? seat.p : null,paused:!!mateOf(host)?.rests,long:LEAD/1000})
   }
   // Helping one who is down: held for HOLD seconds, standing still.
   function assist(dt) {

@@ -37,6 +37,8 @@
 .mates .help u,.mates .fallen.saved u {background:var(--green)}
 .mates .fallen u {background:var(--red)}
 .mates .note {position:absolute;left:50%;top:max(31%,226px);transform:translateX(-50%);padding:8px 18px 10px;background:rgba(16,18,22,.8);text-shadow:none;font-size:18px;white-space:nowrap}
+/* Over a card (status.css) it stands clear of its title. */
+.mates .note.over {top:max(7%,20px)}
 @media (max-width:700px) {.mates .roll {bottom:auto;top:calc(env(safe-area-inset-top,0px) + 190px);left:12px;width:190px}.mates .note {white-space:normal;width:80vw;text-align:center}}
 
 .squad-card:is(.ink-controls *,.hall *) {outline:none}

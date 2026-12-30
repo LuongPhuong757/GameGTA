@@ -51,7 +51,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const others = all('.more'), arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')
   const text = (node,value) => { if (node.firstChild.data !== value) node.firstChild.data = value }
   const hide = (node,value) => { if (node.hidden !== value) node.hidden = value }
-  const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on'), stake = get('.stake')
+  const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on'), redo = get('.card button'), stake = get('.stake')
   const p = new Vector3()
   // What stands at the top, measured when it changes and not in the frame.
   const box = {mid:0,half:0,low:0,floor:0}
@@ -74,17 +74,19 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   if (squad) squad.ask = endless
   if (after || renew) get('.card .on').lastChild.data = after ? 'Chương '+after.number : 'Chơi lại từ chương 1'
   const post = get('.post'), take = get('.take'), star = get('.chief'), badges = all('.role')
+  // At a chapter's end the way on comes first, and is the big one.
+  if (story) card.insertBefore(onward,redo)
   onward.tabIndex = -1
   onward.onclick = endless
-  addEventListener('keydown',e => { if (e.code === 'Enter' && !onward.hidden && !card.hidden && !root.hidden) endless() })
+  addEventListener('keydown',e => { if (e.code === 'Enter' && !e.repeat && !onward.hidden && !card.hidden && !root.hidden) endless() })
   if (story) {
     text(veil.children[0],'Chương '+story.chapter.number)
     text(veil.children[1],story.chapter.title)
     text(veil.children[2],story.chapter.left+' · Máu '+Math.round(HEALTH*battle.tough)+' · Băng đạn '+size+' viên')
   }
   let gone = 0, shown = -1, health = -1, points = -1, late = HEALTH, carded = false, beat = 0
-  card.querySelector('button').tabIndex = -1
-  card.querySelector('button').onclick = () => again()
+  redo.tabIndex = -1
+  redo.onclick = () => again()
 
   // The colonel's bar, a part at a time; and the squad's vote, by key or press.
   const chief = get('.boss'), vote = get('.vote')
@@ -206,14 +208,16 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       const end = now.done && (chapter.ending?.(now.facts) ?? chapter.endings?.[now.choice])
       if (end) { text(card.querySelector('h2'),end.title); text(card.querySelector('p'),end.text) }
       card.classList.toggle('end',!!end)
-      card.querySelector('button').lastChild.data = now.done ? 'Chơi lại chương' : 'Thử lại'
+      redo.lastChild.data = now.done ? 'Chơi lại chương' : 'Thử lại'
+      card.classList.toggle('over',!!now.done)
+      hide(redo,!!now.done && !!squad?.following)
       hide(onward,!now.done)
       reckon(story)
       return cells([['Hạ gục',tally.kills+battle.kills],['Trúng đầu',tally.heads+battle.heads],['Gục ngã',now.falls+(now.done ? 0 : 1)],['Thời gian',minutes+':'+String(seconds).padStart(2,'0')]])
     }
     const {camps,time} = battle, won = battle.state === 'won', ours = camps.list.length-camps.active().length
     text(card.querySelector('h2'),won ? 'Chiến thắng' : 'Đã gục ngã')
-    card.querySelector('button').lastChild.data = won ? 'Vòng '+(battle.round+1)+' khó hơn' : 'Chơi tiếp'
+    redo.lastChild.data = won ? 'Vòng '+(battle.round+1)+' khó hơn' : 'Chơi tiếp'
     cells([['Khu đã chiếm',ours+'/'+camps.list.length],['Hạ gục',battle.kills],won ? ['Thời gian',Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0')] : ['Trúng đầu',battle.heads],['Điểm',battle.score.toLocaleString('vi')]])
     text(card.querySelector('p'),!won ? 'Khu đã chiếm và cụm lính đã hạ vẫn giữ nguyên'+' · mất 20% điểm' : battle.record ? 'Kỷ lục mới!' : 'Kỷ lục: '+battle.best.score.toLocaleString('vi')+' điểm · đợt '+battle.best.wave)
   }
@@ -224,7 +228,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (now.log.length > logged) since = now.time
     logged = now.log.length
     const over = now.time-since < TOLD && now.log.at(-1), open = now.stake === null ? null : chapter.beats[now.stake].stake
-    const ends = open && !mopping(chapter.beats[now.at],now) && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
+    const ends = open && !mopping(chapter.beats[now.at],now) && now.limit > 0 && now.limit < 30
+    // One who is down with others on their feet has time to read it.
+    const show = !(down && (!squad?.mates.length || battle.state === 'lost')) && !now.done && (over || open && (down || now.clock < TOLD+5 || ends))
     hide(stake,!show)
     if (!show) return
     const s = over ? chapter.beats[over.at].stake : open, [won,lost,later] = stake.children
@@ -387,6 +393,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     hide(root,!!off)
     if (off) return
     if (battle.again) { battle.again = false; again() }
+    if (battle.onward) { battle.onward = false; if (!card.hidden && !onward.hidden) endless() }
     beat += dt
     if (battle.news) { say(battle.news); battle.news = null }
     if (gone > 0 && (gone -= dt) <= 0) hide(banner,true)
@@ -476,6 +483,10 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (show && !carded) result()
     carded = show
     hide(card,!show)
+    if (show && story?.now.done && !redo.hidden) {
+      const says = squad?.sure > 0 ? 'Bấm R lần nữa: cả tổ chơi lại' : 'Chơi lại chương', word = redo.lastChild
+      if (word.data !== says) word.data = says
+    }
     if (down) hide(banner,true)
     if (lessons) teach(dt,down)
   }

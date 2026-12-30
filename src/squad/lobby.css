@@ -59,6 +59,7 @@
 .hall .invite div {display:flex;gap:8px}
 .hall .invite .link {flex:1;min-width:0;height:48px}
 .hall .invite .near {margin:8px 0 0;color:#a3262a}
+.hall .near.well {color:#2c7a4b}
 .hall .chapter {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .hall .chapter label,.hall .from>span {font:600 17px/1.2 Barlow,sans-serif}
 .hall select {flex:1 1 220px;min-width:0;height:48px;padding:0 10px;font:600 17px/1.2 Barlow,sans-serif;color:var(--ink);background:#fff8e6;border:2px solid var(--ink);border-radius:0}

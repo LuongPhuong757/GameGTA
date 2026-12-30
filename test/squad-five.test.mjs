@@ -12,7 +12,7 @@ import {createLink} from '../src/squad/link.js'
 import {heldFor} from '../src/squad/lobby-words.js'
 import {createDelta,FRESH,WHOLE} from '../src/squad/delta.js'
 import {card} from '../src/squad/panel.js'
-import {awaited,beside} from '../src/squad/index.js'
+import {asked,awaited,beside} from '../src/squad/index.js'
 import {verdict} from '../src/soldier/story/director.js'
 import {appoint,part} from '../src/soldier/riddle/roles.js'
 import {seats} from '../src/soldier/drive.js'
@@ -34,9 +34,9 @@ test('one number says how many: seats, names, voices; the fifth is somebody of h
   for (const what of ['name','who','hue','head']) assert.equal(new Set(all.map(l => l[what])).size,5,what)
   for (const l of all) for (const slot of Object.keys(WEARS)) assert.ok(WEARS[slot][l[slot]] !== undefined,slot+' '+l[slot])
   assert.equal(new Set(settle([1,2,3,4,5].map(id => ({id,colour:2}))).values()).size,5,'all ask for one colour')
-  const html = card({code:'ABCD',me:all[0],others:all.slice(1),lead:true,bases:['http://x/'],link:'x'})
+  const html = card({code:'ABCD',me:all[0],others:all.slice(1),lead:true,where:{urls:['http://x/']},link:'x'})
   for (const l of all) assert.ok(html.includes(l.name))
-  assert.match(card({code:null,me:all[0],others:[],bases:[]}),/2 đến 5 người/)
+  assert.match(card({code:null,me:all[0],others:[],where:{urls:[]}}),/2 đến 5 người/)
   assert.equal(seats('sedan',[1.9,1.4,4.6]).length,5)
 })
 
@@ -294,4 +294,17 @@ test('those who stand still read why, and for how long yet', () => {
   assert.match(heldFor({leader:'Tuấn',loads:40}),/đang tải lại, 40%/)
   assert.match(heldFor({leader:'Tuấn',paused:true}),/tạm vắng/)
   for (const m of [{gone:0},{loads:0},{paused:true},{}]) assert.ok(heldFor({leader:'Một cái tên dài',...m}).length < 90)
+})
+
+test('a chapter that is over is played anew by all only if the lead says so twice', () => {
+  const end = {done:true,over:true,lead:true,mates:4,sure:false}
+  assert.equal(asked(end),'sure')
+  assert.equal(asked({...end,sure:true}),'yes')
+  assert.equal(asked({...end,mates:0}),'yes','alone it is his own affair')
+  assert.equal(asked({...end,lead:false}),'only')
+  // A task that is lost any of them may begin again, as before.
+  const lost = {done:false,over:true,lead:false,mates:4,sure:false}
+  assert.equal(asked(lost),'please')
+  assert.equal(asked({...lost,lead:true}),'yes')
+  assert.equal(asked({...lost,over:false}),'')
 })
