@@ -62,6 +62,13 @@ export const recipeOf = (who, mood) => ({...MOODS[mood],...LESS[personOf(who)]?.
 // The lines that matter, by how they begin; the first that fits. All others go
 // by rule (moodOf). [who, the beginning, mood]
 export const MOOD = [
+  // Before all others, as some of these begin like them: what lies between Vy and him (story/saga.js, trust)
+  ['Vy (băng ghi)','Họ đưa tôi về phía','sad'],['Vy','Đọc thử: ai còn','calm'],['Cắt','Vy? ...Cô đang','startled'],['Vy','Cắt? ...Tôi phải đọc','fear'],['Nhạn','Lúc em giao chị','cold'],['Nhạn','Em từng tin một','sad'],
+  ['Cắt','Trên máy kẹp','cold'],['Khôi','Đừng động vào cái','cold'],['Cắt','Hôm sơ tán cô','sad'],['Cắt','Loa im rồi','brisk'],['Cắt','Nhưng chuyện đó cô','soft'],['Vy','Khoan. Nghe tôi','startled'],
+  ['Vy','Đây là Vy. Ai còn trong','urgent'],['Khôi','Lôi cô ta ra','cold'],['Cắt','Cô ấy xin đọc','sad'],['Đài Hoàn Cầu','Ai còn ở trong','calm'],['Khôi','Không có cô ấy thì','cold'],['Vy','Tôi xin đọc là','sad'],
+  ['Vy','Họ trói tôi trên','grave'],['Vy','Cởi dây đi','grave'],['Cắt','Đi được không','sad'],['Vy','Chưa ai đứng nghe lâu thế nên','grave'],['Vy','Tôi định đọc','soft'],
+  ['Vy','Anh bắn em tôi','grave'],['Vy','Tôi dặn anh coi','grave'],['Vy','Tôi xin anh đừng','grave'],['Vy','Anh bỏ Lâm','grave'],['Vy','Hôm đó họ bảo','grave'],['Vy','Tên đầu tiên','grave'],
+  ['Vy','Nhìn xuống kìa. Đèn','calm'],['Cắt','Cô đọc cả tên','sad'],['Vy','Tôi chỉ đọc thôi','grave'],['Vy','Anh về trước đi','grave'],
   // Chapter 1
   ['Giọng trên sóng','Có ai nghe không? Tám','startled'],['Cắt','Ai đấy? Sao','startled'],['Giọng trên sóng','Ừ, tôi đọc','soft'],['Giọng trên sóng','Vậy là tôi đã đuổi','sad'],['Cắt','...Tôi là Cắt','calm'],['Vy','Tôi tên Vy','soft'],['Vy','Sáng hôm đó Lâm','soft'],['Vy','Nên tôi mở cửa','soft'],['Vy','Với lại sáu giờ','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
   ['Vy','Có người gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó của','startled'],['Cắt','Hôm khiêng thầy','sad'],['Vy','Hôm sơ tán có','soft'],
@@ -133,7 +140,7 @@ export const SAID = [
   ['Vy','Khoan! Cắt, đừng! Nó','Khoan! Cắt, đừng! Nó là em tôi! Nó mới có mười chín!']
 ]
 // [who, the beginning, how much is taken off the end, in seconds]
-export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3]]
+export const CUT = [['Vy','Khoan! Cắt, đừng! Nó',.3],['Vy','Khoan. Nghe tôi một câu',.1],['Vy','Đây là Vy. Ai còn trong nhà',.2]]
 
 // Who stands there as he speaks, and is not heard by radio: [chapter or 0 for
 // any, who, and, where not always, (beat, text) => whether]. Cắt is always there.

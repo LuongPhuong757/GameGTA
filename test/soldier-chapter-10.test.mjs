@@ -5,7 +5,7 @@ import {BOMBS,BREAKS,CAMP,CELLS,GUARDS,HILLS,LEVEL,LIFT,SOLIDS,STANDS,TOWER,UP,W
 import {ENDINGS,ENOUGH,MOST,ending,ten} from '../src/soldier/story/ten.js'
 import {fallen,floorAt,manned,onward,due,reached} from '../src/soldier/story/climb.js'
 import {HURT,PARTS,GUARDED,partsOf,wear} from '../src/soldier/story/boss.js'
-import {createDirector} from '../src/soldier/story/director.js'
+import {createDirector,spoken} from '../src/soldier/story/director.js'
 import {afresh,endings,recall,remember,run,running} from '../src/soldier/story/saga.js'
 import {createMarch} from '../src/soldier/march.js'
 import {newArms} from '../src/soldier/rifle.js'
@@ -196,7 +196,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 8' : 'tay không').test(beats[0].lines[1][1]))
+    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 8' : 'tay không').test(spoken(beats[0].lines,facts)[1][1]))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {

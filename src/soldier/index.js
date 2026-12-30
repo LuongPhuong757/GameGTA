@@ -34,7 +34,7 @@ import {createLast} from './story/last.js'
 import {createChalk} from './story/chalk.js'
 import {createTraces} from './story/traces.js'
 import {createLastShot} from './story/last-shot.js'
-import {remember,recall,run,running} from './story/saga.js'
+import {brought,remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
 import {createRiddles} from './riddle/panel.js'
 import {createFriend} from './story/friend.js'
@@ -219,7 +219,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const begun = !endless && !!running(chapter.number)
   const story = endless ? null : createDirector(chapter,{
     pick,
-    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => recall(chapter.number-1),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
+    boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => brought(chapter.number),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})

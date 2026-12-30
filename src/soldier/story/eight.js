@@ -20,6 +20,9 @@ import {BREAKS,CALLERS,CANDLES,CHAIR,CORNER,DEAL,DOORS,FRONT,HIDDEN,JAMMER,LAMPS
 import {scene} from './eight-scene.js'
 
 const SILENT = n => [null,'',null,{for:n}]
+// How Vy leaves word, by what lies between them (`trust`, saga.js); he who gave
+// up everything for her a moment ago is one she waits for.
+const WARM = {trust:['near',null]}, COLD = {trust:['wary','gone'],deal:['fake','refused',null]}, PAID = {trust:['wary','gone'],deal:'real'}
 const PARK = {goal:'Lẻn tới dãy nhà còn người, bên công viên',place:'goc-pho',on:CORNER,within:7}
 // Those who come once the park has gone quiet, or dark.
 const LATE = {goal:'Hạ toán lính tới xem xe phá sóng',force:{waves:1,size:4,shooters:3,skill:.94,roles:['rush','medic']},lines:[['Cắt','Xe tắt sóng là chúng biết ngay. Một toán soi đèn chạy vào công viên, nằm chờ chúng tới gần.']]}
@@ -221,7 +224,7 @@ export const eight = {
 
     {kind:'use',save:true,goal:'Tìm dấu của Vy trong trại của Khôi',post:'d',spot:[-1.6,-10],place:'radio',prop:'mast',time:6,lines:[
       ['Cắt','Ghế còn ấm. Dây trói vứt dưới sàn. Và một tờ lệnh chuyển người.']],
-      at:[[.4,['Cắt','"Phát thanh viên: chuyển gấp về Tổng hành dinh". Ký tên: Khôi.']],[.8,['Vy (băng ghi)','Cắt, họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. Tôi biết anh sẽ tới.']]]},
+      at:[[.4,['Cắt','"Phát thanh viên: chuyển gấp về Tổng hành dinh". Ký tên: Khôi.']],...[COLD,WARM,PAID].map(so => [.8,['Vy (băng ghi)',so === COLD ? 'Họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. ...Ai nghe được thì báo giúp.' : 'Cắt, họ đưa tôi về phía tây nam. Tôi để máy ghi chạy. Tôi biết anh sẽ tới.',so]])]},
     // Out again: with all of them after him, or through one last team.
     ...[[['read',null],2],['lost',3]].map(([book,waves]) => ({kind:'go',save:true,timed:true,roll:['out',0],when:{book},limit:[190,220],flares:16,goal:'Thoát khỏi trại, về phía Tổng hành dinh',place:'thoat',on:[-420,84],within:9,gift:{kind:'grenade',id:'eight-o'+waves},force:{waves,size:5,shooters:2,skill:.94},lines:[MORE,
       ['Cắt','Chúng quay lại đông lắm. Không đánh nữa, chạy!']]})),

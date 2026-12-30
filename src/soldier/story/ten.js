@@ -10,6 +10,10 @@
 //                      that is whole (`signal`): `reach`
 //   far                all read out → 'truth', the squad's page hidden → 'heroes'
 //   near               Khôi alive (let go or arrested) → 'witness', dead → 'silence'
+// But for one to whom Vy owes nothing any more (`trust` 'gone', saga.js): the page
+// he wants hidden she reads out all the same, his name first, and says why: one
+// thing he did. Then it is 'truth' whatever he chose; 'heroes' takes somebody
+// who would keep it for him.
 // `ending(facts)` is the last card. The other facts say who comes home.
 // The bomb is the one thing here that may be lost for good. With the orders of
 // chapter 9 in hand (`order`) it has fewer wires to be read; without them a
@@ -29,10 +33,13 @@ export const MOST = 8, ENOUGH = 4
 const from = (a, b) => Array.from({length:b-a+1},(_,k) => a+k)
 const FEW = [null,...from(0,ENOUGH-1)], MANY = from(ENOUGH,12)
 const brother = 'Em trai Vy', SILENT = n => [null,'',null,{for:n}]
+// What Vy thinks of him: she is with him still, or is not.
+const WITH = {trust:['near','wary',null]}, GONE = {trust:'gone'}, OTHER = {brother:['friend','bound',null]}
 
 // What he has in his hands, said at once: one of these is played.
 const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
-  ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.'],
+  ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.',{trust:['near',null]}],
+  ['Vy','Họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.',{trust:['wary','gone']}],
   ['Cắt',n ? 'Tôi mang theo '+Math.min(n,MOST)+' trên '+MOST+' bằng chứng. Đủ không?' : 'Tôi tới đây tay không, chẳng có bằng chứng nào.'],
   ['Vy',n >= ENOUGH ? 'Cần '+ENOUGH+' là không ai chối được. Đủ rồi, miễn là cột phát còn nguyên!' : 'Cần ít nhất '+ENOUGH+' mới làm cả nước tin. Thiếu... nhưng còn nhân chứng: chính Khôi.']]}))
 
@@ -40,7 +47,7 @@ const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
   ['Vy',when.arms === 'loose' ? 'Chúng thấy anh rồi! Tàu đạn anh để lọt giờ nằm trong tay chúng, coi chừng lựu đạn!' : 'Chúng thấy anh rồi! Hạ hết trước khi trại kịp đóng cổng, vòng ra sau tên cầm khiên!']]})
 
-const freed = (deal, line, more) => ({kind:'use',save:true,when:{deal},goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
+const freed = (when, line, more) => ({kind:'use',save:true,when,goal:'Cởi trói cho Vy',place:'vy',aloft:true,time:4,facts:{vy:'free'},lines:[['Vy',line],...more]})
 const wires = (k, level, limit, where, order, waves, lines = []) => ({kind:'solve',save:true,roll:['bomb',k],when:{order},riddle:'bomb',level,limit,goal:'Gỡ bom dưới cột phát',place:'bomb',prop:'bomb',on:BOMBS[k].at,panel:'sheet',panelProp:'panel',panelOn:BOMBS[k].sheet,up:LEVEL.two,...order === 'got' && {least:50},
   force:{waves,size:3,shooters:2,skill:1},gift:{kind:'medkit',id:'six-b'+k+(order ?? '')},facts:{signal:'strong'},
   stake:{name:'Bom dưới cột phát',won:'Cột phát còn nguyên, lời Vy nói ra cả nước nghe được.',lost:'Cột phát gãy. Không ai sửa được thì chỉ vài khu phố nghe thấy.'},lines:[
@@ -63,6 +70,15 @@ const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "t
   [share,['Khôi','Vạc không bao giờ trượt.',{vac:['asked','obeyed']}]],[share,['Cắt','Đúng.',{vac:['asked','obeyed']}]]]
 
 const beats = [
+  // What she wanted the microphone for (chapter 9): she has it, or it was shut
+  // off, and somebody else has read it. Of one who does not know that vote nothing.
+  {kind:'talk',cut:true,mood:'tense',when:{mic:'on'},lines:[
+    ['Vy','Đây là Vy. Ai còn trong nhà thì đừng mở cửa! Xe đó không chở ai về nhà đâ—'],
+    ['Khôi','Lôi cô ta ra khỏi micro.'],['Cắt','Cô ấy xin đọc là để được cầm micro.']]},
+  {kind:'talk',cut:true,mood:'sorrow',when:{mic:'off'},lines:[
+    ['Đài Hoàn Cầu','Ai còn ở trong nhà, xin mở cửa. Xe đang tới đón từng nhà.'],
+    ['Khôi','Không có cô ấy thì đài đọc. Cả một dãy nhà đã mở cửa.'],
+    ['Vy','Tôi xin đọc là để được cầm micro, để bảo họ đừng mở cửa. ...Anh tắt mất rồi.'],SILENT(2)]},
   ...counted,
   {kind:'talk',when:{ken:'spared'},gift:{kind:'medkit',id:'ten-ken'},lines:[['Kền','Cắt! Tôi gửi lên một thùng thuốc với nửa ổ bánh mì. Nửa to đấy.']]},
   {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé, đi thang bộ ấy.']]},
@@ -89,13 +105,15 @@ const beats = [
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
   ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],timed:true,captors:6,shields:2,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
     ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bảy tên, hai tên cầm khiên.`]]})),
-  freed('fake','Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
-  freed('real','Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Sổ thì chép lại được. Đi được không?']]),
-  freed(['refused',null],'Tôi cứ nghĩ giọng anh già hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']]),
+  freed({deal:'fake',...WITH},'Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
+  freed({deal:'real',...WITH},'Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Sổ thì chép lại được. Đi được không?']]),
+  freed({deal:['refused',null],...WITH},'Tôi cứ nghĩ giọng anh già hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']]),
+  freed(GONE,'Cởi dây đi. Đừng nói gì cả.',[SILENT(2),['Cắt','Đi được không?']]),
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
 
-  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới tìm anh trên camera, rồi gọi.']]},
+  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới tìm anh trên camera, rồi gọi.',WITH],
+    ['Vy','Chưa ai đứng nghe lâu thế nên tôi mới gọi. Tôi cứ tưởng anh là người biết nghe.',GONE]]},
 
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
@@ -148,8 +166,17 @@ const beats = [
     ['Vy','Cuốn sổ còn trong áo Khôi. Trang cuối là báo cáo giả, cả tổ anh đã ký. Đọc lên chứ?',{deal:'real'}]],options:[
     {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt trên báo cáo giả'},
     {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
-  {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
-  {kind:'talk',cut:true,when:{air:'hide'},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
+  {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Tôi định đọc, dù anh bảo không. ...Cảm ơn anh.',GONE],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
+  {kind:'talk',cut:true,when:{air:'hide',...WITH},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
+  // She does not: and he is told why, by the one thing that weighs most. As
+  // many of these as there are ways to have come to it, and one is said.
+  {kind:'talk',cut:true,mood:'sorrow',when:{air:'hide',...GONE},lines:[['Cắt','Bỏ trang cuối đi.'],SILENT(2.4),
+    ['Vy','Anh bắn em tôi lúc tôi đang xin anh đừng bắn.',{brother:'dead'}],
+    ['Vy','Tôi dặn anh coi chừng Lâm. Anh vẫn bắn trúng anh ấy.',{...OTHER,...HA}],
+    ['Vy','Tôi xin anh đừng tắt micro. Anh tắt.',{...OTHER,...LAM,mic:'off'}],
+    ['Vy','Anh bỏ Lâm nằm đó mà chạy theo Khôi.',{...OTHER,...LAM,mic:['on',null]}],
+    ['Vy','Hôm đó họ bảo đọc, tôi đọc. Giờ anh bảo giấu. ...Không.'],
+    ['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.'],['Vy','Tên đầu tiên: Cắt.'],SILENT(2)]},
   {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
 
   heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!']]),
@@ -163,7 +190,10 @@ const beats = [
   last('truth',{reach:'far',air:'all'},[
     ['Vy','Nhìn xuống kìa, Cắt! Đèn... Họ đang kéo về chân tháp!'],
     ['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],['Cắt','Để họ tìm. Lần này tôi đọc kỹ rồi mới ký.',LAM],['Cắt','Để họ tìm. Tôi còn phải khai chuyện của Lâm nữa.',HA]]),
-  last('heroes',{reach:'far',air:'hide'},[
+  last('truth',{reach:'far',air:'hide',...GONE},[
+    ['Vy','Nhìn xuống kìa. Đèn... Họ đang kéo về chân tháp.'],['Vy','Có cả xe cảnh sát. Chắc là tìm anh.'],
+    ['Cắt','Cô đọc cả tên tôi.'],['Vy','Tôi chỉ đọc thôi. Ký là anh mà.']]),
+  last('heroes',{reach:'far',air:'hide',...WITH},[
     ['Vy','Họ về rồi, kín cả bãi cỏ. Họ gọi tên các anh. Họ gọi các anh là người hùng.'],
     ['Cắt','Còn cô gọi là gì?'],['Vy','Tôi giữ trang cuối. Tôi sẽ không nói. Nhưng tôi biết.',LAM],['Vy','Tôi giữ trang cuối, giữ cả chuyện của Lâm. Tôi sẽ không nói. Nhưng tôi biết.',HA]]),
   last('witness',{reach:'near',colonel:'arrest'},[
@@ -205,6 +235,8 @@ export const ENDINGS = {
   witness:{n:3,title:'Nhân chứng cuối cùng',text:'Ít người nghe thấy, nhưng Khôi đã khai. Vụ án mở lại, thành phố còn phải chờ thêm một mùa đông.'},
   silence:{n:4,title:'Thành phố bỏ hoang',text:'Không ai tin, không còn ai làm chứng. Thành phố thuộc về Hoàn Cầu. Cắt và Vy đi trong đêm.'}
 }
+// Read out against his will.
+const AGAINST = 'Cả nước tin. Người dân trở về nhà. Vy đọc cả trang cuối, và tổ Chim Cắt ra tòa.'
 // What it comes to besides for one who shot Lâm himself (`held`: 'ha').
 export const GUILT = {
   truth:'Ở tòa, Cắt tự khai viên đạn đã giết Lâm.',
@@ -241,6 +273,8 @@ export function fates(f) {
   put(f.nhan,'home','lost','Nhạn')
   put(f.folk,'','lost',f.bus === 'stay' ? 'cô Thảo và hai người trên xe buýt' : 'bảy người trên xe buýt')
   put(f.colonel,'','kill','Khôi')
+  // Those who opened to the voice of the station (chapter 9).
+  if (f.mic === 'off') sought.push('người ở cả một dãy nhà')
   return {home,gone,sought}
 }
 const big = t => t[0].toUpperCase()+t.slice(1)
@@ -252,6 +286,6 @@ export function ending(f = {}) {
   if (!e) return null
   const {home,gone,sought} = fates(f), seen = endings(f.end).length, n = Math.min(MOST,Number(f.proof) || 0), out = missed(f)
   const why = `Bằng chứng ${n}/${MOST}, cần ${ENOUGH}`+(out.length ? ': hụt ở chương '+out.join(', ') : '')+'. '+(f.signal === 'strong' ? 'Cột phát còn chạy.' : 'Cột phát gãy.')
-  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[e.text,f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
+  return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[f.end === 'truth' && f.air === 'hide' ? AGAINST : e.text,f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
     rows:[{name:'Về nhà',well:true,text:home.join(', ')},{name:'Không về nữa',well:false,text:gone.join(', ')},{name:'Chưa tìm thấy',well:false,text:sought.join(', ')},{name:'Vì sao',well:n >= ENOUGH && f.signal === 'strong',text:why}].filter(r => r.text).map(r => ({...r,text:big(r.text)+(r.text.endsWith('.') ? '' : '.')}))}
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {createDirector,met} from '../src/soldier/story/director.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
-import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
+import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
 import {RELIEF,missing} from '../src/soldier/story/nine-scene.js'
 import {temper} from '../src/soldier/story/nine.js'
 import {AIM,SIDES,between,chance} from '../src/soldier/story/allies.js'
@@ -92,7 +92,8 @@ test('whoever was saved can be asked, and no one else', () => {
     const there = [...brother === 'friend' ? ['brother'] : [],...boatmen !== 'lost' ? ['boatmen'] : [],...folk !== 'lost' ? ['folk'] : []]
     assert.deepEqual(who?.options.map(o => o.id) ?? [],there.length ? [...there,'alone'] : [])
     assert.equal(d.now.facts.ally,there[0] ?? 'alone')
-    assert.ok(votes.length <= 2)
+    // Besides the one about the microphone, which is there for all.
+    assert.deepEqual(votes.map(b => b.id),[...there.length ? ['ally'] : [],'wing','mic'])
   }
 })
 
@@ -457,7 +458,7 @@ test('each base is taken in its own way, and none asks for more men at once than
 
 test('all that is asked for lies clear of what is built, and off the guards till they are the task', () => {
   const quiet = [...Object.values(MEET),CORNER,HORNS]
-  for (const [x,z] of [...quiet,WEST,DRAIN.hole,DRAIN.out,DESK,KEYS]) assert.ok(!geo.query(x-.5,z-.5,x+.5,z+.5,[],-19.1,-17).length,x+' '+z)
+  for (const [x,z] of [...quiet,WEST,DRAIN.hole,DRAIN.out,DESK,KEYS,MIC]) assert.ok(!geo.query(x-.5,z-.5,x+.5,z+.5,[],-19.1,-17).length,x+' '+z)
   for (const [x,z] of quiet) for (const s of ALL) for (const [u,v] of stations(s)) { const p = out(s,u,v); assert.ok(Math.hypot(p.x-x,p.z-z) >= 40,s.name+' and '+x+' '+z+': '+Math.hypot(p.x-x,p.z-z)) }
   assert.ok(within(HQ,...DRAIN.out.slice(0,2),0))
   assert.ok(Math.hypot(DESK[0]-KEYS[0],DESK[1]-KEYS[1]) > PANEL+12,'the key is read by another')
@@ -466,8 +467,11 @@ test('all that is asked for lies clear of what is built, and off the guards till
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf).filter(l => l[0])) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Hà','Kỹ sư Nguyệt','Em trai Vy','Người lái thuyền','Bà con','Cô Thảo','Nhạn'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Hà','Kỹ sư Nguyệt','Em trai Vy','Người lái thuyền','Bà con','Cô Thảo','Nhạn','Vy'].includes(who),who)
   }
+  // She is not there: it is out of the loudspeaker that he hears her, and she is not drawn.
+  for (const b of nine.beats) if (linesOf(b).some(l => l[0] === 'Vy')) assert.equal(b.place,'mic')
+  assert.ok(!nine.friend && !nine.friends)
   assert.ok(nine.beats.some(b => b.cut && !b.when && b.lines.some(l => /Eiffel/.test(l[1]))),'whatever happened, he learns where she is')
 })
 

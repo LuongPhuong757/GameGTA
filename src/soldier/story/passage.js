@@ -126,9 +126,18 @@ export const HANDS = {
 // The last word of all, once he has gone past the wall: he who rang at six
 // every day, or who has to ask it in his stead. Vy stands there, at the end.
 const HERE = {there:true}, SILENT = n => [null,'',null,{for:n}]
+// Whoever asked her to hide the page, and she did not (ten.js): she stays where
+// she is.
+const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], AGAINST = {trust:'gone',air:'hide'}
+const asked = (when, lines, cold) => [...WITH.map(so => ({when:{...when,...so},lines})),{when:{...when,...AGAINST},lines:cold}]
+const ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE]
 export const WORDS = [
-  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
-  {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
-  {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
-  {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]
+  ...asked({...LAM,lam:'alive'},[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']],
+    [['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]),
+  ...asked({...LAM,lam:['dead',null]},[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]],
+    [['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],ALONE]),
+  ...asked({...HA,ha:'alive'},[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']],
+    [['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],SILENT(3),['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]),
+  ...asked({...HA,ha:['dead',null]},[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]],
+    [['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],ALONE])]
 export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
