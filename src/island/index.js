@@ -4,6 +4,7 @@
 // climb and edges to swing from, and leave again behind. Decoding and
 // building run in workers; the page only adds what they send.
 import * as T from 'three'
+import {again} from '../again.js'
 import {unpacker} from '../world/parcel.js'
 import {panes} from '../world/uptown/panes.js'
 import {figures} from '../world/uptown/life.js'
@@ -1637,7 +1638,7 @@ export async function island(ctx,progress) {
   // The land's outline and the parks for the big map, read from the land
   // file when the map first opens (routes/atlas.js).
   ctx.streetMap = () => planning
-  ctx.basemap = () => fetch(path(index.files.base)).then(r => {
+  ctx.basemap = () => again(path(index.files.base)).then(r => {
     if (!r.ok) throw new Error(r.status+' '+index.files.base)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   }).then(decodeBase).then(shapes => [...shapes,...offshore()])

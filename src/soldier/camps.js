@@ -1,8 +1,9 @@
 // The enemy's posts at war: who is left in each, the squads on their way
 // from them, and how one is taken. The state is plain data (`list`), so that
 // a story or other players can be told of it.
-import {HELD,LULL,NEXT,TEAM,teamOf} from './growth.js'
-import {room as places} from './few.js'
+import {HELD,LULL,TEAM,forSquad,nextOf,teamOf} from './growth.js'
+import {strength} from '../squad/crew.js'
+import {berths,room as places} from './few.js'
 import {createPlan} from './plan.js'
 import {createCrew} from '../squad/crew.js'
 import {SITES,createPosts,out,stations,within} from './posts.js'
@@ -59,6 +60,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:s.patch ?? PATCH} })]))
   // Which teams have him, by post and number, beside the first (stir).
   const woken = new Set()
+  // When each post next looks whether one may come, and since when none could.
+  const turns = new Map(sites.map(s => [s.id,{hush:0,vain:0}]))
   let loading = 0, squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -130,7 +133,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const full = places(foes,crew.list.length) < 1, off = crew.off(s.x,s.z)
     // One falls: the next is on his way (few.js). Till then they come nearer,
     // as long as no one sees them.
-    if (s.full && !full) s.wait = Math.max(s.wait,NEXT[0]+(NEXT[1]-NEXT[0])*Math.random())
+    if (s.full && !full) s.wait = Math.max(s.wait,nextOf(strength(crew)))
     s.full = full
     if (off < REAL && !(full && off > CLOSER && hidden(s,dt))) {
       // From here on they are men, one after another.
@@ -174,12 +177,54 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       c.guards = all.length-c.down.length
       for (const m of mine) if (c.down.includes(m.post)) foes.dismiss(m)
     }
-    const here = mine.filter(m => m.on), k = all.findIndex((w,k) => far[w.team] < (site(c).drawn ?? REAL) && !c.down.includes(k) && here.every(m => m.post !== k))
+    const here = mine.filter(m => m.on), due = (w, k) => far[w.team] < (site(c).drawn ?? REAL) && !c.down.includes(k) && here.every(m => m.post !== k)
+    const [k,at] = berths(foes,strength(crew)) === Infinity ? [all.findIndex(due)] : relief(c,dt,all,far,due)
     if (k >= 0) {
-      const chief = k === chiefOf(site(c)), man = foes.enlist(beside(all[k]),skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0})
+      const chief = k === chiefOf(site(c)), man = foes.enlist(at ?? beside(all[k]),skill+.12*(round-1),{home:c,post:k,camp:c.id,high:all[k].high,patch:spots[all[k].team],chief:chief ? CHIEF : 0,role:!chief && thickset(c,all,k) ? 'heavy' : null})
       if (chief && man) c.chief = man.name ?? -1
     }
     rouse(c,dt,here,far)
+  }
+  // Against a squad only so many stand about (growth.js, `stands`): the nearest
+  // team first, and the others as those fall, from where nobody sees them come.
+  // A guard far off whom no one looks at, of this post or another, gives his
+  // place to one nearer, or to those of a fight. [who, where] is next, or [-1].
+  const NEARER = 14, OPEN = 88
+  const seen = ({x, z}, c) => !!foes.watched && !!ctx.camera && foes.watched(x,FLOOR+(site(c).y ?? 0),z,ctx.camera)
+  function relief(c, dt, all, far, due) {
+    const s = turns.get(c.id)
+    if ((s.hush -= dt) > 0) return [-1]
+    s.hush = .2
+    const next = all.flatMap((w,k) => due(w,k) ? [k] : []).sort((a,b) => far[all[a].team]-far[all[b].team] || a-b), free = berths(foes,strength(crew)), off = m => crew.off(m.march.position.x,m.march.position.z)
+    if (free < 0 || !free && next.length) {
+      const than = free < 0 ? -Infinity : far[all[next[0]].team]+NEARER
+      const m = foes.men.filter(m => m.camp && m.on && !m.dead && m.calm && !m.seen && !m.high && !m.chief && off(m) > than).sort((a,b) => off(b)-off(a))[0]
+      if (m && (off(m) > OPEN || !seen(m.march.position,c))) foes.dismiss(m)
+      return [-1]
+    }
+    if (free < 1 || !next.length) { s.vain = 0; return [-1] }
+    for (const k of next.slice(0,2)) {
+      const w = all[k]
+      if (crew.off(w.x,w.z) > OPEN) return [k]
+      const at = beside(w)
+      if (!seen(at,c)) { s.vain = 0; return [k,at] }
+    }
+    // His place lies open: from somewhere about it that does not; at long last
+    // from as far off as there is.
+    const k = next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
+    if (!w.high && room(x,z) && within(site(c),x,z,0) && !seen({x,z},c)) { s.vain = 0; return [k,{...w,x,z}] }
+    if ((s.vain += .2) < 14) return [-1]
+    s.vain = 0
+    return [next.reduce((a,b) => crew.off(all[b].x,all[b].z) > crew.off(all[a].x,all[a].z) ? b : a)]
+  }
+  // Those in thick armour, against a squad: one for every eight of a post, each
+  // the first on the ground of another team, of three at the least and without
+  // the commander.
+  function thickset(c, all, k) {
+    if (!(forSquad('heavy',strength(crew)) > 0)) return false
+    const chief = all[chiefOf(site(c))]?.team, none = absent(c), first = new Map(), size = new Map()
+    for (const [n,w] of all.entries()) if (!none.has(n) && !w.high && w.team !== chief) { if (!first.has(w.team)) first.set(w.team,n); size.set(w.team,(size.get(w.team) ?? 0)+1) }
+    return [...first].filter(([team]) => size.get(team) > 2).slice(0,Math.max(1,all.length-none.size >> 3)).some(([,n]) => n === k)
   }
   // Room for a man there. They are put up from farther off than the ground
   // about the player is known (ground.js): there, what is built has to do.

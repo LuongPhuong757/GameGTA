@@ -26,7 +26,7 @@ test('as many as are said, on the side of the tent towards the desk, clear of th
   for (const [k,a] of tops.entries()) for (const b of tops.slice(k+1)) assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1]) > .33)
 })
 test('said once in each, whoever came home, and only where he who says it lives', () => {
-  for (const nhan of ['home','lost',null]) for (const part of [/cứu bốn mươi lính/,/nuôi vợ con họ/]) assert.equal(lines(10,{nhan,khoi:'free'}).filter(l => part.test(l)).length,1)
+  for (const nhan of ['home','lost',null]) for (const [n,part] of [[9,/tắt đèn bến để cứu họ/],[10,/nuôi vợ con họ/]]) assert.equal(lines(n,{nhan,khoi:'free'}).filter(l => part.test(l)).length,1)
   // In a talk, he being beaten and nobody shooting, and before anything is decided about him.
   const {beats} = chapterOf(10), why = beats.findIndex(b => b.lines?.some(l => /nuôi vợ con họ/.test(l[1])))
   assert.ok(beats[why].kind === 'talk' && why > beats.findLastIndex(b => b.kind === 'boss') && why < beats.findIndex(b => b.id === 'colonel'))

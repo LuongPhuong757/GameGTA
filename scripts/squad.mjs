@@ -5,6 +5,7 @@
 import {networkInterfaces} from 'node:os'
 import {createRooms,LONGEST} from '../src/squad/room.js'
 import {upgrade} from '../tools/crowd/socket.mjs'
+import {abroad} from './shelf.mjs'
 
 // This computer's own addresses on its networks, a home's first.
 export function addresses(nets=networkInterfaces()){
@@ -35,12 +36,35 @@ export function attach(server,{most}={}){
     }
     const conn=upgrade(req,socket,{most:LONGEST,backlog:1024*1024})
     if(!conn)return
+    conn.far=abroad(req)
     const ask=Object.fromEntries(['code','key','mode'].map(k=>[k,url.searchParams.get(k)??'']))
     const seat=rooms.join(conn,ask,Date.now())
     if(!seat)return
     conn.onMessage=bytes=>seat.receive(bytes,Date.now())
     conn.onClose=()=>seat.leave(Date.now())
   })
-  setInterval(()=>rooms.tend(Date.now()),2000).unref()
+  setInterval(()=>rooms.tend(Date.now()),1000).unref()
+  if(server.line)giveWay(server.line,rooms)
   return rooms
+}
+
+// While a room plays, the files give way to what its pages say to each other
+// (shelf.mjs, createLine). Every second each page over the internet that plays is
+// asked for a sign, which its browser gives by itself. What the least delayed
+// of them waits longer than at his best is the home's own line, for all come by
+// it; the others may be on a poor line of their own.
+export function giveWay(line,{rooms},{now=()=>performance.now(),every=fn=>setInterval(fn,1000).unref()}={}){
+  const players=()=>[...rooms.values()].filter(r=>r.begun).flatMap(r=>r.seats).filter(s=>s?.conn?.far&&!s.idle).map(s=>s.conn)
+  line.playing=()=>players().length>0
+  every(()=>{
+    let least=Infinity
+    for(const c of players()){
+      const w=c.way??={asked:0,best:Infinity,took:null}
+      c.onPong??=()=>{if(!w.asked)return;w.took=now()-w.asked;w.asked=0;w.best=Math.min(w.best*1.01,w.took)}
+      // One whose answers never came tells nothing.
+      if(w.took!==null)least=Math.min(least,Math.max(w.took,w.asked?now()-w.asked:0)-w.best)
+      if(!w.asked){w.asked=now();c.ping()}
+    }
+    if(least<Infinity)line.late(least)
+  })
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {createDirector,met} from '../src/soldier/story/director.js'
+import {createDirector,met,spoken} from '../src/soldier/story/director.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
 import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
 import {RELIEF,missing} from '../src/soldier/story/nine-scene.js'
@@ -269,7 +269,8 @@ test('all four first: no tank, no marksmen, no help, no lights, and the gates op
     assert.ok(high.every(k => c.down.includes(k)))
     const before = g.calls.length
     g.take('h')
-    assert.equal(g.calls.length,before,'no one is left to come')
+    // The box of his orders comes at once after it, with men of its own.
+    assert.ok(g.director.now.at === POST ? g.calls.length === before : g.director.beat.kind === 'solve' && g.calls.length === before+1,'no one is left to come')
     g.onward()
     assert.equal(g.director.beat.kind,'solve')
   }
@@ -387,7 +388,7 @@ test('he is sent to the nearest that is asked for, and to the power house only b
   assert.equal(at(-600,500),'barracks')
   g.start()
   assert.equal(at(-600,500),'h')
-  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh, tìm chỗ giữ Vy')
+  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh, tìm lệnh có chữ ký Khôi')
 })
 
 test('the first quarter falls to what is asked there, not to a count of the dead', () => {
@@ -467,12 +468,12 @@ test('all that is asked for lies clear of what is built, and off the guards till
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf).filter(l => l[0])) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Hà','Kỹ sư Nguyệt','Em trai Vy','Người lái thuyền','Bà con','Cô Thảo','Nhạn','Vy'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư điện','Kỹ sư Hà','Hà','Kỹ sư sóng','Em trai Vy','Người lái thuyền','Bà con','Lính Khôi','Nhạn','Vy'].includes(who),who)
   }
   // She is not there: it is out of the loudspeaker that he hears her, and she is not drawn.
   for (const b of nine.beats) if (linesOf(b).some(l => l[0] === 'Vy')) assert.equal(b.place,'mic')
   assert.ok(!nine.friend && !nine.friends)
-  assert.ok(nine.beats.some(b => b.cut && !b.when && b.lines.some(l => /Eiffel/.test(l[1]))),'whatever happened, he learns where she is')
+  for (const deal of ['real','fake','refused',null]) assert.ok(nine.beats.slice(0,3).some(b => met(b.when,{deal}) && spoken(b.lines,{deal}).some(l => /Vy ở trên tháp/.test(l[1]))),'he knows from the start where she is, and goes for the orders')
 })
 
 test('a way leads from the barracks to the headquarters, once the squad is near', () => {

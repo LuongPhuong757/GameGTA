@@ -7,7 +7,8 @@
 // seats: where each one aboard sits, the helm first (see SEATS).
 // The models themselves are made by tools/boats (CREDITS.md tells whose).
 import {BufferAttribute,BufferGeometry,DoubleSide,LinearMipmapLinearFilter,Texture} from 'three'
-import {streetFile} from '../../render/kit.js'
+import {packed,streetFile} from '../../render/kit.js'
+import {again} from '../../again.js'
 
 // at: the floor under him; hip, feet, hands: from there, as he faces the bow
 // (hands null: on his rifle). lean: how far his back leans to the bow.
@@ -48,7 +49,7 @@ export function readBoats(buffer) {
 const GLASS = 8, PANES = [[.62,.72,.76],[.20,.42,.74]]
 
 async function sheet(name) {
-  const answer = await fetch(streetFile(name))
+  const answer = await again(streetFile(name))
   if (!answer.ok) throw Error(name)
   const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
   const map = new Texture(image)
@@ -57,8 +58,7 @@ async function sheet(name) {
   return map
 }
 export async function boatKit() {
-  const bytes = fetch(streetFile('boats.bin')).then(r => { if (!r.ok) throw Error('boats.bin'); return r.arrayBuffer() })
-  const [buffer,boat,ski] = await Promise.all([bytes,sheet('boat.webp'),sheet('ski.webp')])
+  const [buffer,boat,ski] = await Promise.all([packed('boats.bin'),sheet('boat.webp'),sheet('ski.webp')])
   return {...readBoats(buffer),sheets:{boat,ski}}
 }
 

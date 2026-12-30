@@ -96,9 +96,9 @@ test('chapter 9: the vote about the microphone is there for all, and before it n
     const does = r.played.filter(b => b.kind === 'use' && b.place === 'mic')
     assert.equal(does.length,mic === 'off' ? 1 : 0)
     assert.equal(/tôi—/.test(r.all),mic === 'off')
-    assert.equal(/Người gian thì giấu/.test(r.all),mic === 'on')
+    assert.equal(/Muốn lừa tôi thì đã giấu/.test(r.all),mic === 'on')
     // The way on is the same, whichever it was.
-    assert.ok(r.said.some(s => /tháp Eiffel/.test(s[1])))
+    assert.ok(r.said.some(s => /ngọn tháp/.test(s[1])))
   }
   for (const [nhan,set] of heard) assert.equal(set.size,1,nhan)
   // Neither side is called the right one, on either both are told what it may cost.
@@ -137,9 +137,10 @@ test('chapter 10 begins with what came of the microphone; of who has not been as
   const on = start({mic:'on',trust:'near'}), off = start({mic:'off',trust:'wary'}), none = start({})
   assert.match(on.said[0].join(),/đừng mở cửa.*nhà đâ—/)
   assert.match(off.said[0].join(),/^Đài Hoàn Cầu/)
-  assert.match(none.said[0].join(),/^Vy,Cắt, họ trói tôi/)
+  assert.match(none.said[0].join(),/^Vy,(Cắt, họ|Họ) trói tôi/)
   assert.ok(!/micro/.test(none.all))
-  assert.equal(on.all.match(/được cầm micro/g).length,1)
+  // She has said it herself where she was let speak; else it is told why she asked to.
+  assert.ok(!/được cầm micro/.test(on.all) && /Suýt nữa tôi đã tắt/.test(on.all))
   assert.equal(off.all.match(/được cầm micro/g).length,1)
   assert.deepEqual([fates({mic:'off'}).sought,fates({mic:'on'}).sought,fates({}).sought],[['người ở cả một dãy nhà'],[],[]])
 })

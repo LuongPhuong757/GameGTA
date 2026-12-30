@@ -8,6 +8,7 @@
 // createLastShot({voice, lens}) → {ready(), fire(mine)}: `ready`, called again
 // and again while it may be near, fetches and decodes it; `fire`: now, `mine` if
 // it is his own rifle.
+import {again} from '../../again.js'
 import {sounds} from '../sounds.js'
 
 export const FILE = 'phat-sung-db6cccdd63.bin'
@@ -20,7 +21,7 @@ const KICK = [[.02,-.006],[.075,.02]]
 const AGAIN = 600
 const home = name => new URL('music/'+name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
 
-export function createLastShot({voice, lens = null, get = url => fetch(url), url = home, page = globalThis.document}) {
+export function createLastShot({voice, lens = null, get = url => again(url), url = home, page = globalThis.document}) {
   let data = null, asked = 0, buffer = null, busy = false, veil = null
   function ready() {
     if (buffer || busy) return

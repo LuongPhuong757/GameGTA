@@ -27,7 +27,8 @@ const SLOW = 18, FAST = 62
 // x, z, name, way}: where to go, with the way there, [x, z, ...], if there
 // is one, {kind:'shut', x, z, weak}: what lies across a street, `weak` if a
 // car goes through it, and {kind:'raid', x, z, left}: where a team is to come from, in so
-// many seconds. `key`: the key that opens the big map, told on this one.
+// many seconds, and {kind:'trap', x, z}: one of theirs on the way, that someone
+// of the squad has come by. `key`: the key that opens the big map, told on this one.
 export const radar = {read:null,key:null}
 // Most other players dotted on the map: as many as a page ever holds.
 const crowd = 320
@@ -345,6 +346,7 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
       c.fill()
       c.globalAlpha = 1
     }
+    for (const m of seen) if (m.kind === 'trap') trap(m)
     for (const m of seen) if (m.kind === 'foe') foe(m)
     for (const m of seen) if (m.kind === 'tank') tank(m)
     // A tank: a red block and its gun, the way it faces; held at the edge.
@@ -392,6 +394,19 @@ export function minimap(parent,source=null,north=[0,1],{low=false,sights=[]}={})
       friend(c,x+r,y+r,l,m,Math.atan2(sx(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))-sx(m.x,m.z),sy(m.x,m.z)-sy(m.x+Math.sin(m.yaw),m.z+Math.cos(m.yaw))),now)
     }
     for (const m of seen) if (m.kind === 'goal') pin(m)
+    // A trap: a small yellow square on its corner.
+    function trap(m) {
+      const x = sx(m.x,m.z), y = sy(m.x,m.z), s = Math.max(3*scale,size/60)
+      if (Math.hypot(x-r,y-r) > edge-s) return
+      c.beginPath()
+      c.moveTo(x,y-s*1.3); c.lineTo(x+s*1.3,y); c.lineTo(x,y+s*1.3); c.lineTo(x-s*1.3,y)
+      c.closePath()
+      c.lineWidth = 1.6*scale
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = quest
+      c.fill()
+    }
     // One of the enemy: a red dot, fainter the longer ago he was seen.
     function foe(m) {
       const x = sx(m.x,m.z), y = sy(m.x,m.z), dot = Math.max(2.6*scale,size/58)

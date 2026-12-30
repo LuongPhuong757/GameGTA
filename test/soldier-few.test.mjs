@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {createBattle} from '../src/soldier/battle.js'
-import {ABOUT,NEXT,aboutOf,teamOf} from '../src/soldier/growth.js'
+import {ABOUT,SQUAD,aboutOf,teamOf} from '../src/soldier/growth.js'
 import {engaged,perches,reserve,room} from '../src/soldier/few.js'
 import {createEase,GONE,LEAST,WATCH,WELL} from '../src/soldier/ease.js'
 import {WARN} from '../src/soldier/hunt.js'
@@ -28,15 +28,15 @@ function fight(players = 1, force = {}) {
   return {battle,foes,men,run,heard,up:() => men.filter(m => !m.dead),kill(m) { m.dead = true; m.fell = clock; battle.hit({man:m,part:'body'},true,false) },get clock() { return clock }}
 }
 
-test('one table says how many are there at a time, never more than eight', () => {
-  assert.deepEqual([1,2,3,4,5,6].map(n => aboutOf(n)),[4,5,6,8,8,8])
-  assert.ok(ABOUT.every(n => n <= 8))
-  assert.deepEqual([aboutOf(1,2),aboutOf(5,1),aboutOf(5,2)],[3,7,6])
+test('one table says how many are there at a time, never more than six', () => {
+  assert.deepEqual([1,2,3,4,5,6].map(n => aboutOf(n)),[4,5,5,6,6,6])
+  assert.ok(ABOUT.every(n => n <= 6))
+  assert.deepEqual([aboutOf(1,2),aboutOf(5,1),aboutOf(5,2)],[3,5,4])
 })
 
 test('the first of a team are told of; as each falls the next comes by himself, a few seconds later, from another side; all of them come', () => {
   for (const players of [1,2,3,4,5]) {
-    const f = fight(players,{waves:2}), all = teamOf(players), few = Math.min(all,aboutOf(players))
+    const f = fight(players,{waves:2}), all = teamOf(players), few = Math.min(all,aboutOf(players)), NEXT = SQUAD.next[players-1]
     f.run(WARN+10)
     assert.equal(f.up().length,few,players+' players')
     assert.equal(f.battle.left,all)
@@ -95,11 +95,11 @@ test('a captain is among the first, and every kind the list gives comes', () => 
 test('two who fall at once are both followed; one who gave up on the way comes again', () => {
   const f = fight(2)
   f.run(WARN+2)
-  f.kill(f.up()[0]); f.kill(f.up()[0]); f.run(NEXT[1]+3)
+  f.kill(f.up()[0]); f.kill(f.up()[0]); f.run(SQUAD.next[1][1]+3)
   assert.equal(f.men.length,7)
   f.up()[0].on = false; f.men.splice(f.men.findIndex(m => !m.on),1)
   f.foes.strayed = () => { f.foes.strayed = () => 0; return 1 }
-  f.run(NEXT[1]+3)
+  f.run(SQUAD.next[1][1]+3)
   assert.equal(f.up().length,5)
   assert.equal(f.battle.left,6)
 })

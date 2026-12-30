@@ -6,6 +6,7 @@ import {FADE,PLAYS,STILL,UNDER,VOICE,createScore,levelOf,pieceOf} from '../src/s
 import {PIECES} from '../src/soldier/score-table.js'
 import {MOODS} from '../src/soldier/mood.js'
 import {readPack} from '../src/soldier/speech.js'
+import {EACH,pieces} from '../scripts/pieces.mjs'
 import {power,settle} from '../src/radio/aside.js'
 
 const file = name => new URL('../data/music/'+name,import.meta.url)
@@ -30,6 +31,19 @@ test('every mood has its music and is loud enough to say so; all of it under 20 
   assert.equal(pieceOf(null),null)
 })
 
+// As the build sends them: half a minute to a file.
+const sent = new Map(Object.values(PIECES).flatMap(p => pieces(p.file,readFileSync(file(p.file)))))
+const answer = name => { const b = sent.get(name); return {ok:!!b,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} }
+test('its files hold the same bytes, and no more than half a minute each', () => {
+  for (const [name,{file:f}] of Object.entries(PIECES)) {
+    const whole = open(name), mine = [...sent].filter(([n]) => n.startsWith(f.slice(0,-4)+'-')), first = readPack(answer(mine[0][0]) && mine[0][1].buffer.slice(mine[0][1].byteOffset,mine[0][1].byteOffset+mine[0][1].length))
+    assert.deepEqual(first.list,{...whole.list,each:EACH})
+    const all = Buffer.concat([Buffer.from(first.buffer).subarray(first.base),...mine.slice(1).map(m => m[1])])
+    assert.ok(all.equals(Buffer.from(whole.buffer).subarray(whole.base)),name)
+    assert.ok(mine.every(m => m[1].length < 460e3),name)
+  }
+})
+
 function bench(chapter = 1) {
   const log = {started:[],ramps:[]}, packs = Object.fromEntries(Object.entries(PIECES).map(([n,p]) => [p.file,n]))
   const param = name => ({value:0,setValueAtTime(v) { this.value = v },setTargetAtTime(v,t,c) { this.value = v; log.ramps.push([name,v,t,c]) },linearRampToValueAtTime() {},cancelScheduledValues() {}})
@@ -39,12 +53,13 @@ function bench(chapter = 1) {
     createBufferSource:() => { const s = {connect:to => to,start(at,from) { bell.alive++; log.started.push([at,from]) },stop(at) { s.end = at ?? bell.currentTime; sources.push(s) },onended:null}; return s },
     decodeAudioData:async b => ({length:b.byteLength,numberOfChannels:2})}
   const sources = [], gets = []
-  const get = async name => { gets.push(name); const b = readFileSync(file(name)); return {ok:true,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} }
+  let slow = null
+  const get = async name => { gets.push(name); if (slow) await slow; return answer(name) }
   let music = true
   const score = createScore({ctx:() => bell,wanted:() => music,chapter,get,url:n => n})
   const rest = () => new Promise(done => setImmediate(done))
   const run = async (s, how, dt = .1) => { for (let t = 0; t < s; t += dt) { bell.currentTime += dt; for (const x of sources.splice(0)) if (x.end <= bell.currentTime) { bell.alive--; x.onended?.() } else sources.push(x); score.step(dt,how); await rest(); await rest() } }
-  return {bell,log,score,run,gets,packs,music(on) { music = on }}
+  return {bell,log,score,run,gets,packs,music(on) { music = on },hang(p) { slow = p }}
 }
 test('part after part without a hole, round the loop, never more than two or three of them open', async () => {
   const {score,run,log,bell} = bench()
@@ -124,7 +139,7 @@ test('paused it stops and goes on where it was; off it is off, and nothing is fe
 })
 test('a file that does not come is asked for again later, and what plays goes on', async () => {
   let fail = true
-  const {bell} = bench(), score = createScore({ctx:() => bell,get:async name => { if (fail && name.startsWith('goliath')) return {ok:false}; const b = readFileSync(file(name)); return {ok:true,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} },url:n => n})
+  const {bell} = bench(), score = createScore({ctx:() => bell,get:async name => { if (fail && name.startsWith('goliath')) return {ok:false}; return answer(name) },url:n => n})
   const run = async (s, mood) => { for (let t = 0; t < s; t += .1) { bell.currentTime += .1; score.step(.1,{mood}); await new Promise(done => setImmediate(done)) } }
   await run(2,'fight'); await run(5,'boss')
   assert.equal(score.playing,'juggernaut')
@@ -141,4 +156,25 @@ test('the radio is off till it is asked for; a station chosen by hand stays', ()
   assert.deepEqual(now({'swing-radio-on':'off','swing-tune':'off'}),[false,'off'])
   const s = store({}), p = power(s); p.on = true
   assert.equal(power(s).on,true)
+})
+test('of a piece no more is fetched than is about to be heard; a file that comes late makes a hole, and no part is lost', async () => {
+  const a = bench()
+  await a.run(5,{mood:'walk'})
+  assert.equal(a.gets.length,1)
+  await a.run(25,{mood:'walk'})
+  assert.ok(a.gets.filter(n => n.startsWith('the-long-dark')).length <= 3,a.gets)
+  assert.ok(a.gets.filter(n => !n.startsWith('the-long-dark')).every(n => n.endsWith('-0.bin')),'of the others the beginning')
+  assert.equal(new Set(a.gets).size,a.gets.length)
+  const b = bench()
+  await b.run(2,{mood:'walk'})
+  let come
+  b.hang(new Promise(done => { come = done }))
+  await b.run(60,{mood:'walk'})
+  const list = open('the-long-dark').list
+  assert.equal(b.log.started.length,EACH)
+  b.hang(null); come()
+  await b.run(3,{mood:'walk'})
+  const [at,from] = b.log.started[EACH]
+  assert.ok(Math.abs(at-b.bell.currentTime) < 3.2 && from < .2,'the fifth, from its beginning')
+  assert.ok(list.parts.length > EACH)
 })

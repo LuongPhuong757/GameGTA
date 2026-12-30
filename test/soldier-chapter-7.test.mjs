@@ -66,10 +66,10 @@ test('whatever was settled and however the dice fall, it is one whole chapter', 
 test('the riddle by the bus: lost, it burns and fewer are counted; won, all of them; and no name is given away before', () => {
   const run = {rolls:RUNS[0]}, words = o => o.all.flatMap(b => b.lines ?? []).map(l => l[1]).join('\n')
   const [won,lost] = [true,false].map(w => through({facts:{bus:'stay'},run},w)), solve = won.all.find(b => b.kind === 'solve')
-  assert.ok(solve.fail.sets === 'lua' && /sáu, bảy\. Đủ cả rồi/.test(words(won)) && !/Lúc lên xe là bảy/.test(words(won)))
-  assert.ok(/Bốn\. Lúc lên xe là bảy/.test(words(lost)) && !/Đủ cả rồi/.test(words(lost)) && !lost.all.some(b => /seven-[km]-/.test(b.gift?.id)))
+  assert.ok(solve.fail.sets === 'lua' && /Xe tới tận cửa/.test(words(won)) && !/Lúc lên xe là bảy/.test(words(won)))
+  assert.ok(/Bốn\. Lúc lên xe là bảy/.test(words(lost)) && !/Xe tới tận cửa/.test(words(lost)) && !lost.all.some(b => /seven-[km]-/.test(b.gift?.id)))
   // After it there is nothing to do and no one to fight for some while.
-  const count = lost.all.find(b => /Lúc lên xe là bảy/.test(b.lines.map(l => l[1]).join())), still = count.lines.filter(l => !l[0]).map(l => l[3].for)
+  const count = lost.all.find(b => /Lúc lên xe là bảy/.test((b.lines ?? []).map(l => l[1]).join())), still = count.lines.filter(l => !l[0]).map(l => l[3].for)
   assert.ok(count.kind === 'talk' && still.at(-1) >= 6 && still.reduce((a,b) => a+b) >= 12)
   // Read from the far side of the lot, by one who then walks back.
   for (const b of seven.beats.filter(b => b.kind === 'solve')) { const d = Math.hypot(b.on[0]-b.panelOn[0],b.on[1]-b.panelOn[1]); assert.ok(d > 9 && d < 26,d+'') }

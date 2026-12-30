@@ -1,10 +1,11 @@
+import { again } from './again.js'
 import { createScene, durations, lengths, starts, guard } from './sound/scene.js'
 import { count, held, file, entry } from './sound/phrases.js'
 
 // priority: how the browser is to rank the download beside its others
 // ('low': behind them), where it ranks them at all.
 async function fetched(url,priority) {
-  const response = await fetch(url,priority ? {priority} : undefined)
+  const response = await again(url,priority ? {priority} : undefined)
   if (!response.ok) throw new Error('Audio unavailable ('+response.status+')')
   return response.arrayBuffer()
 }

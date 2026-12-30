@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto'
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
 // Answer an HTTP upgrade. Returns a connection {send, close, onMessage,
-// onClose, written, read} or null when the request was refused.
+// onClose, written, read, heard: when it last brought anything} or null when the request was refused.
 export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
   const key=req.headers['sec-websocket-key']
   if(req.headers.upgrade?.toLowerCase()!=='websocket'||!key||!/^[A-Za-z0-9+/=]{16,40}$/.test(key)){
@@ -19,7 +19,7 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
     'Sec-WebSocket-Accept: '+accept+'\r\n\r\n')
   socket.setNoDelay(true)
   let buffer=Buffer.alloc(0),open=true
-  const conn={written:0,read:0,dropped:0,onMessage:null,onClose:null,
+  const conn={written:0,read:0,heard:Date.now(),dropped:0,onMessage:null,onClose:null,
     // `full`: bytes that may wait before it, where that is less. False where
     // it was left out.
     send(data,full=backlog){
@@ -33,17 +33,22 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
       conn.written+=head.length+n
       socket.write(Buffer.concat([head,body]))
     },
+    // A browser answers it by itself.
+    ping(){if(open)socket.write(Buffer.from([0x89,0]))},
     close(code=1000,reason=''){
       if(!open)return
       open=false
       const words=Buffer.from(reason.slice(0,120))
       socket.end(Buffer.concat([Buffer.from([0x88,2+words.length,code>>8,code&255]),words]))
+      // One that stands still would never take the farewell.
+      setTimeout(()=>socket.destroy(),5000).unref()
       conn.onClose?.()
     }
   }
   function fail(code){conn.close(code)}
   socket.on('data',chunk=>{
     if(!open)return
+    conn.heard=Date.now()
     buffer=buffer.length?Buffer.concat([buffer,chunk]):chunk
     while(buffer.length>=2){
       const fin=buffer[0]&0x80,op=buffer[0]&15,masked=buffer[1]&0x80
@@ -62,7 +67,8 @@ export function upgrade(req,socket,{most=64,backlog=256*1024}={}){
       else if(op===8)return conn.close(1000)
       else if(op===9){
         if(n<=125)socket.write(Buffer.concat([Buffer.from([0x8a,n]),body]))
-      }else if(op!==10)return fail(1003)
+      }else if(op===10)conn.onPong?.()
+      else return fail(1003)
     }
   })
   const end=()=>{if(open){open=false;conn.onClose?.()}}

@@ -22,7 +22,7 @@
 // most, and a few places are left for who comes from behind; the rest wait on
 // the far side and come over one by one as others fall.
 import * as T from 'three'
-import {NEXT} from '../growth.js'
+import {nextOf} from '../growth.js'
 import {most,room} from '../few.js'
 import {strength} from '../../squad/crew.js'
 import {notice} from './stealth.js'
@@ -69,7 +69,7 @@ export function createSummit(env, guards, {tops, stones = null}) {
   // Whether another may come over from the far side now: a moment after one fell.
   function next_(dt) {
     if (places() <= kept()) { full = true; return false }
-    if (full) { full = false; pause = NEXT[0]+(NEXT[1]-NEXT[0])*Math.random() }
+    if (full) { full = false; pause = nextOf(strength(crew)) }
     return (pause -= dt) <= 0
   }
   const free = ({x, z}, by = 2.6) => foes.men.every(m => !m.on || m.dead || flat(m.march.position,x,z) > by)

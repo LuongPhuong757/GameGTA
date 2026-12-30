@@ -29,8 +29,9 @@
 // groups, shields, wait: not just yet}], as soon as the squad comes that way, and not before its
 // eyes. Whom it has shot stays down, also if it goes off and comes back. One
 // of those outside is their leader (roles.js, captain).
-import {TEAM,teamOf} from './growth.js'
-import {createCrew} from '../squad/crew.js'
+import {TEAM,aboutOf,forSquad,nextOf,teamOf} from './growth.js'
+import {berths,room} from './few.js'
+import {createCrew,strength} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
 import {keepers,posts,strollers} from './story/houses.js'
 
@@ -59,17 +60,45 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   const alive = t => t.men.filter(m => m.on && !m.dead && m.home === t.home)
   const tell = (head, line = '', cue = null, time = 2.6) => { const news = {head,line,time}; battle.news = news; if (cue) say(cue); battle.told?.({news,...cue && {cue}}) }
 
+  function post(t, k, p, role, at = p) {
+    const man = foes.enlist(at,skill,{home:t.home,plate:k < (t.shields ?? 0) && !role,...role && {role},...p.patch && {patch:p.patch}})
+    if (!man) return null
+    Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
+    t.men.push(man)
+    return man
+  }
+  /* Against a squad not all of a team stand there at once (growth.js, `stands`):
+     as one falls another comes, to his own place if no one sees it, or else from
+     out of sight. It is done with once all of them are down, as ever. */
+  const many = () => battle.duel ? 1 : strength(crew)
+  function relieve(t, dt) {
+    if (!t.yet.length || t.over) return
+    const chased = t.mode === 'chase', full = chased ? room(foes,many()) < 1 || berths(foes,many(),'house') < 1 : berths(foes,many()) < 1 || alive(t).length >= t.most
+    if (full) { t.due = nextOf(many()); return }
+    if ((t.due -= dt) > 0 || !ground.ready) return
+    t.due = .25
+    const [k,p,role] = t.yet[0], own = !!t.place && camera && foes.watched && !foes.watched(p.x,ground.height(p.x,p.z),p.z,camera) && crew.off(p.x,p.z) > 6
+    const at = own ? p : ++t.vain > 6 ? foes.gate(camera ?? {position:motor.position,quaternion:{x:0,y:0,z:0,w:1}},t.vain < 70) : null, man = at && post(t,k,p,role,{...p,x:at.x,z:at.z})
+    if (!man) return
+    t.yet.shift()
+    Object.assign(t,{vain:0,due:nextOf(many())})
+    if (chased) Object.assign(man,{calm:false,halt:false,wait:0,aware:.2,fresh:4})
+    // To his post on foot, if he has no round to walk.
+    else if (!own && t.place && !p.round) man.way = ground.route(at.x,at.z,p.x,p.z,7000)
+  }
   function raise(places, more) {
     const gone = lost.get(more.place)
-    const t = {men:[],n:gone ? places.filter((p,k) => !gone.has(k)).length : places.length,all:places.length,mode:'walk',way:null,next:0,ends:[],seen:0,t:0,doubt:new Map(),beat:at,...more}
+    const t = {men:[],n:gone ? places.filter((p,k) => !gone.has(k)).length : places.length,all:places.length,mode:'walk',way:null,next:0,ends:[],seen:0,t:0,doubt:new Map(),beat:at,yet:[],due:0,vain:0,...more}
     t.home = {x:places[0].x,z:places[0].z,r:t.place ? 7 : ROUND,yaw:places[0].yaw ?? 0,down:[],chase:false,quiet:man => fell(t,man)}
     t.home.killed = t.home.quiet
+    // Against a squad the last of a whole team is in thick armour (roles.js).
+    const thick = forSquad('heavy',strength(crew)) && !battle.duel && places.length > 4 && !places.some(p => p.role) ? places.length-1 : -1
+    const n = many(), most = t.most = n < 2 ? Infinity : Math.max(3,Math.min(aboutOf(n,foes.fewer ?? 0),t.share ?? Infinity,berths(foes,n)))
     for (const [k,p] of places.entries()) {
       if (gone?.has(k)) continue
-      const man = foes.enlist(p,skill,{home:t.home,plate:k < (t.shields ?? 0) && !p.role,...p.role && {role:p.role},...p.patch && {patch:p.patch}})
-      if (!man) { t.n--; continue }
-      Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
-      t.men.push(man)
+      const role = p.role ?? (k === thick ? 'heavy' : null)
+      if (t.men.length >= most) { t.yet.push([k,p,role]); continue }
+      if (!post(t,k,p,role)) t.n--
     }
     if (!t.men.length) {
       // There was room for fewer than the last time, and each of those is down
@@ -185,9 +214,11 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   // know nothing of it, make room (camps.js puts them back when there is some).
   // So do those in the rooms of a house he is not at (quarters.js), and then
   // those before one, the farthest first.
+  // Against a squad they do so too where more would stand about than are to.
   function yieldTo(n) {
+    const over = many() < 2 ? 0 : Math.min(n,aboutOf(many(),foes.fewer ?? 0))-berths(foes,many())
     const spare = foes.men.filter(m => (!m.on || m.dead) && !m.kept).length, off = m => crew.off(m.march.position.x,m.march.position.z)
-    for (const m of foes.men.filter(m => m.on && !m.dead && (m.camp && off(m) > AFAR || m.home?.lends && off(m) > ASIDE) && m.calm && !m.seen).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare))) foes.dismiss(m)
+    for (const m of foes.men.filter(m => m.on && !m.dead && (m.camp && off(m) > AFAR || m.home?.lends && off(m) > ASIDE) && m.calm && !m.seen).sort((a,b) => off(b)-off(a)).slice(0,Math.max(0,n-spare,over))) foes.dismiss(m)
     const away = t => { const m = alive(t)[0]?.march.position; return m ? crew.off(m.x,m.z) : 0 }
     const others = teams.filter(t => t.led && t.mode === 'walk' && away(t) > ASIDE && !alive(t).some(m => m.seen)).sort((a,b) => away(b)-away(a))
     while (others.length && foes.men.filter(m => (!m.on || m.dead) && !m.kept).length < n) drop(others.shift())
@@ -247,7 +278,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       const at = g.round ? strollers(g.round,outer,ground) : !house ? null : last ? posts(house,place.cell,n,ground,true) : keepers(house,outer,ground)
       if (!at?.length || plain(name,at)) continue
       yieldTo(at.length)
-      const t = raise(at,{place:name,of,all,told:g.told,roams:!!g.round,...last && {shields}})
+      const t = raise(at,{place:name,of,all,told:g.told,roams:!!g.round,...last && {shields},...groups.length > 1 && {share:Math.max(3,Math.floor(forSquad('stands',many())/groups.length))}})
       // Those of one house hold it together; who goes about a square follows.
       if (t && !g.round) { guard(t,place); t.home.band = {x:place.x,z:place.z,r:8} }
     }
@@ -270,6 +301,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   }
   function chase(t, dt) {
     const men = alive(t), eyes = men.filter(m => m.seen)
+    if (!men.length && t.yet.length) return
     if (eyes.length) {
       const p = (eyes[0].prey ?? crew.nearest(eyes[0].march.position.x,eyes[0].march.position.z)).position
       t.last = {x:p.x,z:p.z}
@@ -368,6 +400,21 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         t.last = {x:q.x,z:q.z}
       }
     },
+    // Something of theirs rang at (x, z) (story/traps.js): those on their round
+    // within `r` of it come and look about there; who keeps a place only looks.
+    // Nobody new: these are about already.
+    stir(x, z, r) {
+      for (const t of teams) {
+        const men = alive(t), p = men[0]?.march.position
+        if (!p || t.mode === 'chase' || t.over || t.side || Math.hypot(p.x-x,p.z-z) > r) continue
+        if (t.place && !t.roams || t.visit) { for (const m of men) t.doubt.set(m,{v:Math.max(.7,t.doubt.get(m)?.v ?? 0),calm:2.5,t:0,last:{x,z}}); continue }
+        t.mode = 'search'
+        t.t = 0
+        t.doubt.clear()
+        Object.assign(t.home,{x,z})
+        for (const m of men) Object.assign(m,{way:null,halt:false,turn:null,wait:Math.random()*.6})
+      }
+    },
     // One of the walking teams has him, or the captors.
     get engaged() { return teams.some(t => t.mode === 'chase') },
     // `now`: the story's; `beat`: what it is at; `place`: where that is.
@@ -386,7 +433,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         const along = t.visit && beat?.visit?.name === t.visit.name
         if (along) t.beat = at
         else if (t.visit && t.mode === 'walk') t.off = true
-        const p = alive(t)[0]?.march.position, d = p ? crew.off(p.x,p.z) : Infinity
+        const p = alive(t)[0]?.march.position ?? (t.yet.length ? t.last ?? t.home : null), d = p ? crew.off(p.x,p.z) : Infinity
         if (d > GONE && !along || t.place && d > FIELD && t.mode !== 'chase' || t.over && !alive(t).some(m => m.seen) || t.beat !== at && t.mode !== 'chase' && d > 42 && !alive(t).some(m => m.seen)) { if (t.owed && !t.over) owed.push(t.owed); if (!t.place && !t.side && !t.visit) spent.delete(t.key); drop(t) }
       }
       wait -= dt
@@ -423,6 +470,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       for (const t of [...teams]) {
         const was = t.mode
         if (t.over) continue
+        relieve(t,dt)
         if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
         if (t.mode === 'chase') chase(t,dt)
         else { watch(t,dt,loud); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') t.visit ? rounds(t,now) : walk(t) }

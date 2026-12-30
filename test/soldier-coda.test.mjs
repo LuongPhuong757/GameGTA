@@ -58,16 +58,16 @@ test('it says of each of them what became of him', () => {
   assert.deepEqual([ids(1,{family:'saved'}),ids(1,{family:'lost'})],[['supper','door'],['chairs']])
   assert.deepEqual([ids(3,{boatmen:'saved'}),ids(3,{boatmen:'lost'})],[['mooring','boat'],['oars']])
   assert.deepEqual(ids(5,{engineer:'power',bombs:'clear'}),['bench-tin','cell-open'])
-  for (const [held,her,other] of [['lam','Hà','Nguyệt'],[null,'Hà','Nguyệt'],['ha','Nguyệt','Hà']]) for (const bombs of ['clear','lost']) for (const [engineer,got,left] of [['radio',her,'Tín'],['power','Tín',her]]) {
+  for (const [held,her,other] of [['lam','Kỹ sư Hà','ô kỹ sư sóng'],[null,'Kỹ sư Hà','ô kỹ sư sóng'],['ha','ô kỹ sư sóng','Hà']]) for (const bombs of ['clear','lost']) for (const [engineer,got,left] of [['radio',her,'ỹ sư điện'],['power','ỹ sư điện',her]]) {
     const t = texts(5,{...held && {held},engineer,bombs})
-    assert.ok(t.includes(`Kỹ sư ${got} an toàn`) && t.includes(`Kỹ sư ${left} bị ${bombs === 'clear' ? 'ca nô' : 'bắn'}`) && !t.includes(other),t)
+    assert.ok(t.includes(got+' an toàn') && (bombs === 'clear' ? new RegExp('Ca nô chở .*'+left,'i').test(t) : t.includes(left+' bị bắn')) && !t.includes(other),t)
   }
   assert.deepEqual(ids(6,{held:'lam',lam:'alive',khoi:'free'}),['cot-lam','car'])
   assert.deepEqual(ids(6,{held:'ha',lam:'dead',ha:'alive',khoi:'free'}),['cot-ha','car'])
   assert.deepEqual([ids(6,{held:'lam',lam:'dead',khoi:'hurt'}),ids(6,{held:'ha',lam:'dead',ha:'dead',khoi:'hurt'})],[['phone'],['slate']])
   assert.deepEqual([ids(7,{bus:'stay',folk:'saved'}),ids(7,{bus:'on',folk:'lost'})],[['seven','shelf'],['bus']])
   // Of those whom nobody has found it is not said that they are dead (8, 10 and the card).
-  for (const t of [texts(1,{family:'lost'}),texts(5,{engineer:'radio',bombs:'clear'})]) assert.ok(!/mất rồi|chết|bắn/.test(t),t)
+  for (const t of [texts(1,{family:'lost'}),texts(5,{engineer:'radio',bombs:'clear'})]) assert.ok(!/(?<!đi )mất rồi|chết|bắn/.test(t),t)
 })
 test('every picture is there, small enough, and whatever is drawn or heard of it is known', page, () => {
   for (const s of Object.values(SCENES).flat()) {

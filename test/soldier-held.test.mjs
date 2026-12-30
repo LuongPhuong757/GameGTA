@@ -12,7 +12,7 @@ import {five,isleScene} from '../src/soldier/story/five.js'
 import {six} from '../src/soldier/story/six.js'
 
 const name = who => new RegExp('(?<!\\p{L})'+who+'(?!\\p{L})','u')
-const NAMED = {lam:name('Lâm'),ha:name('Hà'),nguyet:name('Nguyệt')}
+const NAMED = {lam:name('Lâm'),ha:name('Hà'),nguyet:name('[Kk]ỹ sư sóng')}
 
 // Where one has to be now: where a beat has several places, at the next of them.
 const standing = d => { const s = unwiped(d.beat,d.now)[0]; return s ? {x:s.on[0],z:s.on[1],y:s.on[2]} : d.place }
@@ -60,11 +60,11 @@ test('Lâm killed in chapter 2 is dead: he neither speaks, nor is held, looked f
     assert.equal(end.lam,'dead',why)
     for (const [who,text] of said) {
       assert.notEqual(who,'Lâm',why)
-      assert.ok(!/(cứu|tìm|đón|canh|trói cho|chở|băng cho|giữ) (kỹ sư )?Lâm(?!\p{L})|Lâm (bị|còn sống|ở trong|nhớ|mất máu)|anh kỹ sư|Cảm ơn anh, Lâm/iu.test(text),text+' '+why)
+      assert.ok(!/(cứu|tìm|đón|canh|trói cho|chở|băng cho|giữ) (kỹ sư )?Lâm(?!\p{L})|Lâm (bị|còn sống|ở trong|nhớ|mất máu)|anh kỹ sư(?! điện)|Cảm ơn anh, Lâm/iu.test(text),text+' '+why)
     }
   }
 })
-test('Hà, taken in his stead, is in the castle and nowhere else; on the island it is Nguyệt; after chapter 6 she speaks only if she lives', () => {
+test('Hà, taken in his stead, is in the castle and nowhere else; on the island it is the engineer of the waves; after chapter 6 she speaks only if she lives', () => {
   let heard = 0, met_ = 0
   for (const n of CHAPTERS) for (const [facts,how] of pasts(n,'ha',72)) {
     const {said,played,facts:end} = play(n,facts,how), why = n+' '+JSON.stringify(facts), who = new Set(said.map(s => s[0])), all = said.map(s => s[1]).join('\n')
@@ -73,10 +73,10 @@ test('Hà, taken in his stead, is in the castle and nowhere else; on the island 
     if (n < 6 || n > 6 && facts.ha !== 'alive') assert.ok(!who.has('Hà'),why)
     if (who.has('Hà') && n > 6) heard++
     if (n === 5) {
-      assert.ok(!/kỹ sư Hà/i.test(all) && /kỹ sư Nguyệt/i.test(all) && /Hà ở trong lâu đài/.test(all),why)
-      assert.equal(who.has('Kỹ sư Nguyệt'),end.engineer === 'radio',why)
+      assert.ok(!/kỹ sư Hà/i.test(all) && /kỹ sư sóng/i.test(all) && /Hà ở trong lâu đài/.test(all),why)
+      assert.equal(who.has('Kỹ sư sóng'),end.engineer === 'radio',why)
     }
-    if (n > 5 && who.has('Kỹ sư Nguyệt')) assert.equal(facts.engineer,'radio')
+    if (n > 5 && who.has('Kỹ sư sóng')) assert.equal(facts.engineer,'radio')
     if (n === 6) {
       const from = said.findIndex(s => s[0] === 'Hà'), loose = played.find(b => b.scene === 'khoi')
       assert.ok(loose.place === 'ha' && from > said.findIndex(s => /Quan tài nhẹ/.test(s[1])),why)
@@ -88,13 +88,13 @@ test('Hà, taken in his stead, is in the castle and nowhere else; on the island 
   }
   assert.ok(heard > 20 && met_ > 5)
 })
-test('Lâm not shot: no Hà but the one on the island, no Nguyệt, no guilt; and `held` lam is as if nothing was said of it', () => {
+test('Lâm not shot: no Hà but the one on the island, no other in her place, no guilt; and `held` lam is as if nothing was said of it', () => {
   for (const n of CHAPTERS) for (const [facts,how] of pasts(n,null,60)) {
     const run = play(n,facts,how), why = n+' '+JSON.stringify(facts)
     assert.ok(run.done && run.played.length > 5,why)
     for (const [who,text] of run.said) {
       assert.ok(who !== 'Hà' && !NAMED.nguyet.test(who+' '+text),text+' '+why)
-      assert.ok(!/bắn Lâm|đạn của tôi|Lâm chết vì|Venice/.test(text),text)
+      assert.ok(!/bắn Lâm|đạn của tôi|Lâm chết vì|chết ở Venice/.test(text),text)
       if (who === 'Lâm') assert.ok(n === 6 || n > 6 && facts.lam === 'alive',text+' '+why)
     }
     assert.deepEqual(play(n,{...facts,held:'lam'},how).said,run.said,why)
@@ -156,7 +156,7 @@ test('in the castle the one who is held is there, and the other is not', () => {
   assert.equal(six.friends[0].seed,five.friend.seed)
   assert.ok(six.friends[0].seed%2 === 0 && six.friends[0].hurt === six.friend.hurt)
 })
-test('on the island Nguyệt sits where Hà would', () => {
+test('on the island the engineer of the waves sits where Hà would', () => {
   const env = {crew:{list:[],up:() => []},battle:{},wrecks:{},foes:{men:[]},motor:{position:{x:0,y:0,z:0}},arms:{},player:{},say() {}}, scene = isleScene(env), seen = facts => {
     const now = {at:1,places:{},facts,run:{rolls:{held:0}},broken:{},queue:[],said:0}
     scene.watch_.step = scene.rooms.step = () => {}

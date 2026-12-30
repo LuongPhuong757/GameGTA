@@ -221,6 +221,18 @@ export const sounds = {
   },
   // A car's door, a crash (`hard` 0 to 1), tyres that slide, a man struck.
   door(bell, out) { click(bell,out,0,900,.16); burst(bell,out,{from:420,to:90,length:.16,level:.42,delay:.12}); tone(bell,out,{from:95,to:48,length:.12,level:.32,delay:.12}) },
+  // One of their traps close by (story/traps.js): two thin notes of drawn wire.
+  tink(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side)
+    tone(bell,to,{type:'triangle',from:3250,to:3180,length:.10,level:.03+.10*near})
+    tone(bell,to,{from:4870,to:4800,length:.16,level:.015+.05*near,delay:.045})
+  },
+  // Their alarm: tins that knock together, and the horn over them.
+  alarm(bell, out, near = 1, side = 0) {
+    const to = beside(bell,out,side), level = .05+.3*near*near
+    for (const f of [830,1245]) tone(bell,to,{type:'square',from:f,to:f*1.01,length:.42,level:level*.28})
+    for (const d of [0,.07,.16,.27]) { burst(bell,to,{type:'bandpass',from:2100+1700*Math.random(),q:6,length:.06,level:level*.7,delay:d}); tone(bell,to,{type:'triangle',from:1500+900*Math.random(),to:1300,length:.09,level:level*.3,delay:d}) }
+  },
   // Knuckles on a door, softly.
   knock(bell, out, near = 1, side = 0) {
     out = beside(bell,out,side)

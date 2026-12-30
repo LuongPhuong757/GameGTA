@@ -203,15 +203,16 @@ test('what stands by the way hangs on the same as what is said of it', async () 
   const [{three},{five},{seven},{eight}] = await Promise.all(['three','five','seven','eight'].map(n => import(`../src/soldier/story/${n}.js`)))
   const words = (chapter, facts) => chapter.beats.filter(b => met(b.when,facts)).flatMap(b => [...spoken(b.lines,facts),...(b.at ?? []).filter(([,l]) => met(l[2],facts)).map(([,l]) => l)]).map(l => l[1])
   const has = (chapter, part, facts) => words(chapter,facts).some(t => t.includes(part))
-  for (const [chapter,key,sides,part] of [[three,'family',['saved','lost'],'dán kín từ bên trong'],[seven,'khoi',['free','hurt'],'ăm cái chăn']]) {
-    assert.deepEqual([...sides,null].map(v => has(chapter,part,{[key]:v})),[true,false,false],part)
+  // The sealed door and the driver's blankets are only seen: nobody tells of them again.
+  for (const [chapter,key,sides,part] of [[three,'family',['saved','lost'],'dán kín'],[seven,'khoi',['free','hurt'],'cái chăn']]) {
+    assert.ok(!sides.some(v => has(chapter,part,{[key]:v})),part)
     for (const t of chapter.traces.filter(t => t.when)) assert.deepEqual([...sides,null].map(v => met(t.when,{[key]:v})),[true,false,false])
   }
-  assert.deepEqual(['lost','saved',null].map(family => [has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'}),has(five,'bà Sáu',{family,boatmen:'saved',arms:'loose'})]),[[true,false],[false,true],[false,true]])
+  assert.deepEqual(['lost','saved',null].map(family => has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'})),[true,false,false])
   assert.deepEqual(['loose','sunk',null].map(arms => met(five.traces[0].when,{arms})),[true,false,false])
   // One of the three at the most, and none after the bombs went off.
-  for (const f of every) assert.equal(['Tín từng','Hà từng','Nguyệt từng'].filter(part => has(eight,part,f)).length,+(f.bombs === 'clear' && ['power','radio'].includes(f.engineer)),JSON.stringify(f))
-  for (const part of ['trạm đo','dán kín từ bên trong','ăm cái chăn','Em gái tôi','bà Sáu','Tín từng','Hà từng','Nguyệt từng','Mỗi tháng một cuộn']) {
+  for (const f of every) assert.equal(['Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng'].filter(part => has(eight,part,f)).length,+(f.bombs === 'clear' && ['power','radio'].includes(f.engineer)),JSON.stringify(f))
+  for (const part of ['trạm đo','Em gái tôi','Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng']) {
     const said = [three,five,seven,eight].flatMap(c => c.beats).flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(l => l[1])]).filter(l => l[1]?.includes(part))
     assert.ok(said.length && said.every(l => l[1].length <= 90),part)
   }

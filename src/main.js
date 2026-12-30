@@ -48,10 +48,12 @@ import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
 import {squadPanel} from './squad/panel.js'
+import {tries} from './again.js'
 import {settle} from './radio/aside.js'
 import {withFilm} from './squad/replay.js'
 import {createHall,modeOf} from './squad/hall.js'
 import {createLobby} from './squad/lobby.js'
+import {createDrift,createTicker,idle,unmoved} from './squad/aside.js'
 import {trial} from './soldier/trial.js'
 
 // Over a home's wifi (scripts/serve.mjs --lan) the page has no secure address,
@@ -73,7 +75,9 @@ const proof=__CAPTURE__&&params.has('proof')
 // In Manhattan a soldier plays (src/soldier). ?classic keeps the swinger, and
 // the capture build does too unless it asks for ?soldier.
 const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.has('soldier'))
-const enlisting=fighting?import('./soldier/index.js').then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
+// The page is the soldier's (index.html); the swinger's cities have their own name.
+if(!fighting)document.title=document.getElementById('dawn-title').textContent='swingverse'
+const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
   console.warn('The soldier could not be loaded',error)
   return null
 }):null
@@ -128,8 +132,8 @@ const early=island&&earlyMode(params.get('early'),proof)
 // city's, asked for as the page starts: it arrives beside the scene. Started
 // early, the island's workers start as soon as it has come, to be ready for
 // its build.
-const islandModule=island?import('./island/index.js').then(m=>{if(early)m.hire(low);return m}):null
-const builder=island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
+const islandModule=island?tries(()=>import('./island/index.js')).then(m=>{if(early)m.hire(low);return m}):null
+const builder=island?islandModule.then(m=>m.island):tries(()=>import('./world.js')).then(m=>m.city)
 
 function progress(value){
   const v=Math.max(Number(dial.getAttribute('aria-valuenow')),Math.round(value*100))
@@ -444,6 +448,7 @@ function realtime(ctx,game,wardrobe){
   // His health, the waves and where the enemies are.
   const war=soldier?soldier.status(ctx.camera,()=>actions.reset()):null
   const pack=soldier?.pack(ctx.camera)
+  if(soldier)soldier.lessons.wanted=()=>ui.device==='keyboard'
   const dash=soldier?.dash()
   const mates=soldier?.mates(ctx.camera)
   soldier?.squad.begin()
@@ -526,7 +531,7 @@ function realtime(ctx,game,wardrobe){
   // The soldier has music of his own (soldier/score.js), and the radio is
   // aside of it.
   if(!tuner)sound.soundtrack(!soldier)
-  else import('./radio/index.js').then(m=>{
+  else tries(()=>import('./radio/index.js')).then(m=>{
     radio=m.radio({sound,paused:()=>state.paused||waiting(),
       hold(on){if(on!==state.paused)actions.togglePause()},
       music:()=>actions.toggleMusic(),
@@ -583,7 +588,7 @@ function realtime(ctx,game,wardrobe){
     if(from==='map')ui.menu.openPanel('menu','map')
     else ui.menu.view('menu')
   }
-  const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
+  const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,told:!!ctx.deserted,
     motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,
       mark:markSpot,marked:()=>goal.at,unmark:()=>goal.clear()}})
 
@@ -800,12 +805,25 @@ function realtime(ctx,game,wardrobe){
   sync()
   // Behind everything the city needs, and in nobody's way.
   soldier?.speech.load()
+  // The others' game goes on while this page, which runs it, is paused or out
+  // of sight.
+  const drift=soldier&&createDrift({beat,tick(){game.step(idle(),unmoved(),true)}})
+  function serve(){
+    const on=!lost&&(state.paused||document.hidden)&&soldier.squad.serves
+    if(on||soldier.crew.self.aside)soldier.squad.aside(on)
+    if(on)drift.turn(performance.now())
+    else drift.stop()
+    return on
+  }
+  const ticker=drift&&createTicker(serve)
+  if(ticker)document.addEventListener('visibilitychange',()=>ticker.run(document.hidden))
   function paint(now){
     if(lost)return
     const called=performance.now()
     requestAnimationFrame(paint)
     if(document.hidden)return
     if(waiting()){lastStep=prev=Math.max(now,prev);pending=0;return}
+    if(drift)serve()
     report?.turn()
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
@@ -1014,7 +1032,7 @@ const sound=createSound({act:name=>report?.act(name)})
 
 async function start(){
   progress(.018)
-  stage('Downloading city…')
+  stage(fighting?'Đang tải thành phố…':'Downloading city…')
   if(gfx.returned){
     message.textContent='Graphics restarted.'+over(gfx.returned)
     report?.returned()
@@ -1033,12 +1051,16 @@ async function start(){
   // Who this browser plays, their outfit and rope color, read before loading:
   // anyone but Rook brings a model of their own.
   const wardrobe=closet({best:fastest})
-  const joining=join(wardrobe.person)
   let downloaded=0,built=0,loadError
-  const loading=load(n=>{
+  // The soldier has a body, and the clear sky no painting: where he plays
+  // nothing of the pack is drawn (2 MB), nor of anyone else's. Only if he could
+  // not be had is it fetched after all, for the swinger in his place.
+  const soldiering=enlisting?.then(enlisted=>{if(enlisted){downloaded=.2;progress(built+downloaded)}return !!enlisted})
+  const joining=(soldiering??Promise.resolve(false)).then(his=>his?null:join(wardrobe.person))
+  const loading=(soldiering??Promise.resolve(false)).then(his=>his?{asset:null}:load(n=>{
     downloaded=.2*n
     progress(built+downloaded)
-  },low,{sundown:sky,...art,...(island&&{flight:null})},sheets).then(scene=>{
+  },low,{sundown:sky,...art,...(island&&{flight:null})},sheets)).then(scene=>{
     report?.stage('scene')
     return scene
   }).catch(error=>{loadError=error})
@@ -1151,7 +1173,7 @@ async function start(){
   await build(ctx,async n=>{
     built=.06+n*.60
     progress(built+downloaded)
-    stage(n===1?'Baking sunset…':'Building skyline…')
+    stage(fighting?'Đang dựng thành phố…':n===1?'Baking sunset…':'Building skyline…')
     // The last checkpoint precedes source release and the shadow bake.
     if(n===1){
       const was=report?.phase('download')
@@ -1168,12 +1190,12 @@ async function start(){
   report?.phase('download')
   const {asset}=await loading
   report?.phase('rest')
-  stage('Warming up…')
+  stage(fighting?'Sắp xong…':'Warming up…')
   progress(.87);await later()
   mark=perf.now()
   const first=await joining
-  if(!first&&wardrobe.person.look)wardrobe.cast('rook')
   const enlisted=await enlisting
+  if(!first&&!enlisted&&wardrobe.person.look)wardrobe.cast('rook')
   const game=play(ctx,asset,first,enlisted?enlisted.m.createSoldier(ctx,enlisted.kit,{endless:params.has('endless'),chapter:params.get('chapter')??1,hall}):null)
   // He starts on the street, not on the roof.
   if(game.soldier)ctx.summit=game.soldier.opening.at??enlisted.m.streetStart(game.soldier.opening.from?{...ctx.summit,position:[game.soldier.opening.from[0],0,game.soldier.opening.from[1]]}:ctx.summit,game.motor,ctx.u.sun?.value)

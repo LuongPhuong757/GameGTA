@@ -6,6 +6,8 @@
 // 'break' may ask for (director.js). And those who are held there, whom a
 // stray round costs the squad time.
 import {FIELD} from '../foes.js'
+import {forSquad} from '../growth.js'
+import {strength} from '../../squad/crew.js'
 import {out} from '../posts.js'
 
 // How near they are put in place, how many at the most are about at once, how
@@ -14,8 +16,9 @@ import {out} from '../posts.js'
 // alone; how far away all is forgotten, and they are not there any more; from
 // where on it does not matter that they come where one could see it; and how
 // much nearer a room has to be for the men of another to give way to its own;
-// and how long till it is tried again where one could not be put.
-const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24, TRY = .4
+// how long till it is tried again where one could not be put; and from how
+// near a room its men are put there however few are to be about.
+const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24, TRY = .4, DOOR = 16
 // What one round, or a blast close by, at those they came for costs.
 export const COSTS = 10
 const CLOSE = 3.4, GIRTH = .34, AGAIN = 1.3
@@ -63,8 +66,11 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
   // The men of a room far off, whom nobody sees, give way to those of one he
   // is at.
   function lend(r) {
-    if (live().length < MOST) return true
-    const d = o => crew.off(o.at.x,o.at.z), o = rooms.filter(o => o !== r && o.on && !o.awake && here(o).length && !here(o).some(m => m.seen) && d(o) > d(r)+NEARER).sort((a,b) => d(b)-d(a))[0]
+    // For a squad fewer (growth.js), and those of the next room but one give way;
+    // but no room is empty for want of a man when they come to its door.
+    const most = crew.off(r.at.x,r.at.z) < DOOR ? MOST : Math.min(MOST,forSquad('house',strength(crew))), nearer = most < MOST ? 11 : NEARER
+    if (live().length < most) return true
+    const d = o => crew.off(o.at.x,o.at.z), o = rooms.filter(o => o !== r && o.on && !o.awake && here(o).length && !here(o).some(m => m.seen) && d(o) > d(r)+nearer).sort((a,b) => d(b)-d(a))[0]
     if (o) stop(o)
     return !!o
   }

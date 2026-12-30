@@ -221,5 +221,7 @@ export async function survey(ctx,blocks) {
 }
 
 // The place names of a city, one module each, fetched when a map first wants them.
+// `told`: the soldier's story is told there, which has names of its own.
 const lists = {manhattan:() => import('./places/manhattan.js'),sunset:() => import('./places/sunset.js'),saigon:() => import('./places/saigon.js'),bay:() => import('./places/bay.js')}
-export const placesOf = async city => (await lists[city]?.().catch(() => null)) ?? {places:[],ways:[]}
+const story = () => import('./places/chim-cat.js')
+export const placesOf = async (city, told = false) => (await (told && city === 'manhattan' ? story : lists[city])?.().catch(() => null)) ?? {places:[],ways:[]}

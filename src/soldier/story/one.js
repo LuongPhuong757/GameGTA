@@ -109,7 +109,8 @@ export const one = {
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
-    {kind:'clear',save:true,patrol:2,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
+    {kind:'clear',save:true,patrol:2,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},
+      wake:{goal:'Hạ toán lính chạy tới giữ cột phát',force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[['Vy','Chúng đoán ra ta định bật cột rồi! Một toán đang chạy tới, chặn chúng đã!']]},lines:[
       ['Vy','Có người gọi cầu cứu, sóng rất yếu... Là Lâm, người viết số bảy, sáng nào cũng gọi tôi!'],
       ['Vy','Bật cột phát gần đó lên mới nghe được cả câu. Vài tên đang giữ chân cột, hạ chúng đi.']]},
     {kind:'use',save:true,timed:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
