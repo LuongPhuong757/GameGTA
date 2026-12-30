@@ -7,7 +7,7 @@
 // Of the three who once belonged to the squad (rival.js) nothing is said here at
 // all: what became of them is for the story to tell.
 import {HA,LAM} from './saga.js'
-import {met} from './director.js'
+import {goalOf,met} from './director.js'
 
 export const LONG = 90
 // By chapter, as it begins: the first whose `when` is so.
@@ -74,5 +74,5 @@ export function recapOf(now, beat, {number, names = [], mine = null}) {
   // The facts are kept from chapter to chapter: whose value was there before
   // is no news. The first line speaks of what was so then.
   const news = (SETTLED[number] ?? []).filter(so).at(-1), begun = (BEGUN[number] ?? []).find(so), others = names.filter(n => n !== mine)
-  return [begun?.[0],news?.[0],beat?.goal && 'Việc bây giờ: '+beat.goal+'.',others.length && 'Tổ của bạn: '+others.join(', ')+'.'].filter(Boolean).map(short)
+  return [begun?.[0],news?.[0],beat?.goal && 'Việc bây giờ: '+goalOf(beat,now)+'.',others.length && 'Tổ của bạn: '+others.join(', ')+'.'].filter(Boolean).map(short)
 }

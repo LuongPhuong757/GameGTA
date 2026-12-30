@@ -5,7 +5,7 @@
 //
 // world: {pick(beat, lots) → {x, y, z} or null, fight(force, post, done), won() → the
 // men called are all down, boss() → how much of a boss's part is done, 0 to 1, progress() → {beaten, share}: waves down and all of it, held(post) → it is the squad's, cleared(place) → those who stood guard there are down, late() → the time is up, taken(post) → how far that is, 0 to 1, spot() → where to come back to,
-// quiet() → no one is after them just now, stranded() → no place is found for the men who are due}
+// enough() → what they came for is done: none sets out any more, quiet() → no one is after them just now, stranded() → no place is found for the men who are due}
 //
 // A beat with `open` has more places open at once than the one it is about:
 // [{id, lines}, ...], each done with, in any order or never, once `id` is in
@@ -77,6 +77,13 @@
 // to come back to (`save`). As a number, one with a start of its own all the
 // same: whoever falls there and comes back has so many seconds at the least.
 //
+// A thing done is a task over. Once what a goal names is broken, solved or
+// brought down and only men of its `force` are left, no more of them set out,
+// the clock stands, and the goal is to put down those who are there (`mopping`,
+// `goalOf`; `rest`: another goal for it than the usual). A `break` that is
+// `free` does not even wait for that: where the goal says to leave or to go
+// after someone it is over with the thing itself, and its men are left behind.
+//
 // Only a riddle (`solve`) may be lost for good: its time is up or its MISSES are
 // made, `fail` {lines, facts, sets, to} follows and the story goes on. Every
 // other task has to be done: out of time or down, it is done over, and so is a
@@ -114,6 +121,13 @@ export function seeded(seed) {
 // Of a beat of kind 'wipe', those that are still to be seen to.
 export const unwiped = (beat, now) => (beat?.spots ?? []).filter(s => !now.broken[s.id])
 
+// Whether all that is left of a beat is some of its men; and what is to be done
+// in it now, for the line on top, the arrow and whoever comes back to it.
+export const mopping = (b, now) => !!b?.force && !b.free && (b.kind === 'break' ? [b.what].flat().every(id => now.broken?.[id])
+  : b.kind === 'solve' ? !!now.riddle?.done && (!now.twin || now.twin.done) : b.kind === 'boss' && now.share >= 1)
+export const REST = 'Hạ nốt toán lính'
+export const goalOf = (b, now) => mopping(b,now) ? b.rest ?? REST : b?.goal
+
 // How often a riddle may be got wrong, and what each time costs.
 export const MISSES = 3, COST = 20
 // What is put on record: a text like '+1' or '-1' is added to what there is, never below none.
@@ -129,7 +143,7 @@ export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts
 export const LEAST = 120, ROOM = 45, NEARLY = 5
 // How long the men of a beat keep coming. A riddle goes on beside them, or,
 // for one who is alone, after them.
-export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
+export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force && !b.free ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
 
 export const NEAR = 2.6
 // How long a line stays: long enough to read.
@@ -225,6 +239,8 @@ export function createDirector(chapter, world, random = Math.random) {
   // What is said may also hang on whether there is more than one of them: a
   // line's `when` {many: 'yes'} or {many: null}. It is no fact, nor kept.
   let many = null
+  // The beat whose men have been told that there is nothing left to come for.
+  let enough = -1
   const told = lines => spoken(lines,many ? {...now.facts,many} : now.facts)
 
   function begin(at, squad, again = false) {
@@ -232,6 +248,7 @@ export function createDirector(chapter, world, random = Math.random) {
     while (beats[at] && skipped(beats[at])) { at++; again = false }
     if (!again || at !== now.at) now.woke = 0
     now.at = at
+    enough = -1
     now.share = now.told = now.way = 0
     if (again || !beats[at]?.timed) now.clock = now.woke
     if (!again) now.beaten = 0
@@ -348,12 +365,14 @@ export function createDirector(chapter, world, random = Math.random) {
     if (now.riddle?.wait && world.won()) for (const r of riddles()) r.wait = false
     const solved = !!now.riddle && !undone().length
     if (b.kind === 'solve' && !solved && riddles().some(r => r.misses >= MISSES)) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
+    const last = mopping(b,now)
+    if (last && enough !== now.at) { enough = now.at; world.enough?.() }
     // In a fight the clock runs only while there is someone to be fought; but
     // not for ever, for one who hides where nobody comes. While no place at all
     // is found for those who are due it stands still: that is not his doing.
     now.idle = b.kind === 'fight' && world.waiting?.() ? now.idle+dt : 0
     const early = now.idle > 0 && (now.idle < IDLE || world.stranded?.()) || now.riddle?.wait
-    if (now.limit > 0 && !solved && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
+    if (now.limit > 0 && !solved && !last && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b,[lot(5),lot(6)])
       if (!found) return
@@ -389,7 +408,7 @@ export function createDirector(chapter, world, random = Math.random) {
     }
     else if (b.kind === 'clear') over = !!world.cleared?.(b.place)
     // Of men who come with it (`force`), the last is to be down too.
-    else if (b.kind === 'break') { const all = [b.what].flat(), n = all.filter(id => now.broken[id]).length; now.share = n/all.length; if (b.force) now.beaten = world.progress().beaten; over = n === all.length && (!b.force || world.won()) }
+    else if (b.kind === 'break') { const all = [b.what].flat(), n = all.filter(id => now.broken[id]).length; now.share = n/all.length; if (b.force) now.beaten = world.progress().beaten; over = n === all.length && (!b.force || b.free || world.won()) }
     else if (b.kind === 'wipe') {
       const by = b.within ?? 2.2, left = unwiped(b,now), n = b.spots.length
       // Both hands on the last of them, whoever's they are.
@@ -430,7 +449,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // `sets`: what is on record as done with once this is, one or several.
     if (over && b.sets) for (const id of [b.sets].flat()) now.broken[id] = 1
     if (over) put(now.facts,b.facts)
-    if (over && (b.kind === 'go' || b.kind === 'chase') && b.force) world.ease?.()
+    if (over && (b.kind === 'go' || b.kind === 'chase' || b.free) && b.force) world.ease?.()
     if (over && b.kind === 'solve') now.solved = {at:now.at,well:true}
     if (over) begin(now.at+1,squad.length)
   }

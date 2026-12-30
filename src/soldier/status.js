@@ -7,7 +7,7 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
-import {PATIENCE,SECOND,unwiped} from './story/director.js'
+import {PATIENCE,SECOND,goalOf,mopping,unwiped} from './story/director.js'
 import {afresh} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -206,7 +206,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (now.log.length > logged) since = now.time
     logged = now.log.length
     const over = now.time-since < TOLD && now.log.at(-1), open = now.stake === null ? null : chapter.beats[now.stake].stake
-    const ends = open && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
+    const ends = open && !mopping(chapter.beats[now.at],now) && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
     hide(stake,!show)
     if (!show) return
     const s = over ? chapter.beats[over.at].stake : open, [won,lost,later] = stake.children
@@ -319,11 +319,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     stakes(story,down)
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
-      const goal = beat.kind === 'chase' && guide?.quarry?.goal || beat.goal, left = Math.ceil(now.limit)
-      text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+goal)
+      const goal = beat.kind === 'chase' && guide?.quarry?.goal || goalOf(beat,now), over = mopping(beat,now), left = over ? 0 : Math.ceil(now.limit)
+      text(wave.children[0],(left > 0 ? mins(left)+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
-      wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
-      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
+      wave.classList.toggle('late',left > 0 && now.limit < 30 || !!runs && runs.late)
+      text(wave.children[1],over ? fight() : beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
         : beat.part && now.share < 1 ? now.note || beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet && battle.guards?.words ? battle.guards.words() : now.note || ' ')
