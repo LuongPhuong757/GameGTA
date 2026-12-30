@@ -9,6 +9,7 @@ import {met} from './director.js'
 import {shape} from './props.js'
 import {HIGH,WIDE} from './chalk.js'
 import {CORNER} from './corner.js'
+import {picture} from '../../again.js'
 
 // How far off they are still drawn, and how near a car stops whoever walks into it.
 export const SEEN = 130
@@ -81,7 +82,7 @@ function still() {
     g.fillStyle = '#dff4ea'; g.font = '600 13px Barlow,sans-serif'; g.fillText('CAM 14',10,20)
     map.needsUpdate = true
   }
-  image.src = CORNER
+  picture(image,CORNER)
   return map
 }
 export const SIGN = ['ĐÓN NGƯỜI','CÒN Ở LẠI']

@@ -8,6 +8,7 @@
 // people, and the story's own.
 import * as T from 'three'
 import {createCrowd} from './crowd.js'
+import {picture} from '../../again.js'
 import {facesFile,TILES,WIDE as ACROSS} from '../faces.js'
 import {seeded} from './director.js'
 import {WORKS} from './eiffel.js'
@@ -166,7 +167,7 @@ function paper() {
     for (const k of TILES.keys()) at(k,() => { sheet('#e9e4d8'); g.filter = 'sepia(.35) saturate(.7)'; const name = NAMES[TILES[k]]; g.drawImage(pic,k%ACROSS*s+s*.1,Math.floor(k/ACROSS)*s,s*.8,s*(name ? .9 : 1),7,7,W-14,H-(name ? 34 : 20)); g.filter = 'none'; if (name) write([name],20,H-8) })
     map.needsUpdate = true
   }
-  pic.src = facesFile()
+  picture(pic,facesFile())
   return map
 }
 // The light on the wall, from the ground up: `even` of it all along, where

@@ -1,5 +1,6 @@
 // The fight's read-outs: health, the wave, banners, where the shots come
 // from, an arrow to each enemy out of view, the bags, and the card at the end.
+import {picture} from '../again.js'
 import {TALL,WIDE,faceOf,facesFile} from './faces.js'
 import {Vector3} from 'three'
 import {place} from '../action/hud.js'
@@ -45,7 +46,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
     <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><ul hidden></ul><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
   document.body.append(root)
-  Object.assign(root.querySelector('.line u').style,{backgroundImage:'url('+facesFile()+')',backgroundSize:WIDE*100+'% '+TALL*100+'%'})
+  root.querySelector('.line u').style.backgroundSize = WIDE*100+'% '+TALL*100+'%'
+  picture(new Image(),facesFile()).onload = () => { root.querySelector('.line u').style.backgroundImage = 'url('+facesFile()+')' }
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
   const red = get('.hurt'), wave = get('.wave'), life = get('.life'), banner = get('.banner'), card = get('.card')
   const others = all('.more'), arcs = all('.arc'), marks = all('.foe'), bags = all('.bag'), senses = all('.sense')

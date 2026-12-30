@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {again,tries,WAITS} from '../src/again.js'
+import {again,picture,tries,WAITS} from '../src/again.js'
 import {unfold} from '../src/render/fold.js'
 import {readKit} from '../src/render/kit.js'
 import {fold,folded,walkers} from '../scripts/fold.mjs'
@@ -74,4 +74,20 @@ test('a builder whose script did not come is started again, with its work',async
   const bad=shop.run({kind:'tile'})
   made[1].onerror({message:'broken'})
   await assert.rejects(bad,/broken/)
+})
+test('a picture that did not come is asked for again, and in the end left be',async()=>{
+  const asked=[],image={set src(v){if(v)asked.push(v)}}
+  assert.equal(picture(image,'a.webp',async()=>{}),image)
+  for(let k=0;k<6;k++)await image.onerror()
+  assert.deepEqual(asked,Array(1+WAITS.length).fill('a.webp'))
+})
+test('the page asks again for its sheet of styles, in its own place',()=>{
+  const code=readFileSync('vite.config.js','utf8').match(/const sheets=`<script>\n([\s\S]*?)<\/script>/)[1]
+  let hear,timers=[]
+  new Function('addEventListener','setTimeout',code)((kind,f)=>{hear=f},(f,ms)=>timers.push([f,ms]))
+  const sheet=(tried,put=[])=>({tagName:'LINK',rel:'stylesheet',dataset:tried?{tried}:{},put,cloneNode:()=>sheet(tried,put),replaceWith(l){put.push(l)}})
+  const first=sheet();hear({target:first});hear({target:{tagName:'IMG'}});hear({target:null})
+  assert.deepEqual(timers.map(t=>t[1]),[WAITS[0]]);timers[0][0]()
+  assert.equal(first.put[0].dataset.tried,1)
+  hear({target:sheet('3')});assert.equal(timers.length,1)
 })

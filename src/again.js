@@ -28,3 +28,15 @@ export async function tries(make, rest = later) {
     }
   }
 }
+// And for a picture the browser fetches by itself: the image, asked for.
+export function picture(image, src, rest = later) {
+  let k = 0
+  image.onerror = async () => {
+    if (k >= WAITS.length) return
+    await rest(WAITS[k++])
+    image.src = ''
+    image.src = src
+  }
+  image.src = src
+  return image
+}
