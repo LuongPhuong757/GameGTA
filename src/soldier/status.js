@@ -8,7 +8,7 @@ import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
 import {PATIENCE,SECOND,goalOf,mopping,unwiped} from './story/director.js'
-import {afresh} from './story/saga.js'
+import {afresh,evidence} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
 
@@ -220,14 +220,16 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   // The same for the whole chapter, on the card at its end; or, after the last,
   // who comes home, who does not, and why (`rows` of its ending, story/ten.js).
+  // How much evidence there is and how much it takes stands on every one of the
+  // others, so that it is known long before it counts.
   function reckon({now,chapter}) {
     const ul = card.querySelector('ul'), rows = now.done && chapter.ending?.(now.facts)?.rows || []
-    const all = !now.done ? [] : rows.length ? rows.map(({name,text,well}) => ({name,won:text,lost:text,well})) : now.log.map(({at,well}) => ({...chapter.beats[at]?.stake,well})).filter(s => s.name)
+    const all = !now.done ? [] : rows.length ? rows.map(({name,text,well}) => ({name,won:text,lost:text,well})) : [...now.log.map(({at,well}) => ({...chapter.beats[at]?.stake,well})).filter(s => s.name),evidence(now.facts)]
     hide(ul,!all.length)
-    ul.replaceChildren(...all.map(({name,won,lost,later,well}) => {
+    ul.replaceChildren(...all.map(({name,won,lost,later,well,sign}) => {
       const li = document.createElement('li'), mark = document.createElement('i'), b = document.createElement('b'), span = document.createElement('span'), small = document.createElement('small')
-      li.className = well ? 'won' : 'lost'
-      mark.textContent = well ? '✓' : '✗'
+      li.className = well ? 'won' : sign ? '' : 'lost'
+      mark.textContent = sign ?? (well ? '✓' : '✗')
       b.textContent = name
       span.textContent = well ? won : lost
       small.textContent = later ?? ''

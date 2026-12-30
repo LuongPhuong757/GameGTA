@@ -16,7 +16,7 @@ import {FOLK} from './marina.js'
 import {dressed,garment} from './officer.js'
 
 // By the numbers bodies.js knows them by: an odd one is a man's. The first is
-// ông Tư, in a blue shirt and a pale cap as on his portrait (faces.js).
+// the old ferryman, in a blue shirt and a pale cap as on his portrait (faces.js).
 export const WHO = [23,8,10,11,2,6]
 const QUAY = -19.2, SEEN = 170, HATCH = .33
 // Metres a second off the barge and away; one after the other; how near the

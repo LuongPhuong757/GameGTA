@@ -33,9 +33,11 @@ const DRIVE = [
   [.1,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
   [.12,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.14,['Vy','Đọc xong tôi không đi nổi. Với lại sáu giờ máy còn reo, tôi đi thì ai bắt máy?']],
-  [.3,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi ổ bánh mì là đưa tôi nửa to.']],
+  [.3,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi cái bánh mì là đưa tôi nửa to.']],
   [.4,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, chưa trượt phát nào.']],
   [.5,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy túm cổ áo kéo lại: "Bên phải trước."']],
+  // That he is dead, for whoever has not seen the first film.
+  [.52,['Cắt','Hôm đưa thầy, tôi khiêng quan tài.']],
   [.62,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
   [.74,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi bé tôi cõng Út leo chừng này, nó sợ thang máy.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
@@ -65,7 +67,6 @@ export const two = {
       ['Vy','Chúng đổi sóng rồi, tôi chỉ nghe lọt một câu: sáng nay chúng bắt Lâm ở khu Venice.',{radio:'lost'}],
       ['Cắt','Sao chúng chưa đưa anh ấy đi?'],
       ['Vy','Nước kênh đang đứng, thuyền không vào được. Chúng giữ Lâm trong một căn nhà để tra hỏi.']]},
-    {kind:'talk',when:{family:'saved'},lines:[['Vy','À, gia đình anh cứu nhắn: Lâm từng đến đo khí ở khu họ, và dặn họ đừng tin bản tin.']]},
 
     {kind:'fight',save:true,roll:['road',0],limit:[150,185],goal:'Hạ toán lính trước khi chốt kịp chi viện',gift:{kind:'grenade',id:'two'},force:{waves:2,shooters:2,skill:.8,roles:['rush','bomber']},lines:[
       ['Vy','Một toán vừa rời chốt, đi về phía anh. Hạ nhanh, để lâu là cả chốt kéo ra!']]},
@@ -77,7 +78,6 @@ export const two = {
       ['Vy','Có một tốp chặn ngay đầu cầu. Đừng lao thẳng vào.'],BLIND]})),
 
     ...SQUARE.map(({id,radio,...men}) => ({kind:'clear',save:true,when:{radio},...men,captors:3,quiet:'held-clear',goal:'Dẹp tốp gác ở quảng trường giếng',wake:RETURN,place:'well',on:venice(352.5,56.8),gift:{kind:'grenade',id:'two-w'+id},lines:[
-      ['Vy','Từ đây phải đi bộ. Lỡ rơi xuống kênh thì tìm bậc đá có đèn mà lên.'],
       ['Cắt','Quảng trường nhỏ phía trước có tốp gác. Chúng phải biết Lâm ở đâu.'],
       ['Vy','Tôi vừa nghe chúng gọi tốp tuần quanh đó đi chỗ khác. Còn mỗi tốp gác thôi.',{radio:'heard'}],
       ['Vy','Tôi không nghe được chúng nữa. Có hai tốp tuần quanh đó, xong tốp này là đến tốp kia.',{radio:'lost'}]]})),
@@ -105,8 +105,8 @@ export const two = {
       ['Lâm','Chúng tới kìa! Sơ đồ đây, kỹ sư Hà vẽ, chưa sai bao giờ. Nhanh, tôi không quay lại đó đâu!']],
       fail:{facts:{canal:'shut',route:'road'},lines:[['Lâm','Kẹt cứng rồi! Không thuyền nào qua được nữa.'],['Vy','Vậy chỉ còn đường bộ. Đi ngay!']]}}),
     lam({kind:'choose',id:'route',when:{canal:'open'},save:true,goal:'Chọn đường đưa Lâm đi',options:[
-      {id:'river',title:'Đường sông',text:'Kín hơn. Bạn ở lại trên bờ, bắn yểm trợ cho thuyền.'},
-      {id:'road',title:'Đường bộ',text:'Nhanh hơn, bạn đi cùng Lâm. Nhưng cả bến phía trước sẽ nghe thấy.'}]}),
+      {id:'river',title:'Đường sông',text:'Đi êm: đến Bến du thuyền, chúng chưa biết bạn tới. Bạn ở lại trên bờ, bắn yểm trợ cho thuyền.'},
+      {id:'road',title:'Đường bộ',text:'Bạn đi cùng Lâm, và trong xe có thùng tên lửa cho bạn. Nhưng cả bến phía trước sẽ nghe thấy.'}]}),
 
     lam({kind:'fight',save:true,when:{route:'river'},goal:'Yểm trợ thuyền của Lâm',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:.8,roles:['bomber','rush','medic']},lines:[
       ['Vy','Tôi đón Lâm rồi, thuyền đang ra. Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
@@ -116,12 +116,12 @@ export const two = {
       ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]}),
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
-      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Đó là thứ duy nhất chúng sợ.'],
+      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
       ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Tôi với Lâm xuôi sông về phía nam, gặp nhau ở Bến du thuyền nhé, Cắt.']]}),
     lam({kind:'talk',cut:true,when:{route:'road'},facts:{held:'lam'},lines:[
-      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Đó là thứ duy nhất chúng sợ.'],
+      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
       ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),

@@ -20,7 +20,7 @@ export const BEGUN = {
   6:[['Hà bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',HA],['Lâm bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',LAM]],
   7:[['Người đứng sau là thầy Khôi, thầy của cả tổ. Vy thì đã mất liên lạc.']],
   8:[['Thầy Khôi đang giữ Vy, và đã tắt đèn cả thành phố.']],
-  9:[['Thầy Khôi vẫn giữ Vy. Giấy ghi chỗ giữ cô ấy nằm trong Tổng hành dinh của ông ta.']],
+  9:[['Vy ở trên tháp Eiffel. Đường lên đó, và mọi lệnh Khôi đã ký, ở Tổng hành dinh.']],
   10:[['Khôi giữ Vy trên tháp Eiffel, dưới cột phát có bom. Đây là trận cuối.']]}
 // What was settled, by the chapter it is settled in; the later ones matter
 // more than those above them.
@@ -41,10 +41,10 @@ export const SETTLED = {
     ['Em trai Vy là lính bên kia, ta đã trói cậu ấy lại.',{brother:'bound'}],
     ['Em trai Vy là lính bên kia. Cậu ấy mất rồi.',{brother:'dead'}]],
   5:[['Cả hai quả bom trên đảo đã gỡ xong.',{bombs:'clear'}],
-    ['Bom trên đảo đã nổ. Bác Mẫn, người ghi số đo, mất rồi.',{bombs:'lost'}],
-    ['Chỉ kịp cứu một người: kỹ sư Tín.',{engineer:'power'}],
+    ['Bom trên đảo đã nổ. Người ghi số đo ngoài đó mất rồi.',{bombs:'lost'}],
+    ['Chỉ kịp cứu một người: anh kỹ sư điện.',{engineer:'power'}],
     ['Chỉ kịp cứu một người: kỹ sư Hà.',{engineer:'radio',...LAM}],
-    ['Chỉ kịp cứu một người: kỹ sư Nguyệt.',{engineer:'radio',...HA}]],
+    ['Chỉ kịp cứu một người: cô kỹ sư sóng.',{engineer:'radio',...HA}]],
   6:[['Đã mở được két, lấy được lệnh của chúng.',{safe:'open'}],
     ['Két khóa chết. Không lấy được lệnh của chúng.',{safe:'shut'}],
     ['Lâm đã được cứu, đang bị thương.',{...LAM,lam:'alive'}],
@@ -54,7 +54,7 @@ export const SETTLED = {
   7:[['Đã giữ được cuộn băng Vy đọc số đo thật và tên người ký.',{tape:'kept'}],
     ['Cuộn băng của Vy bị xóa mất rồi.',{tape:'lost'}],
     ['Bảy người trên xe buýt đã được cứu.',{folk:'saved'}],
-    ['Xe buýt bị đốt. Ba người không ra kịp, trong đó có cô Thảo.',{bus:'stay',folk:'lost'}],
+    ['Xe buýt bị đốt. Ba người không ra kịp.',{bus:'stay',folk:'lost'}],
     ['Đã chạy qua chiếc xe buýt nhốt bảy người. Xe bị đốt rồi.',{bus:'on',folk:'lost',tape:null}],
     ['Đã bỏ bảy người trên xe buýt để giữ cuộn băng của Vy.',{bus:'on',tape:'kept'}],
     ['Đã bỏ bảy người trên xe buýt, mà cuộn băng vẫn mất.',{bus:'on',tape:'lost'}]],

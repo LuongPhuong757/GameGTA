@@ -61,8 +61,8 @@ export const BRIDGES = {
     ['Cắt','Trong túi tôi có phong bì của em trai Vy. Cô ấy không hỏi tới.',{brother:'dead'}],
     ['Cắt','Đường bộ hết ở đây. Phía trước là cửa sông.']],
   6:[
-    ['Cắt','Số đo của bác Mẫn sáng nay vẫn đủ từng giờ.',{bombs:'clear'}],
-    ['Cắt','Đảo im rồi. Cây bút chì của bác Mẫn còn trong túi tôi.',{bombs:'lost'}],
+    ['Cắt','Số đo ngoài đảo sáng nay vẫn đủ từng giờ.',{bombs:'clear'}],
+    ['Cắt','Đảo im rồi. Cây bút chì của bác ấy còn trong túi tôi.',{bombs:'lost'}],
     ['Cắt','Giờ tới người trên núi.']],
   7:[
     ['Cắt','Tôi đã đặt máy gọi vào tay Lâm.',{...LAM,lam:'dead'}],
@@ -70,7 +70,7 @@ export const BRIDGES = {
     ['Cắt','Thầy tôi còn sống. Cỗ quan tài hôm đó rỗng.'],
     ['Cắt','Suốt đường xuống núi, máy tôi không kêu tiếng nào.']],
   8:[
-    ['Cắt','Ba người không kịp xuống xe buýt. Trong đó có cô Thảo, người vẫn đếm.',{bus:'stay',folk:'lost'}],
+    ['Cắt','Ba người không kịp xuống xe buýt. Tôi đếm lại mãi, vẫn là bốn.',{bus:'stay',folk:'lost'}],
     ['Cắt','Cuộn băng của Vy nằm trong túi áo, chỗ tôi từng để đạn.',{tape:'kept'}],
     ['Cắt','Cuộn băng của Vy không còn tiếng nào. Tôi vẫn cầm theo.',{tape:'lost',bus:['on',null]}],
     ['Cắt','Trong túi áo tôi còn một mẩu băng cháy.',{tape:'lost',bus:'stay'}],
@@ -80,11 +80,11 @@ export const BRIDGES = {
     ['Cắt','Số bảy thiếu một gạch. Vì một gạch đó mà Vy vẫn ở chỗ thầy Khôi.',{deal:'fake'}],
     ['Cắt','Tôi không đổi cuốn sổ. Lúc tôi tới nơi, ghế của Vy còn ấm.',{deal:'refused'}],
     ['Cắt','Sau lưng tôi đèn sáng lại rồi. Có nhà mở cửa sổ nhìn xuống.',{grid:'lit'}],
-    ['Cắt','Kỹ sư Tín giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'tin'}],
+    ['Cắt','Anh kỹ sư điện giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'tin'}],
     ['Cắt','Kỹ sư Hà giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'ha'}],
-    ['Cắt','Kỹ sư Nguyệt giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'nguyet'}],
+    ['Cắt','Cô kỹ sư sóng giữ cầu dao tới cùng. Đèn vẫn không lên.',{grid:'dark',fallen:'nguyet'}],
     ['Cắt','Tôi không nối được lưới điện. Đèn vẫn không lên.',{grid:'dark',fallen:null}],
-    ['Cắt','Giấy ghi chỗ giữ Vy nằm trong Tổng hành dinh, cuối con đường này.']],
+    ['Cắt','Vy ở trên tháp. Đường lên đó đi qua Tổng hành dinh.']],
   10:[
     ['Cắt','Tờ lệnh gài bom nằm trong túi ngực tôi, còn nguyên.',{order:'got'}],
     ['Cắt','Tờ lệnh gài bom chỉ còn một góc giấy cháy.',{order:'lost'}],

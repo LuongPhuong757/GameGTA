@@ -33,30 +33,30 @@ export const SCENES = {
       ['Vy','Ba người anh cứu đã đến chỗ an toàn. Họ gói phần anh nắm cơm.']]},
     {id:'door',when:{family:'saved'},...SAD,a:'door-a',b:'door-b',light:'out',about:[1120,60],smoke:[659,408,60,260],sound:'wind',lines:[
       ['Vy','Chúng bày thùng khí giả trước nhà hai ông bà già.',null,{wait:.8}],
-      ['Vy','Ông bà tưởng có khí độc thật, dán kín cửa từ bên trong. ...Cả hai mất rồi.']]},
+      ['Vy','Ông bà tưởng có khí độc thật, dán kín cửa rồi đốt lò sưởi. ...Cả hai mất rồi.']]},
     {id:'chairs',when:{family:'lost'},...SAD,a:'chairs-a',b:'chairs-b',light:'away',about:[1010,260],dust:[620,40,680,520],sound:'engine',lines:[
-      ['Vy','Lúc ta giữ xe thùng, chúng chở ba người nhà này đi. ...Không ai tìm thấy họ nữa.',null,{wait:1.4}]]}
+      ['Vy','Lúc ta giữ xe thùng, chúng chở ba người nhà này đi. ...Tôi gọi mãi, không ai bắt máy.',null,{wait:1.4}]]}
   ],
   3:[
     {id:'mooring',when:{boatmen:'saved'},...WARM,a:'mooring-a',about:[1330,300],glow:[1450,250,900,700],steam:[[1042,470,90,180],[1106,540,90,180]],sound:'water',lines:[
       ['Vy','Hai người lái thuyền thoát rồi. Đêm nay đèn thuyền họ lại sáng.']]},
     {id:'boat',when:{boatmen:'saved'},...SAD,a:'boat-a',b:'boat-b',light:'die',about:[820,380],steam:[[800,400,130,300]],sound:'water',lines:[
-      ['Vy','Tàu đạn chạy thoát, bắn quét cả khúc sông. Bà Sáu bán cháo mất rồi.',null,{wait:1.2}]]},
+      ['Vy','Tàu đạn chạy thoát, bắn quét cả khúc sông. Bà cụ bán cháo mất rồi.',null,{wait:1.2}]]},
     {id:'oars',when:{boatmen:'lost'},...SAD,a:'oars-a',b:'oars-b',light:'play',about:[620,260],sound:'water',lines:[
       ['Vy','Tàu đạn chìm rồi. Nhưng hai người lái thuyền bị bắn chết trong nhà thuyền.',null,{wait:1.4}]]}
   ],
   5:[
     {id:'bench-ha',when:{engineer:'radio',...LAM},...WARM,a:'bench-ha-a',about:[830,330],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Hà an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
-    {id:'bench-nguyet',when:{engineer:'radio',...HA},...WARM,a:'bench-nguyet-a',about:[850,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Nguyệt an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
-    {id:'bench-tin',when:{engineer:'power'},...WARM,a:'bench-tin-a',about:[940,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư Tín an toàn rồi. Vừa đến nơi anh ấy đã vẽ lại lưới điện.')},
+    {id:'bench-nguyet',when:{engineer:'radio',...HA},...WARM,a:'bench-nguyet-a',about:[850,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Cô kỹ sư sóng an toàn rồi. Vừa đến nơi cô ấy đã ngồi vào máy.')},
+    {id:'bench-tin',when:{engineer:'power'},...WARM,a:'bench-tin-a',about:[940,430],glow:[620,330,1000,640],steam:[[1560,400,110,230]],sound:'hum',lines:both('Kỹ sư điện an toàn rồi. Vừa đến nơi anh ấy đã vẽ lại lưới điện.')},
     {id:'cell-open',when:{engineer:['radio','power'],bombs:'clear'},...SAD,a:'cell-open-a',b:'cell-open-b',light:'away',about:[700,420],dust:[900,40,420,620],sound:'engine',lines:[
-      ...both('Kỹ sư Tín bị ca nô chở đi rồi. Từ đêm đó không ai biết anh ấy ở đâu.',{engineer:'radio'}),
-      ...both('Kỹ sư Hà bị ca nô chở đi rồi. Từ đêm đó không ai biết cô ấy ở đâu.',{engineer:'power',...LAM}),
-      ...both('Kỹ sư Nguyệt bị ca nô chở đi rồi. Từ đêm đó không ai biết cô ấy ở đâu.',{engineer:'power',...HA})]},
+      ...both('Ca nô chở anh kỹ sư điện đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'radio'}),
+      ...both('Ca nô chở kỹ sư Hà đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'power',...LAM}),
+      ...both('Ca nô chở cô kỹ sư sóng đi mất rồi. Tôi dò mãi, không thấy sóng nào.',{engineer:'power',...HA})]},
     {id:'cell-shut',when:{engineer:['radio','power'],bombs:'lost'},...SAD,a:'cell-shut-a',b:'cell-shut-b',light:'sway',about:[1000,300],sound:'creak',lines:[
-      ...both('Kỹ sư Tín bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'radio'}),
+      ...both('Anh kỹ sư điện bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'radio'}),
       ...both('Kỹ sư Hà bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'power',...LAM}),
-      ...both('Kỹ sư Nguyệt bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'power',...HA})]}
+      ...both('Cô kỹ sư sóng bị bắn trong nhà giam bên kia. Ta chỉ kịp cứu một người.',{engineer:'power',...HA})]}
   ],
   // From here to the end of 7 she is not to be heard: he says it himself.
   6:[
@@ -66,7 +66,7 @@ export const SCENES = {
       ['Cắt','Hà sống rồi. Cô ấy ngủ trên thuyền cứu thương, ngoài hồ.']]},
     {id:'car',when:{khoi:'free'},...SAD,a:'car-a',b:'car-b',light:'fail',about:[1260,330],sound:'wind',lines:[
       ['Cắt','Khôi thoát, ra lệnh bắn mọi xe trên đại lộ.',null,{wait:.8}],
-      ['Cắt','Một bác tài quay lại đón người. ...Bác ấy mất rồi.']]},
+      ['Cắt','Bác tài quay lại đón người kẹt trên đó. ...Bác ấy mất rồi.']]},
     {id:'phone',when:{...LAM,lam:'dead',khoi:'hurt'},...SAD,least:8,a:'phone-a',b:'phone-b',light:'dawn',about:[830,330],dust:[60,60,700,560],sound:'clock',lines:[
       ['Cắt','Khôi rơi xuống hồ rồi. Còn Lâm nằm lại trong sân lâu đài.',null,{wait:1.6}]]},
     {id:'slate',when:{...HA,ha:'dead',khoi:'hurt'},...SAD,least:8,a:'slate-a',b:'slate-b',light:'die',about:[940,300],sound:'wind',lines:[
@@ -74,9 +74,9 @@ export const SCENES = {
   ],
   7:[
     {id:'seven',when:{bus:'stay',folk:'saved'},...WARM,a:'seven-a',about:[900,420],glow:[1400,320,1000,680],steam:[[272,440,100,220],[690,390,100,210],[1026,350,100,210]],sound:'china',lines:[
-      ['Cắt','Bảy người trên xe buýt sống cả. Cô Thảo đếm những ba lần.']]},
+      ['Cắt','Bảy người trên xe buýt sống cả.']]},
     {id:'shelf',when:{bus:'stay',folk:'saved'},...SAD,a:'shelf-a',b:'shelf-b',light:'die',about:[900,420],smoke:[1120,560,160,420],sound:'fire',lines:[
-      ['Cắt','Băng của Vy cháy hết. Bốn năm tiếng Lâm gọi lúc sáu giờ, không còn cuộn nào.',null,{wait:1.2}]]},
+      ['Cắt','Băng của Vy cháy hết. Bốn năm Lâm gọi lúc sáu giờ, không còn cuộn nào.',null,{wait:1.2}]]},
     {id:'bus',when:{bus:'on'},...SAD,least:8,a:'bus-a',about:[800,420],smoke:[1130,250,260,420],sound:'wind',lines:[
       ['Cắt','Tôi chạy tiếp để giữ băng. ...Bảy người trên xe buýt chết cả rồi.',null,{wait:1.6}]]}
   ]

@@ -114,8 +114,8 @@ const W = 128, H = 160, PER = 8, HIGH = 7
 const LOOKS = {vy:41,bulletin:42,lies:43,whole:44,torn:45,bare:46,back:47}
 // What is written by hand under those one has met; and who of them has no
 // portrait, each with a tile of his own: [the tile, which likeness, the name].
-const NAMES = {ut:'Út',do:'Ông Tư',lai:'lái thuyền',dan:'lái thuyền',tin:'Tín',ha:'Hà',nguyet:'Nguyệt',lam:'Lâm',me:'cả nhà'}
-const DRAWN = {man:[48,5,'Bác Mẫn'],thao:[49,2,'Cô Thảo'],sau:[50,8,'Bà Sáu'],driver:[51,3,'chồng tôi']}
+const NAMES = {ut:'Út',do:'ông lái đò',lai:'lái thuyền',dan:'lái thuyền',tin:'kỹ sư điện',ha:'Hà',nguyet:'kỹ sư sóng',lam:'Lâm',me:'cả nhà'}
+const DRAWN = {man:[48,5,'bác ghi sổ'],thao:[49,2,'trên xe buýt'],sau:[50,8,'bà bán cháo'],driver:[51,3,'chồng tôi']}
 const tileOf = look => look.face ? TILES.indexOf(look.face) : look.sheet ? LOOKS[look.sheet] : look.named ? DRAWN[look.named][0] : 24+look.likeness
 function paper() {
   const canvas = Object.assign(document.createElement('canvas'),{width:W*PER,height:H*HIGH}), g = canvas.getContext('2d'), map = new T.CanvasTexture(canvas)

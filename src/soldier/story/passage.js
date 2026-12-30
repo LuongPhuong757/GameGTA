@@ -112,7 +112,7 @@ export const ASKS = {
   sister:['Người mẹ','Anh cứu cả nhà tôi. Còn anh trai tôi lái thuyền ở bến, anh có gặp không?'],
   uncle:['Người lái thuyền','Nhà em gái tôi ở khu phố trống, không ai về cả. Tôi nói sao với bà ngoại đây?'],
   wife:['Người phụ nữ','Chồng tôi lái xe đi đón người còn ở lại. Anh có thấy xe anh ấy không?'],
-  daughter:['Cô gái','Bố tôi tên Tín. Con mèo Mướp vẫn ngồi đợi ở cửa. Anh có gặp bố tôi không?'],
+  daughter:['Cô gái','Bố tôi vẽ lưới điện thành phố. Con Mướp vẫn đợi ở cửa. Anh có gặp bố tôi không?'],
   thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
 }
 // Who it is that takes a picture down, for him who comes near enough to see it:
@@ -121,9 +121,9 @@ export const HANDS = {
   vy:['Vy','(gỡ tờ giấy tìm "cô đọc tin" xuống)'],
   ut:['Út, em trai Vy','(gỡ tấm ảnh của mình xuống)'],
   mother:['Người mẹ ở khu phố trống','(gỡ tấm ảnh cả nhà mình xuống)'],
-  thao:['Cô Thảo','(gỡ ảnh bảy người trên xe buýt, đếm từng tấm)'],
-  tu:['Ông Tư lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
-  man:['Bác Mẫn','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
+  thao:['Người trên xe buýt','(gỡ ảnh bảy người trên xe, từng tấm một)'],
+  tu:['Ông cụ lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
+  man:['Bác ghi sổ','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
 }
 // The last word of all, once he has gone past the wall: he who rang at six
 // every day, or who has to ask it in his stead. Vy stands there, at the end.
@@ -140,4 +140,9 @@ export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nob
 // nothing (ten.js, `trust`): she stays where she is. In the order of the above.
 const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE]
 const APART = PARTING.map(({lines:[one,two,three]}, k) => [[one,['Vy','Chưa.',null,HERE],three],[one,two,three,ALONE],[one,SILENT(3),three],[one,two,three,ALONE]][k])
-export const WORDS = PARTING.flatMap(({when, lines}, k) => [...WITH.map(so => ({when:{...when,...so},lines})),{when:{...when,trust:'gone',air:'hide'},lines:APART[k]}])
+// Where the city is lost nobody goes home from here: the last line is another.
+const LEAVING = ['Vậy lên thuyền đi. Tôi để phần cà phê cho cả hai.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Ba cốc.','Đúng đến số lẻ. Đi thôi, thuyền đợi ngoài bến.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Bốn cốc.']
+const STAYS = ['truth','heroes','witness',null]
+export const WORDS = PARTING.flatMap(({when, lines}, k) => [
+  {when:{...when,end:'silence'},lines:lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l)},
+  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines})),{when:{...when,trust:'gone',air:'hide',end:STAYS},lines:APART[k]}])

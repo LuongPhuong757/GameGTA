@@ -13,19 +13,18 @@
 //                                things in 4; or only the road is left, and in 3
 //                                they wait at the way in
 //   barge   'saved' | 'lost'     3: the boat with the bomb: the six aboard, old
-//                                Tư the ferryman among them, help in 5, 6, 7; or
+//                                the old ferryman among them, help in 5, 6, 7; or
 //                                are dead, and there are more on the shores
 //   book    'read' | 'lost'      4: the ledger, whole or half a page: in 5 the
 //                                hours of the watch or a team more; in 8, 9 Khôi
 //                                has to bargain and leaves a box, or a team more
 //   bombs   'clear' | 'lost'     5: the two on the coral island: its people help
-//                                in 6, 8; or Mẫn, who kept the measurements, dies,
+//                                in 6, 8; or he who kept the measurements dies,
 //                                and 6 has been warned
 //   safe    'open' | 'shut'      6: Khôi's orders in the castle: in 7 where the
 //                                bus is, in 8, 9 his guards on the maps; or not
-//   folk    'saved' | 'lost'     7, by the bus: those shut in it, Thảo who counts
-//                                them: they help in 8, 9; or she and five more are
-//                                dead (all, for one who drove on: `bus`)
+//   folk    'saved' | 'lost'     7, by the bus: those shut in it: they help in 8, 9; or three
+//                                are dead (all, for one who drove on: `bus`)
 //   tape    'kept' | 'lost'      7, in the studio: Vy's own recording (a proof more);
 //                                lost too to one who stayed with the bus
 //   grid    'lit' | 'dark'       8: the city's power: light in 9 and one lever less
@@ -36,7 +35,7 @@
 //   signal  'strong' | 'weak'    10: the transmitter on the tower, by its bomb
 //
 // Settled in other ways:
-//   proof   how many pieces of evidence, 0 up. Of eight: 1 the lorry's papers
+//   proof   how many pieces of evidence, 0 up. Of eight (MOST, ENOUGH): 1 the lorry's papers
 //           (for who left the family), 3, 4, 5, 6, 7 the tape (for who left the
 //           bus), 8, 9; a real ledger given away in 8 takes one again. Four are
 //           enough (ten.js).
@@ -51,9 +50,9 @@
 //   kyoto   'quiet' | 'loud'     whether they woke there (`shift`: at whose watch)
 //   below   how many he has left alive behind him on the way out of there: only
 //           while that lasts (summit.js), and no chapter's to remember
-//   engineer 'power' | 'radio' | 'dead'  who was got off the island: Tín, who knows
+//   engineer 'power' | 'radio' | 'dead'  who was got off the island: he who knows
 //                                the city's grid, or Hà, who knows transmitters
-//                                (where she is `held`: Nguyệt, as good at it);
+//                                (where she is `held`: another, as good at it);
 //                                'dead' once lost with the grid of chapter 8, and
 //   fallen  'tin' | 'ha' | 'nguyet'  who it was
 //   lam     'alive' | 'dead'     whether they stayed with him in the castle (dead
@@ -84,6 +83,13 @@
 // A beat's or a line's `when` (director.js): the story in which Lâm lived to be
 // taken, and the one in which the player shot him.
 export const LAM = {held:['lam',null]}, HA = {held:'ha'}
+// How many pieces of evidence there are to be had, and how many it takes: said
+// by Vy at the end of 4 and written on the card after every chapter (../status.js).
+export const MOST = 8, ENOUGH = 4
+export function evidence(facts) {
+  const n = Math.min(MOST,Number(facts?.proof) || 0), well = n >= ENOUGH, text = `Có ${n}. ${well ? `Từ ${ENOUGH} trở lên là chúng hết đường chối` : `Phải đủ ${ENOUGH} thì chúng mới hết đường chối`}.`
+  return {name:'Bằng chứng',won:text,lost:text,well,sign:well ? '✓' : '·'}
+}
 // What of all he has settled lies between Vy and him: those he left, each time
 // there was somebody to be left; Lâm, by his own round, and her brother, which
 // weigh more; that he once gave everything for her, which makes up for two of
