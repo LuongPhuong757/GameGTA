@@ -146,7 +146,7 @@ const apart = (lines, alone, more = []) => lines.map(([one,two,three], k) => [[o
 const LEAVING = ['Vậy lên thuyền đi. Tôi để phần cà phê cho cả hai.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Ba cốc.','Đúng đến số lẻ. Đi thôi, thuyền đợi ngoài bến.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Bốn cốc.']
 const STAYS = ['truth','heroes','witness',null]
 const home = PARTING.map(p => p.lines), away = home.map((lines,k) => lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l))
-const APART = apart(home,ALONE), LOST = apart(away,LATER,[LATER])
+const APART = apart(home,ALONE), STAYING = apart(home,ALONE,[ALONE]), LOST = apart(away,LATER,[LATER])
 export const WORDS = PARTING.flatMap(({when}, k) => [
   {when:{...when,...WITH[0],end:'silence'},lines:away[k]},{when:{...when,...NOT,trust:'gone',end:'silence'},lines:LOST[k]},{when:{...when,...HIS,end:'silence'},lines:LOST[k]},
-  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines:home[k]})),{when:{...when,...NOT,trust:'gone',air:'hide',end:STAYS},lines:APART[k]},{when:{...when,...HIS,end:STAYS},lines:APART[k]}])
+  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines:home[k]})),{when:{...when,...NOT,trust:'gone',air:'hide',end:STAYS},lines:APART[k]},{when:{...when,...HIS,end:STAYS},lines:STAYING[k]}])
