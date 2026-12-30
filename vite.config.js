@@ -19,7 +19,10 @@ import { PIECES } from './src/soldier/score-table.js'
 const site={
   origin:'https://swingverse.app',
   title:'swingverse',
-  description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
+  // What the page itself is called, in its tab, its link previews and as an app:
+  // the soldier's game, which is what it opens with.
+  name:'Chim Cắt',
+  description:'Game bắn súng góc nhìn thứ ba theo cốt truyện, chơi một mình hoặc cùng đồng đội, ngay trong trình duyệt.',
   image:'share/card.jpg',
   imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
   // share/icon-16.png, -32.png, -48.png and -512.jpg
@@ -49,8 +52,8 @@ function head(version){
   const tags=[
     ['name','description',site.description],
     ['property','og:type','website'],
-    ['property','og:site_name',site.title],
-    ['property','og:title',site.title],
+    ['property','og:site_name',site.name],
+    ['property','og:title',site.name],
     ['property','og:description',site.description],
     ['property','og:url',url],
     ['property','og:image',image],
@@ -60,7 +63,7 @@ function head(version){
     ['property','og:image:alt',site.imageAlt],
     ['name','twitter:card',player?'player':'summary_large_image'],
     ...site.handle?[['name','twitter:site',site.handle],['name','twitter:creator',site.handle]]:[],
-    ['name','twitter:title',site.title],
+    ['name','twitter:title',site.name],
     ['name','twitter:description',site.description],
     ['name','twitter:image',image],
     ['name','twitter:image:alt',site.imageAlt],
@@ -101,7 +104,7 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'swingverse',start_url:'/',display:'standalone',
+    name:site.name,short_name:site.name,start_url:'/',display:'standalone',
     background_color:site.color,theme_color:site.color,
     icons:[
       {src:'/icon-192.png',sizes:'192x192',type:'image/png'},
@@ -293,7 +296,7 @@ export default defineConfig(({command,mode})=>{
     plugins:[{
       name:'share',
       transformIndexHtml:html=>html.replace(/<title>[^<]*<\/title>/,
-        `<title>${escape(site.title)}</title>\n${head(version)}`),
+        `<title>${escape(site.name)}</title>\n${head(version)}`),
       async writeBundle({dir:out}){
         writeFileSync(out+'/share.jpg',card)
         writeFileSync(out+'/index.html',bootstrap(readFileSync(out+'/index.html','utf8'),version))

@@ -262,6 +262,9 @@ export function radio({sound, paused, hold, music:tune, keep, aside = false}) {
     const between = !score && Math.abs(needle-tuned.mhz) > .05
     // The pill.
     root.dataset.status = look
+    // Off, where the game has music of its own, it is out of sight; U opens the
+    // tuner all the same.
+    root.classList.toggle('stowed',aside && !on)
     root.dataset.source = tuner.dataset.source = score ? 'score' : 'radio'
     pill.querySelector('b').textContent = on ? tuned.name : name
     pill.querySelector('.mhz').textContent = on && !score ? mhz(tuned.mhz) : ''
