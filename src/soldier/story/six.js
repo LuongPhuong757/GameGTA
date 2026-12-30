@@ -163,7 +163,7 @@ export const six = {
       ['Hà','Lâm viết ba, tôi cãi rồi. Phải là...',HA],
       ['Vạc','Đứa vừa bắn, tôi hạ rồi. Cái sân này để tôi giữ.',{vac:'asked'}],
       ['Vy','Cắt, Khôi đang chạy ra cầu!']]},
-    ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,rival:'wait',goal:'Chọn ngay, '+name+' mất máu nhiều',options:[
+    ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,rival:'wait',goal:'Chọn đi, '+name+' mất máu nhiều',options:[
       {id:'stay',title:'Ở lại cứu '+name,text:'Băng cho '+him+', giữ sân đến khi thuyền vào. Khôi sẽ thoát, và trút giận lên đường về thành phố.',facts:{[fact]:'alive',khoi:'free'}},
       {id:'go',title:'Đuổi theo Khôi',text:'Ông ta đang nhắm đến Vy, đuổi theo thì may ra chặn được. '+name+' sẽ không qua khỏi.',facts:{[fact]:'dead',khoi:'hurt'}}]})),
 

@@ -68,7 +68,7 @@ export const SETTLED = {
     ['Đã để micro của Vy mở.',{mic:'on'}],
     ['Đã tắt micro của Vy.',{mic:'off'}]],
   10:[['Vy đã được cứu.',{vy:'free'}],
-    ['Bom dưới cột phát đã gỡ, sóng còn mạnh.',{signal:'strong'}],
+    ['Sóng phát đi mạnh, cả nước nghe được.',{signal:'strong'}],
     ['Cột phát hỏng một phần, sóng rất yếu.',{signal:'weak'}]]}
 
 const short = text => text.length > LONG ? text.slice(0,LONG-1).trimEnd()+'…' : text

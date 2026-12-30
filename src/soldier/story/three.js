@@ -70,9 +70,11 @@ export const three = {
       ['Vy','Chúng vừa áp giải một kỹ sư qua Bến du thuyền, ngay trước mặt anh.']]},
     // How it went is seen before this (film/taken.js), unless he left it out.
     {kind:'talk',when:{...LAM,route:['river',null]},lines:[
+      ['Vy','Sáu giờ rồi. Máy không reo.'],
       ['Vy','Chúng bắt lại Lâm rồi, Cắt. Thuyền bị chặn, anh ấy bảo tôi nhảy trước.'],
       ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
     {kind:'talk',when:{...LAM,route:'road'},lines:[
+      ['Vy','Sáu giờ rồi. Máy không reo.'],
       ['Vy','Chúng bắt lại Lâm rồi, Cắt. Xe bị chặn, anh ấy bảo tôi chạy trước.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
     // What either way was worth, if it was his to choose: by water they know of
@@ -188,7 +190,7 @@ export const three = {
       at:[[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
     ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường đến chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống đến khi có cuốn sổ".',LAM],
-      ['Vy','Vậy là Lâm còn sống! Đường lên đó phải qua bờ tây. Chúng giữ bãi cát, cập bờ dọn sạch đi!',LAM],
+      ['Vy','Vậy là biết Lâm ở đâu rồi! Đường lên đó phải qua bờ tây. Chúng giữ bãi cát, cập bờ dọn sạch đi!',LAM],
       ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống đến khi có cuốn sổ".',HA],
       ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống! Đường đến đó qua bờ tây, dọn sạch bãi cát đi.',HA],
       ['Vy','Chúng đổi sóng, tôi không nghe được gì. Hai tốp tuần trên bãi, xong tốp này là đến tốp kia.',{radio:'lost'}]]}))),

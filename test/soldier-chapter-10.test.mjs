@@ -215,7 +215,7 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.match(card.title,/^Kết cục 2\/4: /)
   assert.match(rowOf(f,'Về nhà'),/^Lâm, gia đình/)
   assert.match(rowOf(f,'Không về nữa'),/^Em trai Vy, Khôi\.$/)
-  assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 5: hụt ở chương 1, 4. Cột phát còn chạy.')
+  assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 5: hụt ở chương 1, 4. Sóng mạnh.')
   assert.equal(card.rows.at(-1).well,true)
   assert.deepEqual(ending({...f,proof:ENOUGH-1}).rows.at(-1).well,false)
   assert.equal(rowOf({end:'silence'},'Không về nữa'),'Lâm.')

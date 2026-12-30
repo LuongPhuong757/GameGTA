@@ -61,7 +61,8 @@ const either = side => ({id:side,house:HOUSES.find(h => h.id === side),look:'iro
 const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,engineer:id,bombs},lines:[
   [says,word],
   ...WHO.filter(o => o.id !== id).map(o => ['Vy',bombs === 'clear' ? 'Ca nô chở '+o.name+' vừa rời đảo. Ta không đuổi kịp.' : 'Còn '+o.name+'... tôi nghe thấy tiếng súng ở nhà bên kia. Muộn rồi.',o.when]),
-  ['Cắt','Nhớ giúp tôi người đó. Tôi sẽ còn hỏi.']]})
+  // Of one just shot there is nothing left to ask.
+  ['Cắt',bombs === 'clear' ? 'Nhớ giúp tôi người đó. Tôi sẽ còn hỏi.' : 'Tôi nghe rồi. ...Đi thôi.']]})
 // What the ledger tells of the hours before the prison, and how many teams walk
 // about there: without it one; burnt, the two of WATCH (isle.js), who are always there.
 const HOURS = [

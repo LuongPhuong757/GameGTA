@@ -26,7 +26,7 @@ const HURT = 'hurt', LED = ['free',null], DEAD = ['dead',null]
 const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,ha:DEAD}
 // The first drive: who comes, by the dice; a hurt colonel has fewer to send.
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy đến phòng thu của Vy',place:'chan',on:street(3142,88),within:18,lines:[
-  ['Cắt','Một tay lái, một tay súng. Lâu rồi mới làm.'],...lines],
+  ['Cắt','Một tay lái, một tay súng. Lâu rồi mới làm.',{many:null}],['Cắt','Một người lái, còn lại bắn. Lâu rồi mới làm.',{many:'yes'}],...lines],
   at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
     [.62,['Hà','Chốt chặn còn bốn trăm mét. Bốn trăm mười hai, nói cho đúng.',{ha:'alive'}]],[.62,['Cắt','Chắc còn bốn trăm mét nữa. ...Không ai cãi cả.',{...HA,ha:'dead'}]]]})
 // While the boat is coming in.
@@ -180,7 +180,7 @@ export const seven = {
     {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
       stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 9, 10'},lines:[
       ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
-      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...anh Cắt, họ phá cửa rồi...'],['Cắt','Hết rồi. Nó xóa đến giây cuối.']]}},
+      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...Cắt, họ phá cửa rồi...'],['Cắt','Hết rồi. Nó xóa đến giây cuối.']]}},
     {kind:'talk',tune:'vy',when:{bus:'on',tape:'kept'},lines:[
       [null,'',null,{for:4}],
       ['Vy (băng ghi)','Thử máy, thử máy. ...Đúng nốt đó là Út toàn huýt sai.'],

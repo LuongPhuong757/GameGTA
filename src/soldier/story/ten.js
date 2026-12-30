@@ -54,11 +54,11 @@ const HAS = [...some(PAPERS).map(([names,when]) => said([ALWAYS,...names],when))
 const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['near',null]}],
   ['Vy','Họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['wary','gone']}],
-  ['Vy','Bản tin đó là: không còn ai ở lại. Tôi đọc xong là họ được nhận thành phố.'],
+  ['Vy','Bản tin đó là: không còn ai ở lại. Giọng tôi đọc thì cả nước mới tin.'],
   ['Vy','Tôi vừa lấy trộm được bộ đàm của tên gác. Nói nhanh nhé. Anh có gì trong tay?'],
   ...HAS,
   // The plainest of all, and out of the lorry of chapter 1.
-  ['Cắt','Có cả phiếu giao thùng: "Đặt quanh trạm đo, đợi lệnh".',{family:'lost'}],
+  ['Cắt','Thêm tờ phiếu giao thùng: "Đặt quanh trạm đo, đợi lệnh".',{family:'lost'}],
   ['Vy',n === MANY ? 'Chừng đó thì ai cãi được nữa. Giờ chỉ lo cái cột phát.' : 'Chừng này chúng sẽ bảo ta bịa. Phải có người của chúng nói ra.']]}))
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
@@ -201,7 +201,7 @@ const beats = [
   // Who has him brought in cannot hide the page as well: one vote the less.
   {kind:'talk',when:{colonel:'arrest'},facts:{air:'all'},lines:[['Vy','Ông ta sẽ khai cả tên anh. Tôi đọc luôn nhé?']]},
   {kind:'choose',id:'air',when:{colonel:['spare','kill']},save:true,goal:'Chọn: đọc cả trang tổ mình đã ký, hay giấu đi',lines:[
-    ['Vy','Trang cuối còn trong áo Khôi. Ruột sổ thì ông ta đốt rồi.',{deal:'real'}],
+    ['Vy','Trang cuối, tôi rút được trong áo Khôi. Ruột sổ thì ông ta đốt rồi.',{deal:'real'}],
     ['Vy','Cả nước sắp nghe. Trang cuối có chữ ký tổ anh. Đọc luôn, hay bỏ?',FAR],
     ['Vy','Trang có chữ ký của tổ anh đây. Ít người nghe thấy thôi. Đọc lên chứ?',{proof:FEW}],
     ['Vy','Trang có chữ ký của tổ anh đây. Ít người nghe thấy thôi. Đọc lên chứ?',{proof:MANY,signal:['weak',null]}]],options:[
@@ -252,7 +252,7 @@ const beats = [
   // Who speaks last up here: her brother, or his tune. He who rang at six every
   // day does so only after the wall (passage.js, WORDS).
   {kind:'talk',tune:'ut',when:{brother:'friend'},place:'met',on:MET,lines:[[null,'',null,{for:3.9}],[brother,'Chị! Em tập mãi, vẫn sai một nốt.'],['Vy','Cứ sai đi. Lại đây.']]},
-  {kind:'talk',tune:'ut',when:{brother:'bound'},lines:[[null,'',null,{for:3.9}],['Vy','Nghe không? Sai một nốt. ...Nó ở dưới kia.']]},
+  {kind:'talk',tune:'ut',when:{brother:'bound'},lines:[[null,'',null,{for:3.9}],['Vy','Nghe không? Sai một nốt. ...Nó thoát về được rồi.']]},
   {kind:'talk',tune:'ut',when:{brother:'dead'},lines:[['Vy','♪ ♪ ♪',null,{for:4}],['Cắt','Sai một nốt.'],['Vy','Nó toàn sai đúng chỗ đó.'],SILENT(3),
     ['Cắt','Phong bì lợp mái, tôi vẫn giữ. Chỉ nhà cho tôi, tôi biết lợp.']]}
 ]
@@ -328,7 +328,7 @@ export function ending(f = {}) {
   const e = ENDINGS[f.end]
   if (!e) return null
   const {home,gone,sought} = fates(f), seen = endings(f.end).length, n = Math.min(MOST,Number(f.proof) || 0), out = missed(f)
-  const why = `Bằng chứng ${n}/${MOST}, cần ${ENOUGH}`+(out.length ? ': hụt ở chương '+out.join(', ') : '')+'. '+(f.signal === 'strong' ? 'Cột phát còn chạy.' : 'Cột phát gãy.')
+  const why = `Bằng chứng ${n}/${MOST}, cần ${ENOUGH}`+(out.length ? ': hụt ở chương '+out.join(', ') : '')+'. '+(f.signal === 'strong' ? 'Sóng mạnh.' : 'Sóng yếu.')
   return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[f.end === 'truth' && f.air === 'hide' ? AGAINST : f.end === 'silence' && f.trust === 'gone' ? PARTED : e.text,['truth','heroes'].includes(f.end) && TRIED[f.colonel],f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
     rows:[{name:'Về nhà',well:true,text:home.join(', ')},{name:'Không về nữa',well:false,text:gone.join(', ')},{name:'Chưa tìm thấy',well:false,text:sought.join(', ')},{name:'Vì sao',well:n >= ENOUGH && f.signal === 'strong',text:why}].filter(r => r.text).map(r => ({...r,text:big(r.text)+(r.text.endsWith('.') ? '' : '.')}))}
 }
