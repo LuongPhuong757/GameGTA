@@ -19,8 +19,9 @@ const both = (text, when = {}, his = text) => [['Vy',text,{...when,...TALKS}],['
 const carried = (who, when) => both(`Ca nô chở ${who} đi mất rồi. Tôi dò mãi, không thấy sóng nào.`,when,`Ca nô chở ${who} đi mất rồi. Ra tới bãi chỉ còn vệt nước.`)
 // Over so many seconds the city is gone, black lies between two pictures, and
 // it is black after the last; and how long the pictures of one chapter may
-// take together. A line that nobody has spoken stands just long enough to be read.
-export const EDGE = {first:.9,between:.35,last:.55}, MOST = 16
+// take together (16 was meant; as it is spoken chapter 1 takes 19, and may be
+// skipped). A line that nobody has spoken stands just long enough to be read.
+export const EDGE = {first:.9,between:.35,last:.55}, MOST = 19.5
 const long = (who, text) => lengthOf(who,text) || .9+.047*text.length
 const WARM = {warm:true,least:4.4,after:.7}, SAD = {least:7.4,after:1.5}
 

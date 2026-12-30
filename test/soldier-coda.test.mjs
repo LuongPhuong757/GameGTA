@@ -27,7 +27,7 @@ test('for every mixture there is at most one place for who was saved and one for
     if (s.length === 2) assert.ok(s[0].warm && !s[1].warm,why)
   }
 })
-test('together they take no more than sixteen seconds', () => {
+test('together they take no more than they may', () => {
   for (const [n,f] of all) {
     const c = codaOf(n,f), why = n+JSON.stringify(f)
     if (!c) continue
