@@ -29,11 +29,62 @@ export const hardyOf = n => HARDY*(1+.2*(Math.max(1,Math.min(GRADES.length,n || 
 // at the most have the same one under fire.
 export const besides = players => Math.ceil(1.5*Math.max(0,players-1)), ATONCE = 4
 
-// How few of them have the squad at a time, for one player, two, and so on:
-// all who know of it and are about, a team, marksmen, guards. As one falls the
-// next comes (few.js, battle.js), till as many have come as ever did.
+// How hard the fight is for so many players: one row each, the first number
+// for one alone, the last for five. All that is to be tuned after a play test is here.
+//
+// `about`: how few of them have the squad at a time, all who know of it and are
+//   about, a team, marksmen, guards. As one falls the next comes (few.js,
+//   battle.js), till as many have come as ever did.
+// `stands`: how many stand about in all, those with them who know of nobody yet:
+//   the rest of a base or of a team comes as they fall. `house`: the same where
+//   there are men in every room (story/quarters.js).
+// `next`: from .. to so many seconds after one has fallen the next is on his way.
+// `harm`, `hits`: what a round of theirs does, and how often it strikes, against
+//   what it does to one alone; `stand`: what one of them stands in the body
+//   and limbs. Nobody who came with a duel has any of this.
+// `rest`: how long they wait between two bursts, against one alone's.
+// `pins`: how many keep up the fire while others go round; `flanks`: how many of
+//   those there are at a time (together.js).
+// `bunch`: after so many seconds close together, two or more of the squad draw a
+//   grenade; `apart`: and so many seconds pass from one such to the next.
+// `heavy`: how many in a team wear thick armour before them (roles.js).
+// `share`: how much of what lies about there is for each (ordnance/index.js):
+//   for the whole squad as much as there is for two.
+export const SQUAD = {
+  about:[4,5,5,6,6],
+  stands:[Infinity,8,8,9,9],
+  house:[Infinity,12,12,12,12],
+  next:[[2,4],[2,3.5],[1.6,2.8],[1.2,2.3],[1,2]],
+  harm:[1,1.05,1.12,1.16,1.20],
+  hits:[1,1.04,1.09,1.12,1.15],
+  stand:[1,1,1.05,1.10,1.15],
+  rest:[1,1,.9,.85,.8],
+  pins:[0,1,1,2,2],
+  flanks:[0,1,1,1,2],
+  bunch:[Infinity,7,6,5,5],
+  apart:[Infinity,18,16,14,12],
+  heavy:[0,0,1,1,1],
+  share:[1,1,.6,.4,.3]
+}
+export const row = players => Math.max(0,Math.min(5,Math.floor(players) || 1)-1)
+export const forSquad = (what, players) => SQUAD[what][row(players)]
+// What no squad has to bear, whatever the dice: this much of a player's full
+// health, and no more, by one man's rounds within so many seconds, and by those
+// of all of them together.
+export const FAIR = {part:.9,one:1.6,all:1}
+/* How much of `harm` he is done at the moment `t` by `man`; `blows`, what he has had
+   of late, [{t, man, harm}], is kept here; `whole`: his full health. */
+export function fair(blows, t, man, harm, whole) {
+  while (blows.length && t-blows[0].t >= FAIR.one) blows.shift()
+  const most = FAIR.part*whole, of = test => blows.reduce((n,b) => n+(test(b) ? b.harm : 0),0)
+  const done = Math.max(0,Math.min(harm,most-of(b => t-b.t < FAIR.all),most-of(b => b.man === man)))
+  if (done > 0) blows.push({t,man,harm:done})
+  return done
+}
+// The first round of one who has not fired at him yet goes so much wider.
+export const FIRST = 1.6
+
+export const ABOUT = SQUAD.about
 // `fewer`: so many less, where the machine is short of breath (ease.js).
-export const ABOUT = [4,5,6,8,8]
-export const aboutOf = (players, fewer = 0) => Math.max(3,ABOUT[Math.max(0,Math.min(ABOUT.length,Math.floor(players) || 1)-1)]-fewer)
-// So many seconds after one has fallen the next is on his way.
-export const NEXT = [2,4]
+export const aboutOf = (players, fewer = 0) => Math.max(3,forSquad('about',players)-fewer)
+export const nextOf = (players, random = Math.random) => { const [a,b] = forSquad('next',players); return a+(b-a)*random() }

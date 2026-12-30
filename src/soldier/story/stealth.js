@@ -15,7 +15,8 @@
 // him, by a fact of the story's (`fate`).
 import {Vector3} from 'three'
 import {FIELD} from '../foes.js'
-import {createCrew} from '../../squad/crew.js'
+import {berths} from '../few.js'
+import {createCrew,strength} from '../../squad/crew.js'
 import {met} from './director.js'
 import {createDeed} from './deed.js'
 
@@ -223,6 +224,8 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     if (!here(g)) {
       g.man = null
       // One who is sought is there even if the player comes upon his place.
+      // Of those far off no more than may be about (growth.js).
+      if (d > 50 && berths(foes,strength(crew),'house') < 1) return
       if (g.down || !fits(g) || d > REAL || d < (g.name && g.name === place ? 2 : 8)) return
       g.man = foes.enlist({x:g.x,z:g.z},.9,{home:g.home,plate:!!g.plate})
       if (!g.man) return

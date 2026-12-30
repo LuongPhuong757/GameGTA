@@ -60,7 +60,7 @@ import {createEase} from './ease.js'
 import {trial} from './trial.js'
 import {createFilm} from './film/index.js'
 import {BRIDGES} from './film/script.js'
-import {createCrew} from '../squad/crew.js'
+import {createCrew,strength} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
 import {SOONER,createScore} from './score.js'
 import {bridgeTone,createKeeper,createWatch,moodOf} from './mood.js'
@@ -224,7 +224,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
-  const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
+  const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,among:() => strength(crew),
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,rooms:houses,skill:.7+.035*chapter.number})
   locks?.link({patrols,rooms:scene?.rooms})
@@ -249,6 +249,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     // Five posts are worth about as much as ten chapters.
     const {health,rounds,grenade,rocket,fire,smoke,flash,medkit,tnt,cover} = gradeOf(endless ? 1+(n-1)*1.8 : n)
     battle.tough = trial.tough*health/100
+    foes.whole = trial.tough*health
     foes.hardy = gear.rack.hardy = hardyOf(endless ? 1+(n-1)*1.8 : n)
     battle.shots = n > 5 || endless && n > 3 ? 4 : 3
     if (gear.rack.size !== rounds) {
@@ -302,7 +303,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     const {now} = story
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
-    battle.duel = story.beat?.kind === 'boss' || !!story.beat?.rival
+    battle.duel = foes.duel = story.beat?.kind === 'boss' || !!story.beat?.rival
     const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away,fresh:c.fresh}))
     if (!squad.following && !crew.idle && (!film?.on || film.alone && crew.list.length > 1)) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null
