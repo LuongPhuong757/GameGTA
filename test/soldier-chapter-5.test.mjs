@@ -243,13 +243,16 @@ test('the prison is emptied by three flood sirens, or stormed by whoever would r
   const me = {position:new Vector3(SIRENS[0].on[0],-20.7,SIRENS[0].on[1])}, heard = []
   const env = {crew:{list:[],up:() => [me],off:(x,z) => Math.hypot(me.position.x-x,me.position.z-z)},battle:{},wrecks:{},foes:{men:[]},motor:{position:me.position,geo:geometry({shapes:[]},new Vector3())},arms:{},player:{},say() {},far:(name,at,off) => heard.push([name,off])}
   const scene = isleScene(env), now = {at:k,facts:{},broken:{},hands:{},places:{},run:{rolls:{held:0,off:1}},queue:[]}, go = s => { for (let t = 0; t < s; t += .1) scene.step(.1,now,{beat:all[now.at]}) }
-  go(2); assert.equal(heard.length,0)
+  go(2); assert.equal(heard.length,0); assert.ok(now.astir,'said before the last of them is turned')
   now.hands['coi-1'] = .2; go(1)
   assert.deepEqual(heard.map(h => h[0]),['siren'])
   Object.assign(now.broken,{'coi-1':1,'coi-2':1}); go(1)
   assert.ok(!now.broken.fright && !now.broken['prison-0'])
   now.broken['coi-3'] = 1; go(1)
   assert.ok(now.broken.fright && HOUSES[0].ways.every((_,n) => now.broken['prison-'+n] === 2) && /chạy/.test(env.battle.news.head) && !now.broken['prison-clear'])
+  // Those who come to look wait till most who ran are gone: never more men about than when the rooms were stormed.
+  env.foes.men = Array.from({length:10},() => ({on:true,led:true})); go(.2); assert.ok(now.astir)
+  env.foes.men.length = 4; go(.2); assert.ok(!now.astir && wipe.force.size <= 2)
   // Past it, the house is on record as empty; and nothing wails in the ears of who takes a bomb apart.
   now.at = all.findIndex(b => b.kind === 'solve'); go(.2); heard.length = 0; go(12)
   assert.ok(now.broken['prison-clear'] && PRISON_ROOMS.every(id => now.broken[id]) && !heard.length)

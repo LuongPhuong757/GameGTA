@@ -78,6 +78,8 @@ const HEARD = {goal:'Đánh lui toán chạy lên từ bờ',force:{waves:1,size
   ['Vy','Chúng nghe tiếng súng rồi, một toán đang chạy lên từ bờ! Hạ chúng đã rồi hãy vào nhà giam!']]}
 const TRACED = {goal:'Giữ ca nô, hạ toán đuổi theo',force:{waves:1,size:4,shooters:2,skill:.9,roles:['rush','bomber']},lines:[
   ['Cắt','Toán trong trại bám tới nơi rồi. Hạ chúng, không thì chúng bắn thủng ca nô.']]}
+// So few of those who run away may still be about when others come to look.
+const STRAY = 4
 // The sirens are heard by all: most run, a few come to see whose hand it was.
 const DOUBT = {goal:'Hạ tốp đi tìm người quay còi',force:{waves:1,size:4,shooters:2,skill:.86,roles:['captain','rush']},lines:[
   ['Vy','Chúng vứt cả dân mà chạy ra cầu tàu kìa! Còn một tốp không tin, đang đi tìm anh.']]}
@@ -127,7 +129,7 @@ export const five = {
       ['Ông cụ lái đò','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
     ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam, hạ toán gác cửa',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines]})),
-    {kind:'wipe',save:true,quiet:'prison-clear',goal:'Quay ba còi báo lụt, lùa lính khỏi nhà giam',place:'coi',on:SIRENS[0].on,of:'còi',spots:SIRENS,time:7,sets:'sirens',wake:DOUBT,gift:{kind:'smoke',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
+    {kind:'wipe',save:true,quiet:'prison-clear',goal:'Quay ba còi báo lụt, lùa lính khỏi nhà giam',place:'coi',on:SIRENS[0].on,of:'còi',spots:SIRENS,time:7,sets:'sirens',wake:DOUBT,gift:{kind:'smoke',id:'isle-r'},force:{waves:1,size:2,shooters:2,skill:.86,roles:['rush']},lines:[
       ['Vy','Khoan xông vào! Chúng nghe súng rồi, đang dí súng vào dân mà chờ anh.'],
       ['Vy','Quanh đảo có ba còi báo lụt, quay tay. Lính nào qua đêm lụt cũng sợ tiếng đó.'],
       ['Vy','Chúng đuổi cả thành phố bằng báo động giả. Giờ đến lượt chúng nghe.']],
@@ -244,6 +246,8 @@ export function isleScene(env) {
     }
   }
   function fright(now) {
+    // From the first, as the last siren is settled before anyone here runs.
+    now.astir = now.at === freed-1 && !now.broken['prison-clear'] && (!now.broken.fright || foes.men.filter(m => m.on && !m.dead && m.led).length > STRAY)
     if (now.at < freed-1 || now.at > freed) { if (now.broken.fright && !now.broken['prison-clear']) for (const id of [...PRISON_ROOMS,'prison-clear']) now.broken[id] = 1; return }
     if (now.broken.fright || now.broken['prison-clear'] || !SIRENS.every(s => now.broken[s.id])) return
     now.broken.fright = now.broken['prison-open'] = now.broken['prison-key'] = 1

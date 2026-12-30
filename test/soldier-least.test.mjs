@@ -34,7 +34,7 @@ function slaughter(force, players = 1, slow = 0) {
 test('however good he is, a fight lasts its two minutes, and one that is older ends with its last man', () => {
   for (const players of [1,2,4]) for (const seed of [1,2,3]) {
     const f = slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:LEAST},players)
-    assert.ok(f.time >= LEAST-WARN-1 && f.time < LEAST+2*WARN,`${f.time.toFixed(0)} s`)
+    assert.ok(f.time >= LEAST-WARN-1 && f.time < LEAST*WARN,`${f.time.toFixed(0)} s`)
     assert.ok(f.most <= 8 && f.battle.extra >= 3)
   }
   // Slow about it he gets fewer of them, and nobody new once it is late.
@@ -94,6 +94,17 @@ test('done too soon the enemy comes to win it back, under the same clock; one wh
   late.state.clear = true
   late.run(1)
   assert.ok(late.d.now.at === 1 && !late.calls.length)
+})
+test('nobody comes while those who ran away are still about, and it never waits for them for ever', () => {
+  const beats = () => [{kind:'clear',place:'a',goal:'a',wake:{goal:'b',force:{waves:1,shooters:1,skill:1}}},{kind:'talk',lines:[['Vy','x']]}]
+  const s = stage(beats()); s.state.clear = true; s.d.now.astir = true
+  s.run(40)
+  assert.ok(!s.calls.length && s.d.now.at === 0 && s.d.beat.goal === 'a')
+  s.d.now.astir = false; s.run(1)
+  assert.ok(s.calls.length === 1 && s.d.beat.goal === 'b')
+  const long = stage(beats()); long.state.clear = true; long.d.now.astir = true
+  long.run(LEAST)
+  assert.ok(long.d.now.at > 0 && !long.calls.length)
 })
 
 test('once the thing is done and only men are left the goal says so, no more of them come and the clock stands', () => {
