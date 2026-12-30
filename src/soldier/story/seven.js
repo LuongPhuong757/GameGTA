@@ -46,7 +46,7 @@ const X = ['Cắt','Dấu X trên bản đồ: đỏ là bê tông, phải có T
 
 // Somebody's own car, by the kerb on the way (traces.js): his men had their
 // orders. Told as they come by, `share` of the way behind them.
-const BY = (share, more) => [[share,['Cắt','Đèn xe còn sáng. Ghế sau xếp năm cái chăn.',{khoi:'free',...more}]]]
+const BY = (share, more) => [[share,['Cắt','Xe của bác tài đây. ...Năm cái chăn, chưa ai kịp đắp.',{khoi:'free',...more}]]]
 
 // The tank, in its lane or on the plaza; led by the colonel, or alone.
 const LANE = [['Cắt','Tia đỏ là nó đang ngắm. Hai giây: nấp sau tường đất, hoặc chạy ra khỏi vòng.'],['Cắt','Ba quả tên lửa. Bắn xong là đổi chỗ nấp.']]

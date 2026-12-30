@@ -51,7 +51,8 @@ test('of the dead nothing is said as of the living, and nothing for who begins i
   assert.ok(!told(3,ALIVE).some(t => /đắp áo/.test(t)))
   assert.ok(told(4,DEAD).every(t => !/cần Lâm sống/.test(t)))
   assert.ok(told(4,ALIVE).every(t => !/cần Hà sống/.test(t)))
-  for (const [facts,yes,no] of [[{...DEAD,ha:'dead'},/Hà nằm lại/,/Lâm|Hà lên/],[{...DEAD,ha:'alive'},/Hà lên thuyền/,/Lâm|nằm lại/],[{held:'lam',lam:'dead'},/Lâm nằm lại/,/lên thuyền|Hà/],[ALIVE,/Lâm lên thuyền/,/nằm lại|Hà/]]) {
+  // Who lives was told at the end of 6 (story/coda.js): not a word of him here.
+  for (const [facts,yes,no] of [[{...DEAD,ha:'dead'},/dưới tay Hà/,/Lâm/],[{...DEAD,ha:'alive'},/Thầy tôi/,/Lâm|Hà/],[{held:'lam',lam:'dead'},/vào tay Lâm/,/Hà/],[ALIVE,/Thầy tôi/,/Lâm|Hà/]]) {
     const all = told(7,facts).join(' ')
     assert.match(all,yes)
     assert.doesNotMatch(all,no)
@@ -71,7 +72,7 @@ test('it begins of itself for whoever begins the chapter, and is offered in the 
   assert.equal(due({begun:false,asked:'0'}),null)
 })
 
-test('the chapter, which has no line of its own yet, does not silence the film', () => {
+test('the chapter, which has no line of its own yet, silences neither the film nor its end', () => {
   const src = readFileSync(new URL('../src/soldier/index.js',import.meta.url),'utf8')
-  assert.match(src,/!now\.line && speech\.busy && !film\?\.on\) speech\.stop\(\)/)
+  assert.match(src,/!now\.line && speech\.busy && !film\?\.on && !coda\?\.on && !last\?\.on\) speech\.stop\(\)/)
 })

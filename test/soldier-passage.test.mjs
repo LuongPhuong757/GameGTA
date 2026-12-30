@@ -3,7 +3,7 @@
 // and that nothing unsettled counts as lost.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {EARNS,PICTURES,costs,passage,shapeOf} from '../src/soldier/story/passage.js'
+import {ASKS,EARNS,PICTURES,costs,passage,shapeOf} from '../src/soldier/story/passage.js'
 import {ENOUGH,fates} from '../src/soldier/story/ten.js'
 
 // Every way through the ten chapters as far as it counts here: [facts, how
@@ -28,8 +28,7 @@ test('no one shape makes up much more than a third, whatever ending or how much 
     assert.ok(most <= (set === 'all' ? .25 : .37),set+' '+most.toFixed(2)+' '+JSON.stringify(m))
   }
   const shapes = Object.keys(sets.all)
-  for (let k = 0; k <= PICTURES; k++) assert.ok(shapes.some(s => s.startsWith(k+'+')),k+' pictures')
-  for (const word of ['+0','+1','bare','half','full']) assert.ok(shapes.some(s => s.includes(word)),word)
+  for (const word of ['none ','car ','shelf ','car+shelf',...Object.keys(ASKS),'nobody','bare','half','full']) assert.ok(shapes.some(s => s.includes(word)),word)
 })
 
 test('it keeps to its measure, says nothing twice, and somebody always takes a picture down', () => {
@@ -38,8 +37,8 @@ test('it keeps to its measure, says nothing twice, and somebody always takes a p
     if (!(p.seconds >= 35 && p.seconds <= 85 && p.pictures.length <= PICTURES && p.hands[0] === 'vy' && p.hands.length <= 3)) assert.fail(why())
     const shown = costs(f).filter(c => p.pictures.includes(c.id) || c.id === p.asker?.id)
     if (shown.some(c => c.weight < EARNS) || new Set(shown.map(c => c.choice)).size !== shown.length || shown.length !== p.pictures.length+!!p.asker) assert.fail(why())
-    // With all ten chapters behind him there is always something.
-    if (!shown.length || !p.first) assert.fail(why())
+    // What is not there was told at the end of its chapter (coda.js).
+    if (!!shown.length !== !!p.first) assert.fail(why())
     if (p.first === 'pictures' && !p.pictures.length) assert.fail(why())
   }
 })

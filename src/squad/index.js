@@ -326,7 +326,7 @@ export function createSquad(env) {
   function hear({who, data:m}) {
     const mate = mateOf(who), lead = who === host
     if (!mate) return
-    if (m.film) env.film()?.hear(who,m.film,lead)
+    if (m.film) (m.film.coda ? env.coda?.() : env.film())?.hear(who,m.film,lead)
     if (m.me && Array.isArray(m.me.p) && m.me.p.length === 12 && m.me.p.every(fine)) {
       mate.tell(m.me,now())
       if (lead) heard = now()

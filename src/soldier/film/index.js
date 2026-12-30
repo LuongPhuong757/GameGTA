@@ -28,8 +28,10 @@ import {createStage,still} from './stage.js'
 import {cues} from './sounds.js'
 import {opening} from './opening.js'
 import {due,partAt,plan} from './plan.js'
+import {FORCE,HELD} from './keys.js'
 
-export const HELD = .6, FORCE = 1.6, OFFER = 9
+export {FORCE,HELD}
+export const OFFER = 9
 // How long the lead's next chapter waits for the pages that still load.
 export const PATIENT = 25
 const smooth = (a, b, v) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }

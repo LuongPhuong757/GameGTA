@@ -120,13 +120,13 @@ export function createTraces(ctx, list) {
       sign.rotation.x = -.5
       sign.userData.dynamic = true
       root.add(sign)
-      // One of the city's own small cars, its lamps left on.
+      // One of the city's own small cars; its lamps have gone out (coda.js).
       ctx.kit?.then(kit => {
         if (!kit?.meshes.hatch) return
         const m = one.car = copies(ctx,'Story trace car',vehicleGeometry(kit,'hatch',0),kit.vehiclePaint ??= vehiclePaint(ctx,kit),1,['coat','travel','movement'])
         root.updateMatrixWorld(true)
         m.setMatrixAt(0,root.matrixWorld)
-        m.geometry.attributes.coat.setXYZW(0,.62,.60,.52,1)
+        m.geometry.attributes.coat.setXYZW(0,.62,.60,.52,.2)
       })
     }
     root.visible = false
