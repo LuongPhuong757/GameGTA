@@ -19,8 +19,10 @@ export const CAST = {
 // brother before she knows him; the voice on the enemy's radio is the colonel's.
 export const SAME = {'Vy (băng ghi)':'Vy','Giọng trên sóng':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy','Giọng cười':'Kền','Giọng trầm':'Vạc','Giọng con gái':'Nhạn'}
 export const personOf = who => SAME[who] ?? who
-// Another of the same name: the colonel has more than one soldier.
-const OTHER = [['Lính Khôi','Đại tá không trả lời','Phạm Tuyên'],['Lính Khôi','Đúng ám hiệu','Phạm Tuyên'],['Lính Khôi','Xe đưa thư','Phạm Tuyên']]
+// Another of the same name: the colonel has more than one soldier; and the
+// voice in the dark at the end of the first film is the marksman's who lay
+// there that night, not the colonel's: nobody is to know him by ear so soon.
+const OTHER = [['Giọng lạ','Không để ai ở lại','Thanh Bình'],['Lính Khôi','Đại tá không trả lời','Phạm Tuyên'],['Lính Khôi','Đúng ám hiệu','Phạm Tuyên'],['Lính Khôi','Xe đưa thư','Phạm Tuyên']]
 export const voiceOf = (who, text = '') => starts(OTHER,who,text)?.[2] ?? CAST[personOf(who)] ?? null
 
 // How a mood is said: `tempo` 1 as it comes; `pitch` in semitones; `gain` in dB
@@ -76,7 +78,7 @@ export const MOOD = [
   ['Lâm','Tôi... vẫn đi được','weak'],['Lâm','Suỵt!','fear'],['Lâm','Sáng nay tôi không','fear'],['Lâm','Cổng kênh, chạy','fear'],['Lâm','Chúng tới kìa','fear'],['Lâm','Kẹt cứng','fear'],['Lâm','Lỡ chúng bắt','fear'],['Lâm','Tờ tin đó','sad'],['Lâm','Chỗ giấu tôi','soft'],['Cắt','Chưa. Đi đã','brisk'],['Vy','Cắt, anh bắn trúng Lâm','startled'],['Lâm','Cuốn sổ... khu','weak'],['Lâm','Sáu giờ... anh gọi','weak'],
   ['Vy','Lâm? ...Lâm!','startled'],['Vy','Là đạn của anh','grave'],['Vy','Là đạn của tổ','grave'],['Cắt','Trong túi anh ấy','sad'],['Vy','Chúng đang vây anh. Ra','grave'],['Vy','Ra lại cây cầu','grave'],['Vy','Chúng bịt đầu cầu rồi. Phá','grave'],
   ['Cắt','Tôi ra rồi','sad'],['Cắt','Cả tổ ra rồi','sad'],['Vy','Một mình','grave'],['Vy','Không có Lâm.','grave'],['Vy','Đến Bến du thuyền đi. Anh nợ','grave'],
-  ['Vy','Sáu giờ sáng rồi','grave'],['Vy','Không ai gọi','grave'],['Vy','Vừa lên thuyền','sad'],['Vy','Vừa lên xe','sad'],['Vy','Nó không bắt máy','sad'],
+  ['Vy','Sáu giờ sáng rồi','grave'],['Vy','Không ai gọi','grave'],['Vy','Chúng bắt lại Lâm','sad'],['Lâm','Anh Cắt uống','soft'],['Lâm','Chúng cần tôi','fear'],['Vy','Nó không bắt máy','sad'],
   ['Ông Tư','Năm, sáu. Tôi','glad'],['Vy','Cắt! Sáu người dân','startled'],['Vy','Bom tắt rồi','glad'],['Vy','Kìa, sau cổng','startled'],['Người lái thuyền','Bạn anh còn sống','glad'],['Vy','Nó chìm rồi','sad'],['Vy','Ông Tư đếm hai lần','sad'],['Cắt','Lâm thì tôi không','sad'],
   // The brother
   ['Giọng lính','Đội tìm kiếm đây','calm'],['Giọng lính','Đứng yên!','startled'],['Giọng lính','Chị Vy','soft'],['Giọng lính','Ngừng bắn','urgent'],['Vy','Út? Là em','startled'],['Vy','Khoan. Cho tôi nghe','startled'],

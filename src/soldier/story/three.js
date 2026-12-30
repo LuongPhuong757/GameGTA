@@ -67,14 +67,13 @@ export const three = {
       [null,'',null,{for:5}],
       ['Vy','Không ai gọi. ...Nghe đây. Chúng đang lùng bắt những người từng đo cùng Lâm.'],
       ['Vy','Chúng vừa áp giải một kỹ sư qua Bến du thuyền, ngay trước mặt anh.']]},
+    // How it went is seen before this (film/taken.js), unless he left it out.
     {kind:'talk',when:{...LAM,route:['river',null]},lines:[
-      ['Vy','Cắt, tin xấu. Thuyền bị chặn giữa sông, chúng bắt lại Lâm rồi. Tôi nhảy xuống nước mới thoát.'],
-      ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.'],
-      ['Vy','Vừa lên thuyền, anh ấy còn hỏi anh uống cà phê đặc hay loãng.']]},
+      ['Vy','Chúng bắt lại Lâm rồi, Cắt. Thuyền bị chặn, anh ấy bảo tôi nhảy trước.'],
+      ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
     {kind:'talk',when:{...LAM,route:'road'},lines:[
-      ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
-      ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
-      ['Vy','Vừa lên xe, anh ấy còn hỏi anh uống cà phê đặc hay loãng.']]},
+      ['Vy','Chúng bắt lại Lâm rồi, Cắt. Xe bị chặn, anh ấy bảo tôi chạy trước.'],
+      ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
     ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...DRUMS,...LAUGHS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     raid(0,'oil'),raid(1,'ammo'),raid(2,'aerial'),
 

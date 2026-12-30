@@ -94,3 +94,16 @@ export const BRIDGES = {
     ['Cắt','Tôi bảo mọi người ở lại. Đi ít người nhẹ chân hơn.',{ally:'alone'}],
     ['Cắt','Năm ngày trước Vy đọc cho tám triệu người đi. Một giờ nữa họ bắt cô đọc lần cuối.']]
 }
+
+// What is seen between the two pictures of such a film (taken.js), once and
+// under half a minute: how they were stopped. Told of again, in a word, by her
+// as the chapter begins, for whoever has left it out.
+export const BETWEEN = {
+  3:[
+    {id:'thuyen',when:{...LAM,route:['river',null]},least:14,after:6.4,lines:[
+      ['Lâm','Anh Cắt uống cà phê đặc hay loãng nhỉ?',null,{wait:2.4,there:true}],
+      ['Lâm','Chúng cần tôi, không cần cô. Nhảy đi, Vy!',null,{wait:2.1,there:true}]]},
+    {id:'xe',when:{...LAM,route:'road'},least:14,after:5.2,lines:[
+      ['Lâm','Anh Cắt uống cà phê đặc hay loãng nhỉ?',null,{wait:2.4,there:true}],
+      ['Lâm','Chúng cần tôi, không cần cô. Chạy đi, Vy!',null,{wait:2.5,there:true}]]}]
+}

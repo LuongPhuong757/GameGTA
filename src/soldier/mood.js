@@ -17,7 +17,7 @@ export const APART = [
   [1,/ba người dân sắp bị chở/,'tense'],
   [2,/Thoát khỏi Venice/,'sorrow'],
   [2,/Đến Bến du thuyền đi/,'sorrow'],
-  [3,/Không ai gọi\. \.\.\.Nghe đây|cà phê đặc hay loãng/,'sorrow'],
+  [3,/Không ai gọi\. \.\.\.Nghe đây|Chúng bắt lại Lâm rồi/,'sorrow'],
   // The one with the rifle turns out to be somebody's brother.
   [4,/Đứng yên! Khoan\.\.\. là anh à/,'tender'],
   [4,/Có ai đang huýt sáo sau dãy nhà|Tôi thấy một người bên máy/,'tense'],
