@@ -39,20 +39,19 @@ const WAYS = [
   ['Phố phía nam chỉ có rào gỗ thôi. Đừng phí TNT ở đại lộ, vòng xuống đó rồi húc thẳng.','Đại lộ chặn bằng bê tông. Phố phía nam thì chỉ có rào gỗ.'],
   ['Đại lộ chỉ có rào gỗ, bê tông chúng dồn hết sang hai bên. Đạp hết ga mà húc!','Bê tông dồn hết sang hai bên rồi. Giữa đại lộ chỉ là rào gỗ.'],
   ['Hai phố đều bê tông. Cổng công viên ngay bên phải chỉ có rào gỗ, cắt qua bãi cỏ mà đi.','Hai con phố đều bê tông. Còn cổng công viên chỉ là rào gỗ.']]
-const past = (k, when, lines) => ({kind:'go',timed:true,...k !== null && {roll:['way',k]},when,hounds:{n:1,men:2,at:[.45]},goal:k === null ? 'Chạy thẳng qua chốt trên đại lộ' : 'Tìm đường vượt chốt chặn',place:'qua',on:street(2650,88),within:22,
+const past = (k, when, lines) => ({kind:'go',timed:true,...k !== null && {roll:['way',k]},when,hounds:{n:1,men:2,at:[.45]},goal:k === null ? 'Chạy thẳng qua chốt trên đại lộ' : 'Tìm đường vượt chốt chặn (dấu X vàng: xe húc qua được)',place:'qua',on:street(2650,88),within:22,
   ...k !== null && {bar:{name:'chot-1',n:4,shields:1,at:[FIRST.x-7,FIRST.z,-19.2]},gift:{kind:'tnt',id:'seven-t',on:street(3070,92)}},lines})
-const X = ['Cắt','Dấu X trên bản đồ: đỏ là bê tông, phải có TNT. Vàng là rào gỗ, xe húc qua được.']
 
 // The tank, in its lane or on the plaza; led by the colonel, or alone.
-const LANE = [['Cắt','Tia đỏ là nó đang ngắm. Hai giây: nấp sau tường đất, hoặc chạy ra khỏi vòng.']]
-const PLAZA = [['Cắt','Nó cứ chạy vòng quanh đài phun nước. Đặt TNT trên đường nó đi, thêm một quả tên lửa là xong.']]
+const LANE = [['Cắt','Nó ngắm hai giây rồi mới bắn. Nấp sau tường đất!']]
+const PLAZA = [['Cắt','Nó cứ chạy vòng quanh đài phun nước. Đặt TNT trên đường nó đi là trúng.']]
 const tank = (k, when, force, lines) => ({kind:'break',save:true,cut:true,roll:['tank',k],when,goal:'Phá hủy xe tăng chặn đường đến phòng thu',what:k ? 'xe-b' : 'xe-7',gift:k ? {kind:'tnt',id:'seven-r',on:street(-198,-120)} : {kind:'rocket',id:'seven-r'},...force ? {force} : {wake:CREW},lines:[...lines,...k ? PLAZA : LANE]})
 // Driven past, it burns behind him.
 const BURNS = [null,'',null,{for:.4,sets:'lua'}]
 const GUARD = {waves:1,size:4,shields:1,shooters:2,skill:.94,roles:['captain','rush','medic']}
 // Alone it has only those who were asleep in the houses by it.
 const CREW = {goal:'Hạ toán lính của xe tăng',force:{waves:1,size:3,shooters:2,skill:.92,roles:['rush']},lines:[['Cắt','Giờ mới chịu ra à.']]}
-const HAIL = ['Khôi','Chào mừng đến phố nhà cô ấy. Bộ binh, theo xe tăng. Đừng để cậu ta tới gần cánh cửa.']
+const HAIL = ['Khôi','Phố nhà cô ấy đây, cậu đến muộn rồi. Bộ binh, giữ lấy cánh cửa.']
 const ALONE = ['Lính Khôi','Đại tá không trả lời... Cứ thấy gì động đậy là bắn!']
 
 // Where they look first for the bus, the set they left by it and its sheet; and
@@ -98,8 +97,8 @@ export const seven = {
 
     // The night of the flood, before anyone is after him: chapter 8 stands on it.
     {kind:'talk',hush:true,mood:'sorrow',lines:[
-      ['Cắt','Tôi từng bỏ người lại một lần. Đêm lụt, đèn bến tắt là về đủ, nên tôi cho thuyền đi.'],
-      ['Cắt','Còn thiếu Nhạn, đứa nhỏ nhất tổ. Chín ngày sau nó mới về. Tôi không hỏi một câu.'],
+      ['Cắt','Đêm lụt năm ngoái, tổ tôi chở dân ở bến số bốn. Đèn bến tắt là về đủ, nên tôi cho thuyền đi.'],
+      ['Cắt','Còn thiếu Nhạn, đứa nhỏ nhất, hay trèo cửa sổ. Chín ngày sau nó mới về. Tôi không hỏi một câu.'],
       [null,'',null,{for:1.6}]]},
 
     // By car, and not alone.
@@ -109,11 +108,11 @@ export const seven = {
     out(1,HURT,{n:1,men:2,at:[.45]},[[3700,101.2]],[LOST]),
     past(null,{brother:'friend'},[
       ['Em trai Vy','Anh Cắt, chốt đại lộ là người của em. Em dẹp khối bê tông rồi, cứ chạy thẳng!'],
-      ['Em trai Vy','Tìm chị Vy giúp em. Lần này em cõng chị, bảy tầng cũng được.']]),
+      ['Em trai Vy','Tìm chị Vy giúp em. Lần này đến lượt em cõng chị.']]),
     ...WAYS.flatMap(([a,b],k) => [
       ...ABOARD.map(([who,is]) => past(k,{brother:['bound','dead',null],...is},[[who,a]])),
       past(k,{brother:['bound','dead',null],...NONE,barge:'saved'},[['Ông cụ lái đò',b]]),
-      past(k,{brother:['bound','dead',null],...NONE,barge:['lost',null]},[['Cắt','Đại lộ bị chặn. Còn phố phía nam và cổng công viên bên phải. Phải tự dò thôi.'],X])]),
+      past(k,{brother:['bound','dead',null],...NONE,barge:['lost',null]},[['Cắt','Đại lộ bị chặn. Còn phố phía nam và cổng công viên bên phải. Phải tự dò thôi.']])]),
 
     // The colonel's eyes, or, with him hurt, whoever carries his orders.
     {kind:'post',save:true,cut:true,when:{khoi:LED},goal:'Phá ba máy liên lạc ở Trạm Công Viên',post:'q',gift:{kind:'grenade',id:'seven-g',on:street(2116,92)},lines:[
@@ -211,7 +210,7 @@ export const seven = {
       LISTED,
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.',{book:['read',null]}],
       ['Khôi','Ở với tôi. Cậu còn nửa cuốn sổ, tôi có một người. Nghĩ đi.',{book:'lost'}],
-      ['Khôi','Đêm nay tôi tắt đèn thành phố. Trong tối, người bị thương cũng ngang người khỏe.']]}
+      ['Khôi','Đêm nay tôi tắt đèn thành phố. Tối thì ai cũng mù như ai.']]}
   ]
 }
 // Of beats that are one another's versions each has a box of its own.

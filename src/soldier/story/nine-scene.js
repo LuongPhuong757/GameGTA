@@ -197,7 +197,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     // Their horns, far off in the north, till the headquarters is entered.
     if (broken.lure && beat?.post === 'h' && main.owner === 'foe' && (honk -= dt) <= 0) { honk = 1.6+Math.random()*4; far('horn',at.set(HORNS[0],FLOOR,HORNS[1]),70+Math.random()*20) }
     // He whom they run after is not Lâm.
-    if (beat?.quarry && battle.news?.head === 'Bám theo anh ấy') tell('Đuổi theo tên tham mưu','Hắn mặc đồ dân, ôm tờ giấy ghi chỗ giữ Vy',3.4)
+    if (beat?.quarry && battle.news?.head === 'Bám theo anh ấy') tell('Đuổi theo tên tham mưu','Hắn mặc đồ dân, ôm máy gọi pháo',3.4)
     // For what has fallen under his eyes there is something from the others.
     const down = OUTPOSTS.filter(s => broken[s.id]).map(s => s.id)
     if (seen && carrier && SUPPLY[facts.ally]) for (const id of down) if (!seen.includes(id) && id !== 'power') carrier.send(facts.ally,id)

@@ -36,7 +36,7 @@ export const SETTLED = {
     ['Hai người lái thuyền đã được cứu. Tàu đạn của chúng thì đi thoát.',{boatmen:'saved'}],
     ['Tàu đạn của chúng đã chìm. Hai người lái thuyền thì không cứu kịp.',{arms:'sunk'}]],
   4:[['Đã có cuốn sổ ghi số đo thật.',{book:'read'}],
-    ['Cuốn sổ bị đốt, chỉ còn nửa trang.',{book:'lost'}],
+    ['Cuốn sổ bị đốt, chỉ còn nửa cuốn.',{book:'lost'}],
     ['Em trai Vy là lính bên kia, nhưng đã đứng về phía ta.',{brother:'friend'}],
     ['Em trai Vy là lính bên kia, ta đã trói cậu ấy lại.',{brother:'bound'}],
     ['Em trai Vy là lính bên kia. Cậu ấy mất rồi.',{brother:'dead'}]],

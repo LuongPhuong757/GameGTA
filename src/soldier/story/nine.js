@@ -22,7 +22,7 @@ import {scene} from './nine-scene.js'
 
 // What burns behind the cabinet, from it: the corner of the tent, and what stands there.
 const TENT = [[-1.6,3.4],[3,3.2],[.6,4.6]]
-const BROTHER = 'Em trai Vy', BOAT = 'Người lái thuyền', FOLK = 'Bà con', ALL = ['rush','bomber','medic','captain']
+const BROTHER = 'Em trai Vy', BOAT = 'Người lái thuyền', FOLK = 'Người trên xe', ALL = ['rush','bomber','medic','captain']
 // Who can be asked at all: one saved, or never heard of because the chapter
 // is played by itself. Of Vy's brother nothing is said then.
 const THERE = {brother:['friend'],boatmen:['saved',null],folk:['saved',null]}, NOT = {brother:['bound','dead',null],boatmen:['lost'],folk:['lost']}
@@ -50,7 +50,7 @@ const QUARTERS = {
   fuel:{goal:'Cho nổ kho xăng để xe tăng nằm im',fell:COMPANY('Kho xăng xong rồi. Xe tăng nằm im, súng phóng của chúng cũng hết đạn.')},
   radar:{goal:'Phá đài liên lạc để chúng hết gọi được quân',fell:COMPANY('Đài tắt rồi. Chúng có gọi cũng không ai nghe, lính bắn tỉa cũng thôi.')},
   barracks:{goal:'Cho nổ kho súng ở doanh trại',how:['Cắt','Doanh trại đông lính nhất. Gài thuốc nổ vào kho súng rồi chạy, mười giây thôi.'],
-    fell:[['Cắt','Kho súng nổ rồi. Một phần ba bọn chúng giờ tay không, và hết khiên.'],['Khôi','Những người đó theo tôi mười năm, Cắt.']]}}
+    fell:[['Cắt','Kho súng nổ rồi. Một phần ba bọn chúng giờ tay không, và hết khiên.'],['Khôi','Những người đó theo tôi mười năm.']]}}
 const IDS = Object.keys(QUARTERS), rest = id => IDS.filter(k => k !== id)
 // Who comes to where the first of them fell; twice (`temper`), if there is
 // nothing left of the ledger to bargain for.
@@ -63,7 +63,7 @@ const first = id => ({kind:'break',save:true,when:{wing:id},post:id,what:id,goal
 // The other two at once, against the clock.
 const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện binh tới',radar:'Cho nổ kho xăng và doanh trại, trước khi viện binh tới',barracks:'Phá kho xăng và đài liên lạc, trước khi viện binh tới'}
 const both = (id, more) => ({kind:'break',save:true,when:{wing:id},what:rest(id),limit:[300,350],alone:1.4,goal:LEFT[id],
-  lines:[...QUARTERS[id].fell,['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
+  lines:[['Cắt','Đông người thì mỗi người một nơi. Trạm điện ở xa phía tây, thừa giờ hãy tới.']],
   open:[...rest(id).map(k => ({id:k,lines:QUARTERS[k].fell})),{id:'power',lines:[['Cắt','Đèn Tổng hành dinh tắt hết rồi! Khóa điện nhả ra, cổng tây đang mở.']]}],
   count:[[['Khôi','Bẻ từng ngón tay trước, rồi mới đến cánh tay. Bài đó tôi dạy.']]],...more})
 
@@ -122,11 +122,14 @@ export const nine = {
       {id:'radar',title:'Đài liên lạc',text:'Không ai gọi được viện binh, tháp canh hết bắn tỉa.'},
       {id:'barracks',title:'Doanh trại',text:'Mọi nơi khác bớt một phần ba lính, không còn khiên.'}]},
     ...IDS.map(first),
+    // What the forty were to him, before their caps are seen.
+    ...IDS.map(id => ({kind:'talk',hush:true,when:{wing:id},lines:[...QUARTERS[id].fell,
+      ['Khôi','Đêm lụt, bốn mươi lính của tôi không về. Không tờ báo nào đăng.'],['Cắt','Sao hồi đó thầy không nói?'],['Khôi','Có ai hỏi đâu, Cắt.']]})),
     both('fuel',{force:{waves:2,shooters:2,skill:1.02,shields:1,roles:['rush','medic']}}),
     both('radar',{}),
     both('barracks',{force:{waves:2,shooters:2,skill:1,roles:['rush','bomber']}}),
     {kind:'talk',when:{book:'read',deal:['fake','refused',null]},gift:{kind:'rocket',id:'nine-k'},lines:[
-      ['Khôi','Cuốn sổ đó vẫn đổi được cô ấy, Cắt. Thùng đồ gần chỗ cậu, coi như tôi đặt cọc.']]},
+      ['Khôi','Cuốn sổ đó vẫn đổi được cô ấy, Cắt. Lần cuối tôi hỏi.']]},
     // The way in, by who has come.
     {kind:'talk',when:{bombs:'clear'},gift:{kind:'tnt',id:'nine-b'},lines:[['Cắt','Còn thuốc nổ tháo từ mấy quả bom của chúng. Giờ trả lại chủ.']]},
     {kind:'go',save:true,when:{ally:'brother'},unless:'side',goal:'Vào Tổng hành dinh qua cổng tây',place:'west',on:WEST,within:3.4,patrol:2,sets:'side',lines:[
@@ -154,7 +157,7 @@ export const nine = {
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
     // On the wall of the tent beside it.
-    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Bốn mươi lính của ông ta chết đêm lụt. Không báo nào đăng.',{bombs:['lost',null]}],['Cắt','Đúng bốn mươi cái tên ghi ngoài đảo đêm lụt. Toàn là lính của ông ta.',{bombs:'clear'}],
+    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),
       // Why the lamp went out that night: his to tell, and before the tower.
       ['Khôi','Đêm đó điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu họ. Vẫn mất cả bốn mươi.'],SILENT(2)]},
     // Her voice, out of a loudspeaker: she is up the tower, and is only heard. What

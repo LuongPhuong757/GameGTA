@@ -150,7 +150,7 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
     assert.ok(run.every(b => !b.limit || Math.min(...[b.limit].flat()) >= 150),'no clock under two minutes and a half')
     assert.ok(run.filter(b => ['fight','break','clear'].includes(b.kind)).every(b => (b.force?.waves ?? 0)*(b.force?.size ?? 0) >= 4 || b.captors && (b.patrol || b.wake)))
     // Whoever is saved tells of the wall that chapter 6 needs.
-    assert.ok(free.lines.some(([,l]) => /tường nứt, dấu vàng/.test(l)))
+    assert.ok(free.lines.some(([,l]) => /đoạn tường nứt/.test(l)))
     assert.equal(run.filter(b => b.force).length,(bombs === 'lost' ? 6 : 5)-(off ? 0 : 1))
   }
 })

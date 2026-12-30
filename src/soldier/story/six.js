@@ -37,17 +37,17 @@ const HELD = [
 const SHUTTING = name => ({goal:'Giữ sân trong, đừng để chúng đưa '+name+' đi',force:{waves:1,size:4,shooters:3,skill:.98,shields:1,roles:['captain','rush']},lines:[
   ['Vy','Chúng cho một toán xuống dời '+name+' đi chỗ khác! Chặn chúng ngay trong sân!']]})
 const toCourt = (way, safe, {when, name, place:id}) => ({kind:'clear',save:true,roll:['way',way],when:{...when,safe},limit:[160,190],captors:5,shields:1,wake:SHUTTING(name),goal:'Vào sân trong, hạ bọn canh '+name,place:'court',on:castle(-1,14.4),bar:way ? YARD : PASS,gift:{kind:'tnt',id:'six-w-'+id+way+safe},lines:[
-  ...safe === 'open' ? [['Cắt','Lệnh này ký ba tháng sau đám tang của thầy tôi. Đúng nét chữ của thầy.'],['Vy','Vậy người trong quan tài là ai?']] : [],
+  ...safe === 'open' ? [['Cắt','Lệnh này đúng nét chữ thầy Khôi. Mà ngày ký là ba tháng sau đám tang.'],['Vy','Vậy người trong quan tài là ai?']] : [],
   way ? ['Vy','Sân nhỏ phía tây có một toán chặn. Lối chính thì trống... trống quá. Cẩn thận có bẫy.']
     : ['Vy','Lối chính quanh tháp có một toán chặn, có cả khiên. Sân nhỏ phía tây thì không ai canh.'],
-  ['Cắt','Còn đoạn tường nứt ở sân tây, dấu vàng. Một gói TNT là qua.']]})
+  ['Cắt','Còn đoạn tường nứt ở sân tây. Một gói TNT là qua.']]})
 
 // The northern court. The castle has been warned where the bombs on the island
 // went off: one wave more, and the time for it.
 const YARDS = [[['clear',null],2,[175,205]],['lost',3,[215,245]]].map(([bombs,waves,limit]) => ({kind:'fight',save:true,when:{bombs},duel:{at:'north',men:2,after:6},limit,goal:'Chiếm sân lâu đài trước khi cổng trong khóa',gift:{kind:'rocket',id:'six-c'+waves},force:{waves,size:5,shields:1,shooters:3,skill:1,roles:['captain','bomber','medic']},lines:[
   ['Vy','Tiếng nổ ngoài đảo vọng tới đây rồi, chúng gọi thêm một toán về giữ sân.',{bombs:'lost'}],
   ['Vy','Bẫy đấy! Trên tường phía bắc có hai tay súng! Nhanh lên, chúng đang khóa cổng trong.'],
-  ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.',{engineer:null}]]}))
+  ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, thuốc nổ là đổ.',{engineer:null}]]}))
 
 // Who that is who has the village to himself, before it matters.
 const WHOM = [['Cắt','Một tay súng mà giữ cả làng... Chỉ có Vạc.'],['Cắt','Tám năm ngồi cạnh tôi. Giờ anh ấy bắn cho bên kia.']]
@@ -208,7 +208,7 @@ export const six = {
       ['Cắt','"Ba mươi mét. Gió lặng. Trượt. Để lại súng lục."'],
       [null,'',null,{for:3}],
       // Said once in plain words: who it was, that he meant to miss, and what the pistol was for.
-      ['Cắt','Người bắn là anh ấy. Cố ý trượt. Để súng lại, đạn đầy, cho người ngã còn đường sống.'],
+      ['Cắt','Là anh ấy bắn. Cố tình trượt, rồi để lại khẩu súng đầy đạn.'],
       [null,'',null,{for:2}],
       ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"',{vac:'asked'}],
       ['Cắt','Sổ của anh ấy, dòng cuối: "Hai mươi lăm mét. Gió lặng. Theo lệnh."',{vac:'obeyed'}],
