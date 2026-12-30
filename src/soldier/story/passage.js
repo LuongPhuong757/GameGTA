@@ -129,7 +129,7 @@ export const HANDS = {
 // every day, or who has to ask it in his stead. Vy stands there, at the end.
 const HERE = {there:true}, SILENT = n => [null,'',null,{for:n}]
 const PARTING = [
-  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
+  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi muộn. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
   {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
   {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng đến số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
   {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]

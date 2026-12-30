@@ -76,7 +76,7 @@ test('chapter 8: one tape for each kind of trust', () => {
   for (const f of all) for (const t of [trust(f),null]) {
     const tape = eight.beats.find(b => b.place === 'radio' && b.kind === 'use').at.map(a => a[1]).filter(l => l[0] === 'Vy (băng ghi)' && met(l[2],{...f,trust:t}))
     assert.equal(tape.length,1,why(f))
-    assert.equal(/Tôi biết anh sẽ tới/.test(tape[0][1]),!['wary','gone'].includes(t) || f.deal === 'real',why(f))
+    assert.equal(/Tôi biết anh sẽ đến/.test(tape[0][1]),!['wary','gone'].includes(t) || f.deal === 'real',why(f))
   }
 })
 
@@ -144,7 +144,7 @@ test('chapter 10 begins with what came of the microphone; of who has not been as
   assert.deepEqual([fates({mic:'off'}).sought,fates({mic:'on'}).sought,fates({}).sought],[['người ở cả một dãy nhà'],[],[]])
 })
 
-const REASONS = [/lúc tôi đang xin anh đừng bắn/,/Tôi dặn anh coi chừng Lâm/,/Anh tắt\.$/m,/Anh bỏ Lâm nằm đó/]
+const REASONS = [/lúc tôi đang xin anh đừng bắn/,/Tôi đã dặn anh cẩn thận/,/Anh tắt\.$/m,/Anh bỏ Lâm nằm đó/]
 test('chapter 10 over every mixture: trust, the last vote, the ending, the card and the last word agree', () => {
   const ends = new Map(), reasons = new Set()
   for (const f of all) for (const air of ['all','hide']) for (const reach of ['far','near']) {

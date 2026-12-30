@@ -57,7 +57,7 @@ test('he trusts her only after he has seen the meter himself: until then she has
   const name = said.findIndex(([who,text]) => who === 'Vy' && /tên Vy/.test(text))
   assert.ok(name > 0 && said.slice(0,name).every(([who]) => who !== 'Vy'))
   assert.ok(one.beats.slice(0,meter).every(b => (b.lines ?? []).every(([,text]) => !/là Cắt|tên Vy/.test(text))))
-  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự tới/)
+  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự đến/)
   assert.ok(one.beats[0].lines.some(([who,text]) => who === 'Cắt' && /đọc tin khí độc/.test(text)))
 })
 // Not those said only when several play.

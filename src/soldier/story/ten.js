@@ -163,9 +163,9 @@ const beats = [
     ['Cắt','Còn tờ báo cáo? Sao lại là tổ tôi ký?'],
     ['Khôi','Vì các cậu không bao giờ hỏi. Tôi dạy các cậu thế mà.'],
     ['Khôi','Đêm lụt, điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu bốn mươi lính. Mất cả bốn mươi.'],
-    ['Khôi','Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
-    ['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}],
-    ['Khôi','Không ai hỏi đến họ. Chỉ Hoàn Cầu nuôi vợ con họ, rồi đòi một thành phố.']]},
+    ['Khôi','Không ai hỏi đến họ. Chỉ Hoàn Cầu nuôi vợ con họ, rồi đòi một thành phố.'],
+    ['Khôi','Đèn là tôi tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
+    ['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]]},
 
   // The two votes.
   {kind:'choose',id:'colonel',save:true,goal:'Quyết định số phận của Khôi',lines:[['Vy','Còn mười phút là hết giờ, Cắt. Anh quyết đi.']],options:[
