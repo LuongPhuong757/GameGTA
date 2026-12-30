@@ -52,10 +52,13 @@ function stage(chapter = one, random = undefined) {
   return {director,log,squad,state,run}
 }
 
-test('she gives her name before anything is asked of him, and says at the first meter what she is', () => {
-  const [talk] = one.beats, at = l => talk.lines.findIndex(([who,text]) => who === l[0] && l[1].test(text)), meter = one.beats.find(b => b.kind === 'use' && b.place === 'meter')
-  assert.ok(at(['Cắt',/là ai/]) > 0 && at(['Vy',/tôi là Vy/]) === at(['Cắt',/là ai/])+1)
-  assert.match(meter.lines.at(-1)[1],/Tôi đọc bản tin/)
+test('he trusts her only after he has seen the meter himself: until then she has no name, and he knows her voice', () => {
+  const meter = one.beats.findIndex(b => b.kind === 'use' && b.place === 'meter'), said = one.beats.slice(0,meter+1).flatMap(b => b.lines ?? [])
+  const name = said.findIndex(([who,text]) => who === 'Vy' && /tên Vy/.test(text))
+  assert.ok(name > 0 && said.slice(0,name).every(([who]) => who !== 'Vy'))
+  assert.ok(one.beats.slice(0,meter).every(b => (b.lines ?? []).every(([,text]) => !/là Cắt|tên Vy/.test(text))))
+  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự tới/)
+  assert.ok(one.beats[0].lines.some(([who,text]) => who === 'Cắt' && /đọc tin khí độc/.test(text)))
 })
 // Not those said only when several play.
 const alone = l => !l[2]?.many
