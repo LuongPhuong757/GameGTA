@@ -29,7 +29,8 @@ export function createMirror(ctx, kit) {
     stage = {figure,scene,target,eye,bytes:new Uint8Array(WIDE*HIGH*2)}
   }
   let asked = 0
-  // `then`: once more when another character has come, who was not here yet.
+  // `then`: once more when another character has come, who was not here yet;
+  // whether there is one to be waited for.
   function show(look, then = null) {
     if (!renderer || ctx.lost) return
     if (!stage) build()
@@ -57,6 +58,8 @@ export function createMirror(ctx, kit) {
     renderer.setRenderTarget(before)
     renderer.setClearColor(was,alpha)
     renderer.autoClear = clear
+    return !!late
   }
-  return {canvas,show}
+  // For a while there is nothing to be drawn: its picture's memory goes back.
+  return {canvas,show,rest() { stage?.target.dispose() }}
 }

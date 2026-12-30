@@ -173,7 +173,7 @@ test('whatever came before and whatever is chosen: one riddle, one choice, each 
   const seen = {}
   for (const facts of [{},kept,lost]) for (const wish of ['real','fake','refused']) for (const dull of [false,true]) for (const dice of [.1,.9]) {
     const {been,now,told} = play(facts,wish,dull,dice), n = f => been.filter(f).length
-    assert.ok(been.length >= 11 && been.length <= 24,been.length+' beats')
+    assert.ok(been.length >= 11 && been.length <= 29,been.length+' beats')
     assert.deepEqual([n(b => b.kind === 'solve'),n(b => b.kind === 'choose'),n(b => b.kind === 'hold'),n(b => b.kind === 'post')],[1,1,0,+(wish === 'refused')])
     assert.deepEqual([now.facts.deal,now.facts.grid],[wish,dull ? 'dark' : 'lit'])
     assert.equal(now.facts.proof ?? 0,Math.max(0,(facts.proof ?? 0)+(dull ? 0 : 1)-(wish === 'real' ? 1 : 0)))

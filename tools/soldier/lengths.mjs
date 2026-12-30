@@ -34,7 +34,8 @@ const RIDDLE = {radio:[0,60,75],cipher:[0,60,85,100],locks:[0,60,80],bomb:[0,45,
 // Those who watch and are not to be woken, by the team; a house: the way
 // there, and what each of its rooms takes besides the men.
 const GUARD = 12, INDOORS = 60, CORNER = 5
-const CELL = 16, TNT = 12, BOSS = [0,45,60,75], TANK = 70
+// Khôi's parts, and those of the three of the old squad, by their chapter.
+const CELL = 16, TNT = 12, BOSS = [0,45,60,75], RIVAL = {3:[0,55,65],6:[0,60,60],8:[0,55,60]}, TANK = 70
 
 const man = n => FIND+100*hardyOf(n)/HIT
 const team = (n, size, shields = 0) => size*man(n)+shields*PLATE
@@ -80,7 +81,7 @@ export function lengths(number) {
       else if (b.kind === 'use') work = travel+b.time
       else if (b.kind === 'fight') work = fight+extra
       else if (b.kind === 'hold') work = travel+fight
-      else if (b.kind === 'boss') work = BOSS[b.phase]
+      else if (b.kind === 'boss') work = (RIVAL[number] ?? BOSS)[b.phase]
       else if (b.kind === 'chase') { const {who,least = .85,way} = b.quarry, fast = who === 'boat' || who === 'car'; work = road(way).long*(fast ? .7 : least)/(who === 'boat' ? 14 : who === 'car' ? 24 : pace(12)); end = way.at(-1) }
       // A team that waits there (summit.js), and those who join in as it falls: the
       // least of them, with no one left alive behind him.

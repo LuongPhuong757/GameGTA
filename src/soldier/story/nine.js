@@ -79,6 +79,11 @@ export const nine = {
     {kind:'talk',when:{deal:'fake'},lines:[['Khôi','Cậu đưa tôi đồ giả. Đêm nay không ai ở đây bắt tù binh đâu.']]},
     {kind:'talk',when:{deal:'refused'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.']]},
     {kind:'talk',when:{grid:'dark'},lines:[['Cắt','Cả thành phố còn tối, chỉ chỗ ông ta sáng đèn. Khỏi cần bản đồ.']]},
+    // Nhạn, as it went at the station.
+    {kind:'talk',cut:true,when:{nhan:'lost'},lines:[['Cắt','Có người tìm thấy Nhạn sau trạm điện. Cách chỗ tôi đứng mười bước.'],SILENT(5)]},
+    {kind:'talk',when:{nhan:'home'},gift:{kind:'flash',id:'nine-nhan'},lines:[
+      ['Nhạn','Em để lại một thùng cho anh. Em vào trước, bằng cửa sổ.'],['Cắt','Đừng đi một mình.'],['Nhạn','Thế thì anh đi nhanh lên.']]},
+    {kind:'talk',when:{vac:'asked'},lines:[['Cắt','Sổ của Vạc ghi cả cự ly từng tháp canh ở đây. Anh ấy đo sẵn cho tôi rồi.']]},
     {kind:'talk',when:{tape:'kept'},gift:{kind:'rocket',id:'nine-tape'},lines:[
       ['Vy (băng ghi)','"Tổng hành dinh có ba chỗ mềm: kho xăng, đài liên lạc, doanh trại. Đánh mấy chỗ đó trước."'],POSTS]},
     {kind:'talk',when:{tape:['lost',null]},lines:[['Cắt','Quanh đó có kho xăng, đài liên lạc và doanh trại. Phá chúng trước, rồi mới vào trong.'],POSTS]},

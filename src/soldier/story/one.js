@@ -36,7 +36,8 @@ export const one = {
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
       ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
-      ['Vy','Không. Nhưng họ vẫn đang đi quanh đây.']]},
+      ['Vy','Không. Nhưng họ vẫn đang đi quanh đây.']],
+      at:[[.45,['Cắt','Ba người trong tổ đi chuyến xe trước. Gọi mãi không ai trả lời.']]]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],['Vy','Bản tin bảo cả thành phố phải đi... là tôi đọc đấy.']]},
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy thì có thể hỏng. Số đo cả tháng nằm trong tủ lưu ở phố bên, chúng đang tới dọn nó đi. Tới đó trước!']]},
@@ -95,12 +96,14 @@ export const one = {
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
     {kind:'go',save:true,patrol:2,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
       ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu... Giọng này sáng nào tôi cũng nghe. Là Lâm!'],
-      ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']]},
-    {kind:'use',timed:true,goal:'Bật cột phát sóng',place:'fuse',time:4},
+      ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']],
+      // What there is of home, before anyone of it is met.
+      hush:true,at:[[.2,['Cắt','Ở nhà, mũ ai nấy treo sau cửa. Có cái lúc nào cũng đầy vụn bánh mì.']],[.22,['Cắt','Cả bọn này một thầy dạy, lớn lên dưới một mái nhà.',{many:'yes'}]]]},
+    {kind:'use',timed:true,goal:'Bật cột phát sóng',place:'fuse',time:4,lines:[['Cắt','Ở nhà, ai về sau cùng thì tắt đèn. Lần này chắc là tôi.'],['Vy','Vậy tôi để đèn cho anh.']]},
     {kind:'clear',save:true,timed:true,patrol:1,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},lines:[
       ['Vy','Có điện rồi. Vài tên đang giữ chân cột, hạ chúng đi. Cạnh đó có thùng tên lửa của chúng.']]},
     {kind:'use',save:true,timed:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
-      ['Lâm','...số đo là giả... tôi giữ bản gốc... tôi ở khu Venice... họ đang gõ từng cửa...']]},
+      ['Lâm','...số đo là giả! Bản gốc tôi giữ, ở khu Venice... họ gõ cửa nhà bên rồi... họ tới...']]},
 
     // And away: by the way down to the trains, or through those who come.
     {kind:'go',save:true,cut:true,roll:['away',0],limit:[150,180],goal:'Xuống ga tàu điện trước khi bị vây',place:'switch',prop:'lock',far:[60,74],within:3,force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[

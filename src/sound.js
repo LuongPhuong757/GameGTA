@@ -87,7 +87,7 @@ export function createSound({act = null} = {}) {
   // once it is not; and its phrases, fetched the first time it is chosen.
   let chosen = false, until = 0, scoring = null, notes = null
   const playsScore = () => chosen && on.music && !still
-  // `still`: no score, for something quieter plays (soldier/calm.js); `far`:
+  // `still`: no score, for something quieter plays (soldier/score.js); `far`:
   // the city hardly heard, as in a film.
   let still = false, far = false
   const CITY = .22

@@ -1,18 +1,22 @@
 // What chapter 6 has besides its fights: the marksmen who have to be beaten
-// one by one (snipers.js; a beat's `duel` {at, men, after}), what is laid on
+// one by one (snipers.js; a beat's `duel` {at, men, after}), Vạc in the village
+// (vac.js, rival.js), what is laid on
 // the way (traps.js), Khôi on his balcony, and the shot that Lâm, or Hà, steps
 // into.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createGlints,createSnipers} from './snipers.js'
 import {createTraps} from './traps.js'
-import {BALCONY,BRIDGE,PASS,TRAPS,VILLAGE,WALLS,YARD,castle} from './castle.js'
+import {createRival} from './rival.js'
+import {vacSpec} from './vac.js'
+import {BALCONY,BRIDGE,PASS,TRAPS,VAC,VILLAGE,WALLS,YARD,castle} from './castle.js'
 
 const PERCHES = {village:VILLAGE,bridge:BRIDGE,north:WALLS.north,south:WALLS.south}
 // How many there are for so many players: one more for every two besides.
 export const hunters = (men, squad) => men+Math.floor((squad-1)/2)
 
-export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wrecks, spoil}) {
+export function scene(env) {
+  const {ctx, kit, arms, foes, motor, marks, say, battle, crew, wrecks, spoil} = env, vac = createRival(env,vacSpec(ctx,VAC))
   const khoi = createKhoi(ctx,kit,BALCONY), eye = new T.Vector3(), way = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let beat = -1, now = null
   const snipers = createSnipers({foes,crew,say,tell:line => now?.queue.push(['Vy',line])}), glint = createGlints(ctx,foes)
@@ -27,7 +31,8 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wr
       const d = b?.duel
       now.note = ''
       if (d) {
-        const men = hunters(d.men,crew.list.length)
+        // One less of them where Vạc has seen to it.
+        const men = Math.max(0,hunters(d.men,crew.list.length)-(d.at === 'south' && now.facts.vac === 'asked' ? 1 : 0))
         snipers.begin({name:d.at,perches:PERCHES[d.at],men,after:d.after,skill:d.skill},now,left => fallen(b,left))
         if (b.kind === 'clear') { now.note = count(snipers.left); if (!snipers.left) battle.prowl?.cleared.add(b.place) }
       } else snipers.end()
@@ -37,7 +42,7 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wr
       // What he let fall as he went over the rail.
       if (b?.scene === 'won') spoil('awm')
     }
-    if (b?.scene === 'khoi') khoi.show()
+    if (b?.scene === 'khoi' || b?.scene === 'order') khoi.show()
     else if (khoi.state === 'here') khoi.leave()
     if (b?.scene === 'shot') shoot()
   }
@@ -58,9 +63,10 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wr
     say('distant',.9,0)
     say('hurt')
   }
-  return {khoi,snipers,traps,
+  return {khoi,snipers,traps,boss:vac.boss,rival:vac,
     step(dt, state, story) {
       now = state
+      if (!foes.following) { vac.step(dt,now,story); vac.show(dt) }
       if (now.at !== beat) { beat = now.at; enter(story.beat,story) }
       if (!foes.following) snipers.step(dt)
       traps.step(dt,now,!foes.following)
@@ -74,7 +80,8 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wr
       khoi.step(dt,motor.position)
     },
     // Where another machine has the men: only what is to be seen.
-    watch(dt, told, state, story) { this.step(dt,state,story) },
+    pack:() => vac.pack(),
+    watch(dt, told, state, story) { this.step(dt,state,story); vac.watch(dt,told) },
     reset(state) {
       beat = -1
       now = state ?? now
@@ -82,5 +89,6 @@ export function scene({ctx, kit, arms, foes, motor, marks, say, battle, crew, wr
       snipers.end()
       traps.reset()
       khoi.leave(true)
+      vac.reset()
     }}
 }

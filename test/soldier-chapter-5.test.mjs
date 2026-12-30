@@ -303,7 +303,7 @@ test('those who are dead say nothing in it: the brother, and whoever was not got
     assert.equal(beats(b => b.tune && met(b.when,facts)).length,brother === 'friend' ? 1 : 0)
     for (const [name,there] of [['Kỹ sư Hà',engineer === 'radio' && held === 'lam'],['Kỹ sư Nguyệt',engineer === 'radio' && held === 'ha'],['Kỹ sư Tín',engineer === 'power']]) assert.equal(who.has(name),there,name)
     // Of either of the two something is told before the choice, by someone who still talks.
-    const told = beats(b => b.place === 'shore').flatMap(b => b.at.map(a => a[1])).filter(l => met(l[2],facts))
+    const told = beats(b => b.place === 'shore').flatMap(b => b.at.map(a => a[1])).filter(l => /^(Hà|Nguyệt|Còn Tín) /.test(l[1]) && met(l[2],facts))
     assert.equal(new Set(told.map(l => l[1])).size,2)
     assert.ok(told.every(l => l[0] === (brother === 'dead' ? 'Cắt' : 'Vy')))
   }

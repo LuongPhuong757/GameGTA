@@ -29,6 +29,7 @@
 import './radio.css'
 import { dial, nearest, signal, playable, perHour, band, country, allowed } from './stations.js'
 import { grain } from './grain.js'
+import { power as switched } from './aside.js'
 
 const key = 'swing-radio'
 const read = () => { try { return localStorage.getItem(key) } catch { return null } }
@@ -56,8 +57,9 @@ const at = value => (value-band.low)/(band.high-band.low)
 // `sound`, the game's (its context, and Music); `paused()`, whether the game
 // is; `hold(on)` pauses it or lets it go on; `music()`, Music on or off;
 // `keep(node, back)`, the menu's, which holds the radio over its backdrop
-// while paused (keep.js).
-export function radio({sound, paused, hold, music, keep}) {
+// while paused (keep.js); `aside`: the game has music of its own, and the
+// radio a switch of its own (aside.js).
+export function radio({sound, paused, hold, music:tune, keep, aside = false}) {
   // The stations, none where the radio is not offered, and the score.
   const list = allowed(country()) ? dial() : []
   const sources = [...list, SCORE]
@@ -74,7 +76,15 @@ export function radio({sound, paused, hold, music, keep}) {
   // Until when a station that has come in is still fading in.
   let fading = 0
 
-  const wanted = () => sound.music && !document.hidden
+  const own = aside ? switched() : null
+  const playing = () => sound.music && (!own || own.on)
+  function music() {
+    if (!own) return tune()
+    own.on = !playing()
+    if (own.on && !sound.music) tune()
+    else sync()
+  }
+  const wanted = () => playing() && !document.hidden
 
   // ---- What plays it ----
   function make() {
@@ -149,13 +159,14 @@ export function radio({sound, paused, hold, music, keep}) {
   }
   function stop() {
     clearTimeout(retry)
+    if (own) sound.soundtrack(false)
     release()
     chain?.off()
     show('off')
   }
 
   // ---- What it sounds like ----
-  // Still, while others are heard: a film, or talk (soldier/calm.js).
+  // Still, while others are heard: a film, or talk (soldier/score.js).
   let silent = false
   function hush(on) { if (silent !== !!on) { silent = !!on; mix(silent ? .12 : .8) } }
   function loud() {
@@ -246,7 +257,7 @@ export function radio({sound, paused, hold, music, keep}) {
   const knob = q('.radio-band'), glass = q('.radio-glass'), power = q('.radio-power')
 
   function paint() {
-    const on = sound.music, score = !!tuned.score, name = list.length ? 'Radio' : 'Music'
+    const on = playing(), score = !!tuned.score, name = list.length ? 'Radio' : 'Music'
     const look = !on ? 'off' : status === 'off' ? 'waiting' : status
     const between = !score && Math.abs(needle-tuned.mhz) > .05
     // The pill.
@@ -294,7 +305,7 @@ export function radio({sound, paused, hold, music, keep}) {
       if (station !== tuned) {
         tuned = station
         write(tuned.id)
-        if (sound.music && status !== 'off') play()
+        if (playing() && status !== 'off') play()
       }
       return paint()
     }
@@ -303,7 +314,7 @@ export function radio({sound, paused, hold, music, keep}) {
     if (station !== tuned) {
       tuned = station
       write(tuned.id)
-      if (sound.music && status !== 'off') play()
+      if (playing() && status !== 'off') play()
     }
     cancelAnimationFrame(sweep)
     moving = Math.abs(to-from) > .05
@@ -359,7 +370,7 @@ export function radio({sound, paused, hold, music, keep}) {
     if (!hit) return
     tune(sources.find(s => s.id === hit.dataset.station))
     // A preset turns the radio on, as a car radio's does.
-    if (!sound.music) music()
+    if (!playing()) music()
   })
   power.addEventListener('click',()=>music())
   onOff.addEventListener('click',e=>{
@@ -385,7 +396,7 @@ export function radio({sound, paused, hold, music, keep}) {
     dialog?.classList.toggle('radio-solo',solo)
     pill.setAttribute('aria-expanded','true')
     // Off, it comes on: the pill is how the radio is found again.
-    if (!sound.music) music()
+    if (!playing()) music()
     paint()
     if (focus) (tuner.querySelector('.radio-presets:not([hidden]) [aria-pressed="true"]') ?? power).focus()
   }
@@ -463,6 +474,8 @@ export function radio({sound, paused, hold, music, keep}) {
 
   paint()
   return {sync, hear, hush, show:reveal, toggle, get open(){ return opened }, get status(){ return status }, get station(){ return tuned.id },
+    // Whether it is to be heard, but for others who are.
+    get sounding(){ return playing() && (status === 'live' || status === 'tuning') },
     // Whether there are stations here, or the game's own score alone.
     get offered(){ return list.length > 0 }}
 }

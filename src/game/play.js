@@ -152,7 +152,7 @@ export function play(ctx,asset,first,soldier=null){
     const {x,y,z}=motor.position
     const {mode,age,hand,tension,impact}=motor.action
     return {t,scoreTime:t+ctx.scoreOffset,x,y,z,yaw:lens.yaw,wind:u.wind.value,foot:actor.feet.contact,
-      paused:state.paused,speed:mode==='ground'||mode==='land'||mode==='swim'?motor.runSpeed:motor.velocity.length(),
+      paused:state.paused||!!soldier?.squad.waiting,speed:mode==='ground'||mode==='land'||mode==='swim'?motor.runSpeed:motor.velocity.length(),
       mode,age,hand,tension,impact,vy:motor.velocity.y,act:actor.feet.act,peak:actor.pace.peak,
       corners:(motor.action.cornerLeft?1:0)|(motor.action.cornerRight?2:0),
       water:motor.action.water,splash:motor.action.splash,

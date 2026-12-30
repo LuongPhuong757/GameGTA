@@ -48,6 +48,11 @@ import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
 import {squadPanel} from './squad/panel.js'
+import {settle} from './radio/aside.js'
+import {withFilm} from './squad/replay.js'
+import {createHall,modeOf} from './squad/hall.js'
+import {createLobby} from './squad/lobby.js'
+import {trial} from './soldier/trial.js'
 
 // Over a home's wifi (scripts/serve.mjs --lan) the page has no secure address,
 // and the browser keeps this one thing back.
@@ -72,6 +77,13 @@ const enlisting=fighting?import('./soldier/index.js').then(async m=>({m,kit:awai
   console.warn('The soldier could not be loaded',error)
   return null
 }):null
+// The room of those who play together is there with the page: whoever comes by
+// its link waits, sees the others and is told what has happened while the city
+// loads (squad/lobby.js).
+const chapterNo=Math.ceil(Number(params.get('chapter')??1)),chapter=chapterNo>=1&&chapterNo<=10?chapterNo:1
+const hall=fighting&&!proof?createHall({mode:modeOf({endless:params.has('endless'),chapter,trial:trial.on})}):null
+const lobby=hall&&createLobby(hall,{number:chapter,endless:params.has('endless')})
+if(hall?.asked.length===4)hall.join(hall.asked)
 // The capture target can also run the real loop and menus, to test them step by step.
 const live=proof&&params.has('live')
 // The radio, the game's music (radio/index.js), loads once play begins;
@@ -124,6 +136,7 @@ function progress(value){
   dial.setAttribute('aria-valuenow',v)
   dial.style.setProperty('--fraction',v/100)
   percent.textContent=v+'%'
+  hall?.load(value)
 }
 // What the loading is at, in words, on its own line under the percentage,
 // set once a stage: it is read out too. It goes quiet once the graphics are
@@ -294,6 +307,8 @@ function realtime(ctx,game,wardrobe){
     prone(){if(!state.paused)soldier?.lower('prone')},
     toggleNight(){state.night=!state.night;sync()},
     togglePause(){
+      // Those who wait for the others have nothing to pause.
+      if(waiting()&&!state.paused)return
       // The course maker and a course's own cards hold the game until done.
       if(courses?.holds)return
       // Escape, B or a click outside the big map opened from the menu goes
@@ -432,10 +447,18 @@ function realtime(ctx,game,wardrobe){
   const dash=soldier?.dash()
   const mates=soldier?.mates(ctx.camera)
   soldier?.squad.begin()
+  // Before a room begins the city stands still behind its page.
+  const waiting=()=>!!soldier?.squad.waiting
+  if(soldier&&lobby){
+    lobby.city(soldier.squad)
+    let was=waiting()
+    hall.watch.add(()=>{const now=waiting();if(now===was)return;was=now;resume()})
+  }
   if(soldier){
     soldier.voice.play=play=>sound.effect((bell,out)=>play(bell,soldier.speech.under(bell,out)))
     soldier.voice.bell=()=>sound.enabled&&sound.on?sound.context:null
     soldier.voice.tunes=()=>sound.music
+    soldier.voice.radio=()=>!!radio?.sounding
     // Whether it may be heard yet: 'off', 'running', or not before a tap.
     soldier.voice.sound=()=>{if(!sound.on)return 'off';if(!sound.context)sound.start();return sound.context?.state??'none'}
   }
@@ -497,16 +520,19 @@ function realtime(ctx,game,wardrobe){
   }).catch(error=>console.warn('Could not load the action modes',error))
   // Without the radio, the game's own score is the music.
   let radio=null
-  if(!tuner)sound.soundtrack(true)
+  // The soldier has music of his own (soldier/score.js), and the radio is
+  // aside of it.
+  if(!tuner)sound.soundtrack(!soldier)
   else import('./radio/index.js').then(m=>{
-    radio=m.radio({sound,paused:()=>state.paused,
+    radio=m.radio({sound,paused:()=>state.paused||waiting(),
       hold(on){if(on!==state.paused)actions.togglePause()},
       music:()=>actions.toggleMusic(),
-      keep:(node,back)=>ui.menu.keep(node,back)})
+      keep:(node,back)=>ui.menu.keep(node,back),aside:!!soldier})
     // Where there are no stations, the pause menu's switch is the music's.
-    if(!radio.offered)ui.menu.rename?.('toggleMusic','Music')
+    if(!radio.offered&&!soldier)ui.menu.rename?.('toggleMusic','Music')
     sync()
-  }).catch(()=>{sound.soundtrack(true);sync()})
+  }).catch(()=>{if(!soldier)sound.soundtrack(true);sync()})
+  if(soldier)ui.menu.rename?.('toggleMusic','Nhạc')
   // The Character panel, offered to the pause menu: a person, an outfit or a
   // rope color applies at once, on the figure behind it.
   // The player's name, the leaderboard's, is its first section: changed
@@ -660,7 +686,8 @@ function realtime(ctx,game,wardrobe){
     make:()=>actions.maker()}},look:()=>actions.look(),resume}),'map')
   // Controls: every control, for the device in use first.
   ui.menu.offer(controlsPanel({device:()=>ui.device,sense,soldier:!!soldier}),'controls')
-  if(soldier){soldier.arms.sense=sense;ui.menu.sliders(withSpeech(speedRows(sense),soldier.speech))}
+  if(soldier){soldier.arms.sense=sense;ui.menu.sliders(withFilm(withSpeech(speedRows(sense),soldier.speech),{film:()=>soldier.film,
+    watch(){if(!soldier.film.watch())return false;resume();return true}}))}
   if(!proof)remember()
   // Courses players make: the maker, and a course a link brings, loaded the
   // first time either is wanted and never before.
@@ -753,7 +780,7 @@ function realtime(ctx,game,wardrobe){
       boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
     sound.update(game.listen())
     radio?.sync()
-    soldier?.hush(state.paused||document.hidden)
+    soldier?.hush(state.paused||document.hidden||waiting())
     if(__JELLY__)jelly?.sync(state.paused)
     pending=0;lastStep=prev=performance.now()
     refresh=true
@@ -764,19 +791,18 @@ function realtime(ctx,game,wardrobe){
     lastStep=prev=performance.now()
     pending=0
     pace.reset()
-    soldier?.hush(state.paused||document.hidden)
+    soldier?.hush(state.paused||document.hidden||waiting())
   })
   fit()
   sync()
   // Behind everything the city needs, and in nobody's way.
   soldier?.speech.load()
-  // Come by a friend's link: who he is, one press away from the game.
-  if(soldier?.squad.asks)page('crowd')
   function paint(now){
     if(lost)return
     const called=performance.now()
     requestAnimationFrame(paint)
     if(document.hidden)return
+    if(waiting()){lastStep=prev=Math.max(now,prev);pending=0;return}
     report?.turn()
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
@@ -859,8 +885,8 @@ function realtime(ctx,game,wardrobe){
       n++
       if(sound.enabled)sound.update(game.listen())
     }
-    // A film or talk: the radio and the score are still, and the city far off.
-    if(soldier){const {calm}=soldier.voice;radio?.hush(calm.on);sound.hush(calm.on,!!soldier.film?.on)}
+    // The radio is still but on a quiet way; in a film the city is far off.
+    if(soldier){const {on}=soldier.voice.score;radio?.hush(on);sound.hush(on,!!soldier.film?.on)}
     const {frame}=perf
     frame.step=perf.now()-began
     // Count new game frames. Fast displays may call paint several times per tick.
@@ -978,6 +1004,7 @@ function realtime(ctx,game,wardrobe){
 }
 
 // The sound, made with the page. Nothing of it plays before a key or tap.
+if(fighting)settle()
 const sound=createSound({act:name=>report?.act(name)})
 
 async function start(){
@@ -1142,7 +1169,7 @@ async function start(){
   const first=await joining
   if(!first&&wardrobe.person.look)wardrobe.cast('rook')
   const enlisted=await enlisting
-  const game=play(ctx,asset,first,enlisted?enlisted.m.createSoldier(ctx,enlisted.kit,{endless:params.has('endless'),chapter:params.get('chapter')??1}):null)
+  const game=play(ctx,asset,first,enlisted?enlisted.m.createSoldier(ctx,enlisted.kit,{endless:params.has('endless'),chapter:params.get('chapter')??1,hall}):null)
   // He starts on the street, not on the roof.
   if(game.soldier)ctx.summit=game.soldier.opening.at??enlisted.m.streetStart(game.soldier.opening.from?{...ctx.summit,position:[game.soldier.opening.from[0],0,game.soldier.opening.from[1]]}:ctx.summit,game.motor,ctx.u.sun?.value)
   // The outfit and rope color this browser chose, on before the first frame.

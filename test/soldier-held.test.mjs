@@ -79,7 +79,7 @@ test('Hà, taken in his stead, is in the castle and nowhere else; on the island 
       const from = said.findIndex(s => s[0] === 'Hà'), loose = played.find(b => b.scene === 'khoi')
       assert.ok(loose.place === 'ha' && from > said.findIndex(s => /Quan tài nhẹ/.test(s[1])),why)
       assert.ok(['alive','dead'].includes(end.ha) && (end.ha === 'alive') === (end.court === 'stay') && end.khoi === (end.ha === 'alive' ? 'free' : 'hurt'),why)
-      assert.ok(/thẻ mở phòng máy trên tháp Eiffel/.test(all) && /cô gái đọc tin/.test(all) && /bắn Lâm/.test(all),why)
+      assert.ok(/thẻ mở phòng máy tháp Eiffel/i.test(all) && /cô gái đọc tin/.test(all) && /bắn Lâm/.test(all),why)
     }
     // Dead she is only thought of.
     if (n > 6 && facts.ha !== 'alive') for (const [,text] of said) if (NAMED.ha.test(text)) { met_++; assert.ok(/bỏ cô ấy lại|cho Hà|Lâm, Hà/.test(text),text) }

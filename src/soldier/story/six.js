@@ -1,6 +1,6 @@
 // Chapter 6, "Đường lên núi" (see one.js and director.js for how a chapter is
-// written): a duel of marksmen (`duel`, six-scene.js) up through the Swiss
-// village and over the roofed bridge, past wires and mines, into the castle
+// written): Vạc, who was the squad's marksman, alone in the Swiss village
+// (vac.js), a duel with others of that trade (`duel`, six-scene.js) at the roofed bridge, past wires and mines, into the castle
 // on the water; a safe with two locks; and there the squad's old colonel, who
 // turns out to be alive. Lâm takes the bullet meant for Cắt, and he lives
 // only if they stay with him. Where Lâm was killed in chapter 2 (`held`,
@@ -21,14 +21,14 @@ const brother = 'Em trai Vy'
 const HELD = [
   {when:LAM,place:'lam',name:'Lâm',him:'anh ấy',fact:'lam',untie:[
     ['Khôi','Tôi cần cô gái đọc tin, không cần anh kỹ sư. Cậu ở đây càng lâu càng tốt.'],
-    ['Lâm','Cắt à? ...Ăn sáng chưa?'],
-    ['Lâm','Cầm lấy... thẻ mở phòng máy trên tháp Eiffel. Tôi giấu trong đế giày.']],
+    ['Lâm','Cắt? Đừng đứng đó... ông ta cố tình để anh vào đấy. Cắt dây mau lên!'],
+    ['Lâm','Thẻ mở phòng máy tháp Eiffel, trong đế giày tôi. Lấy đi, nhanh... có người đang ngắm xuống đây!']],
   dying:['Vy à... sáu giờ rồi. Hôm nay nước trong, gió nhẹ.','Ăn sáng... chưa...'],
   bind:[['Lâm','Anh vừa để lọt người đáng bắt nhất.'],['Cắt','Tôi bỏ người ở lại một lần rồi. Nằm yên.']]},
   {when:HA,place:'ha',name:'Hà',him:'cô ấy',fact:'ha',untie:[
     ['Khôi','Lâm thì cậu bắn giúp tôi rồi. Giờ tôi chỉ cần cô gái đọc tin. Cậu ở đây càng lâu càng tốt.'],
     ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.'],
-    ['Hà','Đây, thẻ mở phòng máy trên tháp Eiffel, cột phát ở đó tôi lắp. Đưa cho Vy, không phải cho anh.']],
+    ['Hà','Thẻ mở phòng máy tháp Eiffel, cho Vy, không phải cho anh. Nhanh lên... có người đang ngắm xuống đây!']],
   dying:['Số lẻ thứ ba... không phải ba...','Là...'],
   bind:[['Hà','Anh để ông ta thoát... vì tôi à?'],['Cắt','Tôi đã để một người chết ở Venice. Không có người thứ hai. Nằm yên.']]}]
 // To the inner court, by what the dice and the safe have come to.
@@ -48,9 +48,8 @@ const YARDS = [[['clear',null],2,[175,205]],['lost',3,[215,245]]].map(([bombs,wa
   ['Vy','Kỹ sư anh cứu ngoài đảo dặn: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.',{engineer:['power','radio']}],
   ['Vy','Tôi tìm ra bản vẽ cũ: sân tây có đoạn tường nứt, dấu vàng, thuốc nổ là đổ.',{engineer:null}]]}))
 
-// Who comes where he was done sooner than anyone would think (`wake`, director.js).
-const LOWER = {goal:'Hạ toán lính từ dưới dốc kéo lên',duel:null,force:{waves:1,size:4,shooters:3,skill:.95,roles:['rush','medic']},lines:[
-  ['Vy','Chưa xong đâu! Một toán từ dưới dốc đang kéo lên quảng trường!']]}
+// What Vạc says before he fires, by how far it is (vac.js).
+const CALLS = {20:['Vạc','Hai mươi mét. Khỏi cần đo gió.'],40:['Vạc','Bốn mươi mét. Gió lặng.'],60:['Vạc','Sáu mươi mét. Gió lặng.'],80:['Vạc','Tám mươi mét. Gió tạt nhẹ sang trái.'],100:['Vạc','Một trăm mét. Gió ba mét, từ hồ lên.']}
 
 export const six = {
   title:'Đường lên núi', number:6, left:'Còn 26 giờ', next:'Chương 7: Đường máu', post:'c', start:{position:[3700,-19.05,101.4],yaw:-Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
@@ -84,14 +83,32 @@ export const six = {
     {kind:'use',save:true,when:{family:['lost',null]},goal:'Lấy súng ngắm trong thùng',place:'hide',prop:'case',on:place(4106.4,-239,.13),time:2.5,within:3.2,lines:[
       ['Vy','Đầu làng có cái thùng của đội săn. Trong đó phải có súng ngắm, anh sẽ cần đấy.']]},
     {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[['Vy','Út, em huýt thế cả làng nghe đấy.',null,{for:4}],[brother,'Tại em sợ. Trên này cao như thang máy vậy.']]},
-    {kind:'clear',save:true,when:{brother:'friend'},scene:'gun',duel:{at:'village',men:5,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
-      [brother,'Anh Cắt, trên làng có sáu tay súng. Em tháo đạn của một tên rồi, còn năm.'],
-      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
-    {kind:'clear',save:true,when:{brother:['bound','dead',null]},scene:'gun',duel:{at:'village',men:6,after:5},patrol:1,wake:LOWER,goal:'Hạ lính bắn tỉa trong làng',place:'square',on:place(4109.5,-344,.14),lines:[
+    {kind:'talk',when:{brother:'friend'},lines:[
+      [brother,'Anh Cắt, làng trống trơn. Có mỗi một chú, áo khoác dài tới gót.'],
+      [brother,'Chú ấy thấy em... rồi quay súng đi chỗ khác.']]},
+    {kind:'talk',when:{brother:['bound','dead',null]},lines:[
       // Where he would have told them.
       [null,'',{brother:'dead'},{for:3.5}],['Vy','...Không có ai báo trước nữa. Để tôi tự đếm.',{brother:'dead'}],
-      ['Vy','Sáu tay súng trên mấy ban công, hai bên đường làng.'],
-      ['Vy','Thấy tia đỏ là hắn đang ngắm: nấp ngay. Mỗi tên giữ một chỗ: bắn xong hắn thụp xuống, rồi ló ra đúng chỗ cũ.']]},
+      ['Vy','Tôi đếm đi đếm lại rồi. Cả làng chỉ có đúng một tay súng.']]},
+    // Vạc, who sat beside him for eight years (rival.js, vac.js).
+    {kind:'boss',phase:1,save:true,scene:'gun',goal:'Đẩy Vạc khỏi các ban công',place:'square',on:place(4109.5,-344,.14),calls:CALLS,lines:[
+      ['Vạc','Nghe bước chân là biết cậu. Đứng đó thôi.'],
+      ['Cắt','...Vạc.'],
+      ['Vy','Ông ấy đọc to cự ly rồi mới bắn, bắn xong phải lên đạn. Đo theo đó mà tìm!']],
+      at:[[.3,['Vạc','Gương đấy. Trò này tôi dạy cậu rồi.']]]},
+    {kind:'boss',phase:2,save:true,timed:true,cut:true,goal:'Hạ Vạc',place:'square',on:place(4109.5,-344,.14),calls:CALLS,lines:[
+      ['Vạc','Thế thì xuống đường. Xem cậu tới gần được không.'],
+      ['Vy','Đứng xa khó trúng lắm. Mỗi lần ông ấy lên đạn, tiến thêm một chỗ nấp!']],
+      at:[[.5,['Vạc','Ai hỏi "tại sao" là cả tổ chết theo. Quên rồi à?']]]},
+    {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
+      [null,'',null,{for:2.2}],
+      ['Vạc','Tám năm ngồi cạnh nhau, giờ cậu mới bắn trúng tôi.'],
+      ['Cắt','Ai bảo anh ngồi đây, Vạc?'],
+      ['Vạc','Lệnh. Tôi không hỏi. Có lệnh nữa, tôi lại bắn cậu.']]},
+    {kind:'talk',rival:'gone',mood:'sorrow',lines:[
+      [null,'',null,{for:2}],
+      ['Vy','Anh để ông ấy đi à?'],
+      ['Cắt','Ông ấy dạy tôi thở.']]},
 
     {kind:'talk',when:{barge:'saved'},gift:{kind:'medkit',id:'six-d'},lines:[
       ['Người lái đò','Mười hai người chúng tôi góp cho anh túi cứu thương này, để dưới hiên.']]},
@@ -115,6 +132,10 @@ export const six = {
       stake:{name:'Két của chỉ huy',won:'Biết nơi chúng nhốt người, các chốt sau hiện trên bản đồ.',lost:'Phải tự đi tìm người, gặp thêm một toán, bản đồ để trống.',later:'chương 7, 8, 9'},lines:[
       ['Vy','Chúng định chở cái két này đi! Nó có hai ổ khóa đặt xa nhau, số của ổ này ghi ở ổ kia.']],
       fail:{facts:{safe:'shut'},lines:[['Cắt','Két tự khóa cứng rồi.'],['Vy','Bỏ đi. Tìm Lâm trước đã.',LAM],['Vy','Bỏ đi. Tìm Hà trước đã.',HA]]}},
+    {kind:'talk',when:{safe:'open'},mood:'tense',lines:[
+      ['Cắt','Dưới đáy két còn một tờ: "Xong việc thì xóa hết." Tên Vạc đầu tiên.'],
+      ['Cắt','Vạc, kênh cũ đây. Tôi chụp cho anh một tờ giấy. Đọc đi, một lần thôi.'],
+      [null,'',null,{for:2.4}]]},
     ...HELD.flatMap(who => [toCourt(0,'open',who),toCourt(0,'shut',who),toCourt(1,'open',who),toCourt(1,'shut',who)]),
 
     // He speaks while Lâm is cut loose; no one stands and listens.
@@ -123,6 +144,11 @@ export const six = {
       ['Cắt','...Đại tá Khôi. Tôi đã khiêng quan tài của ông.'],
       ['Khôi','Quan tài nhẹ, đúng không? Cậu chưa bao giờ hỏi.'],
       ...untie]})),
+    // On the wall over the court Vạc has them in his sight.
+    {kind:'talk',cut:true,scene:'order',mood:'tense',when:{safe:'open'},facts:{vac:'asked'},lines:[
+      ['Khôi','Vạc. Bắn.'],['Vạc','...Tại sao?'],[null,'',null,{for:1.6}],['Khôi','Đứa bên cạnh. Bắn.']]},
+    {kind:'talk',cut:true,scene:'order',mood:'tense',when:{safe:['shut',null]},facts:{vac:'obeyed'},lines:[
+      ['Khôi','Vạc. Bắn.'],['Vạc','Sáu mươi mét. Gió lặng.']]},
     {kind:'talk',cut:true,scene:'shot',lines:[
       ['Cắt','Lâm! ...Viên đó nhắm vào tôi.',LAM],
       ['Lâm','Tôi thấy trước anh. ...Mấy giờ rồi?',LAM],
@@ -132,6 +158,7 @@ export const six = {
       ['Hà','Tôi chỉ muốn tránh xa anh thôi. ...Bảng số cuối, sai ở số lẻ thứ ba.',HA],
       ['Cắt','Nằm yên đã.',HA],
       ['Hà','Lâm viết ba, tôi cãi rồi. Phải là...',HA],
+      ['Vạc','Đứa vừa bắn, tôi hạ rồi. Cái sân này để tôi giữ.',{vac:'asked'}],
       ['Vy','Cắt, Khôi đang chạy ra cầu!']]},
     ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,goal:'Chọn ngay, '+name+' mất máu nhiều',options:[
       {id:'stay',title:'Ở lại cứu '+name,text:'Băng cho '+him+', giữ sân tới khi thuyền đến. Khôi sẽ thoát.',facts:{[fact]:'alive',khoi:'free'}},
@@ -150,8 +177,7 @@ export const six = {
       [null,'',null,{for:4}],
       ['Vy','...Tôi chưa kịp nói là tôi ăn rồi.',LAM],
       ['Vy','Là bốn. Tôi vừa dò lại. ...Cô ấy đúng.',HA],
-      [null,'',null,{for:6}],
-      ['Cắt','Khôi nói cần cô gái đọc tin. Vy, cô đang ở đâu?']]},
+      [null,'',null,{for:6}]]},
 
     ...HELD.map(({when, place:id, name, bind}) => ({kind:'use',save:true,cut:true,when:{...when,court:'stay'},goal:'Băng cho '+name,place:id,time:5,within:3.4,lines:bind})),
     {kind:'fight',save:true,when:{court:'stay',boatmen:'saved'},duel:{at:'south',men:2,after:9},limit:[180,210],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
@@ -159,11 +185,26 @@ export const six = {
       ['Người lái thuyền','Anh Cắt, tôi vào cửa nước sau tường đây! Dọn sạch sân đi, tôi đỡ cô ấy lên!',HA]]},
     {kind:'fight',save:true,when:{court:'stay',boatmen:['lost',null]},duel:{at:'south',men:2,after:9},limit:[170,200],goal:'Giữ người bị thương, dọn sân cho thuyền vào',gift:{kind:'rocket',id:'six-l2'},force:{waves:2,size:6,shields:1,shooters:3,skill:1,roles:['rush','bomber','medic']},lines:[
       ['Vy','Tôi gọi được một chiếc ca nô. Nó chỉ dám đợi sau tường vài phút, dọn sạch sân đi!']]},
-    {kind:'go',save:true,cut:true,when:{court:'stay'},patrol:2,size:5,limit:[155,185],goal:'Qua cầu, xuống núi ngay',place:'back',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-o'},lines:[
+    {kind:'go',save:true,cut:true,when:{court:'stay'},patrol:2,size:5,limit:[155,185],goal:'Qua cầu, xuống núi ngay',place:'back',rival:'laid',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-o'},lines:[
       ['Lâm','Tôi lên thuyền rồi. Cà phê ở đây ngon quá, tôi uống không quen. Đi đi, Cắt.',LAM],
-      ['Hà','Tôi lên thuyền rồi. Chuyện của Lâm... tôi chưa tha cho anh. Nhưng cảm ơn anh.',HA],
-      ['Vy','Khôi nói cần anh ở đó càng lâu càng tốt. Tại sao?'],
-      ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?']]},
+      ['Hà','Tôi lên thuyền rồi. Chuyện của Lâm... tôi chưa tha cho anh. Nhưng cảm ơn anh.',HA]]},
+
+    // Vạc, at the foot of the bridge.
+    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'asked'},lines:[
+      [null,'',null,{for:2.5}],
+      ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.'],
+      ['Cắt','Sổ của anh ấy, phát nào cũng ghi: cự ly, gió, giờ.'],
+      ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"'],
+      [null,'',null,{for:4}]]},
+    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'obeyed'},lines:[
+      [null,'',null,{for:2.5}],
+      ['Cắt','Vạc nằm dưới chân cầu. Một phát từ sau lưng, súng còn chưa hạ.'],
+      ['Cắt','Sổ của anh ấy, dòng cuối: "Sáu mươi mét. Gió lặng. Theo lệnh."'],
+      [null,'',null,{for:4}]]},
+    {kind:'talk',rival:'laid',lines:[
+      ['Vy','Khôi nói cần anh ở đó càng lâu càng tốt. Để làm gì?',{court:'stay'}],
+      ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?',{court:'stay'}],
+      ['Cắt','Khôi nói cần cô gái đọc tin. Vy, cô đang ở đâu?',{court:'go'}]]},
 
     {kind:'talk',cut:true,lines:[
       ['Vy','Phòng thu. Tôi lỡ tay pha hai cốc cà phê... Khoan, có người ngoài cửa.'],
@@ -175,4 +216,4 @@ export const six = {
 // court is theirs. One who goes after Khôi leaves him lying there.
 const {beats} = six, shot = beats.findIndex(b => b.scene === 'shot')
 for (const f of [six.friend,...six.friends]) Object.assign(f,{hurt:shot,gone:beats.findLastIndex(b => b.kind === 'fight')+1,bound:beats.findIndex(b => b.kind === 'use' && b.place === f.place),
-  hide:beats.flatMap((b,k) => b.scene === 'khoi' || k >= shot ? [k] : [])})
+  hide:beats.flatMap((b,k) => b.scene === 'khoi' || b.scene === 'order' || k >= shot ? [k] : [])})

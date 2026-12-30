@@ -22,6 +22,10 @@ export const BREAKS = [JAMMER]
 // avenue the stand with the list of quarters.
 const at = (u, v) => (p => [p.x,p.z,STREET])(out(STATION,u,v))
 export const LEVERS = at(-1.6,-1.75), LIST = at(18.4,-1.6)
+// Nhạn before the station (nhan.js): where she stands, which way she goes, and
+// what she keeps to.
+export const FRONT = at(3,2.6).slice(0,2)
+export const NHAN = {first:at(9.5,4.2),yaw:STATION.yaw,exit:at(58,3).slice(0,2),centre:[STATION.x,STATION.z,21]}
 // Where the case with the ledger is put down, and Khôi with his back to the
 // park, a dozen metres off; `door`: the z he walks away to.
 export const DEAL = [-233,81], KHOI = {x:-233,y:STREET,z:68.6,yaw:0,door:47}

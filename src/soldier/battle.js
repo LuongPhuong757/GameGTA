@@ -10,6 +10,7 @@ import {NEWS,partly} from './tasks.js'
 import {CLOSE,FROM,LEAST,MOST,WARN} from './hunt.js'
 import {dealt} from './roles.js'
 import {seeded} from './story/director.js'
+import {strength} from '../squad/crew.js'
 
 export const HEALTH = 100
 // With others about, one who is shot down can be got back on his feet for so
@@ -150,9 +151,9 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const deal = () => { if ((kinds = wave.seed === undefined ? dealt(wave.roles,coming,wave.shields,drawn) : dealt(wave.roles,coming,wave.shields,null,seeded(wave.seed+battle.part))).length) drawn = [...kinds]; lead() }
   // Who leads them is among the first, and who gets them back on their feet.
   const lead = () => { for (const kind of ['medic','captain']) { const k = kinds.indexOf(kind); if (k > 0) kinds.unshift(...kinds.splice(k,1)) } }
-  const places = () => room(foes,crew.list.length)
+  const places = () => room(foes,strength(crew))
   // How many of them come together, and what is said of the rest.
-  const firsts = n => Math.max(1,Math.min(n,most(foes,crew.list.length)))
+  const firsts = n => Math.max(1,Math.min(n,most(foes,strength(crew))))
   const strong = n => { const k = firsts(n); return k < n ? k+' lính, '+(n-k)+' tên nữa theo sau' : n+' lính' }
   /* The word that men come, and from where, and then the men: whether they
      are there now. Till then the place is only shown (marks below); if the
@@ -400,7 +401,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   const hounds = () => !!battle.prowl?.engaged || !!battle.guards?.engaged
   function posted(dt) {
     if (battle.state !== 'won' && battle.state !== 'lost') battle.time += dt
-    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.indoors || hounds()
+    camps.busy = battle.state === 'fight' || battle.state === 'gap' || !!battle.duel || !!battle.indoors || hounds()
     battle.inside = camps.step(dt,player.down)
     battle.camp = camps.nearest()
     // One has been taken, or another is nearer now.
@@ -466,7 +467,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
         bind()
       }
     } else if (battle.state === 'lost' || battle.state === 'won') battle.clock += dt
-    foes.step(t,dt,battle.state === 'lost' ? 0 : battle.guns ? battle.guns+besides(crew.list.length) : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(crew.list.length) : wave.shooters)
+    foes.step(t,dt,battle.state === 'lost' ? 0 : battle.guns ? battle.guns+besides(strength(crew)) : !story || camps?.engaged || battle.prowl?.engaged ? (camps?.engaged || battle.prowl?.engaged ? battle.shots : wave.shooters)+besides(strength(crew)) : wave.shooters)
   }
   return battle
 }

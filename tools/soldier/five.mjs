@@ -7,7 +7,7 @@
 //     [--build trial[,before]] [--turns 2] [--secs 15] [--quiet] [--profile out/hill.cpuprofile] [--shot out/hill.png]
 //     [--seen near|all] [--down 4] [--most 4] [--w 1440 --h 900 --dpr 2] [--url '&quality=high'] [--net] [--line wifi|web|poor]
 //
-// Fights: well (chapter 2, houses full of guards about it), gate and hill (4), village and yard (6), square (7), staff (9), cage
+// Fights: well (chapter 2, houses full of guards about it), quay and boxes (3, the duel), gate and hill (4), lane and market (6, the duel), yard (6), smoke and blades (8, the duel), square (7), staff (9), cage
 // and lawn (10). `--as mate`: the real page is a follower, and the room's
 // maker another one, as small and light as a page can be. `--build a,b`:
 // several builds (out/a, out/b), by turns, so that what else the machine does
@@ -42,10 +42,15 @@ const CODE = 'BOTS'
 // enemy are there.
 export const FIGHTS = {
   well:{chapter:2,rolls:{},facts:{},find:b => b.kind === 'clear' && b.place === 'well',at:[-1178,-19,1218],wait:20},
+  quay:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.kind === 'boss' && b.phase === 1,at:[78,-19,-1958],wait:8},
+  boxes:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.kind === 'boss' && b.phase === 2,at:[78,-19,-1958],wait:6},
   gate:{chapter:4,rolls:{out:1},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 1,at:[-509,-19.1,-1052],wait:34},
   hill:{chapter:4,rolls:{out:0},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 0,at:[-416,4.9,-944],wait:34},
-  village:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.duel?.at === 'village' && !!b.when?.brother?.includes?.('dead'),at:[4109.5,-19,-330],wait:16},
-  yard:{chapter:6,rolls:{},facts:{engineer:null},find:b => b.duel?.at === 'north' && b.when?.engineer === null,at:[4489,-18.6,-285.6],wait:22},
+  lane:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 1,at:[4109.5,-19,-262],wait:8},
+  market:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 2,at:[4110,-19,-340],wait:6},
+  yard:{chapter:6,rolls:{},facts:{engineer:null},find:b => b.duel?.at === 'north',at:[4489,-18.6,-285.6],wait:22},
+  smoke:{chapter:8,rolls:{},facts:{grid:'lit'},find:b => b.kind === 'boss' && b.phase === 1,at:[-318,-19.1,-93],wait:6},
+  blades:{chapter:8,rolls:{},facts:{grid:'dark'},find:b => b.kind === 'boss' && b.phase === 2,at:[-318,-19.1,-93],wait:6},
   square:{chapter:7,rolls:{tank:0},facts:{khoi:'free',arms:'loose'},find:b => b.kind === 'break' && b.when?.arms === 'loose',at:[-40,-19.1,-60],wait:22},
   staff:{chapter:9,rolls:{},facts:{ally:'alone'},find:b => b.kind === 'post' && b.post === 'h',at:null,post:'h',wait:14},
   cage:{chapter:10,rolls:{cell:0},facts:{},find:b => b.kind === 'clear' && b.place === 'vy',at:[-570,56.9,1252],wait:12},

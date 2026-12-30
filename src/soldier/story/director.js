@@ -210,7 +210,11 @@ export function createDirector(chapter, world, random = Math.random) {
     now.log.push({at:now.stake,well})
     now.stake = null
   }
-  const say = (...lines) => { now.queue.push(...spoken(lines,now.facts)) }
+  const say = (...lines) => { now.queue.push(...told(lines)) }
+  // What is said may also hang on whether there is more than one of them: a
+  // line's `when` {many: 'yes'} or {many: null}. It is no fact, nor kept.
+  let many = null
+  const told = lines => spoken(lines,many ? {...now.facts,many} : now.facts)
 
   function begin(at, squad, again = false) {
     // Past what is for those who chose otherwise; what comes then is new to them.
@@ -282,7 +286,7 @@ export function createDirector(chapter, world, random = Math.random) {
     settle(false)
     put(now.facts,b.fail.facts)
     for (const id of [b.fail.sets ?? []].flat()) now.broken[id] = 1
-    now.queue = spoken(b.fail.lines,now.facts)
+    now.queue = told(b.fail.lines)
     now.line = null
     now.limit = 0
     world.failed?.(b)
@@ -316,10 +320,11 @@ export function createDirector(chapter, world, random = Math.random) {
     now.near = now.at
     say(...n.lines ?? [],...Object.entries(n.each ?? {}).flatMap(([id,[stands,gone]]) => (now.broken[id] ? gone : stands) ?? []))
   }
-  // `squad`: [{x, z, down}].
+  // `squad`: [{x, z, down, fresh}].
   function step(dt, squad) {
     if (now.done) return
     now.time += dt
+    many = squad.length > 1 ? 'yes' : null
     if (now.at < 0) begin(0,squad.length)
     talk(dt)
     const b = beat()
@@ -374,7 +379,8 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'break') { const all = [b.what].flat(), n = all.filter(id => now.broken[id]).length; now.share = n/all.length; if (b.force) now.beaten = world.progress().beaten; over = n === all.length && (!b.force || world.won()) }
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
-      const all = squad.every((p,k) => now.votes[p.id ?? k])
+      // Whoever came in the middle of it (`fresh`) may vote, and is not waited for.
+      const all = squad.every((p,k) => p.fresh || now.votes[p.id ?? k])
       // `sure`: how long they have all been agreed that it is said; who is alone is at once.
       now.sure = all ? now.sure+dt : 0
       const said = all && (squad.length < 2 || now.sure >= SECOND) || now.clock > PATIENCE ? reckon(now.votes,now.revives) : null
