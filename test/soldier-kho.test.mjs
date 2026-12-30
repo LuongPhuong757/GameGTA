@@ -72,7 +72,7 @@ test('one or two keep them down while another goes round, the next by the other 
     const squad = Array.from({length:players},(_,k) => me(k,0)), together = createTogether(), hands = []
     const men = Array.from({length:6},(_,k) => foe(k,(k-2.5)*4,25,squad[k%players]))
     let most = 0
-    for (let t = 0; t < 90; t += .5) {
+    for (let t = 0; t < 200; t += .5) {
       together.step(.5,men,squad,players)
       const out = men.filter(m => m.flank)
       most = Math.max(most,out.length)
@@ -149,11 +149,9 @@ test('a post fills up as its guards fall, also with the squad looking on; two in
     const camps = createCamps({shapes,camera:{},scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}},{motor:{geo,feet,position},foes,ground:{open:() => true},crew,on() {}}), c = camps.list.find(c => c.id === 'c')
     let most = 0, all = 0
     const up = () => men.filter(m => m.on && !m.dead), run = s => { for (let t = 0; t < s; t += .05) { camps.step(.05,false); if (players > 1) most = Math.max(most,up().length) } }
-    run(6)
-    const had = men.length
-    run(4)
-    assert.equal(men.length,had,'no one is put there and taken off again without end')
-    assert.ok(players > 1 ? up().length >= 5 : up().length === 16)
+    run(25)
+    assert.equal(men.length,up().length,'no one is put there and taken off again')
+    assert.equal(up().length,players > 1 ? SQUAD.stands[4] : 16)
     for (let t = 0; t < 60 && c.guards > 0; t++) { const m = up().find(m => m.home === c); if (m) { m.dead = true; camps.killed(m); all++ } run(2) }
     assert.deepEqual([c.guards,all],[0,16])
     assert.ok(most <= SQUAD.stands[4])

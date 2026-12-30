@@ -215,8 +215,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       if (!seen(at,c)) { s.vain = 0; return [k,at] }
     }
     // His place lies open: from somewhere about it that does not, or in from
-    // the streets round it; at long last from as far off as there is.
-    const k = next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
+    // the streets round it; at long last from as far off as there is. Up on a
+    // tower he can only be put there: those on the ground go before him.
+    const k = next.find(k => !all[k].high) ?? next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
     if (!w.high && room(x,z) && within(site(c),x,z,0) && !seen({x,z},c)) { s.vain = 0; return [k,{...w,x,z}] }
     s.vain += .2
     const from = s.vain > 1.5 && !w.high && foes.gate?.(ctx.camera,true)
