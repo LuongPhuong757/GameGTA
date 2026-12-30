@@ -21,7 +21,7 @@ export const WHO = [23,8,10,11,2,6]
 const QUAY = -19.2, SEEN = 170, HATCH = .33
 // Metres a second off the barge and away; one after the other; how near the
 // first comes to the player, and in what part of the quay.
-const HURRY = 2.7, WALK = 1.55, AFTER = .7, NEAR = 2.4, ROOM = [57,71,-1990.4,-1979.5]
+const HURRY = 2.7, WALK = 1.55, AFTER = .7, NEAR = 2.4, BESIDE = .62, ROOM = [57,71,-1990.4,-1979.5]
 // Seconds till each leaves: the second and third with the fourth, then he
 // with the last two.
 const OFF = [6.4,.2,.9,1.7,5.4,7.2]
@@ -89,7 +89,10 @@ export function createFolk(ctx, beats) {
       if (o.leg < 3) { still = false; if (walk(o,...stops[o.leg],HURRY,dt)) o.leg++ }
       // He who counts goes up to whoever is there, wherever on this quay that is.
       else if (!k && away > NEAR+.4 && away < 26) {
-        const x = clamp(p.x+(o.x-p.x)/away*NEAR,ROOM[0],ROOM[1]), z = clamp(p.z+(o.z-p.z)/away*NEAR,ROOM[2],ROOM[3])
+        // A little to the right of him as he looks at the barge, or his own back
+        // is before them all the while.
+        const [hx,hz] = FOLK.ashore[0], turn = Math.atan2(hx-p.x,hz-p.z)-BESIDE
+        const x = clamp(p.x+Math.sin(turn)*NEAR,ROOM[0],ROOM[1]), z = clamp(p.z+Math.cos(turn)*NEAR,ROOM[2],ROOM[3])
         if (Math.hypot(x-o.x,z-o.z) > .5) still = walk(o,x,z,WALK,dt)
       }
       o.y = level(o.z)

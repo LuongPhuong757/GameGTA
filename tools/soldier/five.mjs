@@ -7,7 +7,7 @@
 //     [--build trial[,before]] [--turns 2] [--secs 15] [--quiet] [--profile out/hill.cpuprofile] [--shot out/hill.png]
 //     [--seen near|all] [--down 4] [--most 4] [--w 1440 --h 900 --dpr 2] [--url '&quality=high'] [--net] [--line wifi|web|poor]
 //
-// Fights: well (chapter 2, houses full of guards about it), quay and boxes (3, the duel), gate and hill (4), lane and market (6, the duel), yard (6), smoke and blades (8, the duel), square (7), staff (9), cage
+// Fights: well (chapter 2, houses full of guards about it), quay and boxes (3, the duel), barge (3, the six and the bomb), pier (3, the officer runs), gate and hill (4), lane and market (6, the duel), yard (6), smoke and blades (8, the duel), square (7), staff (9), cage
 // and lawn (10). `--as mate`: the real page is a follower, and the room's
 // maker another one, as small and light as a page can be. `--build a,b`:
 // several builds (out/a, out/b), by turns, so that what else the machine does
@@ -44,6 +44,8 @@ export const FIGHTS = {
   well:{chapter:2,rolls:{},facts:{},find:b => b.kind === 'clear' && b.place === 'well',at:[-1178,-19,1218],wait:20},
   quay:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.kind === 'boss' && b.phase === 1,at:[78,-19,-1958],wait:8},
   boxes:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.kind === 'boss' && b.phase === 2,at:[78,-19,-1958],wait:6},
+  barge:{chapter:3,rolls:{},facts:{},find:b => b.kind === 'solve' && b.folk === 'aboard',at:[61,-19,-1976],wait:16},
+  pier:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.officer === 'runs',at:[78,-19,-1984],wait:4},
   gate:{chapter:4,rolls:{out:1},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 1,at:[-509,-19.1,-1052],wait:34},
   hill:{chapter:4,rolls:{out:0},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 0,at:[-416,4.9,-944],wait:34},
   lane:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 1,at:[4109.5,-19,-262],wait:8},
