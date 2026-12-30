@@ -49,7 +49,7 @@ export const one = {
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Giành tủ lưu số đo trước chúng',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy có thể hỏng. Số đo cả tháng nằm trong tủ ở phố bên, lính Hoàn Cầu sắp tới dọn đi!']]},
     {kind:'use',timed:true,goal:'Xem số đo cả tháng trong tủ',place:'store',time:3,lines:[
-      ['Cắt','Ba mươi ngày, ngày nào cũng số không. Chép tay, số bảy nào cũng gạch hai gạch.'],
+      ['Cắt','Ba mươi ngày toàn số không. Nhưng chỉ là bản chép, số bảy nào cũng gạch hai gạch.'],
       ['Vy','Hai gạch? ...Cả thành phố này chỉ có một người viết như thế.']]},
 
     // Found out: shot down before they can call the others, or run from.
@@ -74,7 +74,7 @@ export const one = {
       fail:{facts:{radio:'lost'},lines:[['Vy','Chúng đổi mã mất rồi! Tôi chỉ nghe được nửa câu. Chúng sẽ đề phòng hơn đấy.']]}},
     {kind:'talk',lines:[
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],
-      ['Cắt','Câu đó của một người đã chết. Trong tổ tôi ai cũng thuộc.'],
+      ['Cắt','Câu đó chỉ tổ tôi dùng. Có người của tôi ở bên đó sao?'],
       ['Vy','Chúng nói tới hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
     {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi tới trước',options:[
       {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
@@ -123,7 +123,7 @@ export const one = {
     {kind:'fight',save:true,cut:true,roll:['away',1],limit:[150,180],goal:'Phá vòng vây trước khi chúng khép lại',gift:{kind:'rocket',id:'away'},force:{waves:1,size:5,shooters:2,skill:.78,roles:['rush','bomber']},lines:[
       ['Vy','Bật cột là chúng thấy ngay! Đánh thủng một phía rồi chạy, đừng để chúng khép vòng.']]},
     {kind:'talk',cut:true,lines:[
-      ['Vy','Tờ tin tôi đọc hôm đó do Lâm viết, theo lệnh trên. Lâm chết thì không ai chứng minh được gì.'],
+      ['Vy','Tờ tin tôi đọc là do Lâm viết, theo lệnh trên. Bản gốc có chữ ký cũng chỉ anh ấy giữ.'],
       ['Cắt','Venice cách đây bao xa?'],
       ['Vy','Đủ xa để chúng tới chỗ Lâm trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
   ]

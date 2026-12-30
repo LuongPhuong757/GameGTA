@@ -89,7 +89,7 @@ export const four = {
   beats:[
     {kind:'talk',lines:[
       ['Vy','Ta đang ở sau lưng Chốt B. Kyoto cuối đại lộ này, Lâm giấu cuốn sổ trong đó.'],
-      ['Vy','Chỉ một máy mã ghi chỗ giấu. Chúng cũng đang tìm nó để đốt sổ.']]},
+      ['Vy','Lâm ghi chỗ giấu bằng mã, trong một cái máy ở đó. Chúng giữ máy, nhưng chưa giải được.']]},
     // The gates of the canal in chapter 2, open or stuck.
     {kind:'talk',when:{canal:'open'},gift:{kind:'medkit',id:'four-canal'},lines:[
       ['Người chèo thuyền','Nước kênh chảy lại, tôi chở lên được thùng thuốc. Tôi để sẵn gần chỗ anh đó.']]},

@@ -27,7 +27,7 @@ const SQUARE = [{id:'',radio:null,patrol:1},{id:'-h',radio:'heard',patrol:0},{id
 const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Coi chừng có phục kích bên đường.',{radio:'lost'}]
 // On the drive, while no one is after him.
 const DRIVE = [
-  [.08,['Cắt','Hôm khiêng thầy đi, đường lầy. Vậy mà cả tổ cứ đi băng băng.']],
+  [.08,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy túm cổ áo kéo lại: "Bên phải trước."']],
   [.2,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
   [.32,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi ổ bánh mì là đưa tôi nửa to.']],
   [.44,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi nhỏ tôi cõng Út leo chừng này, nó sợ thang máy.']],
@@ -37,7 +37,7 @@ const DRIVE = [
   [.66,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.67,['Vy','Nên tôi mở cửa sổ. Có khí thật thì tôi phải là người hít đầu tiên.']],
   [.68,['Vy','Với lại sáu giờ máy còn reo. Tôi đi thì ai bắt máy?']],
-  [.76,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh à?']],
+  [.76,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
   [.78,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
 // director.js).
@@ -99,6 +99,7 @@ export const two = {
 
     lam({kind:'clear',save:true,patrol:1,captors:4,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm tới cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
       ['Lâm','Cổng kênh, chạy đi! Có nước thuyền mới vào được. Chúng chỉ hỏi một cuốn sổ... ra khỏi đây tôi nói.'],
+      ['Lâm','Tờ tin đó tôi viết, súng gí sau lưng. Tôi gọi cho Vy thì dây đã bị cắt rồi.'],
       ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy đứng đâu rồi hãy bắn.']]}),
     lam({kind:'solve',save:true,riddle:'locks',level:1,limit:[150,185],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:2,size:3,shooters:1,skill:.8},gift:{kind:'grenade',id:'two-s'},facts:{canal:'open'},
       stake:{name:'Cổng kênh',won:'Thuyền vào đón được Lâm, về sau có người chở đồ cho bạn.',lost:'Chỉ còn đường bộ, và lính ở Bến du thuyền chặn sẵn lối vào.',later:'chương 3, 4'},lines:[
@@ -116,11 +117,13 @@ export const two = {
       ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]}),
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
-      ['Lâm','Nghe này, lỡ chúng bắt được tôi: khí độc là giả! Số đo thật ở trong cuốn sổ, tôi giấu ở khu Kyoto.'],
+      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Đó là thứ duy nhất chúng sợ.'],
+      ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Tôi với Lâm xuôi sông về phía nam, gặp nhau ở Bến du thuyền nhé, Cắt.']]}),
     lam({kind:'talk',cut:true,when:{route:'road'},facts:{held:'lam'},lines:[
-      ['Lâm','Nghe này, lỡ chúng bắt được tôi: khí độc là giả! Số đo thật ở trong cuốn sổ, tôi giấu ở khu Kyoto.'],
+      ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Đó là thứ duy nhất chúng sợ.'],
+      ['Lâm','Chỗ giấu tôi ghi bằng mã, để trong máy ở đó. Tôi nhát lắm, sợ bị đánh là khai.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),
 

@@ -21,12 +21,14 @@ const brother = 'Em trai Vy'
 const HELD = [
   {when:LAM,place:'lam',name:'Lâm',him:'anh ấy',fact:'lam',untie:[
     ['Khôi','Tôi cần cô gái đọc tin, không cần anh kỹ sư. Cậu ở đây càng lâu càng tốt.'],
+    ['Cắt','Vy, ra khỏi phòng thu ngay!'],['Vy','Tôi khóa cửa rồi. Đưa Lâm ra đã.'],
     ['Lâm','Cắt? Đừng đứng đó... ông ta cố tình để anh vào đấy. Cắt dây mau lên!'],
     ['Lâm','Nhanh lên... trên tường thành có người đang ngắm xuống đây!']],
   dying:['Vy à... sáu giờ rồi. Hôm nay nước trong, gió nhẹ.','Ăn sáng... chưa...'],
   bind:[['Lâm','Anh vừa để lọt người đáng bắt nhất.'],['Cắt','Tôi bỏ người ở lại một lần rồi. Nằm yên.']]},
   {when:HA,place:'ha',name:'Hà',him:'cô ấy',fact:'ha',untie:[
     ['Khôi','Lâm thì cậu bắn giúp tôi rồi. Giờ tôi chỉ cần cô gái đọc tin. Cậu ở đây càng lâu càng tốt.'],
+    ['Cắt','Vy, ra khỏi phòng thu ngay!'],['Vy','Tôi khóa cửa rồi. Đưa Hà ra đã.'],
     ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.'],
     ['Hà','Thôi, cởi nhanh lên. Trên tường thành có người đang ngắm xuống đây!']],
   dying:['Số lẻ thứ ba... không phải ba...','Là...'],
@@ -219,12 +221,12 @@ export const six = {
       [null,'',null,{for:2}]]},
     {kind:'talk',rival:'laid',lines:[
       ['Vy','Khôi nói cần anh ở đó càng lâu càng tốt. Để làm gì?',{court:'stay'}],
-      ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?',{court:'stay'}],
-      ['Cắt','Khôi nói cần cô gái đọc tin. Vy, cô đang ở đâu?',{court:'go'}]]},
+      ['Cắt','Để tôi không ở chỗ cô. Vy, cô ra khỏi đó chưa?',{court:'stay'}],
+      ['Cắt','Vy, cô ra khỏi đó chưa?',{court:'go'}]]},
 
     {kind:'talk',cut:true,lines:[
-      ['Vy','Phòng thu. Tôi lỡ tay pha hai cốc cà phê... Khoan, có người ngoài cửa.'],
-      ['Cắt','Khóa lại. Ra bằng lối sau. Tôi xuống núi ngay.'],
+      ['Vy','Chưa. Tôi đi thì ai nghe sóng cho anh? ...Khoan, có người ngoài cửa.'],
+      ['Cắt','Ra bằng lối sau, Vy! Tôi xuống núi ngay.'],
       ['Vy','Cắt, nếu tôi mất sóng...']]}
   ]
 }

@@ -54,7 +54,7 @@ const CAUGHT = {goal:'Chặn đứng toán đuổi theo',force:{waves:1,size:4,s
 const again = (k, khoi) => ({kind:'go',save:true,roll:['cross',k],when:{khoi},limit:[170,200],goal:khoi === HURT ? 'Tìm đường vượt chốt thứ hai' : 'Tìm đường tránh xe tăng',place:khoi === HURT ? 'qua2h' : 'qua2',on:street(1250,88),within:18,hounds:{n:2,men:2,at:[.2,.6]},sides:[[1880,101.2]],size:4,wake:CAUGHT,
   ...k && {gift:{kind:'tnt',id:'seven-t2',on:street(1566,243)},bar:{name:'chot-2',n:3,shields:0,at:[1541,243,-19.2]}},lines:khoi === HURT ? [
     ['Cắt','Lại bê tông chắn ngang đại lộ. '+CROSS[k]]] : [
-    ['Khôi','Tôi đang ngồi trong một thứ rất to, Cắt. Ngay giữa đại lộ. Lại đây chào nhau.'],
+    ['Khôi','Giữa đại lộ có món quà cho cậu, Cắt. To lắm. Lại đây mà nhận.'],
     ['Cắt','Xe tăng! Đừng lao thẳng vào nó. '+CROSS[k]]],
   // Somebody's own car, by the kerb there (traces.js): his men had their orders.
   at:[[.93,['Cắt','Đèn xe còn sáng. Ghế sau xếp năm cái chăn.',{khoi:'free'}]]]})

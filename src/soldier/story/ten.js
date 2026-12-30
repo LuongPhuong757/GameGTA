@@ -33,6 +33,7 @@ const brother = 'Em trai Vy', SILENT = n => [null,'',null,{for:n}]
 // What he has in his hands, said at once: one of these is played.
 const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.'],
+  ['Vy','Tôi giấu tai nghe của đài trong tóc. Sát cột phát thế này nó mới có sóng.'],
   ['Cắt',n ? 'Tôi mang theo '+Math.min(n,MOST)+' trên '+MOST+' bằng chứng. Đủ không?' : 'Tôi tới đây tay không, chẳng có bằng chứng nào.'],
   ['Vy',n >= ENOUGH ? 'Cần '+ENOUGH+' là không ai chối được. Đủ rồi, miễn là cột phát còn nguyên!' : 'Cần ít nhất '+ENOUGH+' mới làm cả nước tin. Thiếu... nhưng còn nhân chứng: chính Khôi.']]}))
 
@@ -135,10 +136,10 @@ const beats = [
   // The two votes.
   {kind:'choose',id:'colonel',save:true,cut:true,goal:'Quyết định số phận của Khôi',options:[
     {id:'arrest',title:'Bắt ông ta',text:'Ông ta phải khai trước tòa. Ông ta biết hết.'},
-    {id:'spare',title:'Thả ông ta đi',text:'Ông ta từng cứu mạng bạn. Hai bên hết nợ.'},
+    {id:'spare',title:'Thả ông ta đi',text:'Ngày đầu ra phố, ông ta cứu mạng bạn. Thả là hết nợ, nhưng không ai bắt ông ta khai được nữa.'},
     {id:'kill',title:'Bắn',text:'Không bao giờ có ai phải sợ ông ta nữa.'}]},
   {kind:'talk',when:{colonel:'arrest'},lines:[['Khôi','Tòa à? Được. Bốn mươi người của tôi cũng đáng được nhắc tên.']]},
-  {kind:'talk',when:{colonel:'spare'},lines:[['Khôi','Cậu vẫn ngó bên phải trước. ...Cảm ơn, Cắt.']]},
+  {kind:'talk',when:{colonel:'spare'},lines:[['Khôi','Cậu vẫn nhìn bên phải trước. ...Cảm ơn, Cắt.']]},
   {kind:'talk',when:{colonel:'kill',lam:'alive'},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Ông dạy tôi đừng bỏ ai lại. Ông thì tôi bỏ.']]},
   {kind:'talk',when:{colonel:'kill',lam:['dead',null]},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Cái này là cho Lâm.',LAM],
     // Not for Lâm: that round was his own.

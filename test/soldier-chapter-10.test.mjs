@@ -196,7 +196,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && new RegExp(facts.proof ? facts.proof+' trên 8' : 'tay không').test(beats[0].lines[1][1]))
+    assert.ok(beats[0].kind === 'talk' && beats[0].lines.some(l => new RegExp(facts.proof ? facts.proof+' trên 8' : 'tay không').test(l[1])))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {
