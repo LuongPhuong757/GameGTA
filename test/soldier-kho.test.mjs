@@ -174,3 +174,25 @@ test('with the squad at two posts far apart the places are shared, and stay so',
   run(20)
   assert.equal(men.length,had,'no one is put there and taken off again without end')
 })
+
+test('a squad set down in the midst of a post has it full at once; and where the nearest places are in sight, others come', () => {
+  const shapes = solids(), geo = geometry({shapes},new Vector3()), feet = body(geo), site = SITES.find(s => s.id === 'c'), men = []
+  const position = new Vector3(site.x,-19.18,site.z), list = Array.from({length:5},(_,id) => ({id,me:!id,position,velocity:new Vector3(),shots:0})), off = (x, z) => Math.hypot(x-position.x,z-position.z)
+  const sites = SITES.filter(s => s.id === 'c'), crew = {list,self:list[0],up:() => list,off,nearest:() => list[0]}
+  let tries = 0
+  // They see whatever is on one side of them, and a way in is seldom found.
+  const foes = {men,MOST:20,fewer:0,watched:x => x < position.x+4,gate:() => ++tries%5 ? null : {x:position.x+50,z:position.z},get hunters() { return 0 },dismiss(m) { m.on = false },
+    enlist({x,z}, skill, more) { const m = {name:men.length,on:true,dead:false,known:1,calm:true,seen:true,aware:1,away:99,march:{position:new Vector3(x,-19.2,z)},...more}; men.push(m); return m }}
+  const camps = createCamps({shapes,camera:{},scene:{add() {}},u:{night:{value:0},sun:{value:new Vector3(0,1,0)}}},{sites,motor:{geo,feet,position},foes,ground:{open:() => true},crew,on() {}}), c = camps.list[0]
+  const up = () => men.filter(m => m.on && !m.dead), run = s => { for (let t = 0; t < s; t += .05) camps.step(.05,false) }
+  run(1)
+  assert.equal(up().length,SQUAD.stands[4])
+  let few = 0
+  while (c.guards > SQUAD.stands[4]) { const m = up()[0]; m.dead = true; camps.killed(m); run(3); few += up().length < SQUAD.stands[4]-2 }
+  assert.ok(few === 0,'never long without them')
+  // Fallen, they are set back there, and so is the post.
+  for (const m of men) m.on = false
+  camps.regroup()
+  run(1)
+  assert.equal(up().length,Math.min(c.guards,SQUAD.stands[4]))
+})
