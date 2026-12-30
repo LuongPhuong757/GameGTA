@@ -441,23 +441,12 @@ async function checkShare(){
       return tags
     }
     const tags=await metas('/')
-    const origin=new URL(tags['og:url']).origin
-    assert.match(origin,/^https:\/\/[^/]+$/,'Share origin '+origin)
-    for(const key of ['description','og:title','og:description','og:type','og:image:alt','twitter:title',
-      'twitter:description','twitter:image:alt'])assert(tags[key],key)
+    for(const key of ['description','og:title','og:description','og:type'])assert(tags[key],key)
     assert.equal(tags['og:title'],'Chim Cắt')
     assert.equal(tags['og:type'],'website')
-    assert.equal(tags['og:image:width'],'1200')
-    assert.equal(tags['og:image:height'],'630')
-    assert.equal(tags.canonical,origin+'/')
-    assert.equal(tags['og:url'],origin+'/')
-    for(const key of ['og:image','twitter:image'])assert.match(tags[key],new RegExp('^'+origin+'/share\\.jpg(\\?v=\\w+)?$'),key)
-    assert.equal(tags['twitter:creator'],tags['twitter:site'])
-    assert.equal(tags['twitter:card'],'player')
-    assert.match(tags['twitter:site'],/^@\w+$/,'X requires twitter:site on a player card')
-    assert.equal(tags['twitter:player'],origin+'/')
-    assert.deepEqual([tags['twitter:player:width'],tags['twitter:player:height']],['1200','630'])
-    // The image the tags name is served here, at its real size.
+    // Built with no address of its own (SITE_ORIGIN), it names none.
+    for(const [key,value] of Object.entries(tags))assert.doesNotMatch(value??'',/https?:|@/,key)
+    // The poster of a framed page is served here, at its real size.
     const image=await page.request.get(new URL('/share.jpg',root).href)
     assert.equal(image.headers()['content-type'],'image/jpeg')
     const bytes=await image.body()
