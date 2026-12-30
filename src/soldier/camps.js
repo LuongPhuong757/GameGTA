@@ -62,7 +62,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   const woken = new Set()
   // When each post next looks whether one may come, since when none could, and
   // how near the team is that waits for one: the nearest of all goes first.
-  const turns = new Map(sites.map(s => [s.id,{hush:0,vain:0,claim:Infinity,at:-1}]))
+  // `set`: they stood there once, as many as may, since the squad came.
+  const turns = new Map(sites.map(s => [s.id,{hush:0,vain:0,claim:Infinity,at:-1,set:false}]))
   let loading = 0, squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -80,6 +81,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   // fallen, only the teams of which some were left.
   function reset(next = 1) {
     woken.clear()
+    for (const t of turns.values()) t.set = false
     round = next
     squads = []
     for (const [k,c] of list.entries()) {
@@ -90,6 +92,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   }
   function regroup() {
     woken.clear()
+    for (const t of turns.values()) t.set = false
     squads = squads.filter(s => s.camp)
     for (const c of active()) {
       c.men += squads.reduce((n,s) => n+(s.camp === c.id ? s.n : 0),0)
@@ -178,6 +181,7 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       c.guards = all.length-c.down.length
       for (const m of mine) if (c.down.includes(m.post)) foes.dismiss(m)
     }
+    if (far.every(d => d > GONE)) turns.get(c.id).set = false
     const here = mine.filter(m => m.on), due = (w, k) => far[w.team] < (site(c).drawn ?? REAL) && !c.down.includes(k) && here.every(m => m.post !== k)
     const [k,at] = berths(foes,strength(crew)) === Infinity ? [all.findIndex(due)] : relief(c,dt,all,far,due)
     if (k >= 0) {
@@ -198,21 +202,30 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     s.hush = .2
     const next = all.flatMap((w,k) => due(w,k) ? [k] : []).sort((a,b) => far[all[a].team]-far[all[b].team] || a-b), free = berths(foes,strength(crew)), off = m => m.patch ? crew.off(m.patch.x,m.patch.z) : crew.off(m.march.position.x,m.march.position.z)
     Object.assign(s,{claim:next.length ? far[all[next[0]].team] : Infinity,at:clock})
-    if (free < 0 || !free && next.length) {
-      const than = free < 0 ? -Infinity : far[all[next[0]].team]+NEARER
-      const m = foes.men.filter(m => m.camp && m.on && !m.dead && m.calm && !m.seen && !m.high && !m.chief && off(m) > than).sort((a,b) => off(b)-off(a))[0]
-      if (m && (off(m) > OPEN || !seen(m.march.position,c))) foes.dismiss(m)
-      return [-1]
-    }
-    if (free < 1 || !next.length) { s.vain = 0; return [-1] }
+    // Whoever is farther off than that, looked at by no one.
+    const gives = than => foes.men.filter(m => m.camp && m.on && !m.dead && m.calm && !m.seen && !m.high && !m.chief && off(m) > than).sort((a,b) => off(b)-off(a)).slice(0,3).find(m => off(m) > OPEN || !seen(m.march.position,c))
+    if (free < 0) { const m = gives(-Infinity); if (m) foes.dismiss(m); return [-1] }
+    if (!next.length) { Object.assign(s,{vain:0,set:true}); return [-1] }
     if ([...turns.values()].some(o => o.at > clock-.3 && o.claim < s.claim)) return [-1]
-    // Before any of them knows of the squad they are simply there, as ever.
-    if (!c.alert && c.team < 0) { s.hush = 0; return [next[0]] }
-    // None of a team much farther off: he would have to give way to it again.
-    const near = next.filter(k => far[all[k].team] <= s.claim+NEARER)
-    for (const k of near.slice(0,2)) {
-      const w = all[k]
-      if (crew.off(w.x,w.z) > OPEN) return [k]
+    const than = free < 1 ? gives(s.claim+NEARER) : null
+    if (free < 1 && !than) { Object.assign(s,{vain:0,set:true}); return [-1] }
+    // Before any of them knows of the squad they are simply there, as ever;
+    // and when it is set down in the midst of them, having fallen perhaps.
+    const calm = !c.alert && c.team < 0 || !s.set, found = calm ? [next[0]] : opening(s,c,all,far,next)
+    if (calm) s.hush = 0
+    // He goes only once the other has a place to come to, or the two would be
+    // put up and taken off in turn.
+    if (than && found[0] >= 0) foes.dismiss(than)
+    return found
+  }
+  // Which of those due may come while the squad looks on, and where.
+  function opening(s, c, all, far, next) {
+    // Those of a team much farther off only when the nearer cannot for a while.
+    const near = next.filter(k => far[all[k].team] <= s.claim+(s.vain > 1 ? Infinity : NEARER))
+    // Two places at a time are looked at, each time the next two.
+    for (let n = 0; n < Math.min(2,near.length); n++) {
+      const k = near[(s.look = (s.look ?? -1)+1)%near.length], w = all[k]
+      if (crew.off(w.x,w.z) > OPEN) { s.vain = 0; return [k] }
       const at = beside(w)
       if (!seen(at,c)) { s.vain = 0; return [k,at] }
     }
