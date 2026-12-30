@@ -65,7 +65,7 @@ const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "t
 const beats = [
   ...counted,
   {kind:'talk',when:{ken:'spared'},gift:{kind:'medkit',id:'ten-ken'},lines:[['Kền','Cắt! Tôi gửi lên một thùng thuốc với nửa ổ bánh mì. Nửa to đấy.']]},
-  {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé, đi cầu thang bộ ấy.']]},
+  {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé, đi thang bộ ấy.']]},
   {kind:'talk',when:{ally:'boatmen'},gift:{kind:'rocket',id:'ten-ally-2'},lines:[['Người lái thuyền','Bọn tôi chờ dưới sông, anh Cắt. Có thùng tên lửa cạnh anh đấy, đừng khách sáo.']]},
   {kind:'talk',when:{ally:'folk'},gift:{kind:'grenade',id:'ten-ally-3'},lines:[['Người dân','Anh kéo bảy người chúng tôi ra khỏi xe buýt. Thùng lựu đạn đó chúng tôi nhặt cho anh.']]},
 
@@ -83,7 +83,7 @@ const beats = [
 
   // Up, one stage after another.
   {kind:'clear',save:true,cut:true,stage:'a',goal:'Đánh lên hai tầng giàn thép',place:'a',on:tower(0,0,LEVEL.a),lines:[
-    ['Vy','Chúng treo hai tầng giàn thép trong lòng tháp. Có lính bắn từ trên xuống, bám lan can mà lên!']]},
+    ['Vy','Chúng treo hai tầng giàn thép trong lòng tháp. Lính bắn từ trên xuống, bám lan can mà lên!']]},
   {kind:'clear',save:true,timed:true,stage:'b',limit:[150,180],goal:'Chiếm giàn trên trước khi chúng cắt cầu thang',place:'b',on:tower(0,-9.5,LEVEL.b),lines:[
     ['Khôi','Cắt cầu thang phía trên đi. Để cậu ta đứng đó mà nhìn.'],
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
@@ -99,9 +99,9 @@ const beats = [
 
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
-    ['Vy','Thang máy hàng ở phía đông! Hai tên bắn tỉa đứng trên lưới sắt, nấp dưới mái che mà bắn lên!']]},
+    ['Vy','Thang máy hàng ở phía đông! Hai tên bắn tỉa trên lưới sắt, nấp dưới mái che mà bắn lên!']]},
   {kind:'clear',save:true,roll:['way',1],by:'stairs',stage:'west',limit:[165,195],goal:'Leo cầu thang ngoài lên tầng hai',place:'top',on:tower(-19,3,LEVEL.two),gift:{kind:'grenade',id:'six-g2'},lines:[
-    ['Vy','Thang máy bị cắt điện rồi. Còn cầu thang ngoài phía tây, chúng chặn ở chiếu nghỉ giữa đường!']]},
+    ['Vy','Thang máy mất điện rồi. Còn cầu thang ngoài phía tây, chúng chặn ở chiếu nghỉ giữa đường!']]},
   {kind:'talk',cut:true,place:'up',on:UP,lines:[['Vy','Tôi leo bộ lên. Thang máy thì nó có bao giờ chịu đi đâu.',{brother:'dead'}],['Vy','Tôi lên tới rồi. Khoan... tiếng gì tích tắc thế?']]},
 
   ...bomb(0,2,[150,180],'mé nam'),...bomb(1,3,[190,220],'mé bắc'),
@@ -171,7 +171,7 @@ const beats = [
     ['Khôi','Đưa máy cho tôi. Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
   last('witness',{reach:'near',colonel:'spare'},[
     ['Vy','Chỉ có vài ngọn đèn dưới kia. Khoan... có người chen vào kênh này.'],
-    ['Khôi','Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc. Cậu tha cho tôi, Cắt. Tôi trả lại đây.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
+    ['Khôi','Tôi là đại tá Khôi. Tôi ra lệnh dựng chuyện khí độc. Cậu tha tôi, Cắt. Tôi trả lại đây.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
   last('silence',{reach:'near',colonel:'kill'},[
     ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.'],
     ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Gõ nốt mấy cánh cửa, đưa họ ra cùng. Rồi ta quay lại.']]),

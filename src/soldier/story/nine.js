@@ -109,13 +109,13 @@ export const nine = {
 
     // Those who live, each with what they are like; for the others there is the
     // moment in which they would have spoken.
-    {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Tôi pha hai cốc cà phê rồi, một cốc đang nguội. Khóa cổng ở đó ăn điện: tắt trạm điện là nhả.']]},
+    {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Tôi pha hai cốc cà phê, một cốc đang nguội. Khóa cổng ở đó ăn điện: tắt trạm điện là nhả.']]},
     {kind:'talk',when:{...LAM,lam:'dead'},lines:[['Cắt','Lâm, khóa cổng ở đó ăn điện hay ăn chìa?'],SILENT(3.5),['Cắt','...Để tôi tự tìm.']]},
     {kind:'talk',when:{ha:'alive'},lines:[['Hà','Hà đây. Khóa cổng ăn điện, 47,5 vôn, Lâm ghi 47 là thiếu. Trạm điện tắt là cổng nhả.']]},
     {kind:'talk',when:{...HA,ha:'dead'},lines:[['Cắt','Lâm, Hà. Khóa cổng ở đó mấy vôn?'],SILENT(3.5),['Cắt','Không ai cãi nhau cả.']]},
     {kind:'talk',when:{engineer:'power'},lines:[['Kỹ sư Tín','Tôi cắt giúp hai cầu dao trạm điện từ xa rồi. Kéo nốt con Đốm là chúng tối om.']]},
     {kind:'talk',when:{engineer:'radio'},lines:[['Kỹ sư Hà','Tôi đang phá sóng của chúng. Gọi mười người thì 4,6 người nghe thấy. Đừng hỏi sao lẻ.',LAM],
-      ['Kỹ sư Nguyệt','Nguyệt đây. Tôi dỗ được cái máy phá sóng rồi. Chúng gọi mười, chắc chỉ năm người nghe thấy.',HA]]},
+      ['Kỹ sư Nguyệt','Nguyệt đây. Tôi dỗ được máy phá sóng rồi. Chúng gọi mười, chắc chỉ năm người nghe thấy.',HA]]},
     {kind:'talk',when:{engineer:'dead'},lines:[
       ['Cắt','Trạm điện của chúng còn đủ ba cầu dao. Tín mà ở đây thì con nào cũng có tên rồi.',{fallen:'tin'}],
       ['Cắt','Sóng của chúng rõ mồn một, gọi mười là đủ mười. Không có số lẻ nào.',{fallen:'ha'}],

@@ -48,7 +48,7 @@ const past = (k, when, lines) => ({kind:'go',timed:true,...k !== null && {roll:[
 const X = ['Cắt','Dấu X trên bản đồ: đỏ là bê tông, phải có TNT. Vàng là rào gỗ, xe húc qua được.']
 
 // Round the second: the tank itself, or concrete.
-const CROSS = ['Phố phía nam chỉ có rào gỗ.','Phố phía nam cũng bê tông. TNT, hoặc vòng xa lên đại lộ phía bắc.']
+const CROSS = ['Phố phía nam chỉ có rào gỗ.','Phố phía nam cũng bê tông. TNT, hoặc vòng lên phía bắc.']
 // The cars he has shaken off have found him again.
 const CAUGHT = {goal:'Chặn đứng toán đuổi theo',force:{waves:1,size:4,shooters:3,skill:.94,roles:['rush','medic']},lines:[['Cắt','Chúng bám suốt từ bờ hồ tới giờ. Dừng xe, giải quyết ở đây.']]}
 const again = (k, khoi) => ({kind:'go',save:true,roll:['cross',k],when:{khoi},limit:[170,200],goal:khoi === HURT ? 'Tìm đường vượt chốt thứ hai' : 'Tìm đường tránh xe tăng',place:khoi === HURT ? 'qua2h' : 'qua2',on:street(1250,88),within:18,hounds:{n:2,men:2,at:[.2,.6]},sides:[[1880,101.2]],size:4,wake:CAUGHT,
@@ -88,7 +88,7 @@ export const DOOR = {x:-125.62,z:-17.17,y:-19.07,yaw:Math.PI/2,leaf:true,mark:'s
 
 export const seven = {
   title:'Đường máu', number:7, left:'Còn 17 giờ', next:'Chương 8: Thành phố tối', post:'q', base:SQUARE, start:{position:[4150,-19.05,79.6],yaw:Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
-  wheel:true, works:WORKS, chalk:[DOOR], traces:[{kind:'car',x:1240,z:97.2,yaw:Math.PI/2,when:{khoi:'free'}},{kind:'room',x:-144.55,z:-26.4,y:-19.07}], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
+  wheel:true, works:WORKS, chalk:[DOOR], traces:[{kind:'car',x:1235,z:95.3,yaw:Math.PI/2,when:{khoi:'free'}},{kind:'room',x:-144.55,z:-26.4,y:-19.07}], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
   beats:[
     {kind:'talk',when:{lam:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
@@ -98,7 +98,7 @@ export const seven = {
     {kind:'talk',when:{ha:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
       ['Hà','Hà đây. Vy tắt máy từ sáng rồi. Tôi được đưa sang thuyền cứu thương, ngoài hồ kia.'],
-      ['Hà','Chuyện Lâm tôi chưa quên. Nhưng tôi nghe được sóng của chúng. Cho thuyền vào bờ, tôi dò đường cho.']]},
+      ['Hà','Chuyện Lâm tôi chưa quên. Nhưng tôi nghe được sóng của chúng. Cho thuyền vào, tôi dò cho.']]},
     {kind:'talk',when:NONE,lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
       ['Cắt','Lâm, nếu là anh thì anh đã biết đường nào còn thông. Giờ tôi phải tự tìm thôi.',LAM],
@@ -138,7 +138,7 @@ export const seven = {
       ['Cắt','Lệnh gì ở phòng thu của Vy? Phải chặn chiếc xe đó lại.']],
       at:[[.4,['Cắt','Bắn tài xế thì xe dừng. Không thì ép sát, đừng rời ra.']]]})),
     {kind:'talk',cut:true,when:{khoi:HURT},lines:[
-      ['Cắt','Lệnh viết tay: "Đưa cô ta đi trước khi trời tối. Băng ghi âm thì đốt hết". Vậy là Vy còn sống.']]},
+      ['Cắt','Lệnh viết tay: "Đưa cô ta đi trước khi trời tối. Băng thì đốt hết". Vậy là Vy còn sống.']]},
 
     again(0,LED),again(1,LED),again(0,HURT),again(1,HURT),
 
@@ -234,7 +234,7 @@ export const seven = {
       ['Cắt','Cô ấy đâu?'],
       LISTED,
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.'],
-      ['Khôi','Đêm nay tôi tắt đèn thành phố. Trong bóng tối, một người bị thương cũng ngang một người khỏe.']]}
+      ['Khôi','Đêm nay tôi tắt đèn thành phố. Trong tối, người bị thương cũng ngang người khỏe.']]}
   ]
 }
 // Of beats that are one another's versions each has a box of its own.
