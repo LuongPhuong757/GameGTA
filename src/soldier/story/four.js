@@ -32,8 +32,6 @@ const WHERE = [
   {goal:'Đến sân khấu múa, hạ êm lính canh',take:'Lấy cuốn sổ trên sân khấu múa',by:'dance',at:kyoto(318,160),last:'Hạ êm cả hai rồi hãy lên sân khấu.',lines:[
     ['Cắt','"Trước sân khấu, chỗ người múa đứng." Phía đông.'],
     ['Vy','Hai tên đi qua đi lại trước sân khấu. Nấp sau thùng, tách từng tên một ra.']],loud:'Chúng đang quây sân khấu! Đến đó trước chúng!'}]
-// While she still says more to him than she must.
-const TALKS = {brother:['friend','bound']}
 // Those who come with petrol for the ledger, and those who are after half of it.
 const BURN = {goal:'Hạ toán lính mang xăng tới đốt sổ',force:{waves:1,size:4,shooters:2,skill:.9,roles:['rush','medic']},lines:[
   ['Vy','Chúng xách can xăng tới kìa! Đừng để tên nào lại gần chỗ cuốn sổ!']]}
@@ -123,7 +121,7 @@ export const four = {
     ...SETS.map((s,k) => ({kind:'solve',save:true,watch:true,roll:['set',k],riddle:'cipher',level:3,limit:[150,180],goal:'Giải mã xem cuốn sổ giấu ở đâu',place:'set',prop:'case',on:s.on,panel:'sheet',panelProp:'panel',panelOn:s.sheet,lines:[
       ['Vy','Máy ghi chỗ giấu bằng mã. Bảng khoá treo ở phía '+(k ? 'đông' : 'tây')+', cách đó một đoạn.']],
       stake:{name:'Mã chỗ giấu sổ',won:'Có trọn cuốn sổ làm bằng chứng, và biết ca gác ở chương sau.',lost:'Sổ cháy còn nửa cuốn. Chương sau có thêm một tốp lính chờ bạn.',later:'chương 5, 8, 9'},
-      fail:{facts:{book:'lost'},lines:[['Vy','Máy tự khoá rồi! Khoan... có khói kìa. Chúng tìm ra cuốn sổ trước ta, đang đốt nó!']]}})),
+      fail:{facts:{book:'lost'},lines:[['Vy','Máy tự khoá rồi! Khoan... có khói kìa. Chúng tìm mãi không ra cuốn sổ nên đốt luôn chỗ đó!']]}})),
     // Someone goes by beyond the houses, and has seen him.
     {kind:'talk',when:{book:null},tune:'ut',lines:[['Cắt','Có ai đang huýt sáo sau dãy nhà. Đứng im đã.',null,{for:4.3}]]},
     {kind:'talk',lines:[
@@ -208,12 +206,7 @@ export const four = {
     {kind:'talk',cut:true,roll:['out',1],when:{family:'saved'},gift:{kind:'grenade',id:'four-kin'},lines:[
       ['Người mẹ','Gia đình anh cứu trong thành phố đây. Chúng tôi để sẵn cho anh ít đồ ở ngã tư.']]},
     {kind:'talk',cut:true,when:{book:'read'},lines:[
-      ['Vy','Một cuốn sổ thì chúng bảo ta bịa. Phải đủ năm bằng chứng, chúng mới hết đường chối.',TALKS],
-      ['Cắt','Một cuốn sổ chưa đủ. Phải có năm bằng chứng, chúng mới hết đường chối.',{brother:'dead'}],
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
-    {kind:'talk',cut:true,when:{book:'lost'},lines:[
-      ['Vy','Nửa cuốn thì chẳng ai tin. Phải đủ năm bằng chứng, chúng mới hết đường chối.',TALKS],
-      ['Cắt','Nửa cuốn thì chẳng ai tin. Phải có năm bằng chứng, chúng mới hết đường chối.',{brother:'dead'}]]},
     {kind:'talk',when:{brother:'friend'},lines:[
       ['Vy','Út vừa nhắn: hai kỹ sư từng đo cùng Lâm đang bị giam trên Đảo San Hô, giữa cửa sông.'],
       ['Cắt','Cậu ấy còn ở trong đó à?'],

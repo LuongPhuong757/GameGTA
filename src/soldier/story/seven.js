@@ -70,7 +70,7 @@ const LISTED = ['Khôi','Danh sách của cậu ghi cửa này trống. Tôi tin
 export const DOOR = {x:-125.62,z:-17.17,y:-19.07,yaw:Math.PI/2,leaf:true,mark:'stroke',number:27}
 
 export const seven = {
-  title:'Đường máu', number:7, left:'Còn 17 giờ', next:'Chương 8: Thành phố tối', post:'q', base:SQUARE, start:{position:[4150,-19.05,79.6],yaw:Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
+  title:'Đường máu', number:7, left:'Còn 15 giờ', next:'Chương 8: Thành phố tối', post:'q', base:SQUARE, start:{position:[4150,-19.05,79.6],yaw:Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
   wheel:true, works:WORKS, chalk:[DOOR], traces:[{kind:'car',x:1235,z:95.3,yaw:Math.PI/2,when:{khoi:'free'}},{kind:'room',x:-144.55,z:-26.4,y:-19.07},{kind:'screen',x:-145.9,z:-26.45,y:-17.93,yaw:.3}], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
   beats:[
     {kind:'talk',when:{lam:'alive'},lines:[

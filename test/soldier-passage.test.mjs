@@ -69,6 +69,15 @@ test('what each side left has cost is there on the wall or as a picture, for bot
   for (const f of [base,...Object.values(other).map(o => ({...base,...o}))]) assert.deepEqual(new Set(costs(f).map(c => c.choice)).size >= 4,true)
 })
 
+test('where the city is lost she does not leave with one to whom she owes nothing, nor makes him coffee', () => {
+  for (const held of [null,'ha']) for (const state of ['alive','dead']) for (const air of ['all','hide']) {
+    const f = {end:'silence',held,lam:held ? 'dead' : state,...held && {ha:state},air}, words = trust => passage({...f,trust}).words
+    const hers = trust => words(trust).filter(l => l[0] === 'Vy').map(l => l[1]).join(' ')
+    assert.ok(words('gone').length && !/pha cà phê|Đi thôi/.test(hers('gone')) && /Tôi đi chuyến sau/.test(hers('gone')),JSON.stringify(f))
+    for (const trust of ['near','wary',null]) assert.ok(words(trust).length && !/chuyến sau/.test(hers(trust)))
+  }
+})
+
 test('what is not settled adds nothing, and the same facts give the same passage', () => {
   for (const end of [undefined,'truth','heroes','witness','silence']) {
     const p = passage({end})
