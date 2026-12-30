@@ -70,8 +70,12 @@ test('the cipher tells where the ledger is: solved it is read, got wrong or too 
     assert.equal(facts.proof,lost ? undefined : 1)
     const at = played.findLast(b => b.place === 'ledger' && b.on)
     assert.deepEqual(at.on,HIDES[hide].ledger)
-    // Both ways the two engineers are named, and he knows whose hand it is.
-    assert.match(said(played.find(b => b.kind === 'use' && b.place === 'ledger')),/Chim Cắt.*Hà.*Tín/)
+    // Both ways he sees whose hand is under the report; the engineers are told of
+    // at the end. That he signed it unread has a beat and a silence of its own.
+    const read = played.findIndex(b => b.kind === 'use' && b.place === 'ledger'), own = played.findIndex(b => /đọc trước khi ký/.test(said(b)))
+    assert.match(said(played[read])+said(played[read+1]),/chữ ký của tổ tôi/)
+    assert.doesNotMatch(said(played[read]),/Hà|kỹ sư/)
+    assert.ok(own > read && played[own].hush && spoken(played[own].lines,facts).filter(l => !l[0] && l[2].for >= 3).length === 2)
   }
   assert.equal(play({rings:['bell-2']}).facts.book,'read')
   // Found out on the way there, or slow on the road, he does it over.
@@ -119,8 +123,8 @@ test('what is done with the brother is felt on the way out, by either way, and a
     assert.ok(men(friend) < men(bound) && men(bound) < men(dead))
     for (const [k,p] of [friend,bound,dead].entries()) {
       assert.equal(p.facts.brother,['friend','bound','dead'][k])
-      assert.ok(p.played.length >= 12 && p.played.length <= 23,'beats: '+p.played.length)
-      assert.match(said(p.played.at(-1)),/Hà.*Tín.*Đảo San Hô/)
+      assert.ok(p.played.length >= 12 && p.played.length <= 24,'beats: '+p.played.length)
+      assert.match(said(p.played.at(-1)),/ kỹ sư .*Đảo San Hô/)
       assert.ok(p.played.at(-2).place !== 'hold' && p.played.filter(b => b.limit).length >= 2)
     }
   }
@@ -129,11 +133,11 @@ test('what is done with the brother is felt on the way out, by either way, and a
 
 test('earlier chapters are felt: the boatmen, the barge, the boat full of people, and in time at the gate', () => {
   const who = facts => play({facts,rolls:{road:0,set:0,hide:0,out:1}}).played.flatMap(b => (b.lines ?? []).map(l => l[0]))
-  for (const [facts,name] of [[{boatmen:'saved'},'Người lái thuyền'],[{barge:'saved'},'Ông Tư'],[{family:'saved'},'Người mẹ']]) { assert.ok(who(facts).includes(name)); assert.ok(!who({}).includes(name)) }
+  for (const [facts,name] of [[{boatmen:'saved'},'Người lái thuyền'],[{barge:'saved'},'Ông cụ lái đò'],[{family:'saved'},'Người mẹ']]) { assert.ok(who(facts).includes(name)); assert.ok(!who({}).includes(name)) }
   assert.equal(play().facts.shift,'in')
-  // The gates of the canal in chapter 2: open, a box; stuck, she says why there is none.
+  // The gates of the canal in chapter 2: open, a box; stuck, none.
   assert.ok(play({facts:{canal:'open'}}).played.some(b => b.gift?.id === 'four-canal') && !play().played.some(b => b.gift?.id === 'four-canal'))
-  assert.match(play({facts:{canal:'shut'}}).played.map(said).join(' '),/kênh Venice còn kẹt/)
+  assert.ok(!play({facts:{canal:'shut'}}).played.some(b => b.gift?.id === 'four-canal'))
 })
 
 test('those who go to see, or search, can get from their beats to wherever the player passes, and back', () => {

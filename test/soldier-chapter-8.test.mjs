@@ -180,10 +180,10 @@ test('whatever came before and whatever is chosen: one riddle, one choice, each 
     assert.deepEqual([now.facts.deal,now.facts.grid],[wish,dull ? 'dark' : 'lit'])
     assert.equal(now.facts.proof ?? 0,Math.max(0,(facts.proof ?? 0)+(dull ? 0 : 1)-(wish === 'real' ? 1 : 0)))
     // On to the general headquarters in every one of them.
-    assert.ok(/Tổng hành dinh/.test(been.at(-1).lines[0][1]) && /chuyển gấp về Tổng hành dinh/.test(told))
+    assert.ok(/Tổng hành dinh/.test(been.at(-1).goal) && /đưa lên tháp Eiffel, qua ngả Tổng hành dinh/.test(told))
     assert.equal(n(b => b.kind === 'fight' && b.when?.deal === 'fake'),+(wish === 'fake'))
     assert.equal(/Lâm:/.test(told),wish === 'fake' && facts.lam === 'alive')
-    assert.equal(/Kỹ sư Tín:/.test(told),facts.engineer === 'power')
+    assert.equal(/Kỹ sư điện:/.test(told),facts.engineer === 'power')
     assert.equal(been.find(b => b.kind === 'solve').level,facts.engineer === 'power' ? 1 : 2)
     if (facts.book === 'lost') assert.ok(been.find(b => b.kind === 'choose').options[0].title.includes('nửa'))
     seen[wish] = (seen[wish] ?? new Set()).add(been.map(b => eight.beats.indexOf(b)).join())

@@ -9,7 +9,6 @@
 // whistles (`tune`), before a word is said. Only the cipher can be lost for good:
 // then the ledger burns, and half a page of it is left.
 import {BREAKS,HIDES,SETS,STEPS,TOPS,WATCH,WAYS,WORKS,brother,kyoto} from './kyoto.js'
-import {HA,LAM} from './saga.js'
 import {createPart} from '../heroes.js'
 import {createStealth} from './stealth.js'
 import {createSummit} from './summit.js'
@@ -20,19 +19,19 @@ const UT = [[.3,['Vy','Út, em tôi, gác kho ở xa. Tháng nào cũng gửi ti
   // Of the night they were stopped (six.js, his notebook).
   [.46,['Cắt','Khẩu súng lục hôm đó nạp đủ đạn. Ai đi cướp mà lại nạp đạn cho mình?']],
   // Of the two whom he has not met yet; where Kền was met.
-  [.62,['Cắt','Kền làm vì nợ. Hai người còn lại trong tổ tôi, Vạc với Nhạn, thì không đời nào.',KNOWN]],[.64,['Vy','Nhạn là ai?',KNOWN]],[.66,['Cắt','Đứa nhỏ nhất tổ. Đi đâu về cũng trèo cửa sổ, chưa bao giờ đi cửa chính.',KNOWN]]]
-const GATE = {goal:'Tới cổng Kyoto, nơi giấu cuốn sổ',place:'gate',on:kyoto(226,239),within:12}
+  [.62,['Cắt','Vạc mà biết chuyện Kền thì cằn nhằn cả tuần. Nhạn chắc khóc.',KNOWN]],[.64,['Vy','Nhạn là ai?',KNOWN]],[.66,['Cắt','Đứa nhỏ nhất tổ. Đi đâu về cũng trèo cửa sổ, chưa bao giờ đi cửa chính.',KNOWN]]]
+const GATE = {goal:'Đến cổng Kyoto, nơi giấu cuốn sổ',place:'gate',on:kyoto(226,239),within:12}
 // Where it is, as the cipher tells it, and how he gets there.
 const WHERE = [
-  {goal:'Tới lầu vàng bên hồ, hạ êm lính canh',take:'Lấy cuốn sổ trong lầu vàng',by:'gold',at:kyoto(112,40),last:'Hạ êm mấy tên canh trước lầu rồi hãy vào.',lines:[
+  {goal:'Đến lầu vàng bên hồ, hạ êm lính canh',take:'Lấy cuốn sổ trong lầu vàng',by:'gold',at:kyoto(112,40),last:'Hạ êm mấy tên canh trước lầu rồi hãy vào.',lines:[
     ['Cắt','"Dưới mái vàng, sát mặt nước." Là lầu vàng bên hồ.'],
-    ['Vy','Đi men theo mấy thùng hàng phía tây. Trước lầu có tên mang khiên, đợi nó quay lưng.']],loud:'Chúng khép vòng quanh hồ! Tới lầu vàng trước chúng!'},
-  {goal:'Tới nhà dài cạnh vườn cát, hạ êm lính canh',take:'Lấy cuốn sổ dưới hiên nhà dài',by:'hall',at:kyoto(80,191),last:'Một tên đứng ngay cửa hiên. Hạ êm nó rồi hãy vào.',lines:[
+    ['Vy','Đi men theo mấy thùng hàng phía tây. Trước lầu có tên mang khiên, đợi nó quay lưng.']],loud:'Chúng khép vòng quanh hồ! Đến lầu vàng trước chúng!'},
+  {goal:'Đến nhà dài cạnh vườn cát, hạ êm lính canh',take:'Lấy cuốn sổ dưới hiên nhà dài',by:'hall',at:kyoto(80,191),last:'Một tên đứng ngay cửa hiên. Hạ êm nó rồi hãy vào.',lines:[
     ['Cắt','"Sau vườn cát, dưới hiên nhà dài." Phía tây nam.'],
-    ['Vy','Vườn cát trống lắm, đừng băng qua giữa. Nấp sau thùng hàng, đợi tên đi tuần quay lưng.']],loud:'Chúng tràn vào vườn cát! Tới nhà dài trước chúng!'},
-  {goal:'Tới sân khấu múa, hạ êm lính canh',take:'Lấy cuốn sổ trên sân khấu múa',by:'dance',at:kyoto(318,160),last:'Hạ êm cả hai rồi hãy lên sân khấu.',lines:[
+    ['Vy','Vườn cát trống lắm, đừng băng qua giữa. Nấp sau thùng hàng, đợi tên đi tuần quay lưng.']],loud:'Chúng tràn vào vườn cát! Đến nhà dài trước chúng!'},
+  {goal:'Đến sân khấu múa, hạ êm lính canh',take:'Lấy cuốn sổ trên sân khấu múa',by:'dance',at:kyoto(318,160),last:'Hạ êm cả hai rồi hãy lên sân khấu.',lines:[
     ['Cắt','"Trước sân khấu, chỗ người múa đứng." Phía đông.'],
-    ['Vy','Hai tên đi qua đi lại trước sân khấu. Nấp sau thùng, tách từng tên một ra.']],loud:'Chúng đang quây sân khấu! Tới đó trước chúng!'}]
+    ['Vy','Hai tên đi qua đi lại trước sân khấu. Nấp sau thùng, tách từng tên một ra.']],loud:'Chúng đang quây sân khấu! Đến đó trước chúng!'}]
 // While she still says more to him than she must.
 const TALKS = {brother:['friend','bound']}
 // Those who come with petrol for the ledger, and those who are after half of it.
@@ -46,12 +45,12 @@ const RELIEF = {goal:'Hạ toán đổi gác ở cổng',force:{waves:1,size:4,s
 const OUT = [
   {far:'Thoát khỏi Kyoto: tới chân đồi phía đông',door:'Phá cổng lên đền, lối thoát khỏi Kyoto',hold:'Hạ toán lính giữ đền, chúng chặn lối thoát',end:'Thoát khỏi Kyoto qua đền trên đồi',rear:'Dưới chân đồi',
     cold:'Cổng lớn khoá rồi. Tôi ra lối đền trên đồi phía đông, cầm theo TNT.',say:'Cổng lớn bị chặn. Đường ngàn cổng đỏ phía đông lên đền, sau đền là lối ra.',
-    top:'Trên đền có một toán mạnh giữ sẵn: toán trưởng, khiên, một tay bắn tỉa trên chòi.',below:'Bọn còn sót dưới này mà nghe súng thì sẽ lên bít đường sau lưng anh. Dọn trước, hoặc chịu hai đầu.',clean:'Dưới này sạch rồi, sẽ không ai bít đường sau lưng anh. Lên đi.',
+    top:'Trên đền có một toán mạnh giữ sẵn: toán trưởng, khiên, một tay bắn tỉa trên chòi.',below:'Dưới này còn vài tên. Để lại thì chúng bịt đường sau lưng anh.',clean:'Dưới này sạch rồi, không còn ai bịt đường sau lưng anh. Lên đi.',
     many:'Bọn dưới kia lên tới rồi! Anh bị kẹp hai đầu!',none:'Dưới kia sạch rồi, dồn sức lên trên đi.',front:'Sau đền còn một tốp nữa, chúng vòng ra kìa!',
     coldTop:'Trên đền có một toán. Mạnh.',coldBelow:'Bọn dưới này nghe súng sẽ lên theo.',coldClean:'Dưới này sạch.',coldMany:'Bọn dưới lên. Hai đầu.',coldNone:'Dưới sạch. Còn trên đó.',coldFront:'Thêm một tốp, sau đền.'},
   {far:'Thoát khỏi Kyoto: tới rừng tre phía bắc',door:'Phá cổng bắc, lối thoát khỏi Kyoto',hold:'Hạ toán lính chặn lối thoát ngoài cổng bắc',end:'Thoát ra ngã tư ngoài cổng bắc',rear:'Trong vườn sau lưng',
     cold:'Cổng lớn khoá rồi. Tôi ra cổng bắc qua rừng tre, cầm theo TNT.',say:'Cổng lớn bị chặn. Ta ra lối cổng bắc, đi xuyên qua rừng tre phía sau tháp.',
-    top:'Ngoài cổng bắc có một toán mạnh chặn ngã tư: toán trưởng, khiên, một tay bắn tỉa.',below:'Bọn còn sót trong vườn mà nghe súng thì sẽ ra bít cổng sau lưng anh. Dọn trước, hoặc chịu hai đầu.',clean:'Trong vườn sạch rồi, sẽ không ai bít cổng sau lưng anh. Ra đi.',
+    top:'Ngoài cổng bắc có một toán mạnh chặn ngã tư: toán trưởng, khiên, một tay bắn tỉa.',below:'Trong vườn còn vài tên. Để lại thì chúng bịt cổng sau lưng anh.',clean:'Trong vườn sạch rồi, không còn ai bịt cổng sau lưng anh. Ra đi.',
     many:'Bọn trong vườn ra tới cổng rồi! Anh bị kẹp hai đầu!',none:'Trong vườn sạch rồi, dồn sức ra phía trước đi.',front:'Còn một tốp nữa từ đầu phố kia, chúng tới kìa!',
     coldTop:'Ngoài cổng có một toán. Mạnh.',coldBelow:'Bọn trong vườn nghe súng sẽ ra theo.',coldClean:'Trong vườn sạch.',coldMany:'Bọn trong vườn ra. Hai đầu.',coldNone:'Trong vườn sạch. Còn ngoài đó.',coldFront:'Thêm một tốp, đầu phố.'}]
 
@@ -89,36 +88,33 @@ export const four = {
   beats:[
     {kind:'talk',lines:[
       ['Vy','Ta đang ở sau lưng Chốt B. Kyoto cuối đại lộ này, Lâm giấu cuốn sổ trong đó.'],
-      ['Vy','Chỉ một máy mã ghi chỗ giấu. Chúng cũng đang tìm nó để đốt sổ.']]},
+      ['Vy','Lâm ghi chỗ giấu bằng mã, trong một cái máy ở đó. Chúng giữ máy, nhưng chưa giải được.']]},
     // The gates of the canal in chapter 2, open or stuck.
     {kind:'talk',when:{canal:'open'},gift:{kind:'medkit',id:'four-canal'},lines:[
       ['Người chèo thuyền','Nước kênh chảy lại, tôi chở lên được thùng thuốc. Tôi để sẵn gần chỗ anh đó.']]},
-    {kind:'talk',when:{canal:'shut'},lines:[
-      ['Vy','Cổng kênh Venice còn kẹt, không thuyền nào chở đồ lên cho anh được.']]},
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Người lái thuyền đây. Mạng tôi còn là nhờ anh. Tôi để sẵn cho anh một thùng.']]},
     {kind:'talk',tune:'vy',lines:[
-      ['Cắt','Lại bài đó.',null,{for:4.2}],
-      ['Vy','Bài của Út, em tôi. Tôi ngân lúc chờ máy, mà nó vẫn không bắt.']]},
+      ['Cắt','Lại bài đó.',null,{for:4.2}]]},
 
     // By car, before the watch is changed; or past those who wait at the kerb.
-    {kind:'go',save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Tới Kyoto tìm cuốn sổ, trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
-      ['Vy','Sắp tới giờ đổi gác, cổng vắng được một lúc. Lấy một chiếc xe, chạy thẳng lên phía bắc!']]},
-    {kind:'clear',save:true,roll:['road',1],sides:[[-572,-320]],captors:4,shields:1,goal:'Phá ổ phục kích trên đường tới Kyoto',place:'kerb',on:[-568,-566,-19.2],lines:[
+    {kind:'go',save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Đến Kyoto tìm cuốn sổ, trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
+      ['Vy','Sắp đến giờ đổi gác, cổng vắng được một lúc. Lấy một chiếc xe, chạy thẳng lên phía bắc!']]},
+    {kind:'clear',save:true,roll:['road',1],sides:[[-572,-320]],captors:4,shields:1,goal:'Phá ổ phục kích trên đường đến Kyoto',place:'kerb',on:[-568,-566,-19.2],lines:[
       ['Vy','Lấy một chiếc xe mà đi. Chúng phục sẵn dọc đường: một tốp gần đây, ổ chính ở giữa phố.'],
-      ['Vy','Không dọn ổ đó thì lúc về ta kẹt giữa hai đầu. Nấp sau xe mà bắn!']]},
+      ['Vy','Không dọn ổ đó thì lúc về ta kẹt giữa hai đầu.']]},
     {kind:'go',save:true,timed:true,roll:['road',1],sides:[[-568,-700]],...GATE,at:UT,lines:[
-      ['Vy','Thông rồi. Kyoto ở cuối đường, coi chừng còn một tốp trước cổng.']]},
+      ['Vy','Thông rồi. Kyoto ở cuối đường, cẩn thận, còn một tốp trước cổng.']]},
     {kind:'talk',when:{barge:'saved'},lines:[
-      ['Ông Tư','Ông Tư lái đò đây. Bà con vừa đốt pháo ngoài bờ sông, vài tên gác cổng chạy ra đó rồi.']]},
+      ['Ông cụ lái đò','Sáu người trên sà lan đây. Chúng tôi đốt pháo ngoài bờ sông, vài tên gác cổng chạy ra rồi.']]},
 
     // The lane, and the man at the device.
     ...SETS.flatMap((s,k) => [
-      {kind:'go',save:true,watch:true,quiet:'bell',roll:['set',k],goal:'Lẻn tới máy mã ghi chỗ giấu sổ, hạ êm tên giữ',place:'lane',on:s.lane,within:4,gift:{kind:'grenade',id:'four-k'+k},lines:[
+      {kind:'go',save:true,watch:true,quiet:'bell',roll:['set',k],goal:'Lẻn đến máy mã ghi chỗ giấu sổ, hạ êm tên giữ',place:'lane',on:s.lane,within:4,gift:{kind:'grenade',id:'four-k'+k},lines:[
         ['Vy','Bỏ xe lại, từ đây phải đi êm. Bấm nhanh Shift để đi khom, chúng khó thấy và khó nghe hơn.'],
         ['Vy',k ? 'Đừng đi giữa phố. Có một hẻm nhỏ bên phải, sau dãy nhà.' : 'Đừng đi giữa phố. Có một hẻm nhỏ bên trái, sau dãy nhà.'],
         ['Vy','Bị thấy thì một tên sẽ gọi bộ đàm. Hạ tên có dấu đỏ trước khi hắn gọi xong!']]},
-      {kind:'clear',save:true,timed:true,watch:true,quiet:'bell',roll:['set',k],goal:'Lẻn tới máy mã ghi chỗ giấu sổ, hạ êm tên giữ',place:'set',on:s.on,lines:[
+      {kind:'clear',save:true,timed:true,watch:true,quiet:'bell',roll:['set',k],goal:'Lẻn đến máy mã ghi chỗ giấu sổ, hạ êm tên giữ',place:'set',on:s.on,lines:[
         ['Vy','Bấm X cầm dao, đi khom tới sau lưng, một nhát là xong. Xác nằm giữa lối đi thì chúng sẽ thấy.'],
         ['Vy','Máy mã ở cuối hẻm, một tên đang giữ.']]}]),
     ...alarm('bell','four-l',[
@@ -140,20 +136,21 @@ export const four = {
     ...WHERE.map((w,k) => ({kind:'go',save:true,timed:true,watch:true,quiet:'bell-2',when:{book:null},roll:['hide',k],goal:w.take,place:'ledger',prop:'ledger',on:HIDES[k].ledger,within:3.2})),
     ...WHERE.map((w,k) => ({kind:'go',save:true,loud:'bell-2',when:{book:null},roll:['hide',k],limit:[150,180],facts:{kyoto:'loud'},goal:w.take,place:'ledger',prop:'ledger',on:HIDES[k].ledger,within:3.2,force:{waves:1,size:3,shooters:1,skill:.88,roles:['rush']},lines:[['Vy','Chuông lại kêu! Chúng biết anh tìm gì rồi.'],['Vy',w.loud]],
       wake:BURN})),
-    ...WHERE.map((w,k) => ({kind:'go',save:true,when:{book:'lost'},roll:['hide',k],limit:[170,200],goal:'Tới chỗ khói, cứu cuốn sổ đang cháy',place:'ledger',prop:'ledger',on:HIDES[k].ledger,within:3.4,force:{waves:1,size:4,shooters:2,skill:.88,roles:['rush']},lines:[
+    ...WHERE.map((w,k) => ({kind:'go',save:true,when:{book:'lost'},roll:['hide',k],limit:[170,200],goal:'Đến chỗ khói, cứu cuốn sổ đang cháy',place:'ledger',prop:'ledger',on:HIDES[k].ledger,within:3.4,force:{waves:1,size:4,shooters:2,skill:.88,roles:['rush']},lines:[
       ['Vy','Theo cột khói mà chạy! Lửa chưa cháy hết đâu!']]})),
     {kind:'use',save:true,when:{book:null},goal:'Đọc cuốn sổ',place:'ledger',prop:'ledger',time:6,facts:{book:'read',proof:'+1'},lines:[
       ['Cắt','Số đo từng giờ, chép tay, số bảy nào cũng gạch hai gạch. Chưa bao giờ có khí độc.'],
-      ['Cắt','Kẹp cuối sổ là tờ báo cáo giả, nói có khí độc. Tổ Chim Cắt của tôi ký, mà không đọc.'],
-      ['Vy','Tổ của anh đã ký vào đó sao?'],
-      ['Cắt','Ừ. Còn đây là hai người cùng đo với Lâm: kỹ sư Hà, kỹ sư Tín.',LAM],
-      ['Cắt','Ừ. Còn đây là ba người cùng đo với Lâm: kỹ sư Hà, kỹ sư Tín, kỹ sư Nguyệt.',HA]]},
+      ['Cắt','Kẹp ở trang cuối là tờ báo cáo nói có khí độc. Dưới cùng là chữ ký của tổ tôi.']]},
     {kind:'use',timed:true,when:{book:'lost'},goal:'Dập lửa, cứu trang sổ',place:'ledger',prop:'ledger',time:5,sets:'fire',wake:HALF,lines:[
-      ['Cắt','Cháy gần hết. Còn mấy số đo thật, và chữ ký tổ Chim Cắt dưới tờ báo cáo khí độc giả.'],
-      ['Cắt','Có tên hai người cùng đo: kỹ sư Hà, kỹ sư Tín. Nửa trang này không đủ để ai tin.',LAM],
-      ['Vy','Vậy thì ta cần chính hai người đó.',LAM],
-      ['Cắt','Có tên ba người cùng đo: Hà, Tín, Nguyệt. Nửa trang này không đủ để ai tin.',HA],
-      ['Vy','Vậy thì ta cần chính những người đó.',HA]]},
+      ['Cắt','Cháy gần hết. Còn mấy số đo thật, và tờ báo cáo nói có khí độc.'],
+      ['Cắt','Dưới tờ báo cáo là chữ ký của tổ tôi.']]},
+    // What all of it stands on: he signed. It is asked, and answered, and then
+    // nothing is said for a while.
+    {kind:'talk',hush:true,mood:'sorrow',lines:[
+      ['Vy','Anh có đọc trước khi ký không?'],
+      [null,'',null,{for:3.6}],
+      ['Cắt','Không. Tôi không hỏi.'],
+      [null,'',null,{for:3.6}]]},
     {kind:'talk',when:{kyoto:null},gift:{kind:'cover',id:'four-still'},facts:{kyoto:'quiet'},lines:[
       ['Vy','Anh đi êm quá, nửa trại của chúng còn đang ngủ. Lúc ra sẽ bớt hẳn một toán.',{book:'read'}],
       ['Vy','Chỉ toán đốt sổ biết anh ở đây, nửa trại kia chưa hay. Lúc ra sẽ bớt hẳn một toán.',{book:'lost'}]]},
@@ -161,17 +158,19 @@ export const four = {
     // Who let him go by the device comes round the corner, and stands before him.
     ...HIDES.map((h,k) => ({kind:'talk',cut:true,spares:true,tune:'ut',roll:['hide',k],goal:'Đứng yên',place:'soldier',on:h.brother.stand,lines:[
       [null,'',null,{for:3.9}],
-      ['Giọng lính','Đứng yên! Khoan... là anh à. Hồi nãy tôi thấy anh, tôi không báo.'],
+      ['Giọng lính','Đứng yên! Khoan... là anh à. Lúc nãy tôi thấy anh, tôi không báo.'],
       ['Cắt','Vậy sao giờ cậu chĩa súng vào tôi?'],
       ['Vy','Út? Là em à, Út? Cắt, đó là em trai tôi!'],
       ['Giọng lính','Chị Vy...? Người ta nói chị chết vì khí độc rồi mà.'],
       ['Vy','Em nói em gác kho ở xa mà.'],
       ['Em trai Vy','Gác kho thì bao giờ mới đủ tiền lợp mái, chị.'],
-      ['Vy','Mái dột thì lấy chậu mà hứng. Về đi, Út.']]})),
+      ['Vy','Mái dột thì lấy chậu mà hứng. Về đi, Út.'],
+      ['Giọng lạ','Đội tìm kiếm, báo vị trí! Có thấy hắn không?'],
+      ['Em trai Vy','Chúng gọi tôi. ...Để tôi trả lời. Tôi mở cửa, rồi bảo chúng sang chỗ khác.']]})),
     {kind:'choose',id:'brother',spares:true,save:true,goal:'Quyết định về em trai Vy',options:[
-      {id:'friend',title:'Tin cậu ấy',text:'Để cậu ấy đi, cậu ấy hứa mở cửa và gọi lính đi chỗ khác.'},
-      {id:'bound',title:'Trói lại',text:'Không ai phải chết. Nhưng bạn phải tự tìm đường ra.'},
-      {id:'dead',title:'Bắn',text:'Cậu ta vẫn mặc áo lính địch. Vy sẽ nghe thấy hết.'}]},
+      {id:'friend',title:'Tin cậu ấy',text:'Để cậu ấy cầm bộ đàm, mở cửa cho bạn. Chúng mà tra ra, cậu ấy hoặc bạn cậu ấy sẽ phải trả giá.'},
+      {id:'bound',title:'Trói lại',text:'Không ai phải chết, chúng cũng không nghi cậu ấy. Nhưng bạn phải tự tìm đường ra.'},
+      {id:'dead',title:'Bắn',text:'Tay cậu ta đang cầm bộ đàm, một câu là cả khu kéo tới. Vy sẽ nghe thấy hết.'}]},
     ...WAYS.map((w,k) => ({kind:'talk',cut:true,roll:['out',k],when:{brother:'friend'},sets:w.id,lines:[
       ['Em trai Vy','Đội tìm kiếm đây! Hắn chạy về cổng tây, tất cả qua đó!'],
       ['Em trai Vy','Cửa tôi mở rồi, anh đi đi. Chị à... tháng này em chưa gửi tiền được.'],
@@ -209,30 +208,25 @@ export const four = {
     {kind:'talk',cut:true,roll:['out',1],when:{family:'saved'},gift:{kind:'grenade',id:'four-kin'},lines:[
       ['Người mẹ','Gia đình anh cứu trong thành phố đây. Chúng tôi để sẵn cho anh ít đồ ở ngã tư.']]},
     {kind:'talk',cut:true,when:{book:'read'},lines:[
-      ['Cắt','Cuốn sổ còn nguyên. Nhưng tổ tôi đã ký vào tờ báo cáo giả kẹp trong đó.'],
-      ['Vy','Chúng sẽ nói ta viết ra nó. Phải có người đo đứng ra làm chứng.',TALKS],
+      ['Vy','Một cuốn sổ thì chúng bảo ta bịa. Phải đủ bốn bằng chứng, chúng mới hết đường chối.',TALKS],
+      ['Cắt','Một cuốn sổ chưa đủ. Phải có bốn bằng chứng, chúng mới hết đường chối.',{brother:'dead'}],
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
     {kind:'talk',cut:true,when:{book:'lost'},lines:[
-      ['Cắt','Chỉ còn nửa trang giấy cháy.'],
-      ['Vy','Nửa trang có hai cái tên. Người thì chúng không đốt được.',{...LAM,...TALKS}],
-      ['Vy','Nửa trang có ba cái tên. Người thì chúng không đốt được.',{...HA,...TALKS}]]},
+      ['Vy','Nửa trang thì chẳng ai tin. Phải đủ bốn bằng chứng, chúng mới hết đường chối.',TALKS],
+      ['Cắt','Nửa trang thì chẳng ai tin. Phải có bốn bằng chứng, chúng mới hết đường chối.',{brother:'dead'}]]},
     {kind:'talk',when:{brother:'friend'},lines:[
-      ['Vy','Em tôi vừa nhắn: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
-      ['Vy','Em tôi vừa nhắn: kỹ sư Tín và kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA],
+      ['Vy','Út vừa nhắn: hai kỹ sư từng đo cùng Lâm đang bị giam trên Đảo San Hô, giữa cửa sông.'],
       ['Cắt','Cậu ấy còn ở trong đó à?'],
-      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. Ta đi cứu hai người kia trước.',LAM],
-      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. Ta ra đảo trước, rồi lên lâu đài đón Hà.',HA]]},
+      ['Vy','Nó nói ở lại thì giúp được nhiều hơn. ...Tôi có cản được nó bao giờ đâu.']]},
     {kind:'talk',when:{brother:'bound'},tune:'ut',lines:[
       ['Cắt','Kênh của chúng có tiếng huýt sáo.',null,{for:4}],
       ['Vy','Chúng cởi trói cho nó rồi. Ít nhất nó còn sống.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
-      ['Vy','Tôi tìm ra rồi: kỹ sư Hà và kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
-      ['Vy','Tôi tìm ra rồi: kỹ sư Tín và kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA]]},
+      ['Vy','Hai kỹ sư từng đo cùng Lâm đang bị giam trên Đảo San Hô, giữa cửa sông. Cứu họ trước.']]},
     {kind:'talk',when:{brother:'dead'},lines:[
       ['Cắt','Trong áo cậu ấy có phong bì tiền. Ngoài ghi: "Lợp mái".'],
       [null,'',null,{for:4}],
-      ['Vy','Kỹ sư Hà với kỹ sư Tín bị giam trên Đảo San Hô, giữa cửa sông.',LAM],
-      ['Vy','Kỹ sư Tín với kỹ sư Nguyệt bị giam trên Đảo San Hô, giữa cửa sông.',HA],
+      ['Vy','Hai kỹ sư đo cùng Lâm bị giam trên Đảo San Hô, giữa cửa sông.'],
       ['Vy','Cứu họ đi.']]}
   ]
 }

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {createDirector,met} from '../src/soldier/story/director.js'
+import {createDirector,met,spoken} from '../src/soldier/story/director.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
-import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
+import {BREAKS,CORNER,DRAIN,HORNS,HQ,DESK,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from '../src/soldier/story/headquarters.js'
 import {RELIEF,missing} from '../src/soldier/story/nine-scene.js'
 import {temper} from '../src/soldier/story/nine.js'
 import {AIM,SIDES,between,chance} from '../src/soldier/story/allies.js'
@@ -92,16 +92,17 @@ test('whoever was saved can be asked, and no one else', () => {
     const there = [...brother === 'friend' ? ['brother'] : [],...boatmen !== 'lost' ? ['boatmen'] : [],...folk !== 'lost' ? ['folk'] : []]
     assert.deepEqual(who?.options.map(o => o.id) ?? [],there.length ? [...there,'alone'] : [])
     assert.equal(d.now.facts.ally,there[0] ?? 'alone')
-    assert.ok(votes.length <= 2)
+    // Besides the one about the microphone, which is there for all.
+    assert.deepEqual(votes.map(b => b.id),[...there.length ? ['ally'] : [],'wing','mic'])
   }
 })
 
 test('every company and every quarter first makes a chapter of its own, from the first beat to the last', () => {
   const ways = new Set()
-  for (const ally of ['brother','boatmen','folk','alone']) for (const wing of WINGS) for (const blow of [0,1]) for (const end of [0,1]) for (const dull of [false,true]) {
-    const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{blow,end},pick:{ally,wing},dull})
+  for (const ally of ['brother','boatmen','folk','alone']) for (const wing of WINGS) for (const end of [0,1]) for (const dull of [false,true]) {
+    const {d,goals,seen} = walk({facts:{brother:'friend'},rolls:{end},pick:{ally,wing},dull})
     assert.deepEqual([d.now.facts.ally,d.now.facts.wing],[ally,wing])
-    assert.ok(goals.length >= 9 && seen.length <= 28,goals.length+' of '+seen.length)
+    assert.ok(goals.length >= 8 && seen.length <= 28,goals.length+' of '+seen.length)
     assert.ok(goals.filter(b => b.limit).length >= 2,'some of it against the clock')
     assert.ok(goals.every(b => b.save || b.timed),'no goal without a start to come back to')
     // The way in is that of who came along.
@@ -112,7 +113,7 @@ test('every company and every quarter first makes a chapter of its own, from the
     assert.deepEqual([d.now.facts.order,d.now.facts.proof,d.now.log.map(l => l.well)],[dull ? 'lost' : 'got',dull ? undefined : 1,[!dull]])
     ways.add(goals.map(b => nine.beats.indexOf(b)).join())
   }
-  assert.equal(ways.size,4*3*2*2)
+  assert.equal(ways.size,4*3*2)
 })
 
 test('who has no time left does it over, with what has fallen down for good', () => {
@@ -138,7 +139,7 @@ test('who has no time left does it over, with what has fallen down for good', ()
 })
 
 test('what the riddles before have come to is felt here', () => {
-  const said = facts => { const {seen,d} = walk({facts,rolls:{blow:0,end:0}}); return {seen,all:seen.flatMap(b => [...b.lines ?? [],...b.wake?.lines ?? [],...linesOf(b)]).filter(l => met(l[2],d.now.facts)).map(l => l.join(': ')).join('\n')} }
+  const said = facts => { const {seen,d} = walk({facts,rolls:{end:0}}); return {seen,all:seen.flatMap(b => [...b.lines ?? [],...b.wake?.lines ?? [],...linesOf(b)]).filter(l => met(l[2],d.now.facts)).map(l => l.join(': ')).join('\n')} }
   // The ledger: he bargains, and leaves a box; or sends a team more.
   assert.ok(/đặt cọc/.test(said({book:'read'}).all) && said({book:'read'}).seen.some(b => b.gift?.id === 'nine-k'))
   assert.ok(!/đặt cọc/.test(said({book:'read',deal:'real'}).all) && !/đặt cọc/.test(said({}).all))
@@ -268,7 +269,8 @@ test('all four first: no tank, no marksmen, no help, no lights, and the gates op
     assert.ok(high.every(k => c.down.includes(k)))
     const before = g.calls.length
     g.take('h')
-    assert.equal(g.calls.length,before,'no one is left to come')
+    // The box of his orders comes at once after it, with men of its own.
+    assert.ok(g.director.now.at === POST ? g.calls.length === before : g.director.beat.kind === 'solve' && g.calls.length === before+1,'no one is left to come')
     g.onward()
     assert.equal(g.director.beat.kind,'solve')
   }
@@ -386,7 +388,7 @@ test('he is sent to the nearest that is asked for, and to the power house only b
   assert.equal(at(-600,500),'barracks')
   g.start()
   assert.equal(at(-600,500),'h')
-  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh, tìm chỗ giữ Vy')
+  assert.equal(seek({story:g.director,battle:{camps:g.camps},p:{x:-600,z:500}}).name,'Chiếm Tổng hành dinh, tìm lệnh có chữ ký Khôi')
 })
 
 test('the first quarter falls to what is asked there, not to a count of the dead', () => {
@@ -457,7 +459,7 @@ test('each base is taken in its own way, and none asks for more men at once than
 
 test('all that is asked for lies clear of what is built, and off the guards till they are the task', () => {
   const quiet = [...Object.values(MEET),CORNER,HORNS]
-  for (const [x,z] of [...quiet,WEST,DRAIN.hole,DRAIN.out,DESK,KEYS]) assert.ok(!geo.query(x-.5,z-.5,x+.5,z+.5,[],-19.1,-17).length,x+' '+z)
+  for (const [x,z] of [...quiet,WEST,DRAIN.hole,DRAIN.out,DESK,KEYS,MIC]) assert.ok(!geo.query(x-.5,z-.5,x+.5,z+.5,[],-19.1,-17).length,x+' '+z)
   for (const [x,z] of quiet) for (const s of ALL) for (const [u,v] of stations(s)) { const p = out(s,u,v); assert.ok(Math.hypot(p.x-x,p.z-z) >= 40,s.name+' and '+x+' '+z+': '+Math.hypot(p.x-x,p.z-z)) }
   assert.ok(within(HQ,...DRAIN.out.slice(0,2),0))
   assert.ok(Math.hypot(DESK[0]-KEYS[0],DESK[1]-KEYS[1]) > PANEL+12,'the key is read by another')
@@ -466,9 +468,12 @@ test('all that is asked for lies clear of what is built, and off the guards till
 test('what is said is short enough to be read, and by those who are there', () => {
   for (const [who,text] of nine.beats.flatMap(linesOf).filter(l => l[0])) {
     assert.ok(text.length < 110,text)
-    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư Tín','Kỹ sư Hà','Hà','Kỹ sư Nguyệt','Em trai Vy','Người lái thuyền','Bà con','Cô Thảo','Nhạn'].includes(who),who)
+    assert.ok(['Cắt','Khôi','Vy (băng ghi)','Lâm','Kỹ sư điện','Kỹ sư Hà','Hà','Kỹ sư sóng','Em trai Vy','Người lái thuyền','Bà con','Lính Khôi','Nhạn','Vy'].includes(who),who)
   }
-  assert.ok(nine.beats.some(b => b.cut && !b.when && b.lines.some(l => /Eiffel/.test(l[1]))),'whatever happened, he learns where she is')
+  // She is not there: it is out of the loudspeaker that he hears her, and she is not drawn.
+  for (const b of nine.beats) if (linesOf(b).some(l => l[0] === 'Vy')) assert.equal(b.place,'mic')
+  assert.ok(!nine.friend && !nine.friends)
+  for (const deal of ['real','fake','refused',null]) assert.ok(nine.beats.slice(0,3).some(b => met(b.when,{deal}) && spoken(b.lines,{deal}).some(l => /Vy ở trên tháp/.test(l[1]))),'he knows from the start where she is, and goes for the orders')
 })
 
 test('a way leads from the barracks to the headquarters, once the squad is near', () => {
