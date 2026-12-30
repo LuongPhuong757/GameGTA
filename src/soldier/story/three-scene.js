@@ -6,7 +6,7 @@ import {createFolk} from './folk.js'
 import {createOfficer} from './officer.js'
 import {createRival} from './rival.js'
 import {kenSpec} from './ken.js'
-import {BARGE,KEN} from './marina.js'
+import {BARGE,FOLK,KEN} from './marina.js'
 
 // Where the barge bursts, and when, in seconds: [t, x, z, size]. No harm in it.
 const BANGS = [[0,63.5,-1992.6,1.5],[.35,59,-1995,1.2],[.8,67.5,-1996,1.3]]
@@ -30,7 +30,14 @@ export function scene(env) {
     officer.step(dt,now,ctx.camera.position)
   }
   const ken = createRival(env,kenSpec(env.ctx,KEN,env))
-  return {boss:ken.boss,rival:ken,
+  // Whom the goal is about, with a word over them from a little way off: who hears
+  // nothing of what is said is to know them (guide.js, `seen`).
+  function seen(now) {
+    const b = now.done ? null : beats[now.at]
+    if (b?.folk === 'aboard') return [{x:BARGE.x,y:FOLK.deck,z:BARGE.z,up:3.4,letter:String(folk.all.length),name:'Người trên sà lan',kin:true}]
+    return b?.officer === 'runs' && officer.shown ? [{x:officer.at.x,y:officer.at.y,z:officer.at.z,up:2.5,letter:'!',name:'Tên sĩ quan'}] : []
+  }
+  return {boss:ken.boss,rival:ken,seen,
     step(dt, now, story) { ken.step(dt,now,story); ken.show(dt); besides(dt,now) },
     pack:() => ken.pack(),
     watch(dt, told, now) { ken.watch(dt,told); if (now) besides(dt,now) },

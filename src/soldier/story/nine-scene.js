@@ -309,26 +309,49 @@ function createCarrier({ctx, motor, foes, battle, loot, ground, say}) {
 }
 
 // Caps on cords along the side of the general's tent, their tops outwards, the
-// peak down, with old mud on them: all one mesh. They look north.
-export function hung({rows, row} = WALL) {
-  const parts = []
+// peak down, old mud on them: all one mesh. They look north.
+export function hung({rows, row} = WALL, at = null) {
+  // Three bulbs on arms over them, or at night they are not there at all.
+  const parts = [-2.7,0,2.7].flatMap(x => [[x,2.2,-.3,.03,.03,.66,2],[x,2.12,-.62,.09,.09,.09,3]])
   for (let r = 0; r < rows; r++) {
     const h = 1.72-r*.42
     parts.push([0,h+.11,.03,row*.76,.018,.018,2])
     for (let k = 0; k < row; k++) {
       const n = r*row+k, luck = m => { const v = Math.sin(n*12.9898+m*78.233)*43758.5453; return v-Math.floor(v) }, x = (k-(row-1)/2)*.76+(luck(1)-.5)*.12, y = h-luck(2)*.03
-      parts.push([x,y,-.02,.25,.2,.12,0],[x,y,-.085,.17,.14,.03,0],[x,y-.135,-.05,.21,.09,.025,0],
-        [x+(luck(3)-.5)*.1,y-.06+luck(4)*.05,-.088,.1+.1*luck(5),.05+.05*luck(6),.03,1],[x+(luck(7)-.5)*.08,y-.14,-.066,.1+.08*luck(8),.05,.012,1])
+      if (at) at(x,y,(luck(9)-.5)*.3)
     }
   }
   return parts
 }
+// One cap: a soft crown, its band, and the peak below it, tipped outwards.
+function cap() {
+  const crown = new T.SphereGeometry(1,14,5,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2).scale(.155,.125,.13), band = new T.CylinderGeometry(1,1,.035,14,1,true).rotateX(Math.PI/2).scale(.158,.128,1).translate(0,0,.004)
+  const peak = new T.CylinderGeometry(1,1,.012,12,1,false,-Math.PI/2,Math.PI).rotateX(Math.PI/2).scale(.125,.105,1).rotateX(.5).translate(0,-.1,-.03)
+  return [[crown,0],[band,4],[peak,4]]
+}
+function racked() {
+  const at = [], g = shape(hung(WALL,(x,y,turn) => at.push([x,y,turn]))), pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], part = [...g.attributes.part.array], index = [...g.index.array], one = cap()
+  for (const [x,y,turn] of at) for (const [form,k] of one) {
+    const f = form.clone().rotateZ(turn).translate(x,y,-.01), n = pos.length/3
+    pos.push(...f.attributes.position.array); nor.push(...f.attributes.normal.array)
+    for (let i = 0; i < f.attributes.position.count; i++) part.push(k)
+    for (const i of f.index.array) index.push(n+i)
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); g.setAttribute('part',new T.Float32BufferAttribute(part,1))
+  g.setIndex(index)
+  return g
+}
 function caps(ctx) {
-  const mesh = new T.Mesh(shape(hung()),new T.ShaderMaterial({name:'Caps',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
-    vertexShader:'attribute float part; varying vec3 n_; varying float part_; void main(){ part_=part; n_=normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
-    fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_; varying float part_;
-void main(){ vec3 n=normalize(n_),base=part_<.5?vec3(.17,.20,.13):part_<1.5?vec3(.27,.19,.11):vec3(.44,.40,.31);
-  gl_FragColor=vec4(base*(.42+.22*n.y-.12*n.z+.75*max(0.,dot(n,sun))*(1.-night))*mix(1.2,.62,night),1.); }`}))
+  const mesh = new T.Mesh(racked(),new T.ShaderMaterial({name:'Caps',uniforms:{night:ctx.u.night,sun:ctx.u.sun},
+    vertexShader:'attribute float part; varying vec3 n_,p_; varying float part_; void main(){ part_=part; p_=position; n_=normal; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_,p_; varying float part_;
+void main(){ vec3 n=normalize(n_),base=part_<.5?vec3(.21,.235,.165):part_<1.5?vec3(.33,.25,.16):part_<2.5?vec3(.50,.46,.36):part_<3.5?vec3(1.,.78,.45):vec3(.115,.13,.095);
+  if(part_>2.5&&part_<3.5){ gl_FragColor=vec4(base*mix(.6,2.,night),1.); return; }
+  // Dried mud, on each in other places.
+  if(part_<.5||part_>3.5){ float m=sin(p_.x*31.+sin(p_.y*23.)*1.7)*sin(p_.y*37.+sin(p_.x*17.)*2.1)+.35*sin(p_.x*83.+p_.y*61.); base=mix(base,vec3(.25,.19,.13),smoothstep(.35,.75,m)*.85); }
+  float near=0.;
+  for(int k=0;k<3;k++){ vec3 d=vec3(float(k-1)*2.7,2.12,-.62)-p_; float l=length(d); near+=max(0.,dot(n,d/l)+.25)/(.5+l*l*.55); }
+  gl_FragColor=vec4(base*((.42+.22*n.y-.12*n.z+.75*max(0.,dot(n,sun))*(1.-night))*mix(1.2,.62,night)+vec3(1.,.82,.56)*near*night*.95),1.); }`,side:T.DoubleSide}))
   mesh.name = 'Caps'
   mesh.position.set(WALL.x,WALL.y,WALL.z)
   mesh.userData.dynamic = true

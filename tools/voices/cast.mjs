@@ -17,7 +17,7 @@ export const CAST = {
 }
 // One person under another name. The soldier's voice of chapter 4 is Vy's
 // brother before she knows him; the voice on the enemy's radio is the colonel's.
-export const SAME = {'Vy (băng ghi)':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy','Giọng cười':'Kền','Giọng trầm':'Vạc','Giọng con gái':'Nhạn'}
+export const SAME = {'Vy (băng ghi)':'Vy','Giọng trên sóng':'Vy','Phát thanh viên':'Vy','Đầu dây bên kia':'Lâm','Kỹ sư Hà':'Hà','Giọng lạ':'Khôi','Giọng lính':'Em trai Vy','Giọng cười':'Kền','Giọng trầm':'Vạc','Giọng con gái':'Nhạn'}
 export const personOf = who => SAME[who] ?? who
 // Another of the same name: the colonel has more than one soldier.
 const OTHER = [['Lính Khôi','Đại tá không trả lời','Phạm Tuyên'],['Lính Khôi','Đúng ám hiệu','Phạm Tuyên'],['Lính Khôi','Xe đưa thư','Phạm Tuyên']]
@@ -63,7 +63,7 @@ export const recipeOf = (who, mood) => ({...MOODS[mood],...LESS[personOf(who)]?.
 // by rule (moodOf). [who, the beginning, mood]
 export const MOOD = [
   // Chapter 1
-  ['Vy','Có ai nghe không? Tám','startled'],['Cắt','Cô là ai','startled'],['Vy','Tên tôi là Vy','soft'],['Vy','Tôi đọc bản tin trên','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
+  ['Giọng trên sóng','Có ai nghe không? Tám','startled'],['Cắt','Ai đấy? Sao','startled'],['Giọng trên sóng','Ừ, tôi đọc','soft'],['Giọng trên sóng','Vậy là tôi đã đuổi','sad'],['Cắt','...Tôi là Cắt','calm'],['Vy','Tôi tên Vy','soft'],['Vy','Sáng hôm đó Lâm','soft'],['Vy','Nên tôi mở cửa','soft'],['Vy','Với lại sáu giờ','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
   ['Vy','Có người gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó của','startled'],['Cắt','Hôm khiêng thầy','sad'],['Vy','Hôm sơ tán có','soft'],
   // Lâm lost, or alive
   ['Lâm','Tôi... vẫn đi được','weak'],['Lâm','Suỵt!','fear'],['Lâm','Sáng nay tôi không','fear'],['Lâm','Cổng kênh, chạy','fear'],['Lâm','Chúng tới kìa','fear'],['Lâm','Kẹt cứng','fear'],['Lâm','Nghe này, lỡ','fear'],['Cắt','Chưa. Đi đã','brisk'],['Vy','Cắt, anh bắn trúng Lâm','startled'],['Lâm','Cuốn sổ... khu','weak'],['Lâm','Sáu giờ... anh gọi','weak'],

@@ -12,7 +12,7 @@ export const MOST = 6
 
 // [x, y, z, w, h, d, stuff]: 0 its frame, 1 brass, 2 its wood, 4 the panels. It looks along +z.
 const frame = [
-  [-WIDE/2-.05,HIGH/2,.02,.1,HIGH+.1,.16,0],[WIDE/2+.05,HIGH/2,.02,.1,HIGH+.1,.16,0],[0,HIGH+.07,.02,WIDE+.24,.14,.18,0],[0,.04,.1,WIDE+.2,.08,.3,0]], leaf = [
+  [-WIDE/2-.05,HIGH/2,-.13,.1,HIGH+.1,.46,0],[WIDE/2+.05,HIGH/2,-.13,.1,HIGH+.1,.46,0],[0,HIGH+.07,-.13,WIDE+.24,.14,.48,0],[0,.04,.1,WIDE+.2,.08,.3,0]], leaf = [
   [0,HIGH/2,0,WIDE,HIGH,.09,2],...[-.27,.27].flatMap(x => [[x,.52,.05,.4,.66,.02,4]]),[0,2.12,.05,.94,.5,.02,4],[WIDE/2-.12,1.02,.09,.05,.05,.1,1],[WIDE/2-.12,1.02,.14,.09,.09,.04,1]]
 // Figures in brass, of seven strokes: over, right above, right below, under,
 // left below, left above, middle.
@@ -26,7 +26,7 @@ export function drawn(kind) {
   const pos = [], quad = (a, b, c, d) => pos.push(...a,...b,...c,...a,...c,...d), z = .056, long = 40
   if (kind === 'ring') {
     const at = (k, out) => { const a = .5+k/long*6.16, r = ACROSS*(1+.05*Math.sin(2*a+.6)+.02*Math.sin(5*a))+out; return [Math.cos(a)*r*.94,AT+Math.sin(a)*r,z] }
-    for (let k = 0; k < long; k++) { const w = .017+.006*Math.sin(k*1.7), v = .017+.006*Math.sin((k+1)*1.7); quad(at(k,-w),at(k,w),at(k+1,v),at(k+1,-v)) }
+    for (let k = 0; k < long; k++) { const w = .023+.007*Math.sin(k*1.7), v = .023+.007*Math.sin((k+1)*1.7); quad(at(k,-w),at(k,w),at(k+1,v),at(k+1,-v)) }
   } else quad([-.11,AT-.27,z],[-.07,AT-.28,z],[.11,AT+.27,z],[.07,AT+.28,z])
   return pos
 }
@@ -58,10 +58,10 @@ void main(){ part_=part; n_=normal; p_=position; gone_=0.;
 float grain(vec3 p){ p=floor(p); return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 void main(){
   vec3 n=normalize(n_), base;
-  if(part_>4.5){ if(grain(p_*110.)<.16+1.1*gone_||grain(p_*26.)<1.2*gone_-.1) discard; gl_FragColor=vec4(vec3(.86,.86,.80)*mix(1.,.46,night),1.); return; }
-  base=part_<.5?vec3(.10,.085,.07):part_<1.5?vec3(.62,.46,.17):part_<3.?vec3(.13,.20,.17):vec3(.095,.15,.13);
+  if(part_>4.5){ if(grain(p_*110.)<.16+1.1*gone_||grain(p_*26.)<1.2*gone_-.1) discard; gl_FragColor=vec4(vec3(.86,.86,.80)*mix(1.,.8,night),1.); return; }
+  base=part_<.5?vec3(.10,.085,.07):part_<1.5?vec3(.62,.46,.17):part_<3.?vec3(.17,.27,.23):vec3(.12,.20,.17);
   float light=.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night);
-  gl_FragColor=vec4(base*light*mix(1.2,.5,night),1.);
+  gl_FragColor=vec4(base*light*mix(1.2,.78,night),1.);
 }`,side:T.DoubleSide}))
   mesh.name = 'Story chalk'
   // Drawn once while loading, with the rest of the city's programs (props.js).
