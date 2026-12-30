@@ -125,7 +125,7 @@ export function createSquad(env) {
       news.renew()
       // The lead's page was loaded anew: it knows no more of the story, but
       // those who stayed do.
-      if (id === host && squad.following) { told = null; if (hall.begun) send(host,{kept:story?.now.save ? story.snapshot() : {},mode}) }
+      if (id === host && squad.following) known()
       // Who has played already and knows another beginning says so (`kept`).
       else if (squad.lead && hall.begun && e === null) receive(id)
     },
@@ -214,6 +214,9 @@ export function createSquad(env) {
     const own = fit.find(c => c.me), to = own && env.ground?.ready ? nook(env.ground,own.position,q => unseen(q,CLEAR)) : null
     return to ? {position:to,yaw:lens.yaw,pitch:.04,hid:1} : haven ?? (fit.length && battle.state === 'calm' ? at(fit[0]) : story?.now.save?.spot ?? ctx.summit)
   }
+  // To the lead: what this page knows of the story, and by its city's report
+  // (hall.js) which beginning; if that is an old one he is told the new.
+  function known() { told = null; if (hall.begun) send(host,{kept:story?.now.save ? story.snapshot() : {},mode}) }
   function come(id) {
     if (mateOf(id)) return
     const mate = mates.recruit(id)
@@ -236,6 +239,8 @@ export function createSquad(env) {
   function alone() {
     squad.lead = true
     squad.held = false
+    // The one before may have begun anew by himself since, and counts on from the same.
+    epoch = Math.floor(Math.random()*1e6)
     follow(false)
     order(story?.now.save?.spot)
   }
@@ -349,8 +354,9 @@ export function createSquad(env) {
   // ---- what is heard ------------------------------------------------------
   // At once, paused or not, but only once the room has begun. Whether it was.
   function heed(who, m) {
-    // One who has said nothing of his city plays all the same (tools/soldier/five.mjs).
-    if (m.me && !mateOf(who)) { hall.seats.get(who).p = 100; come(who); news.renew(); return false }
+    // One who has said nothing of his city plays all the same: a bot (tools/soldier/five.mjs),
+    // or, to one whose line is new, all of them, whose next step may be heard before their report.
+    if (m.me && !mateOf(who)) { hall.seats.get(who).p = 100; come(who); news.renew(); if (who === host && squad.following) known(); return false }
     if (!m.place || who !== host || squad.lead) return false
     const {e,spot,kit} = m.place
     if (!Array.isArray(spot?.position) || !spot.position.every(fine)) return true
@@ -368,7 +374,8 @@ export function createSquad(env) {
       mate.tell(m.me,now())
       if (lead) heard = now()
     }
-    if (m.away) { mate.away = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
+    if (m.me) mate.rests = false
+    if (m.away) { mate.away = mate.rests = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
     if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
     if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
@@ -449,6 +456,7 @@ export function createSquad(env) {
     note('Đợi cả đội xem hết đã')
     return true
   }
+  const note = text => { hint = 4; hinted = text }
   squad.wait = wait
   squad.past = () => { if (squad.on && squad.following) send(host,{past:1}) }
   // Asked for by the player here: whether it may be done at once.
@@ -460,7 +468,6 @@ export function createSquad(env) {
     if (squad.following || wait()) return false
     squad.sure = what === 'sure' ? SURE : 0
     return what === 'yes'
-  const note = text => { hint = 4; hinted = text }
   }
   function onReset() {
     ordered = false
@@ -489,6 +496,7 @@ export function createSquad(env) {
   // ---- each tick --------------------------------------------------------
   function step(dt) {
     if (squad.guard > 0) squad.guard -= dt
+    if (squad.sure > 0) squad.sure -= dt
     const {link} = hall
     if (!link) return
     const t = now()
@@ -496,7 +504,6 @@ export function createSquad(env) {
     for (const m of link.inbox.splice(0)) hear(m)
     for (const m of squad.mates) { m.step(dt,t); if (squad.lead) m.look(); if (t-m.heard > SILENT) m.away = true }
     const inside = kind => squad.mates.filter(m => m.seat?.[0] === kind).map(m => [m.id,m.seat[1],m.seat[2]])
-    if (squad.sure > 0) squad.sure -= dt
     drive.seated?.(inside('car'))
     drive.boats?.seated(inside('boat'))
     // Not so while he only sees a film: his page plays on behind it.
@@ -512,7 +519,7 @@ export function createSquad(env) {
   // Why all stands still.
   function why() {
     const seat = hall.seats.get(host)
-    return heldFor({leader:looks.nameOf(host),gone:seat?.gone ? (now()*1000-seat.gone)/1000 : null,loads:seat && seat.p < 100 ? seat.p : null,paused:!!mateOf(host)?.away,long:LEAD/1000})
+    return heldFor({leader:looks.nameOf(host),gone:seat?.gone ? (now()*1000-seat.gone)/1000 : null,loads:seat && seat.p < 100 ? seat.p : null,paused:!!mateOf(host)?.rests,long:LEAD/1000})
   }
   // Helping one who is down: held for HOLD seconds, standing still.
   function assist(dt) {
