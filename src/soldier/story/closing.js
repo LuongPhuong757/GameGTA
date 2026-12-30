@@ -19,11 +19,11 @@
 import './closing.css'
 import {createScreen} from '../film/screen.js'
 import {cues} from '../film/sounds.js'
-import {streetFile} from '../../render/kit.js'
 import {FORCE,HELD} from '../film/keys.js'
 import {codaOf,picturesOf,scenesOf} from './coda.js'
 
-export const fileOf = name => streetFile('coda-'+name+'.webp')
+const STAMP = typeof __CODA__ === 'undefined' ? '' : '?v='+__CODA__
+export const fileOf = name => new URL('coda/coda-'+name+'.webp'+STAMP,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')).href
 // How a picture comes and goes; how near it is at first and at last; how long
 // one who has come late waits for the lead's word.
 const COME = .7, GO = .6, NEAR = [1.02,1.065], LATE = 1.6
