@@ -149,6 +149,7 @@ export function createSquad(env) {
       env.film()?.apart?.()
     },
     lost(why) {
+      if (why) onward = false
       for (const m of [...squad.mates]) gone(m)
       squad.note = hall.note
       if (why) { if (squad.following) alone(); squad.on = false; self.id = 0; tell(why) }
@@ -166,6 +167,7 @@ export function createSquad(env) {
     if (was && before === self.id && !squad.lead) tell(looks.nameOf(host)+' đã thay bạn làm chủ phòng')
     else if (hall.begun && !hall.recap?.length) tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
     if (squad.lead && hall.begun) hall.tell(epoch)
+    if (onward) { onward = false; setTimeout(() => squad.ask?.()) }
   }
   function led() {
     const mine = hall.host === self.id
@@ -491,8 +493,12 @@ export function createSquad(env) {
   // the lead can tell.
   function solve(move) { if (!squad.following) return story.act(self.id,move); send(host,{solve:move}); return null }
   // On to another chapter, all together. Whether this page is to go itself.
+  // With the line down it would get none, only the browser's own word for that,
+  // and be gone from the room: it waits, and goes as soon as the line is back.
+  let onward = false
   function go(next) {
     if (!squad.on) return null
+    if (!hall.link?.open) { onward = true; return false }
     if (squad.following) { send(host,{next:1}); return false }
     return hall.go(next)
   }
