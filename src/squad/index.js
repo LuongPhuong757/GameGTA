@@ -89,6 +89,8 @@ export function createSquad(env) {
     get code() { return hall.code }, get waiting() { return hall.waiting }, get count() { return hall.company().n }, cast:hall.company,
     // Whether he is in the middle of the chapter, who makes a room now.
     get under() { return !!story && story.now.time > 5 && !story.now.done },
+    // Whether others play in the game that this page runs.
+    get serves() { return squad.on && squad.lead && !hall.waiting && squad.mates.some(m => m.known && (!m.away || m.watching)) },
     get following() { return squad.on && !squad.lead }, get id() { return self.id }, get aiming() { return arms.ready }, get name() { return looks.nameOf(self.id) }}
   const mates = createMates(ctx,kit,{marks,say:far,floor:p => motor.feet.below(p.x,p.y+.4,p.z,30)?.y ?? p.y,stowed:() => !!squad.stowed})
   const clocks = new Map(), rounds = [], shots = [], now = () => performance.now()/1000
@@ -520,6 +522,13 @@ export function createSquad(env) {
     if (squad.near) input.lean = 0
     if (squad.helping || squad.near && press) { input.x = input.y = input.jump = input.trigger = 0 }
     if (squad.held) for (const key of ['x','y','jump','trigger','sights','throw','nade','knife','use','seat']) input[key] = 0
+  }
+  // He stands aside while his page is not looked at, and has a moment to look
+  // about him as he comes back (aside.js).
+  squad.aside = on => {
+    if (on) squad.guard = Math.max(squad.guard,EASED)
+    else if (self.aside && !battle.down) battle.news = {head:'Cả tổ vẫn đang chơi',line:'Lúc bạn vắng, địch không nhắm vào bạn',time:3}
+    self.aside = !!on
   }
   // For the maps.
   squad.marks = () => squad.mates.filter(m => m.known && !m.out).map(m => ({kind:'mate',id:m.id,name:m.name,hue:m.hue,x:m.position.x,z:m.position.z,yaw:m.low.yaw+Math.PI,down:m.down}))
