@@ -6,6 +6,7 @@ import {place} from '../action/hud.js'
 import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
+import {bearing,clear} from './top.js'
 import {standing} from './guide.js'
 import {PATIENCE,SECOND,goalOf,mopping,unwiped} from './story/director.js'
 import {afresh} from './story/saga.js'
@@ -25,20 +26,22 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     ${'<div class="foe" hidden></div>'.repeat(12)}
     ${'<div class="sense" hidden><i></i><b> </b></div>'.repeat(SIGNS)}
     ${'<div class="bag" hidden><i></i><span> </span></div>'.repeat(BAGS)}
-    <div class="wave" hidden><b> </b><span> </span></div>
+    <div class="top">
+      <div class="wave" hidden><b> </b><span> </span></div>
+      <div class="boss" hidden><b> </b><i> </i><small> </small><div><em></em><u></u></div></div>
+      <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
+      <div class="banner" hidden role="status"><i hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 14h-6v8H8v-8H2z"/></svg></i><b> </b><span> </span></div>
+    </div>
     <div class="post" hidden><i> </i><span> </span></div>
     ${'<div class="post more" hidden><i> </i><span> </span></div>'.repeat(OPEN)}
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
     ${'<div class="role" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span> </span></div>'.repeat(KINDS)}
     <div class="take" hidden><b> </b><div><u></u></div></div>
-    <div class="boss" hidden><b> </b><i> </i><small> </small><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
-    <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
     <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
     <div class="aim" hidden><i><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M15 3h18v25h12L24 57 3 28h12z"/></svg></i><span> </span></div>
     <div class="line" hidden><i aria-hidden="true"><u></u></i><div role="log"><b> </b><span> </span></div></div>
     <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
-    <div class="banner" hidden role="status"><b> </b><span> </span></div>
     <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><ul hidden></ul><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
   document.body.append(root)
   Object.assign(root.querySelector('.line u').style,{backgroundImage:'url('+facesFile()+')',backgroundSize:WIDE*100+'% '+TALL*100+'%'})
@@ -49,6 +52,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   const hide = (node,value) => { if (node.hidden !== value) node.hidden = value }
   const goal = get('.aim'), line = get('.line'), veil = get('.veil'), onward = get('.card .on'), stake = get('.stake')
   const p = new Vector3()
+  // What stands at the top, measured when it changes and not in the frame.
+  const box = {mid:0,half:0,low:0,floor:0}
+  if (globalThis.ResizeObserver) new ResizeObserver(([{target:t}]) => { box.mid = t.offsetLeft; box.half = t.offsetWidth/2; box.low = t.offsetHeight ? t.offsetTop+t.offsetHeight : 0 }).observe(get('.top'))
   // The next chapter; after the last, the war for the posts by itself.
   // Each is a page of its own.
   const after = story && chapters.find(c => c.number > story.chapter.number)
@@ -164,16 +170,25 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   // `from`: where men come from, told by which side of the player it is.
   // `bad`: what it says is lost, in red.
+  // While it stands there its sign and its words turn with him.
+  let origin = null
+  const [sign,title,under] = banner.children
   function say({head, line, time, from, bad = false}) {
-    if (from) head += ' từ '+side(motor.position,from,lens.yaw)
-    text(banner.children[0],head)
-    text(banner.children[1],line || ' ')
-    hide(banner.children[1],!line)
+    origin = from ? {x:from.x,z:from.z,head} : null
+    hide(sign,!origin)
+    if (origin) turn()
+    else text(title,head)
+    text(under,line || ' ')
+    hide(under,!line)
     banner.classList.toggle('bad',bad)
     banner.hidden = true
     void banner.offsetWidth
     banner.hidden = false
     gone = time
+  }
+  function turn() {
+    text(title,origin.head+' từ '+side(motor.position,origin,lens.yaw))
+    sign.style.transform = `rotate(${bearing(motor.position,origin,lens.yaw).toFixed(2)}rad)`
   }
   function locate(at, edge = 46) {
     p.copy(at).applyMatrix4(camera.matrixWorldInverse)
@@ -246,19 +261,20 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   // The arrow over where to go, its point down on it; out of view it lies on
   // the edge and points the way to turn. Small and faint while he aims.
-  function arrow(down) {
+  function arrow(down, dt) {
+    box.floor += (box.low-box.floor)*Math.min(1,dt*12)
     const at = down || story?.now.done || battle.state === 'won' ? null : guide?.goal, show = !!at?.arrow
     hide(goal,!show)
     if (!show) return false
-    // Far off it stands higher, clear of the middle of the picture.
-    const away = Math.hypot(at.x-motor.position.x,at.z-motor.position.z)
-    const spot = locate(p.set(at.x,at.y+Math.min(26,Math.max(0,away-12)*.11),at.z),36*Math.min(2,Math.max(1,innerHeight/640))+10)
-    goal.classList.toggle('dim',guide.dim)
-    goal.classList.toggle('out',spot.out)
-    goal.style.transform = `translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px)`
-    goal.style.setProperty('--turn',(spot.out ? spot.way+Math.PI : 0).toFixed(3)+'rad')
     // Larger on a larger screen.
     const k = Math.min(2,Math.max(1,innerHeight/640))
+    // Far off it stands higher, clear of the middle of the picture.
+    const away = Math.hypot(at.x-motor.position.x,at.z-motor.position.z)
+    const spot = locate(p.set(at.x,at.y+Math.min(26,Math.max(0,away-12)*.11),at.z),36*k+10)
+    goal.classList.toggle('dim',guide.dim)
+    goal.classList.toggle('out',spot.out)
+    goal.style.transform = `translate(${spot.x.toFixed(1)}px,${clear(spot,box,k).toFixed(1)}px)`
+    goal.style.setProperty('--turn',(spot.out ? spot.way+Math.PI : 0).toFixed(3)+'rad')
     goal.style.setProperty('--k',k.toFixed(2))
     // The metres stand behind the arrow, whichever way it points.
     goal.style.setProperty('--bx',(spot.out ? -Math.sin(spot.way)*58*k : 0).toFixed(1)+'px')
@@ -355,8 +371,9 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     beat += dt
     if (battle.news) { say(battle.news); battle.news = null }
     if (gone > 0 && (gone -= dt) <= 0) hide(banner,true)
+    if (origin && !banner.hidden) turn()
     const {state,down} = battle
-    led = arrow(down)
+    led = arrow(down,dt)
     if (story) tell(down)
     else {
     hide(wave,state === 'calm' || down)
