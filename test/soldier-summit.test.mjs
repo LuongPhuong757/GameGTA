@@ -204,12 +204,12 @@ test('the last word: she is cut short, he falls on the moment her voice breaks o
   const secs = until => { let t = 0; while (!until() && t < 60) { d.step(1/60,squad); t += 1/60 } return t }
   secs(() => d.now.line)
   const read = secs(() => d.now.broken['brother-shot'])
-  // Her voice, as long as it is; without one, the time to read it.
-  const long = lengthOf(...beat.lines[0]) || 3.2
+  // Her voice, and the shot a little before the end of it, so that it is cut off; without one, the time to read it.
+  const long = lengthOf(...beat.lines[0])-beat.lines[0][3].early || 3.2
   assert.ok(long > 1.5 && Math.abs(read-long) < .1,`${read} s for ${long}`)
   assert.ok(!d.now.line?.text,'nothing more is on the screen')
   const still = secs(() => d.now.line?.text)
-  assert.ok(still > 2.9 && still < 3.2 && d.now.line.who === 'Cắt' && d.now.line.text === 'Vy.')
+  assert.ok(still > 5.5 && still < 5.8 && d.now.line.who === 'Cắt' && d.now.line.text === 'Vy.')
   // Shot down later in that beat he does not hear it again, nor does it happen again.
   delete d.now.broken['brother-shot']
   d.back(1,true)

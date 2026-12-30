@@ -17,3 +17,7 @@ All pieces are by Scott Buckley, https://www.scottbuckley.com.au, released under
 | the film at the beginning | "Uprising" by Scott Buckley | 2024-07-31 | https://www.scottbuckley.com.au/library/uprising/ |
 
 He asks to be named like this: "[Track Title] by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au", and in the description too if a video of the game is put on YouTube; and he asks that the pieces not be sold or put on streaming services by themselves, nor registered with Content ID.
+
+## Not music: the one shot of chapter 4
+
+`phat-sung-<hash>.bin` (a FLAC), laid together by `tools/soldier/shot.py` from recordings that are all in the public domain: `tools/soldier/shot/CREDITS.md`.

@@ -5,7 +5,8 @@
 // The moods: `walk`, on the way with nobody near; `tense`, someone is, or is
 // looking for him, or he is not to be heard; `fight`; `boss`; `riddle`;
 // `tender`, people who talk; `sorrow`, someone is dead or lost; `rise`, it
-// went well; `film`, the one at the beginning. null: silence.
+// went well; `film`, the one at the beginning. null: silence; a beat that is to
+// have none says `mood: 'still'`.
 export const MOODS = ['walk','tense','fight','boss','riddle','tender','sorrow','rise','film']
 
 // Who threatens; words of the facts (story/saga.js) that hurt, and that lift.
@@ -70,6 +71,7 @@ export function moodOf(s) {
   // A chapter that ends on somebody in danger has no triumph.
   if (s.done) return s.last === 'sorrow' || s.last === 'tense' ? s.last : 'rise'
   if (s.kind === 'boss') return 'boss'
+  if (s.tone === 'still') return null
   if (s.tone === 'sorrow') return 'sorrow'
   if (s.hot || s.kind === 'chase') return 'fight'
   if (s.open) return 'riddle'

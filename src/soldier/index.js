@@ -31,6 +31,7 @@ import {createGuide} from './guide.js'
 import {createDirector,forceFor,met} from './story/director.js'
 import {createProps} from './story/props.js'
 import {createChalk} from './story/chalk.js'
+import {createLastShot} from './story/last-shot.js'
 import {remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
 import {createRiddles} from './riddle/panel.js'
@@ -210,7 +211,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Of the city's houses one the squad has not been by: no one was held there.
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
-  const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear}) : null
+  const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear,last:chapter.lastShot ? createLastShot({voice,lens}) : null}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null
   const begun = !endless && !!running(chapter.number)
@@ -284,10 +285,10 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   function speak(line) {
     speech.stop()
     if (!line) return
-    const {who,text,left} = line, long = lengthOf(who,text), here = hereOf(who,text)
+    const {who,text,left,low} = line, long = lengthOf(who,text), here = hereOf(who,text)
     // Before a line that is spoken nothing crackles: the words are to be heard.
     if (!(speech.on && (here || long)) && (text || !story.beat?.tune)) say(text ? 'squelch' : 'static')
-    if (long && left > long-.35) speech.say(who,text)
+    if (long && left > long-.45) speech.say(who,text,{low})
   }
   function tell(dt) {
     // How many of them come at a time is settled between one team and the next.

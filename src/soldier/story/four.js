@@ -77,12 +77,12 @@ const leave = OUT.flatMap((o, k) => {
     {...door,when:{brother:'dead'},patrol:2,words:cold,gift:{kind:'tnt',id:'four-td'+k},lines:[['Vy',o.coldTop]]},
     {...hold,when:{brother:'friend'},words,lines:[['Vy',o.say],['Vy',o.top],['Em trai Vy','Cửa tôi mở rồi, nhưng toán đó không nghe lệnh tôi. Anh phải tự qua thôi.']]},
     {...hold,when:{brother:'bound'},words,lines:[['Cắt','Cổng mở rồi. Tôi đi đây.']]},
-    {...hold,when:{brother:'dead'},words:cold,lines:[['Giọng lạ','Hắn giết người của ta! Không để hắn ra khỏi đây!']]},
+    {...hold,when:{brother:'dead'},words:cold,lines:[['Giọng lạ','Hắn đây rồi! Không để hắn ra khỏi đây!']]},
     {kind:'go',timed:true,roll,goal:o.end,...end}]
 })
 
 export const four = {
-  title:'Cuốn sổ', number:4, left:'Còn 44 giờ', next:'Chương 5: Đảo San Hô', post:'b', from:[-580,-235], knows:['grenade','rocket'],
+  title:'Cuốn sổ', number:4, lastShot:true, left:'Còn 44 giờ', next:'Chương 5: Đảo San Hô', post:'b', from:[-580,-235], knows:['grenade','rocket'],
   works:WORKS, breaks:BREAKS, solids:() => STEPS, scene:env => burning(env,createSummit(env,createStealth(env,{teams:WATCH,spares:brother,calls:facts => facts.radio === 'heard' ? 14 : 10}),{tops:TOPS,stones:STEPS})),
   beats:[
     {kind:'talk',lines:[
@@ -178,15 +178,28 @@ export const four = {
       ['Em trai Vy','Anh trói chặt vào, để chúng tin là tôi bị đánh úp.'],
       ['Vy','Nằm yên nhé Út. Bảy tầng nhà chị còn cõng em được, chị sẽ quay lại.']]},
     // She does not get to the end of it: his rifle goes off in the middle of a
-    // word (stealth.js, deed.js). Told once; who falls after it begins past it.
-    {kind:'talk',cut:true,save:true,spares:true,when:{brother:'dead'},lines:[
-      ['Vy','Khoan! Cắt, đừng! Nó là em tôi, nó mới có mười ch—',null,{for:3.2,sets:'brother-shot'}],
-      [null,'',null,{for:3}],
+    // word (stealth.js, deed.js), and that shot has a sound of its own, with
+    // nothing beside it (last-shot.js): no music from here on, and she somewhat
+    // lower. Told once; who falls after it begins past it.
+    {kind:'talk',mood:'still',cut:true,save:true,spares:true,when:{brother:'dead'},lines:[
+      ['Vy','Khoan! Cắt, đừng! Nó là em tôi, nó mới có mười ch—',null,{for:3.2,sets:'brother-shot',early:.05,low:.48}],
+      [null,'',null,{for:5.6}],
       ['Cắt','Vy.'],
       [null,'',null,{for:1.6}],
       ['Cắt','Vy, trả lời tôi đi.'],
-      [null,'',null,{for:3}],
-      ['Giọng lạ','Có tiếng súng! Một người của ta chết rồi. Khoá cả khu lại, tìm cho ra hắn!']]},
+      [null,'',null,{for:3}]]},
+    // Whoever calls them does not know how many are down: only that nobody
+    // answers. Unseen till then: the post by where they stand; else all of them.
+    ...HIDES.map((h,k) => ({kind:'talk',mood:'still',spares:true,roll:['hide',k],when:{brother:'dead',kyoto:'quiet'},lines:[
+      ['Giọng lạ',`Chốt ${h.post}, trả lời đi.`],
+      [null,'',null,{for:2.5}],
+      ['Giọng lạ',`...Chốt ${h.post}?`],
+      [null,'',null,{for:1.5}],
+      ['Giọng lạ','Khoá hết các lối ra. Tìm cho ra hắn!']]})),
+    {kind:'talk',mood:'still',spares:true,when:{brother:'dead',kyoto:'loud'},lines:[
+      ['Giọng lạ','Đội tìm kiếm, trả lời đi.'],
+      [null,'',null,{for:2.5}],
+      ['Giọng lạ','Cả toán không còn ai trả lời. Tìm cho ra hắn!']]},
     {kind:'fight',save:true,when:{kyoto:'loud',brother:['bound','dead']},limit:[150,180],goal:'Thoát khỏi Kyoto: phá toán lính chặn đường',gift:{kind:'grenade',id:'four-out'},force:{waves:1,size:4,shields:1,shooters:2,skill:.92,roles:['captain','medic']},lines:[
       ['Giọng lạ','Hắn còn trong khu! Toán trưởng đâu, dẫn quân chặn hết các lối ra!']]},
     ...leave,
@@ -234,5 +247,5 @@ function burning(env, guards) {
   }
   return Object.assign(Object.create(guards),{
     step(dt, now, story) { guards.step(dt,now,story); burn(dt,now); face() },
-    watch(dt, told, now) { guards.watch(dt,told); burn(dt,now); face() }})
+    watch(dt, told, now, story) { guards.watch(dt,told,now,story); burn(dt,now); face() }})
 }
