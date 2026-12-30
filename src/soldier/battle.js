@@ -81,6 +81,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
       wave:won ? 0 : Math.max(0,battle.wave-(battle.state === 'fight' ? 1 : 0)),round:battle.round+(won ? 1 : 0)} : null
     Object.assign(battle,{health:HEALTH,more:0,extra:0,wave:0,left:0,score:0,kills:0,heads:0,state:'calm',clock:0,tick:0,kill:false,hurt:0,record:false,news:null,again:false,part:0,parts:0,gap:0,bleed:0,out:false,due:0,falls:0})
     battle.arcs.length = 0
+    gone(false)
     player.down = awake = false
     coming = since = tries = wait = fails = moved = 0
     battle.raid = late = null
@@ -99,6 +100,8 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // `from`: the post they set out from, if any (its id). `force.least`: till it
   // has gone on for so many seconds another team comes as soon as the last is
   // all but down, a few men, from another side, with no pause between.
+  // `force.well`: the same number for a squad that does well, all of whom are
+  // on their feet or being helped to them: no more is needed to fill the time.
   // `force.early`: so many seconds more from the word that a team comes to the
   // team itself, their calls being overheard.
   function call(force, from = null, done = 0) {
@@ -112,7 +115,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.more = soon()
     muster(before)
   }
-  const soon = () => wave.least ? Math.max(0,wave.least-WARN-age) : 0
+  const soon = () => wave.least ? Math.max(0,(crew.list.some(c => c.out) ? wave.least : wave.well ?? wave.least)-WARN-age) : 0
   // The next of them: some three in four of the usual team, the same whenever
   // it is fought, and never more about at once than there are bodies for.
   const thin = () => battle.more > 0 && battle.part >= battle.parts && !coming && battle.left <= Math.max(1,wave.team >> 2)
@@ -301,7 +304,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (battle.health > 0) return
     player.down = lens.fallen = true
     // With someone left to help him he is only down.
-    if (crew.list.length > 1) { battle.bleed = BLEED; battle.out = false; calm = 0; return }
+    if (crew.list.length > 1) { battle.bleed = BLEED; gone(false); calm = 0; return }
     lose()
   }
   // All are down; or the story's time is up.
@@ -311,11 +314,14 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (story) return
     record()
   }
+  // Past help, or not: the others hear of it, and this machine's own crew.
+  const gone = v => { battle.out = v; if (crew.self) crew.self.out = v }
   // Back on his feet, helped up or come back by himself.
   let calm = 0
   function rise(health = RISEN) {
     if (!player.down || battle.state === 'lost') return
-    player.down = lens.fallen = battle.out = false
+    player.down = lens.fallen = false
+    gone(false)
     battle.bleed = battle.due = 0
     battle.health = health
     say('heal')
@@ -324,7 +330,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // nobody by to help him he does so by himself, whatever goes on, but the
   // longer after the oftener he falls; and soon, once there is peace.
   function fallen(dt) {
-    if (battle.bleed > 0 && !crew.list.some(c => !c.me && c.help === crew.self.id) && (battle.bleed = Math.max(0,battle.bleed-dt)) <= 0) { battle.out = true; battle.due = battle.long = awayFor(++battle.falls)-BLEED }
+    if (battle.bleed > 0 && !crew.list.some(c => !c.me && c.help === crew.self.id) && (battle.bleed = Math.max(0,battle.bleed-dt)) <= 0) { gone(true); battle.due = battle.long = awayFor(++battle.falls)-BLEED }
     if (!battle.out) return
     calm = battle.state !== 'fight' && !camps?.engaged && !battle.indoors && !battle.duel ? calm+dt : 0
     battle.due = Math.max(0,Math.min(battle.due-dt,calm > 0 ? BACK-calm : Infinity))
