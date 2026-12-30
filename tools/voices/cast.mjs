@@ -67,7 +67,7 @@ export const MOOD = [
   ['Cắt','Trên máy kẹp','cold'],['Khôi','Đừng động vào cái','cold'],['Cắt','Hôm sơ tán cô','sad'],['Cắt','Loa im rồi','brisk'],['Cắt','Nhưng chuyện đó cô','soft'],['Vy','Khoan. Nghe tôi','startled'],
   ['Vy','Đây là Vy. Ai còn trong','urgent'],['Khôi','Lôi cô ta ra','cold'],['Cắt','Cô ấy xin đọc','sad'],['Đài Hoàn Cầu','Ai còn ở trong','calm'],['Khôi','Không có cô ấy thì','cold'],['Vy','Tôi xin đọc là','sad'],
   ['Vy','Họ trói tôi trên','grave'],['Vy','Cởi dây đi','grave'],['Cắt','Đi được không','sad'],['Vy','Chưa ai đứng nghe lâu thế nên','grave'],['Vy','Tôi định đọc','soft'],
-  ['Vy','Anh bắn em tôi','grave'],['Vy','Tôi dặn anh coi','grave'],['Vy','Tôi xin anh đừng','grave'],['Vy','Anh bỏ Lâm','grave'],['Vy','Hôm đó họ bảo','grave'],['Vy','Tên đầu tiên','grave'],
+  ['Vy','Anh bắn em tôi','grave'],['Vy','Tôi dặn anh coi','grave'],['Vy','Tôi xin anh đừng','grave'],['Vy','Anh bỏ Lâm','grave'],['Vy','Hôm đó họ bảo','grave'],['Vy','Tên đầu tiên','grave'],['Vy','Cả nước đang nghe. Không','grave'],
   ['Vy','Nhìn xuống kìa. Đèn','calm'],['Cắt','Cô đọc cả tên','sad'],['Vy','Tôi chỉ đọc thôi','grave'],['Vy','Anh về trước đi','grave'],
   // Chapter 1
   ['Giọng trên sóng','Có ai nghe không? Tám','startled'],['Cắt','Ai đấy? Sao','startled'],['Giọng trên sóng','Ừ, tôi đọc','soft'],['Giọng trên sóng','Vậy là tôi đã đuổi','sad'],['Cắt','...Tôi là Cắt','calm'],['Vy','Tôi tên Vy','soft'],['Vy','Sáng hôm đó Lâm','soft'],['Vy','Nên tôi mở cửa','soft'],['Vy','Với lại sáu giờ','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],

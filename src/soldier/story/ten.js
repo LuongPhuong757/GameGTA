@@ -179,7 +179,8 @@ const beats = [
     ['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.'],['Vy','Tên đầu tiên: Cắt.'],SILENT(2)]},
   {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
 
-  heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!']]),
+  heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!',WITH],['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!',{...GONE,air:'all'}],
+    ['Vy','Cả nước đang nghe. Không ai chối được nữa. Cả anh.',{...GONE,air:'hide'}]]),
   heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Bằng chứng đủ cả, nhưng cột phát yếu quá. Chỉ vài khu phố nghe được thôi.']]),
   heard('near',{proof:FEW,signal:'strong'},[['Vy','Cả nước nghe được... nhưng họ đòi bằng chứng, mà ta thiếu. Nhiều người tắt máy rồi.']]),
   heard('near',{proof:FEW,signal:['weak',null]},[['Vy','Sóng yếu, bằng chứng thiếu. Tôi không biết có ai nghe không nữa.']]),
