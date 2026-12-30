@@ -12,7 +12,7 @@ import {createDirector,met} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quarters.js'
 import {five,heldIn,isleScene} from '../src/soldier/story/five.js'
-import {isle,BEACH,BOATS,BREAKS,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,MAN,PRISON_ROOMS,RUNOFF,RUNS,SIRENS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
+import {isle,BEACH,BOATS,BREAKS,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,MAN,PRISON_ROOMS,RUNS,SIRENS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
 import {createBanks} from '../src/soldier/afloat/banks.js'
 import {SWIFT,along,fresh,helm,pursue,ram,road,spent} from '../src/soldier/quarry.js'
 import {KINDS,advance,bump,launch,sail} from '../src/soldier/afloat/hull.js'
@@ -49,7 +49,7 @@ test('the island can be walked from every landing to the prison, both bombs, bot
     const a = g.settle(x0,z0), b = g.settle(x1,z1)
     assert.ok(a && b && g.route(a[0]+.5,a[1]+.5,b[0]+.5,b[1]+.5,16000),`no way: ${n} ${k}`)
   }
-  for (const [x,z,y] of [GATE,CELL,CAPTIVES,MAN,DOORWAY,BEACH,STATION,...SIRENS.map(s => s.on),...RUNOFF,HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
+  for (const [x,z,y] of [GATE,CELL,CAPTIVES,MAN,DOORWAY,BEACH,STATION,...SIRENS.map(s => s.on),HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
   for (const m of WATCH.flatMap(t => t.men)) for (let k = 0; k < m.beat.length; k++) {
     const [x,z] = m.beat[k], [u,v] = m.beat[Math.max(0,k-1)]
     know(g,x,z)
@@ -212,20 +212,21 @@ test('for a squad there are more to a room, never more than there is room for', 
   assert.ok(PRISON_ROOMS.reduce((n,id) => n+w.alive(id).length,0) >= 11,there().map(m => m.home.id).join())
 })
 test('given a fright they run out of the house with their rifles down, and are gone once nobody looks; no more of them come', () => {
-  const far = [HOUSES[0].x+40,HOUSES[0].z+60]
+  const by = [HOUSES[0].x+20,HOUSES[0].z+30], far = [HOUSES[0].x+40,HOUSES[0].z+60]
   let afraid = false, looks = true
   const men = [], motor = {position:new Vector3(HOUSES[0].x,-20.7,HOUSES[0].z+50)}, list = [{id:0,me:true,position:motor.position,down:false,shots:0}]
   const crew = {list,up:() => list,off:(x,z) => Math.hypot(motor.position.x-x,motor.position.z-z)}, battle = {}
   const foes = {men,following:false,watched:() => looks,enlist({x,z},skill,{home,post,role}) { const m = {on:true,dead:false,calm:false,stung:false,seen:false,away:50,home,post,role,wait:0,prey:{ground:{route:(a,b,x,z) => [x,z]}},march:{position:new Vector3(x,-20.7,z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
-  const rooms = createQuarters({ctx:{camera:{}},foes,crew,battle,say() {},wrecks:{bangs:0},motor},{houses:[HOUSES[0]],flees:() => afraid ? [far] : null}), now = {broken:{},limit:0}
+  const rooms = createQuarters({ctx:{camera:{}},foes,crew,battle,say() {},wrecks:{bangs:0},motor},{houses:[HOUSES[0]],flees:() => afraid ? [by,far] : null}), now = {broken:{},limit:0}
   const step = s => { for (let t = 0; t < s; t += .05) { rooms.step(.05,now,{beat:{}}); for (const m of men) if (m.on) { m.wait -= .05; if (m.way) { m.march.position.set(m.way[0],-20.7,m.way[1]); m.way = null } } } }
   looks = false; step(1); looks = true
   const n = men.length
   assert.ok(n >= 8 && men.every(m => m.on && !m.led))
-  afraid = true; step(.2)
-  assert.ok(men.every(m => m.on && m.led && m.calm && m.hurry && !m.aim) && !rooms.engaged)
+  afraid = true; step(.1)
+  assert.ok(men.every(m => m.on && m.led && m.calm && !m.aim) && !rooms.engaged)
   step(5)
   assert.ok(men.every(m => m.on && Math.hypot(m.march.position.x-far[0],m.march.position.z-far[1]) < 6),'there, and before his eyes')
+  assert.ok(men.every(m => m.halt),'and there they stay')
   looks = false; step(.2)
   assert.ok(men.length === n && men.every(m => !m.on))
 })

@@ -22,6 +22,8 @@ import {out} from '../posts.js'
 const NEAR = 66, MOST = 14, SEES = 11, SLOW = .7, FAST = .3, ALONE = 13, FORGET = 62, OFF = 84, FAR = 54, NEARER = 24, TRY = .4, DOOR = 8, OWN = 34
 // What one round, or a blast close by, at those they came for costs.
 export const COSTS = 10
+// How long one who has run away stands about where he can be seen, from so far off.
+const STAND = 12, AFAR = 45
 const CLOSE = 3.4, GIRTH = .34, AGAIN = 1.3
 
 // From the city's ground to a house's own.
@@ -39,7 +41,7 @@ export function grazes(from, to, p) {
    hit, [{x, y, z}]; `rush(id)`: whether one there comes at him with a shotgun;
    `left(now, house)`: whether they have gone from there. Otherwise they are in
    it whatever the story is at. `flees(now, house)`: the places [x, z] they all
-   run to, their rifles down, if they have been given a fright, else null. */
+   run to by turns, their rifles down, if they have been given a fright, else null. */
 export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, left = () => false, flees = () => null, skill = .92}) {
   const rooms = houses.flatMap(h => h.rooms.map(box => {
     const [id,a,b,c,d] = box, mid = out(h,(a+c)/2,(b+d)/2)
@@ -111,15 +113,24 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
     r.seen = men.some(m => m.seen && m.away < SEES) ? r.seen+dt : 0
     if (r.seen > (alert ? FAST : SLOW)) wake(r)
   }
-  // Out of there and away, one behind the other; they fight no one, and are gone
-  // once nobody looks.
+  // Out of there and away, one after the other, by each of `ends` to the last,
+  // and there they stay; they fight no one, and are gone once nobody looks. No
+  // more than one asks for his way at a time.
+  let asked = false
   function run(r, ends) {
     r.awake = r.home.chase = false
     for (const m of here(r)) {
-      const p = m.march.position, [x,z] = ends[m.post%ends.length], off = Math.hypot(x-p.x,z-p.z)
-      if (!m.led) Object.assign(m,{led:true,calm:true,hurry:true,trot:true,aim:false,halt:false,turn:null,gaze:null,way:null,wait:.5*m.post+Math.random()})
-      if (off < 6 && !plain(r.house,p)) foes.dismiss(m)
-      else if (off > 3 && !m.way && !(m.wait > 0)) { m.way = m.prey?.ground?.route(p.x,p.z,x,z,9000) ?? null; if (!m.way) { m.wait = 1; if (!plain(r.house,p)) foes.dismiss(m) } }
+      const p = m.march.position
+      if (!m.led) Object.assign(m,{led:true,calm:true,hurry:true,trot:true,aim:false,role:null,turn:null,gaze:null,way:null,wait:.6,halt:true,leg:-1,balks:0})
+      if (m.leg >= 0 && Math.hypot(ends[m.leg][0]-p.x,ends[m.leg][1]-p.z) < 3.5) { if (m.leg === ends.length-1) { if (!m.halt) { m.halt = true; m.wait = 0 } } else m.leg = -2-m.leg }
+      if (m.leg >= 0 && m.way || m.halt && m.leg === ends.length-1) { if (m.halt && (!plain(r.house,p) || m.wait < -STAND && crew.off(p.x,p.z) > AFAR)) foes.dismiss(m); continue }
+      // The doors have only just flown open.
+      if (asked || m.wait > 0) continue
+      asked = true
+      // Down the jetty it is straight on, known to him or not.
+      const k = m.leg === -1 ? 0 : m.leg < 0 ? -1-m.leg : m.leg, [x,z] = ends[k], way = m.prey?.ground?.route(p.x,p.z,x,z,9000) ?? (k ? [x,z] : null)
+      if (way) Object.assign(m,{leg:k,way,halt:false,wait:0,balks:0})
+      else { m.wait = 1; if (++m.balks > 2 && !plain(r.house,p)) foes.dismiss(m) }
     }
   }
   function done(r) {
@@ -167,6 +178,7 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
       const all = fired(), loud = all !== shots || wrecks?.bangs !== bangs
       shots = all; bangs = wrecks?.bangs
       let busy = 0
+      asked = false
       for (const r of [...rooms].sort((a,b) => crew.off(a.at.x,a.at.z)-crew.off(b.at.x,b.at.z))) {
         const ends = flees(state,r.house)
         if (ends) { r.on = false; run(r,ends); continue }
