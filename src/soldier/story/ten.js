@@ -117,7 +117,7 @@ const beats = [
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
     ['Khôi','Đủ rồi. Để tôi.'],['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']],
     // What he has to say of the three, a word to each part.
-    at:[[.5,['Khôi','Kền bỏ tôi để đi chèo đò. Tôi vẫn giữ giấy nợ của cậu ta.',{ken:'spared'}]],[.5,['Khôi','Kền chết vì mười hai người lạ. Tôi dạy cậu ta khôn hơn thế.',{ken:'dead'}]]]},
+    at:[[.5,['Khôi','Kền bỏ tôi để đi chèo đò. Tôi vẫn giữ giấy nợ của cậu ta.',{ken:'spared'}]],[.5,['Khôi','Kền chết vì sáu người lạ. Tôi dạy cậu ta khôn hơn thế.',{ken:'dead'}]]]},
   {kind:'boss',phase:2,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Vòng ra chỗ khuất của tháp canh',gift:{kind:'rocket',id:'six-k2'},lines:[
     ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
     at:WHY(.36)},
@@ -218,8 +218,8 @@ export function fates(f) {
   if (f.held === 'ha') put(f.ha ?? 'dead','alive','dead','kỹ sư Hà')
   put(f.brother,'friend','dead','em trai Vy')
   put(f.family,'saved','lost','gia đình ở khu phố trống')
-  put(f.barge,'saved','','mười hai người trên sà lan')
-  put(f.barge,'','lost','ông Tư và mười một người trên sà lan')
+  put(f.barge,'saved','','sáu người trên sà lan')
+  put(f.barge,'','lost','ông Tư và năm người trên sà lan')
   put(f.boatmen,'saved','lost','hai người lái thuyền')
   put(f.bombs,'clear','lost','bác Mẫn')
   // Of the two on the island one was got out; the other was shot there, where

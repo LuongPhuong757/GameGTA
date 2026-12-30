@@ -129,7 +129,7 @@ test('what is done with the brother is felt on the way out, by either way, and a
 
 test('earlier chapters are felt: the boatmen, the barge, the boat full of people, and in time at the gate', () => {
   const who = facts => play({facts,rolls:{road:0,set:0,hide:0,out:1}}).played.flatMap(b => (b.lines ?? []).map(l => l[0]))
-  for (const [facts,name] of [[{boatmen:'saved'},'Người lái thuyền'],[{barge:'saved'},'Người lái đò'],[{family:'saved'},'Người mẹ']]) { assert.ok(who(facts).includes(name)); assert.ok(!who({}).includes(name)) }
+  for (const [facts,name] of [[{boatmen:'saved'},'Người lái thuyền'],[{barge:'saved'},'Ông Tư'],[{family:'saved'},'Người mẹ']]) { assert.ok(who(facts).includes(name)); assert.ok(!who({}).includes(name)) }
   assert.equal(play().facts.shift,'in')
   // The gates of the canal in chapter 2: open, a box; stuck, she says why there is none.
   assert.ok(play({facts:{canal:'open'}}).played.some(b => b.gift?.id === 'four-canal') && !play().played.some(b => b.gift?.id === 'four-canal'))

@@ -7,6 +7,10 @@
 //   {kind:'chase', goal, quarry:{who:'boat', way, men, skill, load}}
 //   {kind:'chase', goal, quarry:{who:'khoi', way}}     one who may be shot at
 //
+// `waits` [least, most]: a boat that lies at her berth so many seconds more,
+// till someone of the squad is in a boat, or near her, or fires at her; `board`:
+// what a player who has no boat is to do, `name`: whose she is (chase.js).
+//
 // and it may say otherwise than FOOT and BOAT below. A boat is never talked
 // into stopping: she is rammed, or shot to pieces by a squad, and goes up; she
 // is had once she has gone down, or, with a `load` (what the player is to do:

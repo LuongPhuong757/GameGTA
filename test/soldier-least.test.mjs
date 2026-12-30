@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {createBattle} from '../src/soldier/battle.js'
-import {LEAST,ROOM,createDirector,leastOf} from '../src/soldier/story/director.js'
+import {LEAST,REST,ROOM,createDirector,goalOf,leastOf,mopping} from '../src/soldier/story/director.js'
 import {chapters} from '../src/soldier/story/chapters.js'
 import {WARN} from '../src/soldier/hunt.js'
 import {lengths} from '../tools/soldier/lengths.mjs'
@@ -55,7 +55,7 @@ test('those who come besides are the same for the same fight', () => {
 // The director alone: `state` says what the world does.
 function stage(beats) {
   const calls = [], state = {fighting:false}, squad = [{x:0,z:0,down:false}]
-  const d = createDirector({beats},{pick:b => ({x:b.at0 ?? 0,y:0,z:0}),fight(f) { calls.push(f); state.fighting = true },won:() => !state.fighting,ease() { state.fighting = false },progress:() => ({beaten:0,share:0}),spot:() => ({position:[squad[0].x,0,0],yaw:0}),cleared:() => !!state.clear,late() { state.late = true },run:of => of ?? {seed:3,rolls:{}}})
+  const d = createDirector({beats},{pick:b => ({x:b.at0 ?? 0,y:0,z:0}),fight(f) { calls.push(f); state.fighting = true },won:() => !state.fighting,ease() { state.fighting = false; state.eased = true },enough() { state.enough = (state.enough ?? 0)+1 },progress:() => ({beaten:0,share:0}),spot:() => ({position:[squad[0].x,0,0],yaw:0}),cleared:() => !!state.clear,late() { state.late = true },run:of => of ?? {seed:3,rolls:{}}})
   return {d,calls,state,squad,run(s) { for (let t = 0; t < s-1e-6; t += .1) d.step(.1,squad) }}
 }
 
@@ -83,6 +83,56 @@ test('done too soon the enemy comes to win it back, under the same clock; one wh
   assert.ok(late.d.now.at === 1 && !late.calls.length)
 })
 
+test('once the thing is done and only men are left the goal says so, no more of them come and the clock stands', () => {
+  const force = {waves:2,shooters:1,skill:1}, s = stage([{kind:'break',save:true,limit:150,what:['p','q'],goal:'a',force},{kind:'talk',lines:[['Vy','x']]}]), {d,state} = s
+  s.run(10)
+  d.now.broken.p = 1
+  s.run(1)
+  assert.deepEqual([goalOf(d.beat,d.now),state.enough],['a',undefined])
+  d.now.broken.q = 1
+  s.run(1)
+  const left = d.now.limit
+  s.run(300)
+  assert.deepEqual([d.now.at,goalOf(d.beat,d.now),state.enough,d.now.limit,d.now.late],[0,REST,1,left,false])
+  // Whoever falls among them has only them to put down, and hears it again.
+  d.back(1,true)
+  s.run(1)
+  assert.deepEqual([mopping(d.beat,d.now),state.enough],[true,2])
+  state.fighting = false
+  s.run(.2)
+  assert.equal(d.now.at,1)
+  // Where he is to go on at once its men are nobody's.
+  const free = stage([{kind:'break',free:true,what:'p',goal:'a',force},{kind:'talk',lines:[['Vy','x']]}])
+  free.run(1)
+  assert.equal(free.calls[0].least,undefined)
+  free.d.now.broken.p = 1
+  free.run(.1)
+  assert.deepEqual([free.d.now.at,free.state.eased],[1,true])
+})
+
+test('told that there is nothing left to come for, no team sets out any more', () => {
+  const till = (force, when) => {
+    const men = [], position = new Vector3(), foes = {men,clear() { men.length = 0 },strayed:() => 0,get hunters() { return men.filter(m => !m.dead).length },gate:() => ({x:60,z:0}),
+      enlist(at) { const m = {on:true,dead:false,bearing:0,range:10,floor:0,march:{position:new Vector3(at.x,0,at.z)}}; men.push(m); return m },step() {}}
+    const crew = {list:[{position}],up() { return this.list },off:(x,z) => Math.hypot(x,z),nearest() { return this.list[0] }}
+    const battle = createBattle({ctx:{camera:{}},motor:{position},lens:{kick() {}},foes,ground:{ready:true,reset() {},step() {},settle:(x,z) => [Math.floor(x),Math.floor(z)],open:() => false,height:() => 0},kits:{list:[],add() {},clear() {},step:() => false},player:{down:false},crew,say() {},story:true})
+    battle.call(force)
+    let t = 0, said = false
+    for (; t < 400 && battle.state !== 'calm'; t += .05) {
+      if (!said && when(battle,t,men)) { said = true; battle.enough() }
+      battle.step(t,.05,{x:1})
+      if (t%8 < .05) { const m = men.find(m => !m.dead); if (m) { m.dead = true; battle.hit({part:'body',man:m},true) } }
+    }
+    return {n:men.length,t}
+  }
+  const force = {waves:2,team:4,shooters:2,skill:1,seed:1,least:LEAST}
+  assert.equal(till(force,() => true).n,0,'before anyone is on his way')
+  assert.equal(till(force,(b,t,men) => men.length > 1).n,4,'those who are there and theirs')
+  const two = till(force,(b,t) => b.state === 'gap' && b.raid)
+  assert.equal(two.n,8,'and those already said to come')
+  assert.ok(till(force,() => false).n > 8)
+})
+
 test('beats under one clock are one task: how long the first took counts for the next', () => {
   const s = stage([{kind:'go',save:true,limit:200,place:'a',at0:50,goal:'a'},{kind:'fight',save:true,timed:true,goal:'b',force:{waves:1,shooters:1,skill:1}},{kind:'fight',goal:'c',force:{waves:1,shooters:1,skill:1}}])
   s.run(60)
@@ -103,11 +153,12 @@ test('nobody sets out so late that the time could not be kept; and a beat may as
   assert.deepEqual([{kind:'fight',force},{kind:'fight',force,least:0},{kind:'go',force},{kind:'go',force,least:60},{kind:'break',force},{kind:'solve',force}].map(b => leastOf(b)),[LEAST,0,0,60,LEAST,40])
 })
 
-test('the chapters: no task much under two minutes, no time limit under 150 s, and all of it can be done in time', () => {
+test('the chapters: no task but a thing blown up much under two minutes, no time limit under 150 s, and all of it can be done in time', () => {
   for (const n of [1,3,4,5,6,7,8,9,10]) {
     const rows = lengths(n)
     for (const {k,b,task,tight} of rows) {
-      assert.ok(task >= LEAST*.9,`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
+      // What is blown up is done with, however soon; its men are only those who are there.
+      assert.ok(task >= (b.kind === 'break' && b.force ? 30 : LEAST*.9),`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
       assert.ok(tight >= 25,`chapter ${n}, ${k} ${b.goal}: ${tight.toFixed(0)} s to spare`)
     }
     for (const b of chapters.find(c => c.number === n).beats) {

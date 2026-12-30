@@ -111,13 +111,13 @@ export const six = {
       ['Cắt','Ông ấy dạy tôi thở.']]},
 
     {kind:'talk',when:{barge:'saved'},gift:{kind:'medkit',id:'six-d'},lines:[
-      ['Người lái đò','Mười hai người chúng tôi góp cho anh túi cứu thương này, để dưới hiên.']]},
+      ['Ông Tư','Sáu người trên sà lan góp cho anh túi cứu thương này, để dưới hiên.']]},
     {kind:'go',save:true,when:{barge:'saved'},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v'},lines:[
       ['Vy','Sạch rồi. Người trên sà lan anh cứu đang đốt lửa bên kia hồ, tốp tuần tra kéo hết sang đó.'],
       ['Vy','Bờ hồ đang trống. Đi nhanh đi.']]},
     {kind:'go',save:true,when:{barge:['lost',null]},patrol:2,size:5,goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v2'},lines:[
       ['Vy','Sạch rồi. Cầu ở bờ hồ phía đông. Dọc bờ còn hai tốp tuần tra, tránh hoặc hạ.'],
-      ['Vy','Giá mười hai người ở sà lan còn sống, họ đã dụ chúng đi giúp anh.',{barge:'lost'}]]},
+      ['Vy','Giá sáu người trên sà lan còn sống, họ đã dụ chúng đi giúp anh.',{barge:'lost'}]]},
     // The bridge is to be blown: one clock till they are over it.
     {kind:'clear',save:true,timed:true,limit:[215,245],alone:1.15,duel:{at:'bridge',men:5,after:2,skill:1.05},goal:'Tới cầu gỗ, hạ lính bắn tỉa giữ cầu',place:'bridge',on:place(4284,-431),lines:[
       ['Cắt','Hai trăm mét, trống trơn. Đúng kiểu cầu tôi ghét.'],

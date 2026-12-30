@@ -104,7 +104,8 @@ export function lengths(number) {
       const till = Math.min(leastOf(b),was+left-ROOM)
       let clock = was+work
       if (b.kind === 'solve' && f) clock = Math.max(clock,till+work-travel-fight)
-      else if (f && b.kind !== 'go') clock = Math.max(clock,till)
+      // A thing blown up is a task over, but for the men who are there (director.js).
+      else if (f && b.kind !== 'go' && b.kind !== 'break') clock = Math.max(clock,till)
       if (b.wake && clock < leastOf(b)-NEARLY) clock = Math.max(clock+WARN+COME+team(number,b.wake.force.size ?? TEAM,b.wake.force.shields),Math.min(b.wake.least ?? LEAST,was+left-ROOM))
       left -= clock-was
       if (!task && small) { left = Infinity; continue }

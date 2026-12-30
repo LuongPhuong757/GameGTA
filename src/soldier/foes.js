@@ -522,7 +522,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       : man.home && (man.calm || !man.seen) && !x && !z ? man.home.yaw+Math.PI+.7*Math.sin(clock*.35+man.post*2)
       : trace && !x && !z ? (gap > 3 ? Math.atan2(p.x-trace.x,p.z-trace.z) : man.bearing)+1.5*Math.sin(clock*1.1+man.name*2)
       : ready || !x && !z ? Math.atan2(-d.x,-d.z) : Math.atan2(-x,-z)
-    man.yaw += wrap(want-man.yaw)*(1-Math.exp(-(man.plate > 0 ? 2.4 : ready ? 7 : man.calm && man.gaze !== null && !x && !z && man.turn === null ? 3 : 9)*dt))
+    man.yaw += wrap(want-man.yaw)*(1-Math.exp(-(man.led && man.keen ? man.keen : man.plate > 0 ? 2.4 : ready ? 7 : man.calm && man.gaze !== null && !x && !z && man.turn === null ? 3 : 9)*dt))
     man.pitch += ((ready ? Math.atan2(-d.y,flat) : 0)-man.pitch)*(1-Math.exp(-8*dt))
     const l = Math.hypot(x,z)
     if (l > 1) { x /= l; z /= l }
