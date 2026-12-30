@@ -11,8 +11,8 @@
 // long, as with the films (../film/index.js), whose screen it uses. Who comes
 // late sees the rest; who comes later still, the card.
 //
-// const coda = createClosing(env); coda.ready(facts) now and then while the
-// chapter is on: whatever it may need is fetched behind everything else;
+// const coda = createClosing(env); coda.ready(facts) now and then as the
+// chapter draws to its end: what it needs is fetched behind everything else;
 // coda.begin(facts, {late}) once it is done; tick(dt); read(input); reset();
 // hear(who, m, lead). While `coda.on` there is no card; `coda.told`: it has
 // told of somebody who is dead or lost, so the music stays as it is.
@@ -79,7 +79,7 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
     if (!kept.has(name)) { const img = imageOf(); img.decoding = 'async'; img.fetchPriority = 'low'; img.alt = ''; img.src = fileOf(name); kept.set(name,img) }
     return kept.get(name)
   }
-  // Which there will be is known as soon as the choice is made.
+  // Which there will be is known by then.
   function ready(now, dt = 1) { if ((looked -= dt) > 0) return; looked = 2; for (const name of picturesOf(scenesOf(env.chapter,now))) fetched(name) }
   const place = ([x,y,w,h], how) => { const o = Object.assign(document.createElement('i'),{className:how}); Object.assign(o.style,{left:(x-w/2)/WIDE*100+'%',top:(how === 'glow' ? y-h/2 : y-h*.92)/HIGH*100+'%',width:w/WIDE*100+'%',height:h/HIGH*100+'%'}); return o }
   function viewOf(s) {
