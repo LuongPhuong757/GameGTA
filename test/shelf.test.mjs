@@ -157,6 +157,19 @@ test('five megabytes of voices are over in fifteen seconds on a line that was sl
   line.send(o,Buffer.alloc(9e6),true,1);c.run(4000)
   assert.ok(o.got<=.8*START*4&&o.got>LEAST_RATE*6,o.got)
 })
+test('none goes without for ten seconds, whatever its rank and whoever is before it',()=>{
+  const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),low=Array.from({length:40},()=>new Out()),last=low.map(()=>0),had=low.map(()=>0)
+  for(const o of low){let told=0;o.flushHeaders=()=>told++;line.send(o,Buffer.alloc(2e6),true,3);assert.equal(told,1)}
+  line.send(new Out(),Buffer.alloc(1e8),true,0);line.send(new Out(),Buffer.alloc(1e8),true,1)
+  // And on the slowest line there is.
+  for(let t=0;t<120000;t+=250){
+    if(t%1000===0)line.late(400)
+    c.run(250)
+    for(const [k,o] of low.entries()){if(o.got>had[k]){had[k]=o.got;last[k]=t}assert.ok(t-last[k]<10000,k+' at '+t)}
+  }
+  // It is a sip and no more: the others have nearly all of it.
+  assert.ok(low.reduce((n,o)=>n+o.got,0)<.2*120*LEAST_RATE)
+})
 test('what was not used does not grow, and after a rest the files begin slowly again',()=>{
   const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),a=new Out(),b=new Out()
   // A quiet minute, every word in time: it says nothing of the line.
