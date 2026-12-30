@@ -62,12 +62,12 @@ export const ZONES = {
     {name:'bamboo',n:2,roll:['out',1],spots:[wire(kyoto(276.6,94),0,3.6,-1),mine(kyoto(280,70)),wire(kyoto(279.4,46),0,3.6,1)],more:[mine(kyoto(276,58)),flash(kyoto(276.6,30),0,3.6,-1)]}
   ],
   5:[
-    {name:'landing',n:2,roll:['land',0],spots:[mine([-3852.81,-1567.51,-20.76]),wire(sand(38,16),I,4,1),mine(sand(17,10))],more:[flash([-3862.27,-1580.46,SAND],-0.355,4,-1),mine([-3845.53,-1566.98,-20.76])]},
-    {name:'west-beach',n:2,roll:['land',1],spots:[mine([-3960.52,-1525.59,SAND]),wire(sand(-74,20),I+NS,4,1),mine(sand(-60,14))],more:[bell(sand(-50,18),I+NS,4,1),mine([-3974.96,-1517.26,-20.76])]},
-    {name:'east-beach',n:2,roll:['land',2],spots:[mine(sand(84,16)),wire([-3818.03,-1586,SAND],1.215,4,1),mine(sand(56,14))],more:[bell([-3841.21,-1578.35,SAND],I+NS,4,1),mine(sand(98,14))]},
+    {name:'landing',n:2,roll:['land',0],spots:[mine([-3852.12,-1567.22,-20.76]),wire([-3848.1,-1576.01,SAND],I+NS,4,1),mine([-3869.63,-1573,SAND])],more:[flash([-3863.66,-1581.03,SAND],-0.355,4,-1),mine([-3847.12,-1568.57,-20.76])]},
+    {name:'west-beach',n:2,roll:['land',1],spots:[mine([-3959.77,-1525.59,SAND]),wire(sand(-74,20),I+NS,4,1),mine(sand(-60,14))],more:[bell([-3927.94,-1538.55,SAND],I+NS,4,1),mine([-3974.39,-1515.87,-20.82])]},
+    {name:'east-beach',n:2,roll:['land',2],spots:[mine(sand(84,16)),wire([-3817.28,-1586,SAND],1.215,4,1),mine([-3833.55,-1584.93,SAND])],more:[bell([-3841.21,-1578.35,SAND],I+NS,4,1),mine([-3795.09,-1603.13,-20.88])]},
     // The ways round the prison, to its other doors.
-    {name:'round',n:2,spots:[bell([-3920,-1587.64,SAND],0.43,4,-1),wire([-3869.82,-1603.71,SAND],I+NS,4,1),mine([-3903.71,-1611.95,-20.82]),flash([-3885.77,-1616.67,-20.76],1.215,4,1)],more:[mine(sand(-12,-36)),wire([-3861.6,-1594.63,SAND],I+NS,4,-1)]},
-    {name:'ends',n:2,spots:[wire([-3935.45,-1554.16,SAND],I+NS,2.7,1),mine([-3978.33,-1556.49,-20.99]),wire(sand(54,-2),I+NS,4,1),mine([-3817.19,-1632.75,-20.76])],more:[flash([-3945.45,-1564.68,SAND],I+NS,4,-1),bell([-3847.41,-1615.16,SAND],3.572,4,-1)]},
+    {name:'round',n:2,spots:[bell([-3920.69,-1587.93,SAND],-0.355,4,-1),wire([-3869.82,-1605.96,SAND],3.572,2.7,1),mine([-3904.24,-1612.48,-20.82]),flash([-3889.23,-1615.23,-20.76],1.215,4,1)],more:[mine(sand(-12,-36)),wire([-3860.74,-1596.71,SAND],2.786,2.7,-1)]},
+    {name:'ends',n:2,spots:[wire([-3934.7,-1554.16,SAND],3.572,2.7,-1),mine([-3978.33,-1556.49,-20.99]),wire(sand(54,-2),I+NS,4,1),mine([-3817.19,-1632.75,-20.76])],more:[flash([-3945.74,-1563.99,SAND],I+NS,4,-1),bell([-3847.98,-1613.77,SAND],3.572,4,-1)]},
     {name:'spit',n:2,roll:['off',0],spots:[mine([-4001.8,-1497.32,-21.38]),wire([-4017.47,-1483.53,-21.76],I+NS,4,-1),bell([-4034.97,-1468.91,-21.82],I+NS,4,-1),mine([-4048.98,-1451.48,-22])],more:[mine([-4008.84,-1486.19,-21.96]),flash([-4042.8,-1458.33,-22],I+NS,4,1)]}
   ],
   6:castle,

@@ -63,13 +63,13 @@ export function field(chapter, box, extra = []) {
 const SEEN = 8.5, a = new Vector3(), b = new Vector3()
 // The island's low green stops nobody, but hides what lies in or behind it.
 let green = null
-const bushes = () => green ??= shrubs().map(([u,v,y,,size]) => { const [x,z] = world(u,v); return {x,z,r:size,top:TIDE+y+size*1.1} })
+const bushes = () => green ??= shrubs().map(([u,v,y,,size]) => { const [x,z] = world(u,v); return {x,z,r:size*1.25,top:TIDE+y+size*1.1} })
 const leafy = (a, b) => bushes().some(s => {
   const dx = b.x-a.x, dz = b.z-a.z, k = Math.max(0,Math.min(1,((s.x-a.x)*dx+(s.z-a.z)*dz)/(dx*dx+dz*dz)))
   return Math.hypot(a.x+dx*k-s.x,a.z+dz*k-s.z) < s.r && a.y+(b.y-a.y)*k < s.top
 })
 const free = (f, x, y, z) => { const q = f.feet.below(x,y+1.2,z,3)?.y; return q !== undefined && Math.abs(q-y) < .3 && f.feet.clear(x,y+.4,z) && f.ground.open(Math.floor(x),Math.floor(z)) }
-const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y)+1.6,z); b.set(c.x,c.y+(t.kind === 'mine' ? .03 : .1),c.z); return f.geo.cast(a,b,.06,false) > a.distanceTo(b)-.4 && !leafy(a,b) }
+const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y)+1.45,z); b.set(c.x,c.y+(t.kind === 'mine' ? .03 : .1),c.z); return f.geo.cast(a,b,.06,false) > a.distanceTo(b)-.4 && !leafy(a,b) }
 const gap = (x, z, [x0,z0], [x1,z1]) => { const u = x1-x0, v = z1-z0, l = u*u+v*v, k = l ? Math.max(0,Math.min(1,((x-x0)*u+(z-z0)*v)/l)) : 0; return Math.hypot(x0+u*k-x,z0+v*k-z) }
 export function keeps(number, zone, t, off = points(number)) {
   const bad = []
@@ -83,7 +83,7 @@ export function keeps(number, zone, t, off = points(number)) {
 export const ends = t => { const u = Math.cos(t.yaw ?? 0)*(t.w ?? 0)/2, v = -Math.sin(t.yaw ?? 0)*(t.w ?? 0)/2; return [[t.x-u,t.z-v],[t.x+u,t.z+v]] }
 function faults(f, number, zone, t, route) {
   const bad = keeps(number,zone,t), c = charge(t), floor = f.feet.below(t.x,t.y+1.2,t.z,3)?.y
-  if (floor === undefined || Math.abs(floor-t.y) > .2) return [...bad,'no ground at '+t.y+': '+floor?.toFixed(2)]
+  if (floor === undefined || Math.abs(floor-t.y) > .15) return [...bad,'no ground at '+t.y+': '+floor?.toFixed(2)]
   for (const [x,z] of ends(t)) { const y = f.feet.below(x,t.y+1.2,z,3)?.y; if (y === undefined || Math.abs(y-t.y) > .25) bad.push('one of its posts hangs in the air') }
   if (!f.feet.clear(c.x,t.y+.3,c.z)) bad.push('its charge is in a wall')
   // Past it on one side or the other, wide enough for a man.
