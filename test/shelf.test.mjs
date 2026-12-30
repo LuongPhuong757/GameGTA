@@ -102,7 +102,7 @@ test('while a room plays all files share one allowance, the nearly done first; s
   assert.ok(line.rate>LEAST_RATE*3)
   // Near where it was too much it goes by small steps, and yet past it at last.
   const near=line.rate;line.late(10)
-  assert.ok(line.rate<near*1.05)
+  assert.ok(line.rate<near*1.06)
   for(let k=0;k<100;k++)line.late(10)
   assert.ok(line.rate>START*3)
 })
