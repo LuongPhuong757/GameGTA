@@ -10,7 +10,8 @@ import {parseArgs} from 'node:util'
 import {serve} from './serve.mjs'
 import {attach,where} from './squad.mjs'
 
-const NAME=/https:\/\/[a-z0-9-]+\.trycloudflare\.com/
+// Some names stand one step lower: four-chance-words-here.z1.trycloudflare.com
+const NAME=/https:\/\/(?!api\.)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.trycloudflare\.com/
 const sleep=ms=>new Promise(done=>setTimeout(done,ms))
 export const MISSING=`Máy này chưa có cloudflared, chương trình mở đường ra ngoài.
 Cài một lần: brew install cloudflared
@@ -19,9 +20,10 @@ Rồi chạy lại: npm run online
 
 // The name is looked up at the name servers it is kept on. Asked for at one's
 // own before it is there, "no such name" would be kept for half an hour.
-async function lookup(){
+// Those of z1.trycloudflare.com are kept on others than those of the zone above.
+async function lookup(host){
   const names=new Resolver({timeout:4000,tries:2})
-  const at=(await Promise.all((await resolveNs('trycloudflare.com')).slice(0,2).map(n=>resolve4(n)))).flat()
+  const at=(await Promise.all((await resolveNs(host.slice(host.indexOf('.')+1))).slice(0,2).map(n=>resolve4(n)))).flat()
   names.setServers(at)
   return host=>names.resolve4(host).then(a=>a.length>0,()=>false)
 }
@@ -69,10 +71,11 @@ export function createTunnel({port,say=()=>{},run=(...a)=>spawn('cloudflared',a,
   }
   async function ready(gone){
     let found=null
+    const host=new URL(url).hostname
     const till=clock()+patience
     while(!gone()&&!closed&&clock()<till){
-      found??=await find().catch(()=>null)
-      if(await found?.(new URL(url).hostname)&&await check(url))return true
+      found??=await find(host).catch(()=>null)
+      if(await found?.(host)&&await check(url))return true
       await wait(10000)
       if(!gone()&&!closed)say('waiting',tunnel.now)
     }

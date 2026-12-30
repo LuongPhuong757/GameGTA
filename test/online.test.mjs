@@ -9,7 +9,7 @@ import {createWhere} from '../src/squad/where.js'
 
 const BASE = 'https://four-chance-words-here.trycloudflare.com'
 const turn = () => new Promise(done => setImmediate(done))
-function stage({names = () => true, missing = false} = {}) {
+function stage({names = () => true, missing = false, base = BASE} = {}) {
   let t = 0
   const runs = [], told = []
   const tunnel = createTunnel({port:4999,clock:() => t,patience:600e3,say:(what,now) => told.push([what,now.state,now.url]),
@@ -19,7 +19,7 @@ function stage({names = () => true, missing = false} = {}) {
       if (missing) queueMicrotask(() => child.emit('error',Object.assign(new Error('x'),{code:'ENOENT'})))
       return child
     },
-    find:async () => async host => { assert.equal(host,new URL(BASE).hostname); return names(t) },
+    find:async asked => async host => { assert.equal(host,new URL(base).hostname); assert.equal(asked,host); return names(t) },
     check:async () => true,
     wait:async ms => { t += ms; await turn() }})
   return {tunnel,runs,told,get t() { return t }}
@@ -40,6 +40,14 @@ test('the link is given only once others can find its name', async () => {
   assert.ok(s.t >= 120e3)
   s.tunnel.close()
   assert.ok(s.runs[0].killed)
+})
+test('a name one step lower is taken whole, and the address of the service is no name', async () => {
+  const base = 'https://four-chance-words-here.z1.trycloudflare.com', s = stage({base})
+  s.tunnel.open()
+  s.runs[0].stderr.emit('data','INF asked https://api.trycloudflare.com/tunnel\nINF |  '+base+'  |\nINF Registered tunnel connection connIndex=0\n')
+  await settle(s,'open')
+  assert.equal(s.tunnel.now.url,base)
+  s.tunnel.close()
 })
 test('one that ends is opened anew; without cloudflared, or without a name, he is told', async () => {
   const s = stage()

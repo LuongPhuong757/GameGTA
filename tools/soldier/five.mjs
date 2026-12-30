@@ -137,11 +137,11 @@ export async function tunnel(port) {
   const close = () => run.kill()
   process.once('exit',close)
   let said = ''
-  const base = await new Promise((done, no) => { run.on('error',no); run.on('exit',() => no(new Error('cloudflared: '+said.slice(-400)))); run.stderr.on('data',d => { said += d; const at = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(said); if (at && /Registered tunnel connection/.test(said)) done(at[0]) }); setTimeout(() => no(new Error('no tunnel')),40000).unref() })
+  const base = await new Promise((done, no) => { run.on('error',no); run.on('exit',() => no(new Error('cloudflared: '+said.slice(-400)))); run.stderr.on('data',d => { said += d; const at = /https:\/\/(?!api\.)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.trycloudflare\.com/.exec(said); if (at && /Registered tunnel connection/.test(said)) done(at[0]) }); setTimeout(() => no(new Error('no tunnel')),40000).unref() })
   // Asked for too soon, a name is remembered as unknown for minutes: only who
   // hands the names out is asked till it is there, some ten seconds.
   const names = new Resolver()
-  names.setServers((await Promise.all((await resolveNs('trycloudflare.com')).slice(0,2).map(n => resolve4(n)))).flat())
+  names.setServers((await Promise.all((await resolveNs(new URL(base).hostname.replace(/^[^.]+\./,''))).slice(0,2).map(n => resolve4(n)))).flat())
   for (let k = 0; k < 20 && !await names.resolve4(new URL(base).hostname).catch(() => null); k++) await sleep(2000)
   await sleep(1500)
   const there = []
