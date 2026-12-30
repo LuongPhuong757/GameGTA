@@ -4,12 +4,12 @@
 
 export const CAST = {
   // Chosen by the user: these five are nobody else's.
-  'Vy':'Trúc Ly', 'Cắt':'Quốc Tuấn', 'Khôi':'Thiện Minh', 'Lâm':'Xuân Vĩnh', 'Em trai Vy':'Hải Đăng',
+  'Vy':'Ngọc Huyền', 'Cắt':'Quốc Tuấn', 'Khôi':'Thiện Minh', 'Lâm':'Xuân Vĩnh', 'Em trai Vy':'Hải Đăng',
   'Hà':'Ngọc Linh', 'Kỹ sư Tín':'Minh Triết', 'Kỹ sư Nguyệt':'Ngọc Trân',
   'Cô Thảo':'Kim Thanh', 'Người mẹ':'Mỹ Duyên', 'Người lái đò':'Đức Trí', 'Người lái thuyền':'Thái Sơn',
   'Bác Mẫn':'Thiền Tâm Đức', 'Đài Hoàn Cầu':'Thùy Dung', 'Lính Khôi':'Minh Đức', 'Anh lính':'Phạm Tuyên',
   // The three of the old squad.
-  'Kền':'Adam bựa', 'Vạc':'Thanh Bình', 'Nhạn':'Ngọc Huyền',
+  'Kền':'Adam bựa', 'Vạc':'Thanh Bình', 'Nhạn':'Quỳnh Anh',
  
   'Người đánh cá':'Adam', 'Người chèo thuyền':'Quang Sơn', 'Người dân':'Phạm Tuyên', 'Người trên xe':'Đoan Trang', 'Bà con':'Thục Đoan'
 }
