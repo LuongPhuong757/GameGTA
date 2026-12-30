@@ -94,6 +94,8 @@ const beats = [
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
 
+  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới gọi anh.']]},
+
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
     ['Vy','Thang máy hàng ở phía đông! Hai tên bắn tỉa đứng trên lưới sắt, nấp dưới mái che mà bắn lên!']]},
@@ -141,6 +143,7 @@ const beats = [
     {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
   {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
   {kind:'talk',cut:true,when:{air:'hide'},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
+  {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
 
   heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!']]),
   heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Bằng chứng đủ cả, nhưng cột phát yếu quá. Chỉ vài khu phố nghe được thôi.']]),
@@ -164,7 +167,7 @@ const beats = [
     ['Khôi','Tôi là đại tá Khôi. Chính tôi ra lệnh dựng lên chuyện khí độc. Cậu tha cho tôi, Cắt. Tôi trả lại đây.'],['Cắt','Một nhân chứng. Vậy là đủ để bắt đầu.']]),
   last('silence',{reach:'near',colonel:'kill'},[
     ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.'],
-    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Ta sẽ quay lại. Có đủ bằng chứng.']]),
+    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ. Thành phố chính thức thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Đi thôi, Vy. Gõ nốt mấy cánh cửa, đưa họ ra cùng. Rồi ta quay lại.']]),
   {kind:'talk',when:{fallen:'tin',reach:'far'},lines:[['Cắt','Có người bật lại trạm bắc. Con Mướp sáng rồi, Tín.']]},
   {kind:'talk',when:{folk:'saved',reach:'far'},lines:[['Cô Thảo','...tám trăm mười hai, tám trăm mười ba... Họ về đông quá, tôi đếm không kịp!']]},
   // The last one home puts out the lamp (chapter 1).

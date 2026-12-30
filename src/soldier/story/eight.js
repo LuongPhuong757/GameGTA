@@ -1,8 +1,9 @@
 // Chapter 8, "Thành phố tối": Khôi has the city's power cut, and Vy is his.
 // All of it is fought in the dark (../blackout.js): what shines there, a
-// torch, a floodlight, a flare or a shot, is seen. The squad goes past men
-// with torches into the park, clears the air for its radio, and joins the
-// city's grid again (../riddle/grid.js), or does not. There Nhạn waits, who took
+// torch, a floodlight, a flare or a shot, is seen. The squad goes to
+// the houses by the park, wipes the chalk off four doors before the men with
+// torches come to them, clears the air for its radio, and joins the city's
+// grid again (../riddle/grid.js), or does not. There Nhạn waits, who took
 // Vy (nhan.js); what stands in the station's log is all that can be said to her. Then Khôi offers Vy for
 // the ledger: the real one, a false one, or none; and whatever he is given
 // he keeps her: she is taken to the general headquarters of chapter 9. See
@@ -15,10 +16,11 @@
 // the island sends a box and a word about the board; the safe of chapter 6
 // open, his guards are on the maps (eight-scene.js).
 import {HA,LAM} from './saga.js'
-import {BREAKS,CANDLES,DEAL,FRONT,HIDDEN,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,WORKS} from './dark.js'
+import {BREAKS,CALLERS,CANDLES,CORNER,DEAL,DOORS,FRONT,HIDDEN,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,RINGS,WORKS} from './dark.js'
 import {scene} from './eight-scene.js'
 
-const PARK = {goal:'Lẻn vào công viên phía tây',place:'cong-vien',on:[-212,-52],within:6}
+const SILENT = n => [null,'',null,{for:n}]
+const PARK = {goal:'Lẻn ra phố bên công viên',place:'goc-pho',on:CORNER,within:7}
 // Those who come once the park has gone quiet, or dark.
 const LATE = {goal:'Hạ toán lính tới xem xe phá sóng',force:{waves:1,size:4,shooters:3,skill:.94,roles:['rush','medic']},lines:[['Cắt','Xe tắt sóng là chúng biết ngay. Một toán soi đèn chạy vào công viên, nằm chờ chúng tới gần.']]}
 const BLIND = {goal:'Hạ toán lính lùng trong công viên tối',force:{waves:1,size:5,shooters:2,skill:.94,roles:['rush']},lines:[['Cắt','Hết đèn pha, chúng phải tự vào tìm. Cứ thấy đốm đèn pin là bắn.']]}
@@ -26,13 +28,19 @@ const TORCHES = ['Cắt','Trong tối, chúng chỉ thấy chỗ vệt đèn r�
 // Those from the bus in chapter 7 show the way: fewer of the enemy on it. As
 // many as there are of CANDLES.
 const CANDLE = ['Cô Thảo','Anh lính! Mười hai ngọn nến ngoài thềm, tôi đếm rồi. Cứ theo nến mà đi.']
-const NOBODY = [['Cắt','Không ngọn nến nào. Không còn ai đứng đếm.',{folk:'lost',bus:'stay'}],['Cắt','Không ngọn nến nào. Khu này không còn ai.',{folk:'lost',bus:['on',null]}]]
+const NOBODY = [['Cắt','Không ngọn nến nào. Không còn ai đứng đếm.',{folk:'lost',bus:'stay'}],['Cắt','Không ngọn nến nào. Nhà nào còn người cũng không dám thắp.',{folk:'lost',bus:['on',null]}]]
 const POSTS = ['Cắt','Giấy trong két của Khôi ghi chỗ đặt lính gác. Tôi chấm hết lên bản đồ rồi.',{safe:'open'}]
-const sneak = (k, {lines, ...more}) => [['saved',1],[['lost',null],2]].map(([folk,patrol]) => ({kind:'go',save:true,roll:['night',k],when:{folk},patrol,size:5,...PARK,...more,lines:folk === 'saved' ? [CANDLE,...lines] : [...NOBODY,...lines]}))
+const sneak = (k, {lines, ...more}) => [['saved',0],[['lost',null],1]].map(([folk,patrol]) => ({kind:'go',save:true,roll:['night',k],when:{folk},...patrol && {patrol},visit:CALLERS,size:5,...PARK,...more,lines:folk === 'saved' ? [CANDLE,...lines] : [...NOBODY,...lines]}))
+// The doors with a ring on them, in any order, with those men on their way. The
+// team counts as one of the two that are about there.
+const doors = (k, more) => ({kind:'wipe',save:true,timed:true,cut:true,roll:['night',k],limit:[150,175],visit:CALLERS,size:5,...more,goal:'Xóa vòng phấn trước khi toán lính tới',place:'cua',on:[-187.4,-81],spots:RINGS,time:2.5,lines:[
+  ['Lính Khôi','Cửa có vạch thì đi qua. Cửa có vòng phấn thì vào.'],
+  ['Cắt','Vòng phấn đó tôi khoanh. Để xe quay lại đón họ.'],SILENT(3),
+  ['Cắt','Xóa hết, trước khi chúng tới cửa kế tiếp.']],
+  last:[['Cắt','Đừng mở. Đừng lên tiếng. Tôi chỉ xóa cái vòng thôi.']]})
 // The same riddle for all; whoever saved Tín has it easier, whoever cleared the
 // island's bombs has longer for it. Each of the engineers holds a switch for
 // him at another station; `last`: what is heard of them if it is lost.
-const SILENT = n => [null,'',null,{for:n}]
 const HELP = [
   {when:{engineer:'power'},who:'tin',level:1,limit:[150,170],reader:'Kỹ sư Tín đọc qua bộ đàm',first:[
     ['Kỹ sư Tín','Cắt, Tín đây. Tôi giữ cầu dao Mướp ở trạm bắc, ngắt bớt nhánh cho anh rồi.'],
@@ -75,7 +83,7 @@ const trap = (by, size, lines) => ({kind:'fight',save:true,cut:true,when:{deal:'
 
 export const eight = {
   title:'Thành phố tối', number:8, left:'Còn 9 giờ', next:'Chương 9: Tổng hành dinh', post:'d', from:[-150,-40], dark:true, knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, manned:MANNED, scene, power:{post:'d',from:3,again:'cat-lai',lamps:[...LAMPS,MEET],candles:{when:{folk:'saved'},at:CANDLES}},
+  works:WORKS, breaks:BREAKS, manned:MANNED, scene, chalk:DOORS, power:{post:'d',from:3,again:'cat-lai',lamps:[...LAMPS,MEET],candles:{when:{folk:'saved'},at:CANDLES}},
   beats:[
     {kind:'talk',lines:[
       ['Cắt','Vy, tôi ra khỏi phòng thu rồi. Trả lời đi.'],
@@ -85,6 +93,8 @@ export const eight = {
     // Past teams with torches; or under flares, from one dark to the next.
     ...sneak(0,{lines:[['Cắt','Chúng đi từng tốp, soi đèn pin.'],TORCHES]}),
     ...sneak(1,{flares:17,lines:[['Cắt','Chúng bắn pháo sáng tìm tôi. Pháo cháy thì nằm im, pháo tắt thì đi.'],TORCHES]}),
+
+    doors(0),doors(1,{flares:17}),
 
     {kind:'break',save:true,timed:true,roll:['air',0],captors:4,shields:1,goal:'Phá xe phá sóng',wake:LATE,what:JAMMER.id,place:'xe-song',on:[JAMMER.x,JAMMER.z],gift:{kind:'tnt',id:'eight-t'},lines:[POSTS,
       ['Cắt','Xe ăng-ten giữa công viên át hết mọi làn sóng, nên tôi không nghe được Vy.'],

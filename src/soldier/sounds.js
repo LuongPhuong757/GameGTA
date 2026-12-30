@@ -221,6 +221,12 @@ export const sounds = {
   },
   // A car's door, a crash (`hard` 0 to 1), tyres that slide, a man struck.
   door(bell, out) { click(bell,out,0,900,.16); burst(bell,out,{from:420,to:90,length:.16,level:.42,delay:.12}); tone(bell,out,{from:95,to:48,length:.12,level:.32,delay:.12}) },
+  // Knuckles on a door, softly.
+  knock(bell, out, near = 1, side = 0) {
+    out = beside(bell,out,side)
+    tone(bell,out,{from:205,to:105,length:.11,level:.2*near})
+    burst(bell,out,{from:1500,to:600,length:.05,level:.12*near})
+  },
   crash(bell, out, hard = .5) {
     burst(bell,out,{from:900+3200*hard,to:110,length:.16+.3*hard,level:.16+.6*hard})
     tone(bell,out,{from:130,to:38,length:.2,level:.12+.45*hard})

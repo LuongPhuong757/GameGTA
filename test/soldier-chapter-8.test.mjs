@@ -7,7 +7,7 @@ import * as T from 'three'
 import {eight} from '../src/soldier/story/eight.js'
 import {DEAL,JAMMER,KHOI,LAMPS,LEVERS,LIST,MANNED,WORKS} from '../src/soldier/story/dark.js'
 import {SITES,out,solids,stations} from '../src/soldier/posts.js'
-import {MISSES,createDirector} from '../src/soldier/story/director.js'
+import {MISSES,createDirector,unwiped} from '../src/soldier/story/director.js'
 import {FLARE,FLASH,createBlackout,flareAt,powered} from '../src/soldier/blackout.js'
 import {DEEP,WIDE,quarter,quarterCode} from '../src/render/quarter.js'
 import {PANEL} from '../src/soldier/riddle/roles.js'
@@ -154,10 +154,12 @@ test('the ground: the places can be got at, with cover near, away from the guard
 
 // All there is of what came before, and what is chosen.
 const world = facts => ({pick:b => ({x:b.on?.[0] ?? 0,y:-19.2,z:b.on?.[1] ?? 0}),fight() {},won:() => true,progress:() => ({beaten:1,share:1}),spot:() => null,cleared:() => true,held:() => true,saga:() => facts})
+// Where one has to be now: where a beat has several places, at the next of them.
+const standing = d => { const s = unwiped(d.beat,d.now)[0]; return s ? {x:s.on[0],z:s.on[1],y:s.on[2]} : d.place }
 function play(facts, wish, dull, dice) {
   const d = createDirector(eight,world(facts),() => dice), been = [], heard = []
   for (let k = 0; k < 60*60*20 && !d.now.done; k++) {
-    const b = d.beat, r = d.now.riddle, at = d.place ?? {x:0,z:0}
+    const b = d.beat, r = d.now.riddle, at = standing(d) ?? {x:0,z:0}
     if (b && been.at(-1) !== b) been.push(b)
     if (b?.kind === 'choose') d.vote(1,wish)
     if (b?.kind === 'break') for (const id of [b.what].flat()) d.now.broken[id] = 1
@@ -173,7 +175,7 @@ test('whatever came before and whatever is chosen: one riddle, one choice, each 
   const seen = {}
   for (const facts of [{},kept,lost]) for (const wish of ['real','fake','refused']) for (const dull of [false,true]) for (const dice of [.1,.9]) {
     const {been,now,told} = play(facts,wish,dull,dice), n = f => been.filter(f).length
-    assert.ok(been.length >= 11 && been.length <= 29,been.length+' beats')
+    assert.ok(been.length >= 11 && been.length <= 30,been.length+' beats')
     assert.deepEqual([n(b => b.kind === 'solve'),n(b => b.kind === 'choose'),n(b => b.kind === 'hold'),n(b => b.kind === 'post')],[1,1,0,+(wish === 'refused')])
     assert.deepEqual([now.facts.deal,now.facts.grid],[wish,dull ? 'dark' : 'lit'])
     assert.equal(now.facts.proof ?? 0,Math.max(0,(facts.proof ?? 0)+(dull ? 0 : 1)-(wish === 'real' ? 1 : 0)))

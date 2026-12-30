@@ -72,7 +72,7 @@ export const nine = {
   friends:[[.4,64,-1.9,-.6],[-.5,87,1.8,.4],[.1,52,-.4,-2]].map(([yaw,seed,dx,dz]) => ({place:'meet-folk',yaw,seed,dx,dz})).concat({place:'horns',yaw:.6,seed:64,dx:-1.9,dz:-.8,late:true}),
   beats:[
     {kind:'talk',lines:[
-      ['Khôi','Bốn giờ nữa, Cắt. Cậu vẫn còn đi tìm à?'],
+      ['Khôi','Cậu ghi xong cửa cuối cùng thì tôi bấm đồng hồ. Còn bốn giờ nữa.'],
       ['Cắt','Ông giấu cô ấy ở đâu?'],
       ['Khôi','Tờ lệnh nằm trên bàn, trong Tổng hành dinh của tôi. Vào mà đọc.']]},
     {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Vì thế tôi mới nói thật: đừng vào.']]},

@@ -79,6 +79,8 @@ export function lengths(number) {
       let work = 0, end = to
       if (b.kind === 'go') work = travel+extra+(f ? .3*fight : 0)
       else if (b.kind === 'use') work = travel+b.time
+      // From one to the next, and what men there are about.
+      else if (b.kind === 'wipe') { let [x,z] = at ?? b.spots[0].on, long = 0; for (const {on} of b.spots) { long += Math.hypot(on[0]-x,on[1]-z); [x,z] = on } work = long*BEND/WARY+b.spots.length*b.time+(b.visit ? 22 : 0)+extra; end = [x,z] }
       else if (b.kind === 'fight') work = fight+extra
       else if (b.kind === 'hold') work = travel+fight
       else if (b.kind === 'boss') work = (RIVAL[number] ?? BOSS)[b.phase]

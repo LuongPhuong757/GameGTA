@@ -102,6 +102,7 @@ export const three = {
       ['Vy','Ông Tư đếm hai lần. Mười hai người.'],
       [null,'',null,{for:4}]]},
     {kind:'talk',when:{barge:'saved'},lines:[['Người lái đò','Mười một, mười hai. Tôi đếm hai lần rồi, đủ cả! Để chúng tôi tản ra báo tin, anh đi trước đi.'],
+      ['Người lái đò','Chúng tới đúng từng nhà, chẳng nhầm cửa nào.'],
       ['Người lái đò','Có anh lính to con ném bánh mì xuống. Anh ta tưởng chúng tôi được về nhà.']]},
 
     {kind:'choose',id:'port',save:true,quiet:'boatmen-early',goal:'Chọn việc phải làm ngay',options:[

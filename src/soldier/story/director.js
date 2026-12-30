@@ -53,6 +53,14 @@
 // → {share, lost, caught}. A beat of kind 'go' with a `force` is a flight:
 // the men are after them on the way, and need not be put down.
 //
+// 'wipe': `spots` [{id, on: [x, z, y]}, ...], each of which has to be seen to
+// for `time` seconds by someone within `within` metres of it, in any order and
+// several at once by a squad; `now.hands` {id: 0 to 1} says how far each is,
+// and `now.broken` which are done. Under a `limit` it is done over like any
+// other task, all of them. `last`: what is said once hands are on the last of
+// them. `visit`: the men who come there by that clock (../patrol.js); once they
+// are down there is no hurry any more.
+//
 // No task is over in a moment (LEAST): a fight lasts so many seconds however
 // quickly its men fall, by further teams that come while it is younger
 // (../battle.js), and ends once it is older and the last of them is down.
@@ -102,6 +110,9 @@ export function seeded(seed) {
   let a = seed>>>0
   return () => { a = a+0x6D2B79F5>>>0; let t = Math.imul(a^a>>>15,a|1); t ^= t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296 }
 }
+
+// Of a beat of kind 'wipe', those that are still to be seen to.
+export const unwiped = (beat, now) => (beat?.spots ?? []).filter(s => !now.broken[s.id])
 
 // How often a riddle may be got wrong, and what each time costs.
 export const MISSES = 3, COST = 20
@@ -179,7 +190,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -228,6 +239,7 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!again && !b?.timed) settle(true)
     if (!b) { now.done = true; now.queue = []; now.line = null; return }
     if (b.stake) now.stake = now.at
+    if (b.kind === 'wipe') { now.hands = {}; if (again) for (const s of b.spots) delete now.broken[s.id] }
     if (b.cut) { now.queue = []; now.line = null }
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
@@ -332,6 +344,7 @@ export function createDirector(chapter, world, random = Math.random) {
     now.clock += dt
     if (now.late) return
     if (now.broken[b.quiet] || now.broken[b.without]) { if (b.without && b.force) world.ease?.(); now.stake = null; now.queue = []; now.line = null; return begin(now.at+1,squad.length) }
+    if (b.visit && now.limit > 0 && world.cleared?.(b.visit.name)) now.limit = 0
     if (now.riddle?.wait && world.won()) for (const r of riddles()) r.wait = false
     const solved = !!now.riddle && !undone().length
     if (b.kind === 'solve' && !solved && riddles().some(r => r.misses >= MISSES)) { if (b.fail) return failed(b,squad.length); now.limit = 0; now.late = true; world.late?.(); return }
@@ -377,6 +390,16 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'clear') over = !!world.cleared?.(b.place)
     // Of men who come with it (`force`), the last is to be down too.
     else if (b.kind === 'break') { const all = [b.what].flat(), n = all.filter(id => now.broken[id]).length; now.share = n/all.length; if (b.force) now.beaten = world.progress().beaten; over = n === all.length && (!b.force || world.won()) }
+    else if (b.kind === 'wipe') {
+      const by = b.within ?? 2.2, left = unwiped(b,now), n = b.spots.length
+      // Both hands on the last of them, whoever's they are.
+      if (b.last && left.length === 1 && now.hands[left[0].id] && !now.told) { now.told = 1; say(...b.last) }
+      for (const {id, on:[x,z]} of left) if (squad.some(p => !p.down && Math.hypot(p.x-x,p.z-z) < by) && (now.hands[id] = Math.min(1,(now.hands[id] ?? 0)+dt/b.time)) >= 1) { now.broken[id] = 1; delete now.hands[id] }
+      now.share = 1-unwiped(b,now).length/n
+      over = now.share >= 1 && quiet
+      // The clock was theirs who were on their way there.
+      if (now.share >= 1) now.limit = 0
+    }
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       // Whoever came in the middle of it (`fresh`) may vote, and is not waited for.

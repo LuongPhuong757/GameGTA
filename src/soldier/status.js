@@ -7,7 +7,7 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
-import {PATIENCE,SECOND} from './story/director.js'
+import {PATIENCE,SECOND,unwiped} from './story/director.js'
 import {afresh} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -306,6 +306,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     i.firstChild.style.backgroundPosition = x+'% '+y+'%'
     i.getAnimations?.().forEach(a => { a.cancel(); a.play() })
   }
+  // How far the one is that he has his hands on; else how many are done.
+  const wiping = (b, now, id) => { const n = now.hands?.[id], left = unwiped(b,now).length; return n ? Math.floor(n*100)+'%' : 'Còn '+left+' cửa' }
   function tell(down) {
     const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(story.titled ? 0 : 5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)
@@ -321,7 +323,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
-      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : runs ? runs.words()
+      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
         : beat.part && now.share < 1 ? now.note || beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet && battle.guards?.words ? battle.guards.words() : now.note || ' ')

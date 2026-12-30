@@ -76,9 +76,13 @@ const ROOM = [['Cắt','Cửa sau bị phá, ghế đổ. Trên bàn có hai c�
 // How the last of it goes: against those who come in, or out through them.
 const TRAP = ['Cắt','Chúng để cái máy lại làm mồi. Cả phố đang kéo tới.']
 
+const LISTED = ['Khôi','Danh sách của cậu ghi cửa này trống. Tôi tin cậu, nên mất hai đêm mới tìm ra.']
+// By the only way into the studio, on its east side, folded back against the wall.
+export const DOOR = {x:-125.62,z:-17.17,y:-19.07,yaw:Math.PI/2,leaf:true,mark:'stroke',number:27}
+
 export const seven = {
   title:'Đường máu', number:7, left:'Còn 17 giờ', next:'Chương 8: Thành phố tối', post:'q', base:SQUARE, start:{position:[4150,-19.05,79.6],yaw:Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
-  wheel:true, works:WORKS, breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
+  wheel:true, works:WORKS, chalk:[DOOR], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
   friend:{place:'nguoi',yaw:2.6,seed:52}, friends:[{place:'nguoi',yaw:-2.8,seed:63,dx:1.5,dz:.5},{place:'nguoi',yaw:2.9,seed:78,dx:-1.6,dz:.3}],
   beats:[
     {kind:'talk',when:{lam:'alive'},lines:[
@@ -156,10 +160,12 @@ export const seven = {
       ['Người trên xe','Mười bảy.'],[null,'',null,{for:6}]]},
     {kind:'talk',when:{bus:'stay',folk:'saved',family:'saved'},place:'nguoi',on:street(1050,35.4),gift:{kind:'rocket',id:'seven-k'},lines:[
       ['Cô Thảo','...hai mươi hai, hai mươi ba. Đủ cả rồi, anh lính.'],
+      ['Cô Thảo','Xe tới tận cửa, nên ai cũng tưởng được đón đi.'],
       ['Người trên xe','Bà ngoại ở phố ga dặn: gặp anh Cắt thì đưa thùng này cho anh.'],
       ['Người trên xe','Chúng tôi nhớ mặt anh rồi. Khi nào anh cần, cả khu này sẽ ra.']]},
     {kind:'talk',when:{bus:'stay',folk:'saved',family:['lost',null]},place:'nguoi',on:street(1050,35.4),gift:{kind:'medkit',id:'seven-m'},lines:[
       ['Cô Thảo','...hai mươi hai, hai mươi ba. Đủ cả rồi, anh lính.'],
+      ['Cô Thảo','Xe tới tận cửa, nên ai cũng tưởng được đón đi.'],
       ['Người trên xe','Chúng tôi nhớ mặt anh rồi.'],
       ['Người trên xe','Khi nào anh cần, cả khu này sẽ ra. Đi cứu bạn anh đi!']]},
     {kind:'go',save:true,when:{bus:'stay'},limit:[160,185],hounds:{n:2,men:3,at:[.25,.6]},sides:[[900,101.2],[540,-212.6]],size:4,goal:'Chạy lên phố phía bắc, tới gần phòng thu',place:'dailo',on:street(6,-226),within:16,lines:[
@@ -175,10 +181,14 @@ export const seven = {
       tank(k,{khoi:LED,arms:['sunk',null]},GUARD,[HAIL]),
       tank(k,{khoi:LED,arms:'loose'},{...GUARD,size:5,roles:['captain','bomber','bomber','rush']},[HAIL]),
       tank(k,{khoi:HURT},null,[ALONE])]),
-    ...[[['saved',null],4],['lost',5]].map(([barge,size]) => ({kind:'go',save:true,when:{barge},limit:[150,180],patrol:2,sides:[[-196,-95]],size,goal:'Tới phòng thu của Vy',place:'phong',on:street(-131,-19,-19.07),within:5,lines:[
+    ...[[['saved',null],4],['lost',5]].map(([barge,size]) => ({kind:'go',save:true,when:{barge},limit:[150,180],patrol:2,sides:[[-196,-95]],size,goal:'Tới phòng thu của Vy',place:'phong',on:street(-123.6,-18.6),within:5,lines:[
       ['Cắt','Xưởng may bỏ hoang phía nam quảng trường. Cô ấy giấu phòng thu ở cuối xưởng.'],
       ['Cắt','Không còn ai dưới bến dụ bớt chúng đi. Toán tuần nào cũng đông.',{barge:'lost'}],
       ['Cắt','Khóa cửa đi, Vy. Tôi tới rồi.']]})),
+    // Her door (./chalk.js). He has stood there before.
+    {kind:'talk',cut:true,lines:[
+      ['Cắt','Cửa số hai mươi bảy. Có một vạch phấn.'],[null,'',null,{for:2.5}],
+      ['Cắt','Vạch này tôi gạch. Tôi đã đứng ngay đây, gõ ba tiếng, rồi ghi: nhà trống.'],[null,'',null,{for:2}]]},
     {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
       stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc tên và số tiền: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 8, 9, 10'},lines:[
       ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
@@ -201,13 +211,14 @@ export const seven = {
       ['Cắt','Còn một đoạn nữa. Có xe thì lấy xe!']],
       wake:{goal:'Chặn đứng toán đuổi theo',force:{waves:1,size:4,shooters:3,skill:.96,roles:['captain','rush']},lines:[['Cắt','Hết đường chạy rồi. Vậy thì tới lượt chúng nó.']]}},
     {kind:'talk',cut:true,when:{khoi:LED},lines:[
-      ['Khôi','Phòng thu đẹp đấy. Cô ấy tự tay dán giấy tiêu âm.'],
+      LISTED,
       ['Cắt','Cô ấy đâu?'],
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.'],
       ['Khôi','Đêm nay tôi tắt đèn thành phố. Để xem không có cô ấy, cậu đi bằng gì.']]},
     {kind:'talk',cut:true,when:{khoi:HURT},lines:[
       ['Khôi','Cậu bắn tôi đau thật đấy, Cắt. Nhưng tôi vẫn tới chỗ cô ấy trước cậu.'],
       ['Cắt','Cô ấy đâu?'],
+      LISTED,
       ['Khôi','Ở với tôi. Cậu có một cuốn sổ, tôi có một người. Nghĩ đi.'],
       ['Khôi','Đêm nay tôi tắt đèn thành phố. Trong bóng tối, một người bị thương cũng ngang một người khỏe.']]}
   ]

@@ -1,7 +1,7 @@
 // What chapter 8 has besides its fights: Khôi at the crossing, come to deal
 // himself, with Vy beside him, whom he leads away again; and his headquarters given up by its guards once they have been
 // drawn off, or called away (eight.js, `deal`); and Nhạn before the station
-// (nhan.js, rival.js). `marks`: with the orders out of
+// (nhan.js, rival.js); and a knock at the last of the doors by the park. `marks`: with the orders out of
 // his safe (chapter 6) those who stand guard are on the maps before they are seen.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
@@ -14,7 +14,7 @@ import {posted} from './posted.js'
 // How far from him she stands, and how she walks.
 const BESIDE = 2.3, PACE = 1.45, STRIDE = 1.36
 export function scene(env) {
-  const {ctx, kit, arms, motor, camps, foes} = env, nhan = createRival(env,nhanSpec(ctx,NHAN))
+  const {ctx, kit, arms, motor, camps, foes, far} = env, nhan = createRival(env,nhanSpec(ctx,NHAN))
   const khoi = createKhoi(ctx,kit,KHOI), eye = new T.Vector3(), way = new T.Vector3(), post = () => camps?.list.find(c => c.id === 'd')
   const give = c => Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1})
   // As in chapter 10 (ten.js): the same woman.
@@ -31,8 +31,20 @@ export function scene(env) {
     actor.distance = (actor.x-ctx.camera.position.x)**2+(actor.z-ctx.camera.position.z)**2
     if (vy.ready) vy.draw(clock)
   }
+  // Twice, as he puts his hand to the last of them (dark.js, RINGS).
+  let knocks = 0, next = 0
+  function rap(dt, now, b) {
+    if (b?.kind !== 'wipe' || !now.told) { knocks = 0; next = 0; return }
+    if (knocks > 1 || (next -= dt) > 0) return
+    const id = b.spots.map(s => s.id).find(id => now.hands?.[id]) ?? null, s = b.spots.find(s => s.id === id)
+    if (!s) return
+    eye.set(s.on[0]+1.2,s.on[2]+1.5,s.on[1])
+    far?.('knock',eye,eye.distanceTo(ctx.camera.position))
+    knocks++; next = .42
+  }
   function look(dt, now, story) {
     const b = story.beat
+    rap(dt,now,b)
     open = now.facts.safe === 'open'
     if (now.at !== beat) {
       beat = now.at

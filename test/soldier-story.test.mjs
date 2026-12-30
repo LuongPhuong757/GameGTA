@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {IDLE,createDirector,forceFor,reckon,verdict} from '../src/soldier/story/director.js'
+import {IDLE,createDirector,forceFor,reckon,unwiped,verdict} from '../src/soldier/story/director.js'
 import {RIDDLES} from '../src/soldier/riddle/index.js'
 import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
@@ -34,8 +34,10 @@ function stage(chapter = one, random = undefined) {
     spot:() => ({position:[squad[0].x,0,0],yaw:0})},random)
   const run = (until, most = 60*600) => {
     while (!until() && most-- > 0) {
-      const at = director.place
+      const at = director.place, door = unwiped(director.beat,director.now)[0]
       if (at) squad[0].x = at.x
+      squad[0].z = 0
+      if (door) [squad[0].x,squad[0].z] = door.on
       if (state.fighting && (state.clock += 1/60) > state.lasts) { state.clock = 0; if (++state.beaten >= state.waves) state.fighting = false }
       if (director.beat?.kind === 'choose') director.vote(0,director.beat.options.find(o => [state.wish].flat().includes(o.id))?.id ?? director.beat.options[0].id)
       if (director.beat?.kind === 'break' && director.now.clock > 2) for (const id of [director.beat.what].flat()) director.now.broken[id] = 1

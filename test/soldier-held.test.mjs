@@ -4,7 +4,7 @@
 // there is always something to do, and that the story can be ended.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDirector,met,seeded,spoken} from '../src/soldier/story/director.js'
+import {createDirector,met,seeded,spoken,unwiped} from '../src/soldier/story/director.js'
 import {HA,LAM} from '../src/soldier/story/saga.js'
 import {chapterOf} from '../src/soldier/story/chapters.js'
 import {ENDINGS,ending,fates} from '../src/soldier/story/ten.js'
@@ -14,6 +14,8 @@ import {six} from '../src/soldier/story/six.js'
 const name = who => new RegExp('(?<!\\p{L})'+who+'(?!\\p{L})','u')
 const NAMED = {lam:name('Lâm'),ha:name('Hà'),nguyet:name('Nguyệt')}
 
+// Where one has to be now: where a beat has several places, at the next of them.
+const standing = d => { const s = unwiped(d.beat,d.now)[0]; return s ? {x:s.on[0],z:s.on[1],y:s.on[2]} : d.place }
 // One run through a chapter: the beats played, and all that is said, asked or
 // shown in them. `pick` 0 or 1: which option each time; `dull`: riddles fail.
 export function play(number, facts, {seed = 1, pick = 0, dull = false, votes = {}} = {}) {
@@ -21,7 +23,7 @@ export function play(number, facts, {seed = 1, pick = 0, dull = false, votes = {
   const story = createDirector(chapter,{pick:b => ({x:b.on?.[0] ?? 0,y:-19.2,z:b.on?.[1] ?? 0}),spot:() => ({position:[0,0,0],yaw:0}),fight() {},won:() => true,cleared:() => true,held:() => true,progress:() => ({beaten:1,share:1}),boss:() => 1,quarry:() => ({share:1,caught:true}),saga:() => facts},seeded(seed))
   const say = lines => said.push(...spoken(lines,story.now.facts))
   for (let k = 0; k < 9000 && !story.now.done; k++) {
-    const b = story.beat, p = story.place
+    const b = story.beat, p = standing(story)
     if (b && b !== played.at(-1)) {
       played.push(b)
       say(b.lines); say((b.at ?? []).map(a => a[1])); say((b.open ?? []).flatMap(o => o.lines))

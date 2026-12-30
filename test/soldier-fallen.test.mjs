@@ -3,19 +3,21 @@
 // that says why; and whatever is lost, the story comes to its end.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDirector,seeded,spoken} from '../src/soldier/story/director.js'
+import {createDirector,seeded,spoken,unwiped} from '../src/soldier/story/director.js'
 import {chapterOf} from '../src/soldier/story/chapters.js'
 import {CANDLES} from '../src/soldier/story/dark.js'
 import {posted} from '../src/soldier/story/posted.js'
 import {ENOUGH,ending} from '../src/soldier/story/ten.js'
 
+// Where one has to be now: where a beat has several places, at the next of them.
+const standing = d => { const s = unwiped(d.beat,d.now)[0]; return s ? {x:s.on[0],z:s.on[1],y:s.on[2]} : d.place }
 // One run by the director alone: the beats that came, all that was heard.
 function play(number, facts, {seed = 1, dull = false, votes = {}} = {}) {
   const c = chapterOf(number), said = [], played = [], fights = [], calls = []
   const d = createDirector(c,{pick:b => ({x:b.on?.[0] ?? 0,y:b.on?.[2] ?? -19.2,z:b.on?.[1] ?? 0}),spot:() => ({position:[0,0,0],yaw:0}),fight:f => { calls.push(f) },won:() => true,cleared:() => true,held:() => true,taken:() => 1,progress:() => ({beaten:1,share:1}),boss:() => 1,quarry:() => ({share:1,caught:true}),saga:() => facts},seeded(seed))
   const roll = seeded(seed*7+3)
   for (let k = 0; k < 90000 && !d.now.done; k++) {
-    const b = d.beat, p = d.place
+    const b = d.beat, p = standing(d)
     if (b && b !== played.at(-1)) { played.push(b); if (b.force) fights.push(b) }
     if (b?.kind === 'choose' && !Object.keys(d.now.votes).length) d.vote(0,votes[b.id] ?? b.options[Math.floor(roll()*b.options.length)].id)
     if (b?.kind === 'break') for (const id of [b.what].flat()) d.now.broken[id] = 1
@@ -97,9 +99,9 @@ test('what the riddles before came to is felt in chapter 8, with a line that say
   assert.ok(gifts(run({bombs:'clear'})).includes('eight-isle') && riddle(run({bombs:'clear'})).limit[0] > riddle(run({})).limit[0])
   assert.match(run({bombs:'lost'}).all,/bút chì của bác Mẫn/)
   assert.deepEqual(riddle(run({bombs:'lost'})).limit,riddle(run({})).limit)
-  // Those of the bus: as many candles as are said, and a team less.
+  // Those of the bus: as many candles as are said, and a team less, beside the one at the doors.
   assert.equal(CANDLES.length,12)
-  assert.deepEqual(['saved','lost',null].map(folk => run({folk}).played.find(b => b.place === 'cong-vien').patrol),[1,2,2])
+  assert.deepEqual(['saved','lost',null].map(folk => run({folk}).played.find(b => b.place === 'goc-pho').patrol),[undefined,1,1])
   assert.match(run({folk:'lost',bus:'stay'}).all,/Không ngọn nến nào/)
   // The safe.
   assert.match(run({safe:'open'}).all,/lên bản đồ/)
