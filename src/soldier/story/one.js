@@ -67,7 +67,7 @@ export const one = {
       fail:{facts:{radio:'lost'},lines:[['Vy','Chúng đổi mã mất rồi! Tôi chỉ nghe được nửa câu. Chúng sẽ đề phòng hơn đấy.']]}},
     {kind:'talk',lines:[
       ['Giọng lạ','Các tổ chú ý. Chim về tổ trước khi trời tối. Nhắc lại, chim về tổ.'],
-      ['Cắt','Câu đó... chỉ một người từng dùng. Người đó chết rồi.'],
+      ['Cắt','Câu đó của một người đã chết. Trong tổ tôi ai cũng thuộc.'],
       ['Vy','Chúng nói tới hai chỗ: ba người dân sắp bị chở đi, và một xe thùng Hoàn Cầu nổ lốp. Cùng lúc!']]},
     {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi tới trước',options:[
       {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
