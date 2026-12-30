@@ -66,7 +66,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     if (!screen) build()
     p = passage(facts)
     list = sequence(p,{late})
-    Object.assign(state,{on:true,free:false,hush:true,facts})
+    Object.assign(state,{on:true,free:false,hush:true,mood:'sorrow',facts})
     k = 0; age = 0; t = all = held = asked = sweep = named = 0; spoken = -1; down = press = false
     screen.show(true)
     screen.dark(0)
@@ -94,6 +94,8 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     if (walks || s.kind === 'dark') arrive()
     state.free = walks && s.kind !== 'out'
     state.hush = !walks || s.kind === 'ask'
+    // Where he who rang, or she who has his numbers, still answers.
+    if (s.kind === 'word' && p.words[0][0] !== 'Vy') state.mood = 'tender'
     screen.show(!walks,walks)
     screen.root.hidden = false
     document.body.classList.toggle('last-walk',walks)

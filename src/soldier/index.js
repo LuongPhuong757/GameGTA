@@ -373,7 +373,10 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
   if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
     play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),music:() => !!score.playing,look:() => squad.looks.look()})
-  if (story && chapter.passage) last = createLast({ctx,motor,lens,crew,squad,speech,clear() { if (!squad.following) for (const m of foes.men) if (m.on && !m.dead) foes.dismiss(m) },ready() { if (drive.on) drive.leave(); if (player.down) battle.rise() },over() { squad.past() }})
+  // Whoever comes there without having taken the camp under it (a run gone on
+  // with, one tried out) has it empty as well.
+  const leave = c => { if (c.owner === 'foe') Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1}) }
+  if (story && chapter.passage) last = createLast({ctx,motor,lens,crew,squad,speech,clear() { if (squad.following) return; camps?.list.forEach(leave); for (const m of foes.men) if (m.on && !m.dead) foes.dismiss(m) },ready() { if (drive.on) drive.leave(); if (player.down) battle.rise() },over() { squad.past() }})
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.
