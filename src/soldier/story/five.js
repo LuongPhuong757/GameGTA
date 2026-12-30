@@ -7,7 +7,7 @@
 // those held in the prison is Mẫn, who kept the measurements: if the bombs go up
 // he dies at the door he holds open for the others. See one.js and director.js for how a chapter is
 // written; isle.js for the ground, quarters.js for the rooms.
-import {BOATMAN,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,PIER,PORCH,PRISON_ROOMS,RUNS,SEA,START,STATION,WATCH,WEST,WORKS} from './isle.js'
+import {ADRIFT,BOATMAN,BOATS,BREAKS,CAPTIVES,CELL,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,PIER,PORCH,PRISON_ROOMS,RUNS,SEA,START,STATION,WATCH,WEST,WORKS} from './isle.js'
 import {HA,LAM} from './saga.js'
 import {createQuarters} from './quarters.js'
 import {createStealth} from './stealth.js'
@@ -87,7 +87,7 @@ const flight = (k, loose) => k === 0 ? {kind:'clear',save:true,roll:['off',0],wh
 
 export const five = {
   title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:'b', held:true, start:START, boats:BOATS, knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, scene:env => isleScene(env),
+  works:WORKS, traces:[{kind:'boat',...ADRIFT,when:{arms:'loose'}}], breaks:BREAKS, scene:env => isleScene(env),
   // The prison and both guardhouses are shut, and manned from the landing on
   // (locks.js, quarters.js).
   locks:[{id:'prison',house:HOUSES[0],look:'iron',key:'gate',step:'gate',team:{place:'gate',on:GATE,captors:4,shields:1},rooms:PRISON_ROOMS,places:['captives'],hint:'Toán trưởng trước cửa chính giữ chìa'},either('w'),either('e')],
@@ -96,6 +96,10 @@ export const five = {
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'tnt',id:'isle-kin'},place:'boatman',on:BOATMAN,lines:[
       ['Người lái thuyền','Tôi chở anh tới đây là hết nước sâu rồi. Hai ca nô kia anh lấy mà đi.'],
       ['Người lái thuyền','Anh cứu mạng tôi. Thùng này tôi lấy của chúng, anh cầm theo.'],
+      // One thing he asks or tells of, never both (traces.js).
+      ['Người lái thuyền','Em gái tôi ở khu phố trống. Anh có gặp nhà nó không?',{family:'lost'}],
+      [null,'',{family:'lost'},{for:3}],
+      ['Người lái thuyền','Sáng nào bà Sáu bán cháo cũng chèo qua đây. Sáng nay không thấy.',{family:['saved',null]}],
       ['Vy','Hai người đo cùng Lâm, kỹ sư Hà và kỹ sư Tín, bị giam trên đảo kia.',LAM],
       ['Vy','Hai người từng đo cùng Lâm, kỹ sư Tín và kỹ sư Nguyệt, bị giam trên đảo kia.',HA]]},
     {kind:'talk',when:{boatmen:['lost',null]},lines:[

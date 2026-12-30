@@ -55,7 +55,9 @@ const again = (k, khoi) => ({kind:'go',save:true,roll:['cross',k],when:{khoi},li
   ...k && {gift:{kind:'tnt',id:'seven-t2',on:street(1566,243)},bar:{name:'chot-2',n:3,shields:0,at:[1541,243,-19.2]}},lines:khoi === HURT ? [
     ['Cắt','Lại bê tông chắn ngang đại lộ. '+CROSS[k]]] : [
     ['Khôi','Tôi đang ngồi trong một thứ rất to, Cắt. Ngay giữa đại lộ. Lại đây chào nhau.'],
-    ['Cắt','Xe tăng! Đừng lao thẳng vào nó. '+CROSS[k]]]})
+    ['Cắt','Xe tăng! Đừng lao thẳng vào nó. '+CROSS[k]]],
+  // Somebody's own car, by the kerb there (traces.js): his men had their orders.
+  at:[[.93,['Cắt','Đèn xe còn sáng. Ghế sau xếp năm cái chăn.',{khoi:'free'}]]]})
 
 // The tank, in its lane or on the plaza; led by the colonel, or alone.
 const LANE = [['Cắt','Tia đỏ là nó đang ngắm. Hai giây: nấp sau tường đất, hoặc chạy ra khỏi vòng.'],['Cắt','Ba quả tên lửa. Bắn xong là đổi chỗ nấp.']]
@@ -83,7 +85,7 @@ export const DOOR = {x:-125.62,z:-17.17,y:-19.07,yaw:Math.PI/2,leaf:true,mark:'s
 
 export const seven = {
   title:'Đường máu', number:7, left:'Còn 17 giờ', next:'Chương 8: Thành phố tối', post:'q', base:SQUARE, start:{position:[4150,-19.05,79.6],yaw:Math.PI/2,pitch:-.02}, knows:['grenade','rocket'],
-  wheel:true, works:WORKS, chalk:[DOOR], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
+  wheel:true, works:WORKS, chalk:[DOOR], traces:[{kind:'car',x:1240,z:97.2,yaw:Math.PI/2,when:{khoi:'free'}}], breaks:BREAKS, tanks:TANKS, scene:env => scene(env,BREAKS.find(b => b.kind === 'bus')), boats:[{kind:'boat',x:4256,z:-52,yaw:Math.PI}],
   friend:{place:'nguoi',yaw:2.6,seed:52}, friends:[{place:'nguoi',yaw:-2.8,seed:63,dx:1.5,dz:.5},{place:'nguoi',yaw:2.9,seed:78,dx:-1.6,dz:.3}],
   beats:[
     {kind:'talk',when:{lam:'alive'},lines:[
@@ -200,7 +202,8 @@ export const seven = {
       ['Vy (băng ghi)','Tôi là Vy. Đây là tên và số tiền trong cuốn sổ. Đừng tin bản tin ngày mai.'],
       ['Vy (băng ghi)','Cắt, họ lên cầu thang rồi. Lấy băng rồi đi đi, đừng tìm tôi trước...']]},
     {kind:'use',save:true,cut:true,when:{bus:'stay'},goal:'Tìm trong đống băng cháy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),within:3,time:5,lines:[
-      ...ROOM,['Cắt','Trễ rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.']],
+      ...ROOM,['Cắt','Trễ rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.'],
+      ['Cắt','Nhãn còn đọc được: "Lâm, 6 giờ". Mỗi tháng một cuộn.']],
       at:[[.5,['Vy (băng ghi)','...Cắt, nếu anh trễ vì dừng lại cứu ai đó, thì tôi không giận đâu...']]]},
     {kind:'fight',save:true,roll:['away',0],limit:[155,185],goal:'Phá vòng vây ở phòng thu',gift:{kind:'grenade',id:'seven-e'},force:{waves:2,size:4,shields:1,shooters:3,skill:.96,roles:['captain','rush','medic']},lines:[
       TRAP,['Cắt','Có đứa chỉ huy. Hạ nó trước, bọn còn lại sẽ rối.']]},

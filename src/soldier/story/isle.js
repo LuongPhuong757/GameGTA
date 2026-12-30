@@ -94,6 +94,8 @@ export const BREAKS = [{id:'station',kind:'store',...(([x,z]) => ({x,z}))(world(
 
 const boat = (u, v, yaw = 0) => { const [x,z] = world(u,v); return {x,z,yaw:PLACE.yaw+yaw,kind:'boat'} }
 export const START = {position:(([x,z,y]) => [x,y+.05,z])(isle(RAFT[0]-1.6,RAFT[1]+2.6,TOPS)),yaw:PLACE.yaw,pitch:.04}
+// Somebody's small boat, adrift a little way off, with nobody in it.
+export const ADRIFT = (([x,z]) => ({x,z,y:-22.2,yaw:PLACE.yaw+.7}))(world(RAFT[0]+15,RAFT[1]-17))
 export const BOATMAN = isle(RAFT[0]+1.6,RAFT[1]-1.4,TOPS)
 // Two by the raft, so that a whole squad has room; and two behind the bar.
 export const HIDDEN = isle(-229,64,-21.7)

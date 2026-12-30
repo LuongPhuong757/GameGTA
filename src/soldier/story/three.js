@@ -41,6 +41,10 @@ const ENTRY = [
 const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối vào đi chỗ khác. Vào ngay đi.']
 // On their radio, on the way in: someone the squad once sat at table with.
 const LAUGHS = [[.2,['Vy','Tôi vừa bắt được sóng của chúng. Có đứa đang cười.']],[.25,['Giọng cười','Ai còn bánh mì không? Bẻ đôi, tôi lấy nửa nhỏ thôi!']],[.3,['Vy','...Cắt? Anh còn đó không?']],[.35,['Cắt','Còn. Đi tiếp.']]]
+// By the way there, if the lorry of chapter 1 got away: what it carried, and
+// the house across from it (traces.js).
+const DRUMS = [[.55,['Cắt','Thùng của Hoàn Cầu, xếp quanh trạm đo. Thùng rỗng.',{family:'saved'}]],[.6,['Cắt','Nhà đối diện dán kín cửa. ...Dán từ bên trong.',{family:'saved'}]]]
+export const TRACES = [{kind:'drums',x:40,z:-1868,yaw:.3,when:{family:'saved'}},{kind:'sealed',x:22,z:-1868,yaw:Math.PI/2,when:{family:'saved'}}]
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
 const raid = (k, a, b) => [
@@ -56,7 +60,7 @@ const MOLE = {position:[78,-19.1,-1986],yaw:0,pitch:0}
 
 export const three = {
   title:'Bến du thuyền', number:3, temper:overheard, left:'Còn 52 giờ', next:'Chương 4: Cuốn sổ', post:'m', base:PORT, from:[48,-1850], knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, houses:[BOATHOUSE], scene,
+  works:WORKS, traces:TRACES, breaks:BREAKS, houses:[BOATHOUSE], scene,
   // The boathouse is shut (locks.js); to break in is to choose them.
   locks:[{id:'boatmen',place:'boatmen',look:'wood',key:'boatmen',when:{port:['boatmen',null]},
     early:{bell:'boatmen-early',before:now => (now.facts.port ?? null) === null,facts:() => ({port:'boatmen'}),lines:() => [['Vy','Hai người lái thuyền bị nhốt trong đó! Đã động tới thì phải cứu họ, tàu đạn đành để nó đi.']]}}],
@@ -76,7 +80,7 @@ export const three = {
       ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
       ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
-    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:LAUGHS,...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
+    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...LAUGHS,...DRUMS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
 
     // Her brother's tune, hummed as it should be. To the one who shot Lâm she

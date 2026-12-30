@@ -72,6 +72,9 @@ const LOG = ['Cắt','Nhật ký trạm ghi rõ: "Cắt điện toàn thành ph�
 const PIER = ['Cắt','Còn trang cũ này... "Bến số bốn: ngắt đèn. Theo lệnh đại tá Khôi." Đêm lụt.']
 // From the island, if it is still there to send anything; and who would have known.
 const ISLE = ['Bác Mẫn','Mẫn đây. Dò ngược từ đường ra về tủ thì nhanh hơn. Thùng thuốc là của cả đảo gửi.'], HOLE = ['Cắt','Để tôi dò từng đoạn bằng bút chì của bác Mẫn.']
+// Whoever was not got off the island was made to work for them, here.
+const HANDS = [['Cắt','Nhãn này mới viết: "Mướp". Tín từng ở đây.',{engineer:'radio'}],['Cắt','Máy chỉnh tới số lẻ thứ hai. Hà từng ở đây.',{engineer:'power',...LAM}],
+  ['Cắt','Có mẩu giấy trong máy: "Xin lỗi mày." Nguyệt từng ở đây.',{engineer:'power',...HA}]]
 const MORE = ['Cắt','Toán Khôi gọi thêm tới rồi. Nửa cuốn sổ thì không giữ chân được ông ta.',{book:'lost'}]
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
 const NO = 'Không có gì để ông ta cầm. Ông ta sẽ đưa Vy đi ngay, và anh phải tự đánh vào Đại bản doanh.'
@@ -112,7 +115,7 @@ export const eight = {
       ['Vy','(Cộc. Cộc.)',{brother:['dead',null]}],
       ['Cắt','Còn sống. Được rồi: trả đèn cho thành phố trước, rồi tôi tới chỗ cô.',{brother:['dead',null]}],
       ['Cắt','Trả đèn cho thành phố trước, rồi tôi tới chỗ cô.',{brother:['friend','bound']}]]},
-    {kind:'talk',when:{bombs:'clear'},gift:{kind:'medkit',id:'eight-isle'},lines:[ISLE]},
+    {kind:'talk',when:{bombs:'clear'},gift:{kind:'medkit',id:'eight-isle'},lines:[ISLE,...HANDS]},
     {kind:'talk',when:{bombs:'lost'},lines:[HOLE]},
     ...HELP.flatMap(h => ['clear',['lost',null]].map(bombs => grid(h,bombs))),
     ...HELP.map(dark),

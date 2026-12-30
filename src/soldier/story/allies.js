@@ -19,7 +19,7 @@ import {MODES} from '../../squad/mates.js'
 
 // `turned`: in the enemy's cloth, with a green helmet and green bands; else in
 // plain dark cloth, with neither vest nor helmet.
-export const SIDES = {brother:{n:3,turned:true,names:['Em trai Vy','Anh lính Hòa','Anh lính Dũng']},boatmen:{n:2,names:['Người lái thuyền','Người lái đò']}}
+export const SIDES = {brother:{n:3,turned:true,names:['Em trai Vy','Anh lính Hòa','Anh lính Dũng']},boatmen:{n:2,names:['Người lái thuyền','Người lái thuyền']}}
 // Their arrows on the maps.
 const ALLY = '#c9d6c2'
 // What one stands, against rounds of some ten; how much of that he gets up

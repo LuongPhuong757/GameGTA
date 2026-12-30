@@ -80,7 +80,8 @@ export const BRIDGES = {
     ['Cắt','Sáu người không kịp xuống xe. Trong đó có cô Thảo, người vẫn đếm.',{bus:'stay',folk:'lost'}],
     ['Cắt','Tôi đã chạy qua chiếc xe buýt đó. Khói theo trong gương rất lâu.',{bus:'on'}],
     ['Cắt','Cuộn băng của Vy nằm trong túi áo, chỗ tôi từng để đạn.',{tape:'kept'}],
-    ['Cắt','Cuộn băng của Vy không còn tiếng nào. Tôi vẫn cầm theo.',{tape:'lost'}],
+    ['Cắt','Cuộn băng của Vy không còn tiếng nào. Tôi vẫn cầm theo.',{tape:'lost',bus:['on',null]}],
+    ['Cắt','Trong túi áo tôi còn một mẩu băng cháy.',{tape:'lost',bus:'stay'}],
     ['Cắt','Thầy tôi hẹn đêm nay tắt đèn. Vy ở sau một ô cửa còn sáng nào đó.']],
   9:[
     ['Cắt','Cuốn sổ ở trong tay ông ta. Còn Vy thì không ở trong tay tôi.',{deal:'real'}],

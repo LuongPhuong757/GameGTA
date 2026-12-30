@@ -19,6 +19,7 @@
 // `phase` and the men of its `force`, if any, are down. `endings` of a chapter,
 // by the last vote, are what the card says then. `base`: a post of its own,
 // after those of the city, which are the squad's. `start`: just where he stands at first.
+import {ASKS} from './passage.js'
 import {BOMBS,BREAKS,CAMP,CELLS,LEVEL,MET,RAIL,UP,WORKS,tower} from './eiffel.js'
 import {scene,solids} from './climb.js'
 import {HA,LAM,endings} from './saga.js'
@@ -66,7 +67,7 @@ const beats = [
   ...counted,
   {kind:'talk',when:{ken:'spared'},gift:{kind:'medkit',id:'ten-ken'},lines:[['Kền','Cắt! Tôi gửi lên một thùng thuốc với nửa ổ bánh mì. Nửa to đấy.']]},
   {kind:'talk',when:{ally:'brother'},gift:{kind:'medkit',id:'ten-ally'},lines:[[brother,'Em vẫn ở kênh này. Thùng thuốc cạnh anh là của em. Đưa chị em xuống nhé, đi cầu thang bộ ấy.']]},
-  {kind:'talk',when:{ally:'boatmen'},gift:{kind:'rocket',id:'ten-ally-2'},lines:[['Người lái đò','Bọn tôi chờ dưới sông, anh Cắt. Có thùng tên lửa cạnh anh đấy, đừng khách sáo.']]},
+  {kind:'talk',when:{ally:'boatmen'},gift:{kind:'rocket',id:'ten-ally-2'},lines:[['Người lái thuyền','Bọn tôi chờ dưới sông, anh Cắt. Có thùng tên lửa cạnh anh đấy, đừng khách sáo.']]},
   {kind:'talk',when:{ally:'folk'},gift:{kind:'grenade',id:'ten-ally-3'},lines:[['Người dân','Anh đưa chúng tôi ra khỏi thành phố. Thùng lựu đạn đó là chúng tôi nhặt cho anh.']]},
 
   // Over the lawn: through them against the clock, or past them unseen.
@@ -187,7 +188,7 @@ const beats = [
 ]
 export const ten = {
   title:'Tháp Eiffel', number:10, left:'Còn 1 giờ', next:'Hết truyện', post:'e', base:CAMP, start:{position:[-290,-19.15,1278],yaw:Math.PI/2,pitch:-.09}, dark:true, knows:['grenade','rocket'],
-  works:WORKS, breaks:BREAKS, solids, scene, glow:[-556,40,1277,1], beats, ending,
+  works:WORKS, breaks:BREAKS, solids, scene, glow:[-556,40,1277,1], beats, ending, passage:true, asks:ASKS,
   friend:{place:'vy',yaw:.9,seed:22}, friends:[{place:'up',yaw:1.57,seed:22},{place:'met',yaw:1.9,seed:41}]
 }
 // Bound she keeps low, and is gone from there once she is on her way up; on
@@ -210,24 +211,26 @@ export const GUILT = {
   witness:'Cắt khai ngay sau Khôi: viên đạn đã giết Lâm là của anh.',
   silence:'Không ai biết Lâm là ai, và ai đã bắn anh.'
 }
-// Who comes home and who does not, of those there is anything to say of.
+// Who comes home, who does not, and who was carried off and has not been found,
+// of those there is anything to say of.
 export function fates(f) {
-  const home = [], gone = []
+  const home = [], gone = [], sought = []
   const put = (v, yes, no, name) => { if (v === yes) home.push(name); else if (v === no) gone.push(name) }
   put(f.lam ?? 'dead','alive','dead','Lâm')
   if (f.held === 'ha') put(f.ha ?? 'dead','alive','dead','kỹ sư Hà')
   put(f.brother,'friend','dead','em trai Vy')
-  put(f.family,'saved','lost','gia đình ở khu phố trống')
+  put(f.family,'saved','','gia đình ở khu phố trống')
+  if (f.family === 'lost') sought.push('gia đình ở khu phố trống')
   put(f.barge,'saved','','mười hai người trên sà lan')
   put(f.barge,'','lost','ông Tư và mười một người trên sà lan')
   put(f.boatmen,'saved','lost','hai người lái thuyền')
   put(f.bombs,'clear','lost','bác Mẫn')
   // Of the two on the island one was got out; the other was shot there, where
-  // the bombs went off.
+  // the bombs went off, or else taken away.
   const RADIO = f.held === 'ha' ? 'kỹ sư Nguyệt' : 'kỹ sư Hà', TIN = 'kỹ sư Tín', had = f.fallen === 'tin' ? 'power' : f.fallen ? 'radio' : f.engineer
   if (had) {
     (f.fallen ? gone : home).push(had === 'power' ? TIN : RADIO)
-    if (f.bombs === 'lost') gone.push(had === 'power' ? RADIO : TIN)
+    if (f.bombs) (f.bombs === 'lost' ? gone : sought).push(had === 'power' ? RADIO : TIN)
   }
   put(f.folk,'saved','','hai mươi ba người trên xe buýt')
   // Of the old squad: Vạc does not, whatever he did.
@@ -236,7 +239,7 @@ export function fates(f) {
   put(f.nhan,'home','lost','Nhạn')
   put(f.folk,'','lost',f.bus === 'stay' ? 'cô Thảo và năm người trên xe buýt' : 'hai mươi ba người trên xe buýt')
   put(f.colonel,'','kill','Khôi')
-  return {home,gone}
+  return {home,gone,sought}
 }
 const big = t => t[0].toUpperCase()+t.slice(1)
 // The chapters in which a piece of evidence was to be had and is not in hand.
@@ -245,8 +248,8 @@ const missed = f => [[1,f.family === 'saved'],[4,f.book === 'lost'],[5,f.bombs =
 export function ending(f = {}) {
   const e = ENDINGS[f.end]
   if (!e) return null
-  const {home,gone} = fates(f), seen = endings(f.end).length, n = Math.min(MOST,Number(f.proof) || 0), out = missed(f)
+  const {home,gone,sought} = fates(f), seen = endings(f.end).length, n = Math.min(MOST,Number(f.proof) || 0), out = missed(f)
   const why = `Bằng chứng ${n}/${MOST}, cần ${ENOUGH}`+(out.length ? ': hụt ở chương '+out.join(', ') : '')+'. '+(f.signal === 'strong' ? 'Cột phát còn chạy.' : 'Cột phát gãy.')
   return {id:f.end,n:e.n,title:`Kết cục ${e.n}/4: ${e.title}`,text:[e.text,f.held === 'ha' && GUILT[f.end],`Đã thấy ${seen}/4 kết cục.`].filter(Boolean).join(' '),
-    rows:[{name:'Về nhà',well:true,text:home.join(', ')},{name:'Không về nữa',well:false,text:gone.join(', ')},{name:'Vì sao',well:n >= ENOUGH && f.signal === 'strong',text:why}].filter(r => r.text).map(r => ({...r,text:big(r.text)+(r.text.endsWith('.') ? '' : '.')}))}
+    rows:[{name:'Về nhà',well:true,text:home.join(', ')},{name:'Không về nữa',well:false,text:gone.join(', ')},{name:'Chưa tìm thấy',well:false,text:sought.join(', ')},{name:'Vì sao',well:n >= ENOUGH && f.signal === 'strong',text:why}].filter(r => r.text).map(r => ({...r,text:big(r.text)+(r.text.endsWith('.') ? '' : '.')}))}
 }

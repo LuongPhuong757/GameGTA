@@ -80,7 +80,7 @@ export function wall(f) {
   return out
 }
 
-/* {first: 'asker', 'pictures' or null, what comes before the walk or on it;
+/* {end; first: 'asker', 'pictures' or null, what comes before the walk or on it;
    pictures: [id]; asker: {id, who} or null; wall; strangers: {n, up}; bare: the
    share of empty places, full: 'bare', 'half' or 'full'; hands: [id], whose
    own hand takes a picture down; folk: how many stand there; police, wipe:
@@ -100,6 +100,15 @@ export function passage(f) {
   // Of the twenty-three some are home though she who counted them is not.
   const hands = ['vy',...own.map(o => o[1]).slice(0,2)]
   const seconds = Math.max(TIMES.least,TIMES.edge+TIMES.walk[full]+(hands.length-1)*TIMES.hand+(pictures.length ? TIMES.black+pictures.length*TIMES.picture : 0)+(ask ? TIMES.asks : 0))
-  return {first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',seconds}
+  return {end:f.end ?? null,first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',seconds}
+}
+// What they ask, the name first. There is no answer to it.
+export const ASKS = {
+  list:['Người đàn ông','Anh từ phía bắc xuống à? Anh có thấy chiếc xe buýt nào không?'],
+  sister:['Người mẹ','Anh tôi chèo thuyền ở bến. Anh có gặp anh ấy không?'],
+  uncle:['Người lái thuyền','Bà ngoại ở phố ga hỏi tin nhà nó. Tôi nói sao bây giờ?'],
+  wife:['Người phụ nữ','Chồng tôi bảo chạy một chuyến nữa thôi. Anh có thấy xe anh ấy không?'],
+  daughter:['Cô gái','Bố tôi tên Tín. Ba con mèo vẫn đợi. Anh có gặp bố tôi không?'],
+  thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
 }
 export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
