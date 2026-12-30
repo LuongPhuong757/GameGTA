@@ -13,7 +13,7 @@ export const SEEN = 130, NEAR = 7, GIRTH = .5
 // they are, how far from the place by it each stands, and which way he looks.
 // Four of them if it burnt: the others are the last three, of whom she who
 // counts is one (wall.js has her too).
-export const SEVEN = [{seed:63,dx:1.7,dz:.4,yaw:-2.8},{seed:44,dx:-1.5,dz:.9,yaw:2.7},{seed:35,dx:.5,dz:1.7,yaw:3.1},{seed:70,dx:2.9,dz:1.5,yaw:-2.5},{seed:37,dx:-2.8,dz:1.8,yaw:2.4},{seed:54,dx:-.7,dz:2.7,yaw:3},{seed:78,dx:0,dz:-.1,yaw:3.1}], OUT = 4
+export const SEVEN = [{seed:63,dx:1.7,dz:.4,yaw:-2.8},{seed:44,dx:-1.5,dz:.9,yaw:2.7},{seed:35,dx:.5,dz:1.7,yaw:3.1},{seed:70,dx:2.9,dz:1.5,yaw:-2.5},{seed:39,dx:-2.8,dz:1.8,yaw:2.4},{seed:54,dx:-.7,dz:2.7,yaw:3},{seed:78,dx:0,dz:-.1,yaw:3.1}], OUT = 4
 /* `given`: [{seed, x, y, z, yaw, role}] (friend.js: an even seed is a woman's).
    `n`: how many of them are there, from the first on; `actors`: how each of
    them stands. step(dt, eye, body): with a `body` they look

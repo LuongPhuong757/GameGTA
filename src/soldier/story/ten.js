@@ -144,7 +144,8 @@ const beats = [
     // Not for Lâm: that round was his own.
     ['Cắt','Cái này là cho Hà. Phần của Lâm, tôi tự mang.',{...HA,ha:['dead',null]}],['Cắt','Lâm chết vì tôi. Mọi thứ khác là vì ông.',{...HA,ha:'alive'}]]},
   {kind:'choose',id:'air',save:true,goal:'Chọn: đọc cả trang tổ mình đã ký, hay giấu đi',lines:[
-    ['Vy','Trang cuối là báo cáo giả về khí độc. Cả tổ anh đã ký mà không đọc. Đọc lên chứ?']],options:[
+    ['Vy','Trang cuối là báo cáo giả về khí độc. Cả tổ anh đã ký mà không đọc. Đọc lên chứ?',{deal:['fake','refused',null]}],
+    ['Vy','Cuốn sổ còn trong áo Khôi. Trang cuối là báo cáo giả, cả tổ anh đã ký. Đọc lên chứ?',{deal:'real'}]],options:[
     {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt trên báo cáo giả'},
     {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
   {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},

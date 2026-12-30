@@ -108,7 +108,7 @@ export const ASKS = {
   sister:['Người mẹ','Anh cứu cả nhà tôi. Còn anh trai tôi lái thuyền ở bến, anh có gặp không?'],
   uncle:['Người lái thuyền','Nhà em gái tôi ở khu phố trống, không ai về cả. Tôi nói sao với bà ngoại đây?'],
   wife:['Người phụ nữ','Chồng tôi lái xe đi đón người còn ở lại. Anh có thấy xe anh ấy không?'],
-  daughter:['Cô gái','Bố tôi tên Tín. Ba con mèo vẫn đợi. Anh có gặp bố tôi không?'],
+  daughter:['Cô gái','Bố tôi tên Tín. Con mèo Mướp vẫn ngồi đợi ở cửa. Anh có gặp bố tôi không?'],
   thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
 }
 // Who it is that takes a picture down, for him who comes near enough to see it:

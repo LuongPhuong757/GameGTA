@@ -196,7 +196,7 @@ export const eight = {
     fetch('fake','Cuốn sổ thật giấu dưới thùng đạn trong công viên. Tôi lấy cái bìa, ruột thì tráo.'),
     {kind:'use',timed:true,when:{deal:'fake'},goal:HIDE.fake,place:'giau',time:4},
     ...[[NONE,[]],[{lam:'alive'},[
-      ['Lâm','Cắt, Lâm đây. Trong túi áo khoác tôi đưa anh có cuốn nháp, số sai hết. Nhìn y như thật.'],
+      ['Lâm','Cắt, Lâm đây. Thuyền gửi cho anh cuốn nháp của tôi rồi, số sai hết. Nhìn y như thật.'],
       ['Lâm','Chữ của tôi thì ông ta tin. Ông ta sẽ gọi lính muộn, và ít hơn.']]],[{ha:'alive'},[
       ['Hà','Hà đây. Tôi nhái được chữ Lâm, riêng số bảy xấu quá tôi sửa lại. Thuyền gửi cho anh rồi.'],
       ['Hà','Ông ta sẽ tin một lúc. Gọi lính muộn, và ít hơn.']]]].map(([by,first]) => ({kind:'go',save:true,timed:true,when:{deal:'fake',...by},scene:'khoi',goal:'Mang cuốn sổ giả tới chỗ Khôi, đổi lấy Vy',place:'trao',on:DEAL,within:6,lines:[...first,

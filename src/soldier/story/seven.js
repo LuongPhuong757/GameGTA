@@ -92,12 +92,12 @@ export const seven = {
   beats:[
     {kind:'talk',when:{lam:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
-      ['Lâm','Cô ấy tắt máy một tiếng rồi, Cắt. Tôi ở trên thuyền cứu thương, ngoài hồ kia.'],
+      ['Lâm','Cô ấy tắt máy từ sáng rồi, Cắt. Tôi được đưa sang thuyền cứu thương, ngoài hồ kia.'],
       ['Lâm','Tôi nghe được sóng của chúng. Cho thuyền vào bờ đi, tôi dò đường tới chỗ Vy cho anh.']]},
     // She has not forgiven him, and helps for Vy's sake.
     {kind:'talk',when:{ha:'alive'},lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
-      ['Hà','Hà đây. Vy tắt máy một tiếng rồi. Tôi ở trên thuyền cứu thương, ngoài hồ kia.'],
+      ['Hà','Hà đây. Vy tắt máy từ sáng rồi. Tôi được đưa sang thuyền cứu thương, ngoài hồ kia.'],
       ['Hà','Chuyện Lâm tôi chưa quên. Nhưng tôi nghe được sóng của chúng. Cho thuyền vào bờ, tôi dò đường cho.']]},
     {kind:'talk',when:NONE,lines:[
       ['Cắt','Vy, tôi xuống núi rồi. Trả lời đi. ...Vy?'],
@@ -144,15 +144,15 @@ export const seven = {
 
     // What there is to choose between, before anyone has to.
     {kind:'talk',cut:true,lines:[
-      ['Cắt','Vy ghi hết tên và số tiền vào băng, để ở phòng thu. Chúng sắp đốt cuộn băng đó.'],
+      ['Cắt','Vy đọc hết số đo thật và tên người ký vào băng, để ở phòng thu. Chúng sắp đốt nó.'],
       ['Lính Khôi','Xe buýt bảy người, tưới xăng xong. Đợi lệnh đốt.'],
       ['Cắt','Bảy người trốn lại, bị lùa lên xe. Chúng đốt để không ai kể ra được.'],
-      ['Cắt','Đúng như danh sách trong két: bãi đất trống phía bắc, ngay sát đại lộ.',{safe:'open'}],
-      ['Cắt','Không có danh sách, tôi chỉ biết chúng ở đâu đó quanh đây.',{safe:'shut'}]]},
+      ['Cắt','Đúng như giấy trong két ghi: bãi đất trống phía bắc, ngay sát đại lộ.',{safe:'open'}],
+      ['Cắt','Không mở được két ở lâu đài, tôi chỉ biết xe ở đâu đó quanh đây.',{safe:'shut'}]]},
     {kind:'choose',id:'bus',save:true,goal:'Chọn: cứu bảy người, hay cứu cuộn băng của Vy',lines:[
       ['Cắt','Bảy người trên xe, hoặc cuộn băng. Không kịp cả hai.']],options:[
-      {id:'stay',title:'Dừng lại cứu bảy người',text:'Họ bị nhốt trong xe buýt, sắp bị đốt. Dừng lại thì cuộn băng ghi tên và số tiền sẽ cháy.'},
-      {id:'on',title:'Chạy tiếp, cứu cuộn băng',text:'Còn kịp giữ cuộn băng ghi tên và số tiền làm bằng chứng. Bảy người trên xe thì không ai cứu.'}]},
+      {id:'stay',title:'Dừng lại cứu bảy người',text:'Họ bị nhốt trong xe buýt, sắp bị đốt. Dừng lại thì cuộn băng ghi số đo thật sẽ cháy.'},
+      {id:'on',title:'Chạy tiếp, cứu cuộn băng',text:'Còn kịp giữ cuộn băng ghi số đo thật làm bằng chứng. Bảy người trên xe thì không ai cứu.'}]},
     // Without the list from the safe: at the wrong place first.
     {kind:'go',save:true,when:{bus:'stay',safe:'shut'},limit:[150,180],patrol:1,size:4,goal:'Tìm chiếc xe buýt nhốt người',place:'tim',on:street(...SEARCH),within:9,lines:[
       ['Cắt','Chúng hay đỗ xe ở ngã tư phía nam, thử chỗ đó trước. Có một toán đi tuần quanh đấy.']]},
@@ -174,7 +174,7 @@ export const seven = {
     {kind:'talk',when:{bus:'stay',folk:'saved',family:'saved'},place:'nguoi',on:street(1050,35.4),gift:{kind:'rocket',id:'seven-k'},lines:[
       ['Cô Thảo','...sáu, bảy. Đủ cả rồi, anh lính.'],
       ['Cô Thảo','Xe tới tận cửa, nên ai cũng tưởng được đón đi.'],
-      ['Người trên xe','Nhà ba người anh cứu ở phố ga gửi anh thùng này.'],
+      ['Người trên xe','Nhà ba người anh cứu ở khu phố trống gửi anh thùng này.'],
       ['Người trên xe','Chúng tôi nhớ mặt anh rồi. Khi nào anh cần, cả khu này sẽ ra.']]},
     {kind:'talk',when:{bus:'stay',folk:'saved',family:['lost',null]},place:'nguoi',on:street(1050,35.4),gift:{kind:'medkit',id:'seven-m'},lines:[
       ['Cô Thảo','...sáu, bảy. Đủ cả rồi, anh lính.'],
@@ -203,13 +203,13 @@ export const seven = {
       ['Cắt','Cửa số hai mươi bảy. Có một vạch phấn.'],[null,'',null,{for:2.5}],
       ['Cắt','Vạch này tôi gạch. Tôi đã đứng ngay đây, gõ ba tiếng, rồi ghi: nhà trống.'],[null,'',null,{for:2}]]},
     {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
-      stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc tên và số tiền: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 8, 9, 10'},lines:[
+      stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 8, 9, 10'},lines:[
       ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
       fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...anh Cắt, họ lên cầu thang rồi...'],['Cắt','Hết rồi. Nó xóa tới giây cuối.']]}},
     {kind:'talk',tune:'vy',when:{bus:'on',tape:'kept'},lines:[
       [null,'',null,{for:4}],
       ['Vy (băng ghi)','Thử máy, thử máy. ...Đúng nốt đó là Út toàn huýt sai.'],
-      ['Vy (băng ghi)','Tôi là Vy. Đây là tên và số tiền trong cuốn sổ. Đừng tin bản tin ngày mai.'],
+      ['Vy (băng ghi)','Tôi là Vy. Đây là số đo thật, và tên những người đã ký. Đừng tin bản tin ngày mai.'],
       ['Vy (băng ghi)','Cắt, họ lên cầu thang rồi. Lấy băng rồi đi đi, đừng tìm tôi trước...']]},
     {kind:'use',save:true,cut:true,when:{bus:'stay'},goal:'Tìm xem cuộn băng của Vy còn gì',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),within:3,time:5,lines:[
       ...ROOM,['Cắt','Trễ rồi. Chúng đốt hết băng, chảy thành một đống nhựa. Chỉ còn một mẩu.'],

@@ -51,7 +51,7 @@ export const SETTLED = {
     ['Hà đã được cứu, đang bị thương.',{...HA,ha:'alive'}],
     ['Lâm không qua khỏi.',{...LAM,lam:'dead'}],
     ['Hà không qua khỏi.',{...HA,ha:'dead'}]],
-  7:[['Đã giữ được cuộn băng Vy ghi tên và số tiền.',{tape:'kept'}],
+  7:[['Đã giữ được cuộn băng Vy đọc số đo thật và tên người ký.',{tape:'kept'}],
     ['Cuộn băng của Vy bị xóa mất rồi.',{tape:'lost'}],
     ['Bảy người trên xe buýt đã được cứu.',{folk:'saved'}],
     ['Xe buýt bị đốt. Ba người không ra kịp, trong đó có cô Thảo.',{bus:'stay',folk:'lost'}],

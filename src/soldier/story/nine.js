@@ -170,7 +170,7 @@ export const nine = {
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
     // On the wall of the tent beside it.
-    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Bốn mươi lính của ông ta chết đêm lụt. Không báo nào đăng.'],SILENT(2)]},
+    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Bốn mươi lính của ông ta chết đêm lụt. Không báo nào đăng.',{bombs:['lost',null]}],['Cắt','Đúng bốn mươi cái tên bác Mẫn ghi đêm lụt. Toàn là lính của ông ta.',{bombs:'clear'}],SILENT(2)]},
     // Where she is: on the wall of the tent, or in the pocket of who runs off with it.
     {kind:'talk',roll:['end',0],lines:[['Cắt','Còn tờ giấy ghi chỗ giữ Vy, ghim trên vách lều. Lửa chưa bén tới.']]},
     {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên cầm giấy ghi chỗ giữ Vy',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},

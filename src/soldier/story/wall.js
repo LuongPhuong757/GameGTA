@@ -69,9 +69,9 @@ export function hang(p) {
 }
 
 // Who they are (friend.js: an even seed is a woman's; 22 and 41 have bodies of
-// their own), and those one has not met.
-export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:13,man:95,uncle:33,sister:52,wife:88,daughter:36,list:73,thanks:115}
-const OTHERS = [44,29,70,53,86,47,98,61], POLICE = [67,75]
+// their own), and those one has not met: no body among them that belongs to someone in the story.
+export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:13,man:53,uncle:33,sister:52,wife:88,daughter:36,list:73,thanks:115}
+const OTHERS = [40,27,68,55,86,43,98,61], POLICE = [67,75]
 const DEPTH = 1.05
 /* → [{id, seed, x, z, yaw, role, item: which picture he takes down, asks}].
    `asker` alone stands a little apart: at the way in, if he knows whom he is
