@@ -132,6 +132,8 @@ export const seven = {
       ['Lính Khôi','Trong phòng thu có băng cô ta đọc tên người ký, với bốn năm số đo của thằng Lâm. Đốt.'],
       ['Lính Khôi','Xe buýt bảy người, tưới xăng xong. Đợi lệnh đốt.'],
       ['Cắt','Bảy người trốn lại. Còn một người thôi là chúng không được nhận thành phố.'],
+      // Why it is not enough that they are there.
+      ['Cắt','Mà ngoài kia tưởng có khí độc, không ai dám vào đếm. Cầu với sóng thì chúng giữ cả.'],
       ['Cắt','Đúng như giấy trong két ghi: bãi đất trống phía bắc, ngay sát đại lộ.',{safe:'open'}],
       ['Cắt','Không mở được két ở lâu đài, tôi chỉ biết xe ở đâu đó quanh đây.',{safe:'shut'}]]},
     {kind:'choose',id:'bus',save:true,goal:'Chọn: cứu bảy người, hay cứu cuộn băng của Vy',options:[

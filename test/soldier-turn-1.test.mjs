@@ -8,6 +8,7 @@ import {createChalk,drawn} from '../src/soldier/story/chalk.js'
 import {CALLERS,CANDLES,DOORS,RINGS,TENTS} from '../src/soldier/story/dark.js'
 import {eight} from '../src/soldier/story/eight.js'
 import {DOOR,seven} from '../src/soldier/story/seven.js'
+import {two} from '../src/soldier/story/two.js'
 import {gap} from '../src/soldier/slots.js'
 import {SITES,solids,within} from '../src/soldier/posts.js'
 import {createPatrols} from '../src/soldier/patrol.js'
@@ -123,6 +124,12 @@ test('the doors are one mesh and one draw; each has its mark on the side one com
   const d7 = createChalk(ctx(),seven.chalk).mesh.geometry
   d7.computeBoundingBox()
   assert.ok(d7.boundingBox.min.z > -17.75 && d7.boundingBox.max.z < -16.58 && d7.boundingBox.max.x > DOOR.x+.05)
+})
+test('both marks are to be seen beside the start of chapter 2, where the rule is told, and nothing is done at them', () => {
+  assert.deepEqual(two.chalk.map(d => d.mark).sort(),['ring','stroke'])
+  assert.ok(two.chalk.every(d => !d.id && Math.hypot(d.x-32,d.z-22.3) < 5) && Math.abs(two.chalk[0].z-two.chalk[1].z) > 1.5)
+  const drive = two.beats.find(b => b.kind === 'go' && b.at).at
+  assert.ok(drive[1][0] < .03 && /Vạch là nhà trống, vòng tròn là còn người/.test(drive[1][1][1]))
 })
 test('the nearest door is the way, the others have a pin, and which of them is not changed back and forth', () => {
   const {d,run} = start(), battle = {state:'calm',camps:{list:[]}}

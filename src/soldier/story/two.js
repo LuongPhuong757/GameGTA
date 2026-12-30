@@ -28,8 +28,8 @@ const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Cẩn t
 // On the drive, while no one is after him.
 const DRIVE = [
   // First what the rest of the story stands on, while the street is still empty.
-  [.02,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
-  [.04,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']],
+  [.005,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
+  [.02,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']],
   [.1,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
   [.12,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.14,['Vy','Đọc xong tôi không đi nổi. Với lại sáu giờ máy còn reo, tôi đi thì ai bắt máy?']],
@@ -48,9 +48,13 @@ const LAST = {goal:'Phá chốt chúng vừa dựng ở đầu cầu',force:{wav
 // All that is about Lâm is over once he is lost.
 const lam = b => ({...b,without:'lam-down'}), lost = b => ({loud:'lam-down',...b})
 
+// Two doors in the front beside the start, for the rule he tells on the way (DRIVE)
+// to be seen with one's own eyes: nothing is to be done at them.
+const FRONT = [['stroke',18.7],['ring',20.9]].map(([mark,z]) => ({x:30.2,y:-19.1,z,yaw:Math.PI/2,mark}))
+
 export const two = {
   title:'Nước đứng', number:2, temper:overheard, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
-  works:WORKS,
+  works:WORKS, chalk:FRONT,
   // The house is shut from the start (locks.js); a team is done with before its
   // time if the squad went straight there.
   locks:[{id:'held',place:'held',look:'wood',key:'held 1',hint:'Toán trưởng canh cửa giữ chìa'}],
@@ -106,8 +110,11 @@ export const two = {
       {id:'road',title:'Đường bộ',text:'Bạn đi cùng Lâm, và trong xe có thùng tên lửa cho bạn. Nhưng cả bến phía trước sẽ nghe thấy.'}]}),
 
     lam({kind:'fight',save:true,when:{route:'river'},goal:'Yểm trợ thuyền của Lâm',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:.8,roles:['bomber','rush','medic']},lines:[
-      ['Vy','Tôi đón Lâm rồi, thuyền đang ra. Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
+      // She has not been out of doors since the day she read it.
+      ['Vy','Tôi tự lái thuyền ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
+      ['Vy','Lâm lên thuyền rồi! Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
     lam({kind:'go',save:true,when:{route:'road'},limit:[195,230],least:60,goal:'Đưa Lâm đến quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
+      ['Vy','Tôi tự lái xe ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chúng đang chặn từng cây cầu, đi ngay!']]}),
     lam({kind:'fight',timed:true,when:{route:'road'},goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
       ['Vy','Chúng dựng chốt giữa quảng trường, có toán trưởng chỉ huy! Thùng đạn cạnh lều.']]}),
@@ -150,7 +157,7 @@ export const two = {
       ['Cắt','Tôi ra rồi.',{many:null}],['Cắt','Cả tổ ra rồi.',{many:'yes'}],
       ['Vy','Một mình.',{many:null}],['Vy','Không có Lâm.',{many:'yes'}],
       [null,'',null,{for:3}],
-      ['Vy','Đến Bến du thuyền đi. Anh nợ Lâm cuốn sổ đó.']]})
+      ['Vy','Đường tới chỗ cuốn sổ đi qua Bến du thuyền. Anh nợ Lâm cuốn đó.']]})
   ]
 }
 // Bound till he is cut loose; by the lever while it is worked; not there once

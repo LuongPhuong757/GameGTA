@@ -107,7 +107,7 @@ export const one = {
     {kind:'clear',save:true,when:{first:'truck',radio:'lost'},captors:4,limit:[160,190],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[56,72],wake:LORRY,lines:[
       ['Vy','Chúng gọi thêm người, nhiều tên giữ xe hơn. Thay lốp xong là chúng chạy, nhanh lên!']]},
     {kind:'use',save:true,when:{first:'truck'},goal:'Lấy giấy tờ trong thùng',place:'truck',time:4,within:4,facts:{proof:'+1',family:'lost'},lines:[
-      ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
+      ['Cắt','Thùng rỗng mà sơn chữ "khí độc". Phiếu ghi: "Đặt trước nhà còn người, đợi lệnh".']]},
     {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... tôi đang gọi, chưa ai trả lời.'],...UT]},
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng (mũ xanh dương), cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
@@ -117,7 +117,7 @@ export const one = {
       ['Vy','Có người gọi cầu cứu, sóng rất yếu... Là Lâm, người viết số bảy, sáng nào cũng gọi tôi!'],
       ['Vy','Bật cột phát gần đó lên mới nghe được cả câu. Vài tên đang giữ chân cột, hạ chúng đi.']]},
     {kind:'use',save:true,timed:true,goal:'Bật cột phát sóng',place:'mast',time:5,lines:[
-      ['Lâm','...số đo là giả! Bản gốc tôi giữ, ở khu Venice... họ gõ cửa nhà bên rồi... họ tới...']]},
+      ['Lâm','...số đo là giả! Bản gốc tôi giấu kỹ rồi. Tôi đang ở khu Venice... họ gõ cửa nhà bên... họ tới...']]},
 
     // And away: by the way down to the trains, or through those who come.
     {kind:'go',save:true,cut:true,roll:['away',0],limit:[150,180],goal:'Xuống ga tàu điện trước khi bị vây',place:'switch',prop:'lock',far:[60,74],within:3,force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[

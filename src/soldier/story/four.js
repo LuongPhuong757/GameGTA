@@ -168,7 +168,7 @@ export const four = {
     {kind:'choose',id:'brother',spares:true,save:true,goal:'Quyết định về em trai Vy',options:[
       {id:'friend',title:'Tin cậu ấy',text:'Để cậu ấy cầm bộ đàm, mở cửa cho bạn. Chúng mà tra ra, cậu ấy hoặc bạn cậu ấy sẽ phải trả giá.'},
       {id:'bound',title:'Trói lại',text:'Hôm nay không ai chết. Nhưng lính gác để bị trói thì chúng đánh, và bạn phải tự tìm đường ra.'},
-      {id:'dead',title:'Bắn',text:'Tay cậu ta đang cầm bộ đàm, một câu là cả khu kéo tới. Vy sẽ nghe thấy hết.'}]},
+      {id:'dead',title:'Bắn',text:'Cậu ấy không báo được cho ai nữa. Nhưng nghe tiếng súng, cả khu sẽ lùng bạn. Và Vy sẽ nghe thấy hết.'}]},
     ...WAYS.map((w,k) => ({kind:'talk',cut:true,roll:['out',k],when:{brother:'friend'},sets:w.id,lines:[
       ['Em trai Vy','Đội tìm kiếm đây! Hắn chạy về cổng tây, tất cả qua đó!'],
       ['Em trai Vy','Cửa tôi mở rồi, anh đi đi. Chị à... tháng này em chưa gửi tiền được.'],

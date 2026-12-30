@@ -28,7 +28,7 @@ const FIRST = {
 // 1 overheard there is a team less.
 const ENTRY = [
   {when:{route:['river',null],canal:['open',null]},patrol:1,goal:'Lẻn vào Bến du thuyền',lines:[
-    ['Vy','Đi đường sông êm thật, ở bến chưa tên nào biết ta tới.',{route:'river'}],
+    ['Vy','Chúng chỉ biết chiếc thuyền, chưa biết anh đã tới đây.',{route:'river',...LAM}],
     ['Vy','Chúng đi tuần theo tốp ở lối vào. Nấp cho qua, hoặc hạ cả tốp.']]},
   {when:{route:'road',canal:['open',null]},patrol:2,goal:'Vào Bến du thuyền',lines:[
     ['Vy','Hai tốp đi tuần ở lối vào, chúng đang đề phòng. Nấp cho qua thì hơn.']]},
@@ -72,10 +72,10 @@ export const three = {
     {kind:'talk',when:{...LAM,route:['river',null]},lines:[
       ['Vy','Sáu giờ rồi. Máy không reo.'],
       ['Vy','Chúng bắt lại Lâm rồi, Cắt. Thuyền bị chặn, anh ấy bảo tôi nhảy trước.'],
-      ['Vy','Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
+      ['Vy','Tôi về lại phòng thu rồi. Chúng kéo chiếc thuyền về Bến du thuyền, ngay trước mặt anh.']]},
     {kind:'talk',when:{...LAM,route:'road'},lines:[
       ['Vy','Sáu giờ rồi. Máy không reo.'],
-      ['Vy','Chúng bắt lại Lâm rồi, Cắt. Xe bị chặn, anh ấy bảo tôi chạy trước.'],
+      ['Vy','Chúng chặn xe, bắt lại Lâm rồi, Cắt. Anh ấy bảo tôi chạy trước. Tôi về lại phòng thu rồi.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.']]},
     // What either way was worth, if it was his to choose: by water they know of
     // nobody (ENTRY); by road there is what was in the car.
@@ -98,7 +98,7 @@ export const three = {
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:SIX,place:'bomb',prop:'bomb',on:quay(63,-1977),folk:'aboard',within:3.4,lines:[
       ['Vy','Cắt! Sáu người không chịu đi, chúng bắt từng nhà, dồn lên sà lan. Cạnh đó có bom!'],
-      ['Vy','Hết bảy mươi hai giờ, nhà nước vào đếm. Không còn ai thì đất về tay họ, khỏi phải đền.'],
+      ['Vy','Hết bảy mươi hai giờ, đài báo không còn ai là nhà nước ký. Đất về tay họ, khỏi phải đền.'],
       ['Vy','Trên đó có ông cụ lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ đi!']]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:SIX,place:'bomb',folk:'aboard',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
       stake:{name:'Bom ở sà lan',won:'Sáu người trên sà lan sống, họ tiếp tế cho bạn về sau.',lost:'Sáu người trên sà lan chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},

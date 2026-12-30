@@ -180,11 +180,11 @@ test('whatever came before and whatever is chosen: one riddle, one choice, each 
     assert.deepEqual([n(b => b.kind === 'solve'),n(b => b.kind === 'choose'),n(b => b.kind === 'hold'),n(b => b.kind === 'post')],[1,1,0,+(wish === 'refused')])
     assert.deepEqual([now.facts.deal,now.facts.grid],[wish,dull ? 'dark' : 'lit'])
     assert.equal(now.facts.proof ?? 0,Math.max(0,(facts.proof ?? 0)+(dull ? 0 : 1)-(wish === 'real' && facts.book !== 'lost' ? 1 : 0)),'half of it was no proof, and costs none')
-    // Who gave it is shot at by nobody after that; who did not is.
+    // Who gave it finds the camp open; after that he is looked for like anyone.
     const after = been.slice(been.findIndex(b => b.kind === 'choose')+1).filter(b => b.scene !== 'khoi' && b.kind !== 'talk' && b.place !== 'so'), quiet = after.slice(after.findIndex(b => b.spots))
-    if (wish === 'real') assert.ok(quiet.length === 3 && quiet.every(b => !b.force && !b.patrol && !b.limit && !b.sides && !b.flares),quiet.map(b => b.goal).join())
+    if (wish === 'real') assert.ok(quiet[0].spots === TENTS && quiet.slice(0,2).every(b => !b.force && !b.patrol && !b.limit && !b.sides && !b.flares && !b.visit),quiet.map(b => b.goal).join())
     // He is looked for, and hides behind their doors; here he has put those down (`world`), and the last team comes.
-    else assert.deepEqual([after.filter(b => b.spots).map(b => b.kind),after.filter(b => b.visit).length,after.filter(b => b.kind === 'fight' && b.loud).length],[['hide'],2,1])
+    assert.deepEqual([after.filter(b => b.spots && b.spots !== TENTS).map(b => b.kind),after.filter(b => b.visit).length,after.filter(b => b.kind === 'fight' && b.loud).length],[['hide'],2,1])
     // On to the general headquarters in every one of them.
     assert.ok(/Tổng hành dinh/.test(been.at(-1).goal) && /đưa lên tháp Eiffel, qua ngả Tổng hành dinh/.test(told))
     assert.equal(n(b => b.kind === 'fight' && b.when?.deal === 'fake'),+(wish === 'fake'))

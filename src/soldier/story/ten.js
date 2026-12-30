@@ -43,23 +43,27 @@ const PAPERS = [['sổ đo của Lâm',{book:'read',deal:['fake','refused',null]
 const PROOFS = [['nhật ký trạm điện',{grid:'lit'},{grid:['dark',null]}],['băng cô ghi',{tape:'kept'},{tape:['lost',null]}],['số đo ngoài đảo',{bombs:'clear'},{bombs:['lost',null]}]]
 const ways = things => things.reduce((all,[name,has,...not]) => all.flatMap(([names,when]) => [[[...names,name],{...when,...has}],...not.map(n => [names,{...when,...n}])]),[[[],{}]])
 // The officer's papers of chapter 3 he always has.
-const ALWAYS = 'giấy chuyển người'
+const ALWAYS = 'giấy chuyển người', BARE = 'Chỉ có mấy tờ giấy chuyển người.'
 const none = things => ways(things).filter(([names]) => !names.length).map(w => w[1])
 const said = (names, when) => ['Cắt','Có '+(names.length > 1 ? names.slice(0,-1).join(', ')+' và ' : '')+names.at(-1)+'.',when]
 const some = things => ways(things).filter(([names]) => names.length)
 const HAS = [...some(PAPERS).map(([names,when]) => said([ALWAYS,...names],when)),
   ...none(PAPERS).flatMap(a => some(PROOFS).map(([,b]) => said([ALWAYS],{...a,...b}))),
-  ...none(PAPERS).flatMap(a => none(PROOFS).map(b => ['Cắt','Chỉ có mấy tờ giấy chuyển người.',{...a,...b}])),
+  // Half a ledger is no evidence, but he has it, if he has not given it away.
+  ...none(PAPERS).flatMap(a => none(PROOFS).flatMap(b => a.book === 'read' ? [['Cắt',BARE,{...a,...b}]] : [['Cắt',BARE,{...a,...b,book:null}],['Cắt',BARE,{...a,...b,book:'lost',deal:'real'}],['Cắt','Chỉ có mấy tờ giấy chuyển người, với nửa cuốn sổ cháy.',{...a,...b,book:'lost',deal:['fake','refused',null]}]])),
   ...some(PROOFS).map(([names,when]) => said(names,when))]
 const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['near',null]}],
   ['Vy','Họ trói tôi ở tầng một. Hết giờ, họ sẽ gí súng bắt tôi đọc bản tin cuối.',{trust:['wary','gone']}],
   ['Vy','Bản tin đó là: không còn ai ở lại. Tôi đọc thì cả nước tin. Đài đọc thì họ còn hỏi lại.'],
+  // Why those who are still here cannot simply be shown.
+  ['Cắt','Ở đây còn bao nhiêu người. Họ cứ vào mà xem.'],
+  ['Vy','Ngoài kia tưởng có khí độc, ai dám vào? Nghe tôi đọc xong là họ ký.'],
   ['Vy','Tên gác bỏ quên bộ đàm ngay cạnh chân tôi. Nói nhanh nhé. Anh có gì trong tay?'],
   ...HAS,
   // The plainest of all, and out of the lorry of chapter 1.
-  ['Cắt','Thêm tờ phiếu giao thùng: "Đặt quanh trạm đo, đợi lệnh".',{family:'lost'}],
-  ['Vy',n === MANY ? 'Chừng đó thì ai cãi được nữa. Giờ chỉ lo cái cột phát.' : 'Chừng này chúng sẽ bảo ta bịa. Phải có người của chúng nói ra.']]}))
+  ['Cắt','Thêm tờ phiếu giao thùng: "Đặt trước nhà còn người, đợi lệnh".',{family:'lost'}],
+  ['Vy',n === MANY ? 'Chừng đó thì ai cãi được nữa. Giờ chỉ lo cái cột phát.' : 'Chừng này chúng sẽ bảo ta bịa. Phải có người ra lệnh đứng ra nói.']]}))
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
@@ -121,11 +125,13 @@ const beats = [
     ['Vy','Chúng đang cưa cầu thang! Lên mau, cầu thang phía tây!']]},
   ...CELLS.map((on,k) => ({kind:'clear',save:true,roll:['cell',k],timed:true,captors:6,shields:2,goal:'Hạ bọn canh giữ Vy',place:'vy',on,lines:[
     ['Vy',`Tôi nghe tiếng súng của anh rồi! Tôi ở góc tây ${k ? 'nam' : 'bắc'}, tầng một. Bảy tên, hai tên cầm khiên.`]]})),
-  freed({deal:'fake',...WITH},'Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
+  // Her brother's death is between them, whatever else: no word too many.
+  freed({deal:['fake','refused',null],...WITH,brother:'dead'},'Cởi dây đi. Đừng nói gì cả.',[SILENT(2),['Cắt','Đi được không?']]),
+  freed({deal:'fake',...WITH,...OTHER},'Anh đưa họ cuốn sổ giả để đổi lấy tôi. Khôi điên lên cả đêm đấy.',[['Cắt','Tôi hứa đưa cô về. Đi được không?']]),
   freed({deal:'real',...WITH},'Anh đưa họ sổ thật... chỉ vì tôi. Tôi nhớ chuyện đó, Cắt.',[['Cắt','Để nói sau. Đi được không?']]),
-  // Who sent Lâm by road in chapter 2 saw her then, from afar.
-  ...[{route:['river',null]},{route:'road',...HA}].map(by => freed({deal:['refused',null],...WITH,...by},'Trên camera anh trông cao hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']])),
-  freed({deal:['refused',null],...WITH,route:'road',...LAM},'Hôm ở Venice tôi chỉ kịp thấy lưng anh.',[['Cắt','Tôi thì chỉ thấy đèn xe cô. Đi được không?']]),
+  // Who got Lâm away in chapter 2 saw her then, from afar.
+  ...[{route:null},{route:['river','road'],...HA}].map(by => freed({deal:['refused',null],...WITH,...OTHER,...by},'Trên camera anh trông cao hơn thế này.',[['Cắt','Tôi cứ nghĩ cô thấp hơn. Đi được không?']])),
+  ...[['road','Tôi thì chỉ thấy đèn xe cô. Đi được không?'],['river','Tôi thì chỉ thấy đuôi thuyền cô. Đi được không?']].map(([route,back]) => freed({deal:['refused',null],...WITH,...OTHER,route,...LAM},'Hôm ở Venice tôi chỉ kịp thấy lưng anh.',[['Cắt',back]])),
   freed(GONE,'Cởi dây đi. Đừng nói gì cả.',[SILENT(2),['Cắt','Đi được không?']]),
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
@@ -173,7 +179,7 @@ const beats = [
     ['Khôi','Vạc bắn trượt vì cậu. Rồi hỏi tôi "tại sao". Hai mươi năm, đúng một lần.',{vac:'asked'}],
     ['Khôi','Vạc bắn trượt vì cậu. Vậy mà sau đó vẫn làm theo lệnh, không hỏi một câu.',{vac:'obeyed'}],
     ['Cắt','Giờ tôi hỏi. Sao thầy để tôi khiêng một cỗ quan tài rỗng?'],
-    ['Khôi','Đại tá mà đuổi cả thành phố đi thì phải ra tòa. Người chết thì không.'],
+    ['Khôi','Đại tá mà đuổi cả thành phố thì phải ra tòa. Người chết thì ký gì cũng không ai đòi.'],
     ['Cắt','Còn tờ báo cáo? Sao lại là tổ tôi ký?'],
     ['Khôi','Vì tôi dạy các cậu rồi: giấy thầy đưa thì cứ ký.'],
     ['Cắt','Bốn mươi người. Thầy đổi tám triệu người lấy bốn mươi?'],
@@ -244,8 +250,9 @@ const beats = [
     ['Vy','Chỉ có vài ngọn đèn dưới kia. Khoan... có người chen vào kênh này.'],
     ['Khôi','Tôi là đại tá Khôi. Tôi ra lệnh dựng chuyện khí độc. Cậu tha tôi, Cắt. Tôi trả lại đây.'],['Cắt','Nói chậm thôi, thầy. Cho người ta kịp ghi.']]),
   last('silence',{reach:'near',colonel:'kill'},[
-    ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.'],
-    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ, không còn ai ở lại. Thành phố thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Vẫn còn người, mà không ai tin. Gõ nốt mấy cánh cửa, đưa họ ra. Rồi ta quay lại.']]),
+    ['Vy','Không có ngọn đèn nào cả. Người duy nhất làm chứng được thì vừa chết.',{folk:['lost',null]}],
+    ['Vy','Chỉ có người mình đứng chờ. Ngoài kia không một ngọn đèn nào tới.',{folk:'saved'}],['Vy','Người duy nhất làm chứng được thì vừa chết.',{folk:'saved'}],
+    ['Đài Hoàn Cầu','Hết bảy mươi hai giờ, không còn ai ở lại. Thành phố thuộc về Tập đoàn Hoàn Cầu.'],['Cắt','Còn người đây, mà không ai dám vào xem. Gõ nốt mấy cửa, đưa họ ra. Rồi ta quay lại.']]),
   // The last one home puts out the lamp (chapter 1).
   {kind:'talk',when:{nhan:'home'},lines:[['Nhạn','Em ở dưới bến đây. Tắt đèn đi anh, về cả rồi.'],['Cắt','Khoan. Để anh đếm lại đã.']]},
   {kind:'talk',when:{nhan:'lost'},lines:[['Vy','Đèn trên này, tắt nhé?'],SILENT(2.4),['Cắt','Để đó. Còn người chưa về.'],SILENT(2.6)]},
@@ -297,9 +304,12 @@ export function fates(f) {
   put(f.brother === 'bound' ? 'friend' : f.brother,'friend','dead','em trai Vy')
   put(f.family,'saved','','gia đình ở khu phố trống')
   if (f.family === 'lost') sought.push('gia đình ở khu phố trống')
+  // Who paid for what he did elsewhere (coda.js, passage.js).
+  if (f.family === 'saved') gone.push('hai ông bà già ở khu phố trống')
   put(f.barge,'saved','','sáu người trên sà lan')
   put(f.barge,'','lost','sáu người trên sà lan')
   put(f.boatmen,'saved','lost','hai người lái thuyền')
+  if (f.boatmen === 'saved') gone.push('bà cụ bán cháo')
   put(f.bombs,'clear','lost','bác ghi sổ ngoài đảo')
   // Of the two on the island one was got out; the other was shot there, where
   // the bombs went off, or else taken away.
@@ -308,6 +318,7 @@ export function fates(f) {
     (f.fallen ? gone : home).push(had === 'power' ? TIN : RADIO)
     if (f.bombs) (f.bombs === 'lost' ? gone : sought).push(had === 'power' ? RADIO : TIN)
   }
+  if (f.khoi === 'free') gone.push('bác tài quay lại đón người')
   put(f.folk,'saved','','bảy người trên xe buýt')
   if (f.folk === 'lost' && f.bus === 'stay') home.push('bốn người trên xe buýt')
   // Of the old squad: Vạc does not, whatever he did.

@@ -239,7 +239,7 @@ test('Lâm lives if they stay, and dies if they go; Vy falls silent', () => {
     assert.deepEqual([out.facts.lam,out.facts.khoi,out.facts.safe],[...pick === 'stay' ? ['alive','free'] : ['dead','hurt'],solved ? 'open' : 'shut'])
     assert.equal(out.facts.proof ?? 0,(facts.proof ?? 0)+(solved ? 1 : 0))
     assert.match(out.said,/cô gái đọc tin/i)
-    assert.match(out.said,/nếu tôi mất sóng\.\.\.$/)
+    assert.match(out.said,/nếu tôi mất sóng\.\.\.( phong bì của Út\.\.\.)?$/i)
     assert.equal(/Ăn sáng\.\.\. chưa\.\.\./.test(out.said),pick === 'go')
     // Turn 2: picked up in both, and read once: one player or several.
     assert.equal((out.said.match(/chữ trượt/g) ?? []).length,1)

@@ -210,9 +210,7 @@ test('what stands by the way hangs on the same as what is said of it', async () 
   }
   assert.deepEqual(['lost','saved',null].map(family => has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'})),[true,false,false])
   assert.deepEqual(['loose','sunk',null].map(arms => met(five.traces[0].when,{arms})),[true,false,false])
-  // One of the three at the most, and none after the bombs went off.
-  for (const f of every) assert.equal(['Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng'].filter(part => has(eight,part,f)).length,+(f.bombs === 'clear' && ['power','radio'].includes(f.engineer)),JSON.stringify(f))
-  for (const part of ['trạm đo','Em gái tôi','Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng']) {
+  for (const part of ['trạm đo','Em gái tôi']) {
     const said = [three,five,seven,eight].flatMap(c => c.beats).flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(l => l[1])]).filter(l => l[1]?.includes(part))
     assert.ok(said.length && said.every(l => l[1].length <= 90),part)
   }
