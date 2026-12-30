@@ -107,18 +107,20 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
   // `trap`: one of theirs that lay on the way (story/traps.js): it does the
   // squad that share of harm and their own men all of it, but nothing to who
   // is held or led out, nor to a post's things.
-  function burst(at, size, chain, foe = 0, trap = 0) {
-    wrecks.told?.({burst:[at.x,at.y,at.z],size,chain,...foe && {foe},...trap && {trap:Math.round(trap*100)/100}})
+  // `whom`: the player at another machine who walked into it. There he is some
+  // paces on by the time he hears of it, and pays what it costs here all the same.
+  function burst(at, size, chain, foe = 0, trap = 0, whom = 0) {
+    wrecks.told?.({burst:[at.x,at.y,at.z],size,chain,...foe && {foe},...trap && {trap:Math.round(trap*100)/100},...whom && {whom}})
     blast(at,size,chain,true,foe,trap)
   }
   // Of what was done at another machine. `mine`: whether the men count as
-  // the player's.
-  function hear(o, mine = true) {
+  // the player's; `me`: who is asked for by `whom`.
+  function hear(o, mine = true, me = 0) {
     if (o.car) { const car = find(o.car); if (car && !car.gone) harmed(car,o.damage,o.chain) }
     else if (o.drum) { const drum = drums.struck(a.fromArray(o.drum)); if (drum) dent(drum,o.damage) }
-    else if (o.burst) blast(new T.Vector3().fromArray(o.burst),o.size,o.chain,mine,o.foe,o.trap)
+    else if (o.burst) blast(new T.Vector3().fromArray(o.burst),o.size,o.chain,mine,o.foe,o.trap,!!o.whom && o.whom === me)
   }
-  function blast(at, size, chain, mine = true, foe = 0, trap = 0) {
+  function blast(at, size, chain, mine = true, foe = 0, trap = 0, full = false) {
     bangs++
     blaze.boom(at,ROAD,size)
     loud('blast',at)
@@ -136,7 +138,7 @@ export function createWrecks({ctx, motor, lens, foes, player, drums, blaze, hit,
       way.subVectors(p,at).setY(.6).normalize().multiplyScalar(1.2+h/50)
       hit({man,part:'blast'},foes.wound({man,damage:h*1.15*(man.lord ? 1 : 1+(foes.hardy-1)*Math.min(1,h/POWER)**3),at:p.clone().setY(p.y+.9)},way),mine)
     }
-    const p = motor.position, h = felt(p)*(foe || trap || 1), d = p.distanceTo(at)
+    const p = motor.position, h = (full ? POWER : felt(p))*(foe || trap || 1), d = p.distanceTo(at)
     if (h >= 1) player.struck(h,{march:{position:at.clone()}},'blast')
     const jolt = clamp(1-d/45,0,1)**2*size
     lens.kick(.05*jolt,(Math.random()-.5)*.05*jolt)

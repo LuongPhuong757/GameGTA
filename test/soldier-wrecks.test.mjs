@@ -87,3 +87,14 @@ test('back at the start of a task a wreck is still a wreck, and one that burned 
   wrecks.reset()
   assert.ok(!cars[2].burnt)
 })
+
+test('a trap costs whoever walked into it the same at his own machine, wherever he is by then', () => {
+  const told = [], a = stage([],new Vector3(0,-19.2,0)), b = stage([],new Vector3(0,-19.2,3.2))
+  a.wrecks.told = o => told.push(o)
+  a.wrecks.burst(new Vector3(0,-19,0),.5,3,0,.7,2)
+  b.wrecks.hear(told[0],false,3)
+  const by = b.harmed.splice(0)[0] ?? 0
+  b.wrecks.hear(told[0],false,2)
+  assert.ok(Math.abs(b.harmed[0]-a.harmed[0]) < .5,`${b.harmed[0]} for ${a.harmed[0]}`)
+  assert.ok(by < a.harmed[0]*.6,'who is only near is hurt by how near he is')
+})

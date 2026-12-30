@@ -110,6 +110,19 @@ test('a blast by one costs most of a sound man, never all; two of them do', () =
   const p = sprung({kind:'wire',x:0,y:0,z:0,yaw:0,w:7,side:1},{x:-3,y:0,z:0})
   assert.ok(Math.hypot(p.x+3,p.y+.2-1.1,p.z) < 1.51)
 })
+test('whoever plays at another machine leaps a wire as well, and pays for a mine as much', () => {
+  // His leap as it is heard of: its top cut off, and he is a pace on already.
+  const leap = (who, top) => { const f = field([{kind:'wire',z:-3,w:4,side:1}],[man(0,30),man(3,0,-1)].slice(0,who+1)), c = f.crew.list[who]; c.position.set(0,0,-1); f.go()
+    for (let k = 0; k <= 30; k++) { c.position.set(0,top*Math.sin(Math.PI*k/30),-1-4*k/30); f.go(1/60) }
+    return f }
+  assert.equal(leap(1,.34).now.broken['bay-z-0'],undefined)
+  const walked = leap(1,0)
+  assert.equal(walked.now.broken['bay-z-0'],1)
+  assert.equal(walked.burst[0][5],3,'and it is said who it was')
+  const own = field([{kind:'mine',z:-3}],[man(0,0,-3)]); own.go()
+  assert.equal(own.burst[0][5],0)
+})
+
 test('the bell brings those who are about, and nobody new; its box can be shot in silence', () => {
   const f = field([{kind:'bell',z:-3,w:4,side:1},{kind:'bell',z:-9,w:4,side:1}])
   f.go()

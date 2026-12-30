@@ -378,7 +378,7 @@ export function createSquad(env) {
     }
     if (m.me) mate.rests = false
     if (m.away) { mate.away = mate.rests = true; mate.watching = false; if (lead) { heard = now(); squad.held = squad.following } }
-    if (m.wreck) { credit = who; wrecks.hear(m.wreck,false); credit = 0 }
+    if (m.wreck) { credit = who; wrecks.hear(m.wreck,false,self.id); credit = 0 }
     if (m.thrown && ['grenade','fire','smoke','flash','rocket','knife'].includes(m.thrown.kind)) gear.thrownBy(m.thrown)
     if (m.poured && ['fire','smoke','flash'].includes(m.poured.kind) && m.poured.p?.length === 3 && m.poured.p.every(fine)) gear.pouredBy(m.poured,who)
     if (m.settled && ['tnt','cover'].includes(m.settled.kind) && m.settled.p?.length === 3 && m.settled.p.every(fine) && fine(m.settled.yaw)) gear.settledBy(m.settled,who)

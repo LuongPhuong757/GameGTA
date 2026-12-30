@@ -24,7 +24,9 @@ import {shape} from './props.js'
 // How near a mine is too near, for a man and for a car; how high over the
 // ground a foot is past it; from where, and for how long, it is disarmed; what
 // it does; how near a round has to pass its charge, or a grenade go off.
-const STEP = .72, WHEEL = 1.3, OVER = .42, REACH = 1.75, WORK = 1.5, SIZE = .5, CHARGE = .3, SHOCK = 3.2
+// `HOP`: the same for who plays at another machine, whose leap is heard of only
+// so many times a second, its top cut off.
+const STEP = .72, WHEEL = 1.3, OVER = .42, HOP = .2, REACH = 1.75, WORK = 1.5, SIZE = .5, CHARGE = .3, SHOCK = 3.2
 // How far along its wire from whoever walks into it one goes off, and how much
 // of a sound man's health that costs: never all of it. In a car, less. Cars
 // parked by it, and drums, do not catch from it (wrecks.js, CHAIN).
@@ -65,8 +67,8 @@ export function sprung(t, p) {
   return {x:t.x+c*at,y:t.y+HIGH[t.kind],z:t.z-s*at}
 }
 // Whether one who was at `was` and is at `p` now, {x, y, z}, sets it off.
-export function trips(t, p, was = p, car = false) {
-  if (Math.abs(p.y-t.y) > 1.6 || p.y-t.y > OVER) return false
+export function trips(t, p, was = p, car = false, over = OVER) {
+  if (Math.abs(p.y-t.y) > 1.6 || Math.max(p.y,was.y)-t.y > over) return false
   if (t.kind === 'mine') return Math.hypot(p.x-t.x,p.z-t.z) < (car ? WHEEL : STEP)
   const c = Math.cos(t.yaw), s = Math.sin(t.yaw), local = q => [(q.x-t.x)*c-(q.z-t.z)*s,(q.x-t.x)*s+(q.z-t.z)*c], [u,v] = local(p), [,w] = local(was)
   return Math.abs(u) < t.w/2 && (Math.abs(v) < .16 || v*w < 0 && Math.abs(v-w) < 3)
@@ -242,7 +244,7 @@ export function createTraps(ctx, {zones, beats, crew, marks, wrecks, battle, foe
       gear()?.poured?.(o)
       return rouse(at,BANG,who)
     }
-    wrecks.burst(spot.set(at.x,at.y+.2,at.z),SIZE,CHAIN,0,HARM*(battle.tough ?? 1)*100/POWER*(who?.car ? INSIDE : 1))
+    wrecks.burst(spot.set(at.x,at.y+.2,at.z),SIZE,CHAIN,0,HARM*(battle.tough ?? 1)*100/POWER*(who?.car ? INSIDE : 1),who && !who.me ? who.id : 0)
   }
   // A round of anyone's.
   function round(a, b) {
@@ -283,7 +285,7 @@ export function createTraps(ctx, {zones, beats, crew, marks, wrecks, battle, foe
         for (const c of crew.list) {
           if (c.down || c.away) continue
           const p = c.position
-          if (trips(t,p,was.get(c.id) ?? p,c.car)) { blow(t,c); break }
+          if (trips(t,p,was.get(c.id) ?? p,c.car,c.me ? OVER : HOP)) { blow(t,c); break }
           if (!c.car && c.low?.stance && Math.hypot(p.x-t.at.x,p.z-t.at.z) < REACH && Math.abs(p.y-t.y) < 1.2) work++
         }
         if (now.broken[t.id]) continue
