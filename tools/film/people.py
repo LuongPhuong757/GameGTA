@@ -68,6 +68,8 @@ PLAY = [('Business_Male_02',.98,(.750,.560,.430),[('scale',(0,-48,5),28,80,(.965
 for i,(h,g,tone,mould) in enumerate(PLAY):
     beauty.LOOKS[f'toi{i}'] = beauty.natural(mould,tone=tone,toned=1.,iris=(.17,.09,.05),even=.2,flush=.2,rested=.3,brows=.9,lips=[.95,.86,.85],matt=.5)
     flock.WHO.append(dict(id=f'toi{i}-q',body='Military_Male_05',head=h,girth=dict(trunk=g,arm=g,leg=g),extra=[('Military_Male_02','cap')]))
+    beauty.LOOKS[f'toi{i}b'] = beauty.LOOKS[f'toi{i}']
+    flock.WHO.append(dict(flock.WHO[-1],id=f'toi{i}b-q',extra=[]))   # his cap in his hand
 
 beauty.LOOKS['vac']['skull'] = 'Business_Male_04'   # long hair tied back lay on it; ours is short (cropped, below)
 # The squad's green, near the eye: braces over both shoulders, two pouches on the belt.

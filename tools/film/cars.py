@@ -2,7 +2,7 @@
 glass and rubber; their lamps lit, their wheels turning by how far they have come."""
 import json, math, struct, numpy as np
 from lib import *
-KITS, shaped = {}, {}
+KITS, shaped, painted = {}, {}, {}
 def kit(name):
     if name not in KITS: b = open(f'{ROOT}/data/street/{name}.bin','rb').read(); n = struct.unpack('<I',b[:4])[0]; KITS[name] = (json.loads(b[4:4+n]),b,4+n)
     return KITS[name]
@@ -28,9 +28,11 @@ def shape(name, sheet):
 class Car:
     """Standing at `where` with its nose to -y, turned by `turn` degrees; `coat`: its colour."""
     def __init__(self, name, where=(0,0,0), turn=0., coat=(.5,.5,.5), sheet='kit', lit=1., home=None, beams=0., dirt=.35):
-        parts, self.size, lo = shape(name,sheet); self.e = link(bpy.data.objects.new(name,None),home); self.e.location = (where[0],where[1],where[2]-lo); self.e.rotation_euler = (0,0,math.radians(turn)); m = paint(sheet,coat,lit,dirt); self.wheels = []; self.home = self.e.location.copy(); self.way = Vector((math.sin(math.radians(turn)),-math.cos(math.radians(turn)),0))
-        for me,c,r in parts:
-            me = me.copy(); me.materials.append(m); o = link(bpy.data.objects.new(name,me),home); o.parent = self.e; o.location = c.tolist()
+        parts, self.size, lo = shape(name,sheet); self.e = link(bpy.data.objects.new(name,None),home); self.e.location = (where[0],where[1],where[2]-lo); self.e.rotation_euler = (0,0,math.radians(turn)); self.wheels = []; own = painted.setdefault((name,sheet,tuple(coat),lit,dirt),[]); m = None if own else paint(sheet,coat,lit,dirt); self.home = self.e.location.copy(); self.way = Vector((math.sin(math.radians(turn)),-math.cos(math.radians(turn)),0))
+        if not own:
+            for me,c,r in parts: me = me.copy(); me.materials.append(m); own.append((me,c,r))
+        for me,c,r in own:   # those of one kind and one colour share their shape
+            o = link(bpy.data.objects.new(name,me),home); o.parent = self.e; o.location = c.tolist()
             if r: self.wheels.append((o,r))
         if beams:
             for x in (-.62,.62):

@@ -116,10 +116,11 @@ class Actor:
     def fist(self, side, much=1.): return self.curl(side,(62*much,)*4,40*much)
     def look(self, to, amount=1., eyes=.4, neck=.35, roll=0., level=.8):
         """The head, and for the rest the eyes, towards a point."""
-        g = self.local(to); h = self.at_['Head']; c = self.P[h]+self.R[h]@self.R0[h].T@(self.eyes-self.P0[h]); f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); d = unit(g-c); D = onto(f,d); q = Quaternion(Matrix(D.tolist()).to_quaternion()); a, ax = math.degrees(q.angle), np.array(q.axis[:]); share = amount*(1-eyes*.5)
+        g = self.local(to); h = self.at_['Head']; c = self.P[h]+self.R[h]@self.R0[h].T@(self.eyes-self.P0[h]); f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); d = unit(g-c); D = onto(f,d); q = Quaternion(Matrix(D.tolist()).to_quaternion()); a, ax = math.degrees(q.angle), np.array(q.axis[:]); share = amount*(1-eyes*.5); arms = [j for q in 'LR' if f'{q} Clavicle' in self.at_ for j in self.kids[self.at_[f'{q} Clavicle']]]; had = self.R[arms].copy()
         if a > .1: self.turn('Neck',ax,a*share*neck); self.turn('Head',ax,a*share*(1-neck))
         # `level`: more of the lean to a side that the head has (above 0), or upright again (-1).
         x = self.R[h]@self.R0[h].T@X; f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); s = math.degrees(math.asin(np.clip(x[2],-1,1))); self.turn('Head',f,s*level*amount+roll)
+        self.R[arms] = had; self.solve()   # the shoulders hang on the neck, but do not turn with it
         self.gaze(g); return self
     def gaze(self, g, most=24):
         for n in ('LEye','REye'):
