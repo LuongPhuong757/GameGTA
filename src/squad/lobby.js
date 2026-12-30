@@ -10,7 +10,8 @@
 // while his city loads. He goes in by himself as soon as it has, and the same
 // lines stay for a while on a small card in play.
 //
-// Whoever plays alone never sees any of it. It costs nothing once it is shut:
+// Whoever plays alone never sees any of it, but for that small card, if he
+// comes back after hours to a chapter he had begun (soldier/index.js). It costs nothing once it is shut:
 // no timer runs and nothing is drawn.
 import {createDress} from './dress.js'
 import {voiceSection} from './voice-ui.js'
@@ -216,6 +217,6 @@ export function createLobby(hall, {number, endless = false, root = document.body
   hall.voice.watch.add(() => { if (open) paint() })
 
   // The game is there. `s`: the squad (index.js).
-  function city(s) { squad = s; me.mirror = s.mirror; paint() }
+  function city(s) { squad = s; me.mirror = s.mirror; s.told = tell; paint() }
   return lobby
 }

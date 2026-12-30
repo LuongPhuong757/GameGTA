@@ -4,6 +4,8 @@
 // done now; and who is in the squad. Only what the squad knows already, and
 // nothing of what is still to come: a line stands under the fact by which it
 // became known (saga.js), and where a fact is not there nothing is said of it.
+// The same for one who comes back alone another day: he stands at the start of
+// the chapter, so the news is the last that the chapter before it settled.
 // Of the three who once belonged to the squad (rival.js) nothing is said here at
 // all: what became of them is for the story to tell.
 import {HA,LAM} from './saga.js'
@@ -73,11 +75,12 @@ export const SETTLED = {
 
 const short = text => text.length > LONG ? text.slice(0,LONG-1).trimEnd()+'…' : text
 /* `now`: the director's; `beat`: the one they are at; `names`: all of the
-   squad; `mine`: his own, who reads it. */
-export function recapOf(now, beat, {number, names = [], mine = null}) {
+   squad; `mine`: his own, who reads it; `back`: he was away for hours. */
+export function recapOf(now, beat, {number, names = [], mine = null, back = false}) {
   const facts = now.facts ?? {}, so = l => met(l[1],facts)
   // The facts are kept from chapter to chapter: whose value was there before
   // is no news. The first line speaks of what was so then.
-  const news = (SETTLED[number] ?? []).filter(so).at(-1), begun = (BEGUN[number] ?? []).find(so), others = names.filter(n => n !== mine)
-  return [begun?.[0],news?.[0],beat?.goal && 'Việc bây giờ: '+goalOf(beat,now)+'.',others.length && 'Tổ của bạn: '+others.join(', ')+'.'].filter(Boolean).map(short)
+  const begun = (BEGUN[number] ?? []).find(so), fresh = l => so(l) && !(back && begun?.[0].startsWith(l[0].split('.')[0]))
+  const news = (SETTLED[back ? number-1 : number] ?? []).filter(fresh).at(-1), others = names.filter(n => n !== mine)
+  return [...back ? [news?.[0],begun?.[0]] : [begun?.[0],news?.[0]],beat?.goal && 'Việc bây giờ: '+goalOf(beat,now)+'.',others.length && 'Tổ của bạn: '+others.join(', ')+'.'].filter(Boolean).map(short)
 }

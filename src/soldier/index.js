@@ -37,7 +37,8 @@ import {createTraces} from './story/traces.js'
 import {createTraps} from './story/traps.js'
 import {ZONES} from './story/trap-zones.js'
 import {createLastShot} from './story/last-shot.js'
-import {brought,remember,recall,run,running} from './story/saga.js'
+import {away,brought,played,remember,recall,run,running} from './story/saga.js'
+import {recapOf} from './story/recap.js'
 import {appoint} from './riddle/roles.js'
 import {createRiddles} from './riddle/panel.js'
 import {createFriend} from './story/friend.js'
@@ -235,6 +236,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // do, with some talk still to come: not a byte of them any sooner.
   const soon = endless ? 0 : chapter.beats.findLastIndex(b => b.kind !== 'talk')
   const begun = !endless && !!running(chapter.number)
+  // Alone, and hours after he last played: where he was (story/recap.js), once.
+  let back = begun && away()
   const story = endless ? null : createDirector(chapter,{
     pick,
     // Asked for by the squad itself (a choice, `back`): as after a fall, but
@@ -332,7 +335,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on && !coda?.on && !last?.on) speech.stop()
     speech.soft = [...squad.voice?.mates.keys() ?? []].some(squad.voice?.speaks)
-    if (now.at !== beat) { const late = beat < 0; beat = now.at; if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null); last?.begin(now.facts,{late}); coda?.begin(now.facts,{late}) } else if (story.beat?.goal) say('goal') }
+    if (now.at !== beat) { const late = beat < 0; beat = now.at; played(); if (back) { back = false; if (!hall?.code) squad.told?.(recapOf(now,story.beat,{number:chapter.number,back:true})) } if (story.beat?.tune && !now.done) say('tune',story.beat.tune); if (now.done) { battle.clock = 0; remember(chapter.number,now.facts); run(chapter.number,null); last?.begin(now.facts,{late}); coda?.begin(now.facts,{late}) } else if (story.beat?.goal) say('goal') }
     // The card waits for the last passage (story/last.js), his own: that the
     // lead has done with his is no matter.
     last?.tick(dt)
