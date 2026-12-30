@@ -67,6 +67,9 @@ const inHouse = (h, x, z) => isle(h.u+x,h.v+z)
 // Before the prison's side door; the bomb in its cell, and those shut in with
 // it; the other bomb by the measuring station; who is held at either end.
 export const GATE = inHouse(HOUSES[0],0,15), CELL = inHouse(HOUSES[0],-10.6,-5.6), CAPTIVES = inHouse(HOUSES[0],-13.6,-8.6), STATION = isle(-22,17.6)
+// The one of them who holds the door for the rest: where he sits with them, and
+// beside that door, on the side of the measuring station; and where the others run to.
+export const MAN = [CAPTIVES[0]+1.3,CAPTIVES[1]+.5,CAPTIVES[2]], DOORWAY = inHouse(HOUSES[0],-17.4,4.2), BEACH = isle(3,28)
 // Before the front door of either guardhouse, where their guards stand.
 export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}

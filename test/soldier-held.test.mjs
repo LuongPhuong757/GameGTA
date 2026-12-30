@@ -164,8 +164,8 @@ test('on the island Nguyệt sits where Hà would', () => {
     scene.step(.1,now,{beat:null,chapter:five})
     return Object.keys(now.places).sort()
   }
-  assert.deepEqual(seen({}),['captives','ha','tin'])
-  assert.deepEqual(seen({held:'ha'}),['captives','nguyet','tin'])
+  assert.deepEqual(seen({}),['captives','ha','man','tin'])
+  assert.deepEqual(seen({held:'ha'}),['captives','man','nguyet','tin'])
 })
 test('the clock of the beat before runs on in one that is `timed`, and who falls there has some of it again', () => {
   const beats = [{kind:'go',save:true,limit:100,place:'a',on:[0,0],within:2},{kind:'go',save:true,timed:40,place:'b',on:[50,0],within:2},{kind:'go',place:'c',on:[90,0],within:2}]
