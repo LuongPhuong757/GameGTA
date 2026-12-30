@@ -30,7 +30,7 @@ export const LOUDEST = 1.5
 const LATE = 1.1
 
 // One person under two names has one voice (tools/voices/cast.mjs has who has which).
-export const ALIAS = {'Kỹ sư Hà':'Hà'}
+export const ALIAS = {'Kỹ sư Hà':'Hà','Giọng trên sóng':'Vy'}
 // Two numbers of 32 bits over it, as text: short, and the same everywhere.
 export function keyOf(who, text) {
   let a = 0x811c9dc5, b = 0x9747b28c
