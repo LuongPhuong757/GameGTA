@@ -209,9 +209,11 @@ function guards(players = 1) {
   const [x,,] = spot(352,0), z = spot(0,100)[1], position = v3(x,-19.2,z)
   const list = Array.from({length:players},(_,k) => ({id:k,me:!k,position,velocity:v3(0,0,0),down:false}))
   const crew = {list,up:() => list,off:(a,b) => Math.hypot(position.x-a,position.z-b),nearest:() => list[0]}
-  const foes = {men,enlist(p,skill,more) { const m = men.find(m => !m.on); if (!m) return null; Object.assign(m,{on:true,dead:false,calm:true,seen:false,way:null},more); m.march.position.set(p.x,-19.2,p.z); return m },dismiss(m) { m.on = false }}
+  const foes = {men,enlist(p,skill,more) { const m = men.find(m => !m.on); if (!m) return null; Object.assign(m,{on:true,dead:false,calm:true,seen:false,way:null},more); m.march.position.set(p.x,-19.2,p.z); return m },dismiss(m) { m.on = false },gate:() => ({x:x+50,z})}
   const battle = {state:'calm',news:null}, patrols = createPatrols({foes,ground,motor:{position},crew,battle,say() {},rooms:lagoon})
-  return {men,foes,battle,patrols,position,down(t) { for (const m of [...t.men]) { m.dead = true; t.home.killed(m) } }}
+  return {men,foes,battle,patrols,position,
+    // All of them, those too who come only as the first fall.
+    down(t, more) { for (let k = 0; k < 400 && t.n > 0; k++) { for (const m of t.men) if (m.on && !m.dead && m.home === t.home) { m.dead = true; t.home.killed(m) } if (t.n > 0) more() } }}
 }
 test('three teams hold him: about the market, at the doors, and with him inside; what is done stays done', () => {
   look(...MARKET[2])
@@ -221,7 +223,7 @@ test('three teams hold him: about the market, at the doors, and with him inside;
     s.patrols.step(DT,now,beat,place)
     assert.equal(s.patrols.teams.length,3,beat.house)
     const [square,door,room] = s.patrols.teams, all = s.men.filter(m => m.on)
-    assert.ok(room.men.length === 4*players && all.length <= 20,all.length+' men')
+    assert.ok(room.n === 4*players && all.length <= 20,all.length+' men')
     if (players === 1) assert.deepEqual([square.n,door.n,room.n],[4,4,4])
     assert.ok(room.men.every(inside) && !square.men.some(inside) && !door.men.some(inside))
     assert.ok(all.every(m => m.round?.length || m.bound),'none stands still')
@@ -229,7 +231,8 @@ test('three teams hold him: about the market, at the doors, and with him inside;
     const {x,z} = room.men.find(m => m.bound).march.position
     assert.ok(Math.hypot(x-place.x,z-place.z) < 4.2,'one is always by him')
     // The first is done with; then the squad falls and comes back.
-    s.down(square)
+    const more = () => s.patrols.step(.5,now,beat,place)
+    s.down(square,more)
     assert.match(s.battle.news.line,/2 tốp/)
     s.patrols.reset(false,true)
     assert.equal(s.men.filter(m => m.on && !m.dead).length,0)
@@ -237,7 +240,7 @@ test('three teams hold him: about the market, at the doors, and with him inside;
     s.patrols.step(DT,now,beat,place)
     assert.equal(s.patrols.teams.length,2)
     assert.ok(!s.patrols.cleared.has('held'))
-    for (const t of [...s.patrols.teams]) s.down(t)
+    for (const t of [...s.patrols.teams]) s.down(t,more)
     assert.ok(s.patrols.cleared.has('held'))
   }
 })

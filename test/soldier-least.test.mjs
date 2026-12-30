@@ -4,6 +4,7 @@
 // chapters as they are written (../tools/soldier/lengths.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {aboutOf} from '../src/soldier/growth.js'
 import {Vector3} from 'three'
 import {createBattle} from '../src/soldier/battle.js'
 import {LEAST,REST,ROOM,SOON,createDirector,goalOf,leastOf,mopping,plain} from '../src/soldier/story/director.js'
@@ -50,8 +51,8 @@ test('a plain fight is over after a minute, one of them past help or not: the te
   for (const players of [1,3,5]) for (const seed of [1,2,3]) {
     const f = slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:SOON},players)
     assert.ok(f.time >= SOON-WARN-1 && f.time < SOON+2*WARN,`${f.time.toFixed(0)} s`)
-    // Never more at once than a full team.
-    assert.ok(f.most <= 8,f.most)
+    // Never more at once than there are to be.
+    assert.ok(f.most <= aboutOf(players),f.most+' at once')
   }
   // Three waves of the chapter's own all come, however well he does.
   const three = slaughter({waves:3,team:4,shooters:2,skill:1,seed:1,least:SOON},1,30)
