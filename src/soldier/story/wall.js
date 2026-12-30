@@ -70,7 +70,7 @@ export function hang(p) {
 
 // Who they are (friend.js: an even seed is a woman's; 22 and 41 have bodies of
 // their own), and those one has not met: no body among them that belongs to someone in the story.
-export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:13,man:53,uncle:33,sister:52,wife:88,daughter:36,list:73,thanks:115}
+export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:23,man:15,uncle:33,sister:52,wife:88,daughter:36,list:73,thanks:115}
 const OTHERS = [40,27,68,55,86,43,98,61], POLICE = [67,75]
 const DEPTH = 1.05
 /* → [{id, seed, x, z, yaw, role, item: which picture he takes down, asks}].
@@ -104,8 +104,9 @@ export const candles = (p, items) => { const roll = seeded(4001), n = {truth:72,
 // Where each of a squad comes to stand, by his number, and which way he looks:
 // along the wall, with it at his left hand.
 export const comes = k => ({position:[SIDES[0].x+3.1+(k%2)*1.2,STREET+.05,SIDES[0].z+7.4+Math.floor(k/2)*1.3+(k%2)*.5],yaw:.42,pitch:.02})
-// Beyond this he has gone on.
-export const beyond = (x, z, items) => z < Math.min(...items.map(i => i.z))-7 || Math.hypot(x-SIDES[0].x,z-SIDES[0].z) > 46
+// Beyond this he has gone on: past the last picture, but not out of hearing of
+// her who took it down.
+export const beyond = (x, z, items) => z < Math.min(...items.map(i => i.z))-3 || Math.hypot(x-SIDES[0].x,z-SIDES[0].z) > 46
 
 // ---- what is drawn --------------------------------------------------------
 // One sheet for all: faces of those one knows, likenesses, what is written.
@@ -123,7 +124,20 @@ function paper() {
   const at = (k, draw) => { g.save(); g.translate(k%PER*W,Math.floor(k/PER)*H); g.beginPath(); g.rect(0,0,W,H); g.clip(); draw(); g.restore() }
   const write = (lines, size, y, step = size*1.25) => { g.fillStyle = '#26231f'; g.textAlign = 'center'; g.font = `600 ${size}px "Patrick Hand",Barlow,sans-serif`; lines.forEach((l,k) => g.fillText(l,W/2,y+k*step,W-14)) }
   const sheet = (tone = '#ddd6c4') => { g.fillStyle = tone; g.fillRect(0,0,W,H) }
-  // Head and shoulders against a pale wall, till there are portraits.
+  // Head and shoulders against a pale wall, till there are portraits: out of
+  // focus and grained, as a small picture is that was made large.
+  const soft = document.createElement('canvas'), s = soft.getContext('2d')
+  soft.width = W; soft.height = H
+  const blur = seed => {
+    const roll = seeded(seed), side = roll() > .5 ? 1 : -1
+    s.filter = 'none'; s.clearRect(0,0,W,H); s.drawImage(canvas,seed%PER*W,Math.floor(seed/PER)*H,W,H,0,0,W,H)
+    g.save(); g.beginPath(); g.rect(8,8,W-16,H-24); g.clip(); g.filter = 'blur(2.6px)'; g.drawImage(soft,0,0); g.filter = 'none'
+    // Lit from one side.
+    const light = g.createLinearGradient(side > 0 ? 8 : W-8,0,side > 0 ? W-8 : 8,30); light.addColorStop(0,'rgba(255,240,214,.26)'); light.addColorStop(.5,'rgba(60,46,30,0)'); light.addColorStop(1,'rgba(20,14,8,.42)')
+    g.fillStyle = light; g.fillRect(8,8,W-16,H-24)
+    for (let k = 0; k < 900; k++) { g.fillStyle = roll() > .5 ? 'rgba(255,246,230,.10)' : 'rgba(20,14,8,.13)'; g.fillRect(8+roll()*(W-18),8+roll()*(H-26),1.4,1.4) }
+    g.restore()
+  }
   for (const [tile,k,name] of [...Array.from({length:LIKENESS},(_,k) => [24+k,k]),...Object.values(DRAWN)]) at(tile,() => {
     const roll = seeded(100+k), tone = v => `rgb(${Math.round(v*1.02)},${Math.round(v*.96)},${Math.round(v*.86)})`, old = roll() > .6, long = k%2 === 0
     sheet(tone(236)); g.fillStyle = tone(150+roll()*50); g.fillRect(8,8,W-16,H-24)
@@ -135,6 +149,7 @@ function paper() {
     g.fillStyle = tone(168+roll()*22); g.beginPath(); g.ellipse(64,70,20+roll()*3,26,0,0,7); g.fill()
     g.fillStyle = hair; g.beginPath(); g.ellipse(64,49,23,11+roll()*6,0,Math.PI,0); g.fill()
     g.fillStyle = tone(92); g.fillRect(52,68,7,2.5); g.fillRect(69,68,7,2.5); g.fillRect(58,84,12,2)
+    blur(tile)
     if (name) { g.fillStyle = tone(236); g.fillRect(0,H-26,W,26); write([name],20,H-8) }
   })
   at(LOOKS.vy,() => { sheet('#e4dcc6'); write(['CÔ ĐỌC TIN'],24,58); write(['KHÔNG BIẾT MẶT'],18,96) })
@@ -154,7 +169,30 @@ function paper() {
   pic.src = facesFile()
   return map
 }
-function drawPictures(ctx, items) {
+// The light on the wall, from the ground up: `even` of it all along, where
+// there are candles, and more by each lamp somebody holds, [z, how much].
+const LAMPS = 8, shine = lit => ({even:{value:lit.even},lamps:{value:Array.from({length:LAMPS},(_,k) => new T.Vector2(...(lit.lamps[k] ?? [0,0])))},clock:{value:0}})
+const SHINE = `uniform float even,clock; uniform vec2 lamps[${LAMPS}];
+float shine(vec3 w){ float h=max(0.,w.y+19.2),l=even*exp(-h*.42); for(int k=0;k<${LAMPS};k++){ vec2 d=vec2(w.z-lamps[k].x,(h-1.)*.8); l+=lamps[k].y*exp(-dot(d,d)*.55); }
+  // Never quite still.
+  return l*(.93+.07*sin(clock*2.3+w.z*1.7)*sin(clock*3.7+w.z)); }`
+// On the iron itself, side by side as the containers are: added to what they are.
+function drawShine(ctx, sides, uniforms) {
+  const glow = m => Object.assign(m,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}), g = new T.BufferGeometry(), pos = []
+  for (const {x,z} of SIDES.slice(0,sides)) { const X = x+.012, a = z+2.88, b = z-2.88, lo = STREET+.05, hi = STREET+2.62; pos.push(X,lo,a, X,lo,b, X,hi,b, X,lo,a, X,hi,b, X,hi,a) }
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  const mesh = new T.Mesh(g,glow(new T.ShaderMaterial({name:'Light on the wall',uniforms:{...uniforms,night:ctx.u.night},
+    vertexShader:'varying vec3 w_; void main(){ w_=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+    fragmentShader:SHINE+`uniform float night; varying vec3 w_;
+void main(){ // Ribs, as on the iron behind it.
+  float rib=.72+.28*smoothstep(-.4,.4,sin(w_.z*22.)); gl_FragColor=vec4(vec3(.215,.128,.062)*shine(w_)*rib*night,1.); }`})))
+  mesh.name = 'Light on the wall'
+  mesh.userData.dynamic = true
+  mesh.renderOrder = -1
+  ctx.scene.add(mesh)
+  return {mesh,dispose() { ctx.scene.remove(mesh); g.dispose(); mesh.material.dispose() }}
+}
+function drawPictures(ctx, items, uniforms) {
   // Under a picture that will be taken down is its empty place; a slip hangs
   // from its lower edge, and over the bulletin is what somebody has written.
   const list = items.flatMap((o,k) => [
@@ -168,25 +206,23 @@ function drawPictures(ctx, items) {
   put('at',3,o => [o.x+o.z0,o.y,o.z]); put('size',3,o => [o.w,o.h,o.turn]); put('tile',2,o => [o.tile,o.tint]); put('off',1,() => [0])
   g.attributes.off.setUsage(T.DynamicDrawUsage)
   g.instanceCount = list.length
-  const map = paper(), warm = {value:0}
-  const mesh = new T.Mesh(g,new T.ShaderMaterial({name:'Pictures on the wall',transparent:true,depthWrite:false,uniforms:{map:{value:map},night:ctx.u.night,warm,clock:{value:0}},
+  const map = paper()
+  const mesh = new T.Mesh(g,new T.ShaderMaterial({name:'Pictures on the wall',transparent:true,depthWrite:false,uniforms:{...uniforms,map:{value:map},night:ctx.u.night},
     vertexShader:`attribute vec3 at,size; attribute vec2 tile; attribute float off; varying vec2 uv_; varying vec3 w_; varying float tint_,off_;
 void main(){ float c=cos(size.z),s=sin(size.z); vec2 q=mat2(c,s,-s,c)*(position.xy*size.xy);
   // It looks east; taken down it comes away from the wall and sinks.
   w_=at+vec3(off*.34,q.y-off*off*.42,-q.x); tint_=tile.y; off_=off;
   uv_=vec2((mod(tile.x,${PER}.)+.02+.96*uv.x)/${PER}.,1.-(floor(tile.x/${PER}.)+.98-.96*uv.y)/${HIGH}.);
   gl_Position=projectionMatrix*viewMatrix*vec4(w_,1.); }`,
-    fragmentShader:`uniform sampler2D map; uniform float night,warm,clock; varying vec2 uv_; varying vec3 w_; varying float tint_,off_;
+    fragmentShader:SHINE+`uniform sampler2D map; uniform float night; varying vec2 uv_; varying vec3 w_; varying float tint_,off_;
 void main(){ vec4 t=texture2D(map,uv_); if(t.a<.02) discard;
-  // By the lights on the ground: warmest low down, never quite still.
-  float low=exp(-max(0.,w_.y+19.2)*.55), stir=.93+.07*sin(clock*2.3+w_.z*1.7)*sin(clock*3.7+w_.z);
-  vec3 light=mix(vec3(.95),vec3(.26,.29,.36),night)+night*vec3(1.05,.70,.38)*warm*low*stir;
+  vec3 light=mix(vec3(.95),vec3(.34,.36,.42),night)+night*vec3(1.1,.76,.44)*shine(w_);
   gl_FragColor=vec4(t.rgb*light*(.86+.2*tint_),t.a*(1.-smoothstep(.72,1.,off_))); }`}))
   mesh.name = 'Pictures on the wall'
   mesh.frustumCulled = false
   mesh.userData.dynamic = true
   ctx.scene.add(mesh)
-  return {mesh,warm,step(dt) { mesh.material.uniforms.clock.value += dt },
+  return {mesh,
     // `k`: which of `items`, or the writing, as the last; `v`: 0 up, 1 away.
     off(k, v) { list.forEach((o,i) => { if (o.own === k) g.attributes.off.array[i] = v }); g.attributes.off.needsUpdate = true },
     dispose() { ctx.scene.remove(mesh); g.dispose(); mesh.material.dispose(); map.dispose() }}
@@ -210,23 +246,28 @@ function drawLights(ctx, spots) {
    somebody is put beside him, and a hand that is due does its work. `at`: the
    seconds he has been there. */
 export function createWall(ctx, p) {
-  const items = hang(p), people = stands(p,items), pictures = drawPictures(ctx,items), folk = createCrowd(ctx,people.map(o => ({...o,y:STREET})),{notice:.35})
+  const items = hang(p), people = stands(p,items), folk = createCrowd(ctx,people.map(o => ({...o,y:STREET})),{notice:.35})
   const spots = [...candles(p,items).map(c => [...c,.16]),...people.filter(o => o.lamp).map(o => [o.x+.3,STREET+1,o.z,.4]),
-    // Where nobody else is they have a lamp each.
-    ...p.end === 'silence' ? people.map(o => [o.x+.34,STREET+.9,o.z+.2,.36]) : []]
+    // Where nobody else is they have a lamp each, in the hand at their side.
+    ...p.end === 'silence' ? people.map(o => [o.x-.1,STREET+.84,o.z+.33,.36]) : []]
+  // Nobody has set a light down there: then it is what they hold that shows it.
+  const lit = shine({even:{silence:.2,witness:.8}[p.end] ?? 1.1,lamps:p.end === 'silence' ? people.map(o => [o.z+.33,.95]) : []})
+  const pictures = drawPictures(ctx,items,lit), iron = drawShine(ctx,Math.ceil((Math.max(...items.map(i => i.c))+1)/COLS),lit)
   const lights = drawLights(ctx,spots.length ? spots : [[0,-900,0,.1]]), done = new Map()
-  pictures.warm.value = p.end === 'silence' ? .55 : p.end === 'witness' ? .75 : 1
   let clock = 0, rub = 0
   const sheet = items.findIndex(i => i.id === 'bulletin')
-  return {items,people,get rub() { return rub },
+  return {items,people,met:false,get rub() { return rub },
     step(dt, body) {
       clock += dt
-      pictures.step(dt); lights.step(dt)
+      lit.clock.value += dt; lights.step(dt)
       for (const o of people) {
         const a = folk.actors[people.indexOf(o)], dx = body.x-a.x, dz = body.z-a.z, l = Math.hypot(dx,dz)
-        if (l < .55 && Math.abs(body.y-STREET) < 1.5) { body.x = a.x+(l > .01 ? dx/l : 1)*.55; body.z = a.z+(l > .01 ? dz/l : 0)*.55 }
+        if (l < .55 && Math.abs(body.y-STREET) < 1.5) {
+          body.x = a.x+(l > .01 ? dx/l : 1)*.55; body.z = a.z+(l > .01 ? dz/l : 0)*.55
+          // And round him, on the side away from the wall: behind his back he would be stuck.
+          if (body.x < a.x+.5) body.x += 1.4*dt }
         // He who asks turns to him, and to the wall again.
-        const to = o.asks ? o.over ? -Math.PI/2 : l < 7 ? Math.atan2(dx,dz) : o.yaw : o.yaw, d = Math.atan2(Math.sin(to-a.yaw),Math.cos(to-a.yaw))
+        const to = o.asks ? o.over ? -Math.PI/2 : l < 7 ? Math.atan2(dx,dz) : o.yaw : this.met && o.id === 'vy' ? Math.atan2(dx,dz) : o.yaw, d = Math.atan2(Math.sin(to-a.yaw),Math.cos(to-a.yaw))
         a.yaw += d*(1-Math.exp(-3*dt))
         // Taken down once he is near enough to see it, or in the end anyway.
         if (o.item === undefined || (done.get(o) ?? 0) >= 1) continue
@@ -242,5 +283,5 @@ export function createWall(ctx, p) {
       }
       folk.step(dt,body)
     },
-    dispose() { pictures.dispose(); lights.dispose(); folk.dispose() }}
+    dispose() { pictures.dispose(); iron.dispose(); lights.dispose(); folk.dispose() }}
 }

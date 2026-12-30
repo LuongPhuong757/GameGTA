@@ -1,7 +1,8 @@
 // The last passage: after the last word of chapter 10, and before the card. In
 // the dark all come down to the foot of the tower; one to three pictures of
 // places nobody came to, or none; then each walks along the wall (wall.js) for
-// as long as he likes, and there may be somebody who asks him something.
+// as long as he likes, and there may be somebody who asks him something. Once
+// he goes on from there, the last word of all is said (passage.js, WORDS).
 //
 // Every machine plays it by itself: the story is over and kept, the facts are
 // the same for all, and so is what passage.js makes of them. Nobody waits for
@@ -13,6 +14,7 @@
 import './last.css'
 import {createScreen} from '../film/screen.js'
 import {ASKS,HANDS,TIMES,passage} from './passage.js'
+import {lasts} from './director.js'
 import {beyond,comes,createWall} from './wall.js'
 import {still} from './stills.js'
 
@@ -22,18 +24,21 @@ import {still} from './stills.js'
 export const HELD = .6, OFFER = 7, LIMIT = 90
 const FADE = .9, NEAR = 4.2, PAUSE = 4.2
 // How long, and from how near, it is written who takes a picture down.
-const NAMED = 4.5, BY = 4.6
+const NAMED = 4.5, BY = 5.4
 
 /* What comes one after another, for what passage() gives: [{kind: 'dark',
-   'picture', 'ask' or 'walk', id, long}], together as long as it says. One who
-   joins them there comes to the wall and nothing else. */
+   'picture', 'ask', 'walk' or 'word', id, long}], together as long as it says
+   and the last word besides. One who joins them there comes to the wall and
+   what is after it. */
+// How long one of the last words stands.
+const standing = ([who,text,,more]) => lasts(who,text,more)+.3
 export function sequence(p, {late = false} = {}) {
-  const dark = {kind:'dark',long:TIMES.edge-.5}, end = {kind:'out',long:.5}, asks = p.asker ? TIMES.asks : 0
+  const dark = {kind:'dark',long:TIMES.edge-.5}, end = {kind:'out',long:.5}, word = p.words.length ? [{kind:'word',long:p.words.reduce((s,l) => s+standing(l),1.2)}] : [], asks = p.asker ? TIMES.asks : 0
   const film = p.pictures.length && !late ? [{kind:'dark',long:TIMES.black/2},...p.pictures.map(id => ({kind:'picture',id,long:TIMES.picture})),{kind:'dark',long:TIMES.black/2}] : []
   const walk = p.seconds-TIMES.edge-asks-(p.pictures.length ? TIMES.black+TIMES.picture*p.pictures.length : 0)
   // Asked first of all, the pictures are what he did not say.
   const first = p.first === 'asker' && !late, ask = {kind:'ask',id:p.asker?.who ?? null,long:asks}
-  return first ? [dark,ask,...film,{kind:'walk',long:walk},end] : [dark,...film,{kind:'walk',id:p.asker?.who ?? null,long:walk+asks},end]
+  return first ? [dark,ask,...film,{kind:'walk',long:walk},...word,end] : [dark,...film,{kind:'walk',id:p.asker?.who ?? null,long:walk+asks},...word,end]
 }
 
 /* `env`: {ctx, motor, lens, speech, crew, squad, clear: puts the enemy away,
@@ -43,8 +48,9 @@ export function sequence(p, {late = false} = {}) {
 export function createLast(env, {screenOf = createScreen,wallOf = createWall,picture = still} = {}) {
   const {ctx,motor,lens,crew,squad} = env, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const state = {on:false,free:false,hush:false,mood:'sorrow',begin,tick,read,reset,get step() { return list[k] ?? null },get wall() { return wall },get left() { return age < 0 ? 0 : Math.max(0,LIMIT-age) },facts:null}
-  let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0, named = 0
-  const push = e => { if (!state.on || e.code !== 'Enter') return; down = e.type === 'keydown'; e.preventDefault(); e.stopPropagation() }
+  let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0, named = 0, spoken = -1
+  // Held on from one thing into the next it leaves out only the first.
+  const push = e => { if (!state.on || e.code !== 'Enter') return; down = e.type === 'keydown' && (down || !e.repeat); e.preventDefault(); e.stopPropagation() }
   const touched = e => { e.stopPropagation(); press = e.type === 'pointerdown' }
 
   function build() {
@@ -60,8 +66,8 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     if (!screen) build()
     p = passage(facts)
     list = sequence(p,{late})
-    Object.assign(state,{on:true,free:false,hush:true,facts})
-    k = 0; age = 0; t = all = held = asked = sweep = named = 0; down = press = false
+    Object.assign(state,{on:true,free:false,hush:true,mood:'sorrow',facts})
+    k = 0; age = 0; t = all = held = asked = sweep = named = 0; spoken = -1; down = press = false
     screen.show(true)
     screen.dark(0)
   }
@@ -72,31 +78,36 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     env.clear?.()
     wall = wallOf(ctx,p)
     const mine = Math.max(0,(squad.id ?? 1)-1), {position,yaw,pitch} = comes(mine%6)
-    motor.reset(position,yaw)
+    motor.reset(position,yaw+Math.PI)
     lens.yaw = yaw
     lens.pitch = pitch
   }
   function next() {
-    const was = list[k]
-    if (was?.kind === 'picture') { shown = null; frame.replaceChildren(); frame.style.opacity = 0 }
+    if (shown) { shown = null; frame.replaceChildren(); frame.style.opacity = 0 }
     k++
-    t = held = 0
+    t = held = named = 0
     down = press = false
+    screen.say(null)
     const s = list[k]
     if (!s) return finish()
-    const walks = s.kind === 'walk' || s.kind === 'ask' || s.kind === 'out'
+    const walks = s.kind === 'walk' || s.kind === 'ask' || s.kind === 'word' || s.kind === 'out'
     if (walks || s.kind === 'dark') arrive()
     state.free = walks && s.kind !== 'out'
     state.hush = !walks || s.kind === 'ask'
+    // Where he who rang, or she who has his numbers, still answers.
+    if (s.kind === 'word' && p.words[0][0] !== 'Vy') state.mood = 'tender'
     screen.show(!walks,walks)
     screen.root.hidden = false
     document.body.classList.toggle('last-walk',walks)
-    screen.dark(s.kind === 'out' ? 0 : 1)
-    if (s.kind === 'picture') { frame.replaceChildren(shown = picture(s.id)); screen.dark(0) }
+    screen.dark(s.kind === 'out' || s.kind === 'word' ? 0 : 1)
+    // It lies over the dark, and goes back into it.
+    if (s.kind === 'picture') frame.replaceChildren(shown = picture(s.id))
   }
   function finish() {
     env.over?.()
     close()
+    // Nothing but the card till it is begun anew.
+    document.body.classList.toggle('last-walk',true)
   }
   function close() {
     state.on = state.free = state.hush = false
@@ -108,7 +119,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
   // Past what is film to the wall; from the wall to the card.
   function past() {
     const s = list[k]
-    if (s.kind === 'walk') { k = list.length-2; screen.say(null); screen.offer(false); return next() }
+    if (s.kind === 'walk' || s.kind === 'word') { screen.offer(false); env.speech?.stop?.(); return next() }
     const to = list.findIndex((o,i) => i > k && (o.kind === 'walk' || o.kind === 'ask'))
     k = to-1
     next()
@@ -120,14 +131,26 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     if (!asked) return
     asked += dt
     const long = TIMES.asks-PAUSE
-    screen.say(asked < long ? {name:ASKS[who][0],text:ASKS[who][1]} : null)
+    if (asked < long) screen.say({name:ASKS[who][0],text:ASKS[who][1]}); else if (asked-dt < long) screen.say(null)
     if (asked > TIMES.asks) { asked = -1; o.over = true }
   }
+  // The last word: a line and then the next, wherever he goes meanwhile.
+  function word() {
+    let from = .6, at = -1
+    for (const [k,l] of p.words.entries()) { if (t < from) break; at = k; from += standing(l) }
+    if (at === spoken || t >= from && at === p.words.length-1) { if (t >= from) screen.say(null); return }
+    spoken = at
+    const [who,text] = p.words[at]
+    screen.say(who ? {name:who,text} : null)
+    if (who) env.speech?.say?.(who,text)
+  }
+  // Seen from where he looks, and not behind his back.
+  const seen = o => { const x = o.x-motor.position.x, z = o.z-motor.position.z, yaw = lens.yaw ?? 0; return -x*Math.sin(yaw)-z*Math.cos(yaw) > .45*Math.hypot(x,z) }
   // One after another, and never over him who asks.
   function name(dt) {
-    if (asked > 0) { named = 0; return }
+    if (asked > 0 && asked < TIMES.asks-PAUSE+1.6) { named = 0; return }
     if (named > 0) { if ((named -= dt) <= 0) { named = 0; screen.say(null) } return }
-    const o = wall.people.find(o => o.item !== undefined && HANDS[o.id] && !o.told && Math.hypot(o.x-motor.position.x,o.z-motor.position.z) < BY)
+    const o = wall.people.find(o => o.item !== undefined && HANDS[o.id] && !o.told && Math.hypot(o.x-motor.position.x,o.z-motor.position.z) < BY && seen(o))
     if (!o) return
     o.told = true
     named = NAMED
@@ -151,22 +174,25 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
       screen.dark(1-t/1.4)
       ask(dt,s.id)
       if (t > 1.4) name(dt)
-      const talks = asked > 0, close = together && all > LIMIT-3
+      const talks = asked > 0, close = together && all > LIMIT-3-(list.find(o => o.kind === 'word')?.long ?? 0)
       screen.offer(!talks && all > OFFER && (s.kind === 'walk' && t > OFFER),held/HELD,touch ? 'Giữ để đi tiếp' : 'Giữ Enter để đi tiếp')
       if (s.kind === 'ask' ? asked < 0 : !talks && (beyond(motor.position.x,motor.position.z,wall.items) || close)) return next()
       return
     }
-    if (s.kind === 'out') { screen.dark(t/s.long); screen.offer(false) } else screen.skip(held/HELD,'Bỏ qua',touch ? '' : 'giữ Enter')
+    if (s.kind === 'word') { wall.met = true; word(); screen.offer(t > 2.5,held/HELD,touch ? 'Giữ để đi tiếp' : 'Giữ Enter để đi tiếp') } else if (s.kind === 'out') { screen.dark(t/s.long); screen.offer(false) } else screen.skip(held/HELD,'Bỏ qua',touch ? '' : 'giữ Enter')
     if (t >= s.long) next()
   }
-  // No arms here, and no running; and while it is dark or a picture is on, nothing.
+  // No arms here, and nobody hurries: at the pace he does else he is by it in
+  // four seconds. And while it is dark or a picture is on, nothing.
   function read(input) {
     if (!state.on) return
     for (const key of ['jump','jumpDown','run','trigger','sights','nade','throw','knife','use','seat','heal','lean']) if (key in input) input[key] = 0
     if (!state.free || list[k]?.kind === 'ask' && t < 1) for (const key of ['x','y','walk']) input[key] = 0
+    else input.walk = 1
   }
   function reset() {
     if (state.on) close()
+    document.body.classList.remove('last-walk')
     age = -1
     wall?.dispose()
     wall = null

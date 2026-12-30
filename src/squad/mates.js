@@ -16,7 +16,7 @@ export const F = {ready:1,sights:2,back:4,down:8,out:16,within:32,rocket:64,car:
 // Those of the numbers sent that turn: which way he faces, and looks.
 const TURNS = [3,4], wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
-export function createMates(ctx, kit, {marks, say, floor}) {
+export function createMates(ctx, kit, {marks, say, floor, stowed = () => false}) {
   let paint = null, tubePaint = null, shapes = null
   const seat = new T.Matrix4(), shift = new T.Matrix4()
   const muzzle = new T.Vector3(), point = new T.Vector3(), turn = new T.Quaternion(), hit = new T.Vector3(), way = new T.Vector3()
@@ -109,11 +109,11 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       low.yaw = v[4]
       for (const [key,to] of [['crouch',stance ? 1 : 0],['prone',stance === 2 ? 1 : 0],['lean',Math.max(-1,Math.min(1,+lean || 0))],['slope',stance === 2 ? +s.k[2] || 0 : 0]]) low[key] += (to-low[key])*near
       root.rotation.set(-low.slope,v[3],0,'YXZ')
-      const up = !!(f&F.rocket), gun = GUNS[Object.hasOwn(GUNS,s.q ?? '') ? s.q : 'rifle']
+      const none = stowed(), up = !!(f&F.rocket) && !none, gun = GUNS[Object.hasOwn(GUNS,s.q ?? '') ? s.q : 'rifle']
       figure.wear(gun.id)
       figure.dress((s.v ?? 0) >> 2,(s.v ?? 0)&3)
-      const has = shapes[s.i] ? s.i : 0
-      pose.hold = up ? 'rifle' : has ? 'one' : gun.hold
+      const has = shapes[s.i] && !none ? s.i : 0
+      pose.hold = up ? 'rifle' : has || none ? 'one' : gun.hold
       Object.assign(pose,{speed:v[9],twist:v[10],push:v[11],back:!!(f&F.back),mode:MODES[s.m] ?? 'ground',vy:v[7],yaw:T.MathUtils.clamp(wrap(v[4]+Math.PI-v[3]),-1.9,1.9),pitch:v[5],
         ready:!!(f&F.ready),sights:!!(f&F.sights),reload:s.l ?? -1,kick:pose.kick*Math.exp(-15*dt),wind:s.w ?? 0,fling:s.g ?? -1,slash:s.x >= 0 && s.x <= 1 ? s.x : -1,crouch:low.crouch,prone:low.prone,side:low.lean})
       pose.glance = Math.abs(pose.yaw) < 1.7 ? T.MathUtils.clamp(pose.yaw,-.75,.75)*.6 : 0
@@ -123,8 +123,8 @@ export function createMates(ctx, kit, {marks, say, floor}) {
       const out = figure.step(pose,dt,first), seen = !(f&F.within)
       first = false
       figure.body.visible = seen
-      figure.gun.visible = seen && !up && !has
-      if (!seen || up || has) figure.mag.visible = false
+      figure.gun.visible = seen && !up && !has && !none
+      if (!seen || up || has || none) figure.mag.visible = false
       tube.visible = seen && up
       blade.visible = seen && has > 0 && !(s.g > LET)
       if (blade.visible) { blade.geometry = shapes[has]; inHand(blade,out) }
