@@ -119,8 +119,9 @@ export function play(ctx,asset,first,soldier=null){
     animate(true)
   }
 
-  function step(input,look){
-    if(state.paused)return
+  // `aside`: also while it is paused here, for others play in it (squad/aside.js).
+  function step(input,look,aside=false){
+    if(state.paused&&!aside)return
     t=origin+(++frame)*beat
     lens.look(look)
     if(look?.locked)input.locked=true

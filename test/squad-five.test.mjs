@@ -3,11 +3,13 @@
 // true for a moment is left out and nothing else.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRooms,pack,passing,unpack,GRACE,LATE,LATE_VOICE,ROOM,SAYS,SIZE} from '../src/squad/room.js'
+import {createRooms,pack,passing,unpack,ASKS,BEAT,GRACE,LEAD,LOADS,QUIET,ROOM,SIZE} from '../src/squad/room.js'
+import {createTeller,createWay,LATE,LATE_VOICE,TOLD} from '../src/squad/way.js'
 import {frame,spoken,unframe,OPUS,SEATS} from '../src/squad/voice-wire.js'
 import {MOST,NAMES} from '../src/squad/crew.js'
 import {createLooks,settle,WEARS} from '../src/squad/looks.js'
 import {createLink} from '../src/squad/link.js'
+import {heldFor} from '../src/squad/lobby-words.js'
 import {createDelta,FRESH,WHOLE} from '../src/squad/delta.js'
 import {card} from '../src/squad/panel.js'
 import {awaited,beside} from '../src/squad/index.js'
@@ -101,22 +103,52 @@ test('over a slow line what is of the moment is left out, a voice sooner, and no
   let t = 0
   for (let k = 0; k < 60; k++) seats[0].receive(fight,t += 20)
   assert.equal(count('fight'),60)
-  // From here on it does, and then its line stands still.
-  seats[1].receive(pack(ROOM,{got:slow.bytes}),t)
-  const base = slow.bytes
+  // From here on it does, 200 ms after it was sent; and then its line stands still.
+  const beat = (n, late) => { for (let k = 0; k < n; k++) { const upTo = slow.bytes; seats[0].receive(fight,t += 20); seats[1].receive(pack(ROOM,{got:late ? upTo : slow.bytes}),t += late) } }
+  beat(3,200)
+  const had = count('fight'), base = t
   for (let k = 0; k < 100; k++) { seats[0].receive(fight,t += 20); if (k%5 === 0) seats[0].receive(tale,t); seats[0].receive(voice,t) }
-  const held = count('fight')-60, heard = slow.got.filter(spoken).length
-  assert.ok(held*fight.length <= LATE && held > 20 && held < 40,held+' of 100')
-  assert.ok(heard < held && heard > 5)
+  const held = count('fight')-had, heard = slow.got.filter(spoken).length
+  // For half a second longer than the line's best, whatever that is in bytes.
+  assert.ok(held*20 > LATE && held*20 <= LATE+400,held+' of 100')
+  assert.ok(heard < held && heard*20 > LATE_VOICE)
   assert.equal(count('tale'),20,'the story is never left out')
-  assert.ok(slow.bytes-base < LATE+20*tale.length+2000)
-  seats[1].receive(pack(ROOM,{got:slow.bytes+5}),t)
+  seats[1].receive(pack(ROOM,{got:slow.bytes+500}),t)
   seats[0].receive(fight,t += 20)
-  assert.equal(count('fight')-60,held,'more than was sent cannot have come')
+  assert.equal(count('fight')-had,held,'more than was sent cannot have come')
   seats[1].receive(pack(ROOM,{got:slow.bytes}),t)
   seats[0].receive(fight,t += 20); seats[0].receive(voice,t)
-  assert.equal(count('fight')-60,held+1)
-  assert.ok(LATE_VOICE < LATE)
+  assert.equal(count('fight')-had,held+1)
+})
+
+test('what waits on a line is told in time, not in bytes: little on a slow one is late, much on a quick one is not', () => {
+  const slow = createWay(), quick = createWay()
+  for (let t = 0; t < 2000; t += 100) { quick.put(60000,t); quick.told(quick.sent,t+40); slow.put(300,t); slow.told(slow.sent,t+90) }
+  quick.put(60000,2000); slow.put(300,2000)
+  assert.ok(!quick.late(2300) && !slow.late(2500) && slow.late(2700))
+  slow.told(slow.sent,2700)
+  assert.ok(!slow.late(9999),'nothing is on its way')
+  // A crowded line does not become the usual one.
+  for (let t = 1e4; t < 2e4; t += 100) { slow.put(300,t); slow.told(slow.sent,t+3000) }
+  assert.ok(slow.best < 300,'best '+slow.best)
+  // What only says what has come waits for no answer.
+  slow.put(20,3e4,true)
+  assert.equal(slow.age(4e4),0)
+})
+
+test('what has come is said soon after the last of it, and never in answer to the same from the other end', () => {
+  const said = [], due = []
+  let t = 0
+  const ear = createTeller(n => said.push(n),{now:() => t,later:(fn, ms) => due.push([fn,ms])})
+  ear.hear(100); t = 10; ear.hear(100); ear.hear(100)
+  assert.deepEqual(said,[])
+  assert.equal(due.length,1)
+  t = TOLD+10; due[0][0]()
+  assert.deepEqual(said,[300])
+  t = 1000; ear.hear(30,true)
+  assert.equal(said.length,1); assert.equal(due.length,1)
+  ear.hear(100)
+  assert.deepEqual(said,[300,430])
 })
 
 test('the room tells a page what has come of its words, and a page that is behind holds its tongue', () => {
@@ -124,7 +156,8 @@ test('the room tells a page what has come of its words, and a page that is behin
   const was = globalThis.WebSocket
   globalThis.WebSocket = Wire
   try {
-    const link = createLink({code:'ABCD',mode:'4',key:key(1),place:{href:'http://127.0.0.1/'},on:{room:m => { heard = m },lost() {}}}), s = Wire.all[0]
+    let t = 0
+    const link = createLink({code:'ABCD',mode:'4',key:key(1),place:{href:'http://127.0.0.1/'},on:{room:m => { heard = m },lost() {}},now:() => t,every:() => () => {}}), s = Wire.all[0]
     let heard = null
     const come = (who, data) => s.onmessage({data:pack(who,data).buffer})
     assert.equal(link.behind,false)
@@ -135,8 +168,8 @@ test('the room tells a page what has come of its words, and a page that is behin
     come(0,{took:60*size})
     assert.equal(heard,null)
     let n = 0
-    while (!link.behind && n < 99) { link.send(0,word); n++ }
-    assert.ok(n*size > LATE && n*size < LATE+2*size)
+    while (!link.behind && n < 99) { link.send(0,word); n++; t += 30 }
+    assert.ok(n*30 > LATE && n*30 < LATE+90,n+' words')
     const voice = frame({kind:OPUS,body:new Uint8Array(100)})
     assert.equal(link.raw(voice,16384),false,'nor does it talk')
     come(0,{took:(60+n)*size})
@@ -146,11 +179,10 @@ test('the room tells a page what has come of its words, and a page that is behin
     s.bufferedAmount = 0
     // And it says itself how much has come, now and then.
     s.sent.length = 0
-    let got = pack(0,{took:60*size}).length+pack(0,{took:(60+n)*size}).length
-    for (let k = 0; k < 12; k++) { come(2,word); got += size }
-    const said = s.sent.filter(b => b[0] === ROOM).map(b => unpack(b).data.got)
-    assert.ok(said.length >= 2 && said.length <= 3 && said.at(-1) <= got && got-said.at(-1) < SAYS)
-    link.close()
+    for (let k = 0; k < 12; k++) { come(2,word); t += 50 }
+    const said = s.sent.map(b => unpack(b).data.got)
+    assert.ok(said.length >= 4 && said.length <= 7,said.length+' times')
+    assert.ok(said.every((v,k) => !k || v > said[k-1]))
   } finally { globalThis.WebSocket = was }
 })
 
@@ -178,4 +210,88 @@ test('the lead takes nobody away from the end while it can last, and waits for n
   assert.equal(awaited(0,mates,new Set()),false)
   assert.equal(awaited(40,mates.map(m => ({...m,away:true})),new Set()),false)
   assert.equal(awaited(40,[],new Set()),false)
+})
+
+test('a line that stands still is asked for a sign, then taken as cut; he comes back to his own place', () => {
+  const rooms = createRooms(), lines = [0,1,2].map(() => ({...page(),heard:0,asked:0,ping() { this.asked++ }}))
+  const seats = lines.map((p,k) => rooms.join(p,{code:'ABCD',key:key(k),mode:'4'},0))
+  let t = 0
+  const pass = (ms, still) => { for (const end = t+ms; t < end;) { t += 1000; for (const p of lines) if (p !== still) p.heard = t; rooms.tend(t) } }
+  pass(4000)
+  assert.ok(lines.every(p => p.asked === 0))
+  assert.ok(lines.every(p => p.got.filter(b => unpack(b).data.beat).length >= 1),'each hears of the room, though nobody speaks')
+  pass(ASKS+1000,lines[1])
+  assert.ok(lines[1].asked > 0 && lines[1].shut === null)
+  pass(QUIET-ASKS,lines[1])
+  assert.equal(lines[1].shut,'quiet')
+  assert.deepEqual(unpack(lines[0].got.filter(b => unpack(b).data.left).at(-1)).data,{left:2,back:true})
+  const again = {...page(),heard:t}
+  assert.equal(rooms.join(again,{code:'ABCD',key:key(1),mode:'4'},t).id,2)
+  assert.ok(seats[0])
+})
+
+test('the maker silent, another leads within ten seconds of his last word; he comes back as one of them', () => {
+  const rooms = createRooms(), lines = [0,1,2].map(() => ({...page(),heard:0,ping() {}}))
+  const seats = lines.map((p,k) => rooms.join(p,{code:'ABCD',key:key(k),mode:'4'},0)), host = () => rooms.rooms.get('ABCD').host
+  seats[0].receive(pack(ROOM,{begun:true}),0)
+  // The first of the others has no city yet.
+  seats[1].receive(pack(ROOM,{idle:1}),0)
+  let t = 0, at = 0
+  while (t < 20000 && !at) { t += 1000; lines[1].heard = lines[2].heard = t; rooms.tend(t); if (host() !== 1) at = t }
+  assert.equal(host(),3)
+  assert.ok(at > LEAD && at <= 10000,'after '+at)
+  const back = {...page(),heard:t}
+  rooms.join(back,{code:'ABCD',key:key(0),mode:'4'},t)
+  assert.deepEqual([back.words()[0].data.welcome,back.words()[0].data.host],[1,3])
+})
+
+test('his page closed, they wait as long; loaded anew, no longer than that; but all wait for him where all load the next chapter', () => {
+  const begun = () => { const f = full(2); f.seats[0].receive(pack(ROOM,{begun:true}),0); return {...f,host:() => f.rooms.rooms.get('ABCD').host} }
+  const a = begun()
+  a.seats[0].leave(1000)
+  a.rooms.tend(1000+LEAD); assert.equal(a.host(),1)
+  a.rooms.tend(1001+LEAD); assert.equal(a.host(),2)
+  const b = begun(), load = (f, t) => f.rooms.join(page(),{code:'ABCD',key:key(0),mode:'4'},t).receive(pack(ROOM,{idle:1}),t+50)
+  b.seats[0].leave(1000); load(b,3000)
+  b.rooms.tend(LEAD+900); assert.equal(b.host(),1)
+  b.rooms.tend(LEAD+1100); assert.equal(b.host(),2,'from when he went, not from when he came back')
+  const c = begun()
+  c.seats[0].receive(pack(ROOM,{mode:'5'}),1000); c.seats[0].leave(1100); load(c,1100+GRACE-1000)
+  c.rooms.tend(60000); assert.equal(c.host(),1)
+  c.rooms.tend(1100+LOADS); assert.equal(c.host(),2)
+})
+
+test('a page that hears nothing of the room, though it is wont to, calls anew; so it does where nobody answers', () => {
+  class Wire { static all = []; constructor() { this.readyState = 0; this.bufferedAmount = 0; Wire.all.push(this) } send() {} close() { this.closed = true } }
+  const was = globalThis.WebSocket, timer = globalThis.setTimeout
+  globalThis.WebSocket = Wire
+  globalThis.setTimeout = fn => { again = fn; return 0 }
+  let t = 0, tick = null, again = null, lost = 0
+  try {
+    const link = createLink({code:'ABCD',mode:'4',key:key(1),place:{href:'http://127.0.0.1/'},on:{room() {},lost() { lost++ }},now:() => t,every:fn => { tick = fn; return () => {} }})
+    const pass = s => { for (let k = 0; k < s; k++) { t += 1000; tick() } }, first = Wire.all[0]
+    first.readyState = 1; first.onopen()
+    pass(30)
+    assert.equal(lost,0,'an older server has no such habit')
+    first.onmessage({data:pack(0,{beat:1}).buffer})
+    pass(8); assert.equal(lost,0)
+    pass(3); assert.equal(lost,1); assert.ok(first.closed && !link.open)
+    again()
+    pass(11)
+    assert.equal(lost,2,'nobody answers the second')
+    // A page that stood still itself has its turn first.
+    again()
+    const third = Wire.all[2]
+    third.readyState = 1; third.onopen(); third.onmessage({data:pack(0,{beat:1}).buffer})
+    t += 60000; tick(); third.onmessage({data:pack(0,{beat:1}).buffer}); tick()
+    assert.equal(lost,2)
+  } finally { globalThis.WebSocket = was; globalThis.setTimeout = timer }
+})
+
+test('those who stand still read why, and for how long yet', () => {
+  assert.equal(heldFor({leader:'Tuấn',gone:2.4}),'Tuấn (chủ phòng) bị rớt mạng. Đợi 6 giây nữa.')
+  assert.match(heldFor({leader:'Tuấn',gone:9}),/Đang chọn chủ phòng khác/)
+  assert.match(heldFor({leader:'Tuấn',loads:40}),/đang tải lại, 40%/)
+  assert.match(heldFor({leader:'Tuấn',paused:true}),/tạm vắng/)
+  for (const m of [{gone:0},{loads:0},{paused:true},{}]) assert.ok(heldFor({leader:'Một cái tên dài',...m}).length < 90)
 })
