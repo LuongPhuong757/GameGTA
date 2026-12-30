@@ -1031,12 +1031,16 @@ async function start(){
   // Who this browser plays, their outfit and rope color, read before loading:
   // anyone but Rook brings a model of their own.
   const wardrobe=closet({best:fastest})
-  const joining=join(wardrobe.person)
   let downloaded=0,built=0,loadError
-  const loading=load(n=>{
+  // The soldier has a body, and the clear sky no painting: where he plays
+  // nothing of the pack is drawn (2 MB), nor of anyone else's. Only if he could
+  // not be had is it fetched after all, for the swinger in his place.
+  const soldiering=enlisting?.then(enlisted=>{if(enlisted){downloaded=.2;progress(built+downloaded)}return !!enlisted})
+  const joining=(soldiering??Promise.resolve(false)).then(his=>his?null:join(wardrobe.person))
+  const loading=(soldiering??Promise.resolve(false)).then(his=>his?{asset:null}:load(n=>{
     downloaded=.2*n
     progress(built+downloaded)
-  },low,{sundown:sky,...art,...(island&&{flight:null})},sheets).then(scene=>{
+  },low,{sundown:sky,...art,...(island&&{flight:null})},sheets)).then(scene=>{
     report?.stage('scene')
     return scene
   }).catch(error=>{loadError=error})
@@ -1170,8 +1174,8 @@ async function start(){
   progress(.87);await later()
   mark=perf.now()
   const first=await joining
-  if(!first&&wardrobe.person.look)wardrobe.cast('rook')
   const enlisted=await enlisting
+  if(!first&&!enlisted&&wardrobe.person.look)wardrobe.cast('rook')
   const game=play(ctx,asset,first,enlisted?enlisted.m.createSoldier(ctx,enlisted.kit,{endless:params.has('endless'),chapter:params.get('chapter')??1,hall}):null)
   // He starts on the street, not on the roof.
   if(game.soldier)ctx.summit=game.soldier.opening.at??enlisted.m.streetStart(game.soldier.opening.from?{...ctx.summit,position:[game.soldier.opening.from[0],0,game.soldier.opening.from[1]]}:ctx.summit,game.motor,ctx.u.sun?.value)
