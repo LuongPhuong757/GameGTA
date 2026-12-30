@@ -41,10 +41,10 @@ const ENTRY = [
 const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối vào đi chỗ khác. Vào ngay đi.']
 // On their radio, on the way in: someone the squad once sat at table with.
 const LAUGHS = [[.2,['Vy','Tôi vừa bắt được sóng của chúng. Có đứa đang cười.']],[.25,['Giọng cười','Ai còn bánh mì không? Bẻ đôi, tôi lấy nửa nhỏ thôi!']],[.3,['Vy','...Cắt? Anh còn đó không?']],[.35,['Cắt','Còn. Đi tiếp.']]]
-// By the way there, if the lorry of chapter 1 got away: what it carried, and
-// the house across from it (traces.js).
-const DRUMS = [[.55,['Cắt','Thùng của Hoàn Cầu, xếp quanh trạm đo. Thùng rỗng.',{family:'saved'}]],[.6,['Cắt','Nhà đối diện dán kín cửa. ...Dán từ bên trong.',{family:'saved'}]]]
-export const TRACES = [{kind:'drums',x:40,z:-1868,yaw:.3,when:{family:'saved'}},{kind:'sealed',x:22,z:-1868,yaw:Math.PI/2,when:{family:'saved'}}]
+// Where they set out, if the lorry of chapter 1 got away: what it carried, on
+// the pavement by the eating house at the corner, and the door beside it (traces.js).
+const DRUMS = [[.04,['Cắt','Trước tiệm ăn góc phố: thùng của Hoàn Cầu. Rỗng cả.',{family:'saved'}]],[.08,['Cắt','Cửa nhà bên cạnh dán kín. ...Dán từ bên trong.',{family:'saved'}]]]
+export const TRACES = [{kind:'drums',x:69.6,z:-1853.4,yaw:-1.2,when:{family:'saved'}},{kind:'sealed',x:73.35,z:-1847.4,yaw:-Math.PI/2,when:{family:'saved'}}]
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
 const raid = (k, a, b) => [
@@ -83,7 +83,7 @@ export const three = {
       ['Vy','Cắt, tin xấu. Xe bị chặn ở đầu cầu, chúng bắt lại Lâm rồi. Tôi lăn xuống bờ sông mới thoát.'],
       ['Vy','Chúng đưa anh ấy qua Bến du thuyền. Đường bộ ồn quá, cả bến biết ta tới.'],
       ['Vy','Trên xe còn hai cốc cà phê. Cốc kia là anh ấy pha cho anh.']]},
-    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...LAUGHS,...DRUMS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
+    ...ENTRY.flatMap(({when,patrol,goal,lines,...more}) => [[null,'lost'],'heard'].map(radio => ({kind:'go',save:true,when:{...when,radio},patrol:patrol-(radio === 'heard'),goal,place:'entry',on:quay(28,-1902),within:8,hush:true,at:[...DRUMS,...LAUGHS],...more,lines:radio !== 'heard' ? lines : patrol > 1 || more.bar ? [...lines,GONE] : [GONE]}))),
     ...raid(0,'oil','ammo'),...raid(1,'ammo','aerial'),...raid(2,'aerial','oil'),
 
     // Her brother's tune, hummed as it should be. To the one who shot Lâm she
