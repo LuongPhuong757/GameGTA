@@ -75,9 +75,9 @@ export const nine = {
       ['Khôi','Cậu ghi xong cửa cuối cùng thì tôi bấm đồng hồ. Bốn giờ nữa là bản tin cuối.'],
       ['Cắt','Ông giấu cô ấy ở đâu?'],
       ['Khôi','Tờ giấy ghi chỗ giữ cô ấy nằm trong Tổng hành dinh của tôi. Vào mà đọc.']]},
-    {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Vì thế tôi mới nói thật: đừng vào.']]},
+    {kind:'talk',when:{deal:'real'},lines:[['Khôi','Cậu từng đưa tôi đồ thật. Tôi rút bớt một toán cho cậu. Nhưng nói thật: đừng vào.']]},
     {kind:'talk',when:{deal:'fake'},lines:[['Khôi','Cậu đưa tôi đồ giả. Đêm nay không ai ở đây bắt tù binh đâu.']]},
-    {kind:'talk',when:{deal:'refused'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.']]},
+    {kind:'talk',when:{deal:'refused'},gift:{kind:'rocket',id:'nine-no'},lines:[['Khôi','Cậu từ chối tôi một lần. Tôi không mời lần hai.'],['Cắt','Kho súng trong trại của ông tôi mang theo đây rồi.']]},
     {kind:'talk',when:{grid:'dark'},lines:[['Cắt','Cả thành phố còn tối, chỉ chỗ ông ta sáng đèn. Khỏi cần bản đồ.']]},
     // Nhạn, as it went at the station.
     {kind:'talk',cut:true,when:{nhan:'lost'},lines:[['Cắt','Có người thấy Nhạn sau trạm điện. Em ấy chết rồi, cách chỗ tôi đứng mười bước.'],SILENT(5)]},
@@ -202,12 +202,13 @@ export const nine = {
 // store of arms, fewer and without shields; no radio, or one shouted down,
 // a team less; no fuel store, or their ammunition sunk in chapter 3, no one to
 // throw grenades; and no leader where Khôi was hurt and is not up yet. One who
-// was sold a false book has more shields about him. To where the first quarter
+// was sold a false book has more shields about him; one who was given the true
+// one sends a team less; one who was refused, his own store is used against him. To where the first quarter
 // fell (`sent`) a team more comes if the ledger was lost.
 export function temper(force, {broken, facts}, beat = null) {
   const {waves, size = 4, shields = 0, roles = []} = force, few = broken.barracks
   const barred = [...broken.fuel || facts.arms === 'sunk' ? ['bomber'] : [],...facts.khoi === 'hurt' ? ['captain'] : []]
-  return {...force,waves:Math.max(1,waves-(broken.radar || facts.engineer === 'radio' ? 1 : 0))+(beat?.sent && facts.book === 'lost' ? 1 : 0),size:few ? Math.max(3,size-1) : size,
+  return {...force,waves:Math.max(1,waves-(broken.radar || facts.engineer === 'radio' ? 1 : 0)-(facts.deal === 'real' ? 1 : 0))+(beat?.sent && facts.book === 'lost' ? 1 : 0),size:few ? Math.max(3,size-1) : size,
     shields:few ? 0 : shields+(facts.deal === 'fake' ? 1 : 0),roles:roles.filter(r => !barred.includes(r))}
 }
 

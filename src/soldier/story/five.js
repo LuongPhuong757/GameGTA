@@ -21,8 +21,8 @@ const WAYS = [
   ['Đổ bộ lên bãi đông Đảo San Hô',['Vy','Cầu tàu đông quá. Vòng sang phải, cho ca nô trườn lên bãi đông.'],10]]
 // Who can be got out: Hà, who knows transmitters, or Nguyệt where Hà is held
 // elsewhere; or Tín, who knows the grid.
-const HAS = {id:'radio',when:LAM,name:'kỹ sư Hà',says:'Kỹ sư Hà',place:'ha',word:'Tôi dựng được máy phát từ đồ bỏ đi. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Câu đó của Lâm mà. Chuyện gì tôi cũng cãi anh ấy, trừ câu đó.'}
-const NGUYET = {id:'radio',when:HA,name:'kỹ sư Nguyệt',says:'Kỹ sư Nguyệt',place:'nguyet',word:'Máy phát hỏng tới mấy tôi cũng làm cho kêu được. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Chưa. Hồi trước Lâm cũng hay hỏi câu đó.'}
+const HAS = {id:'radio',when:LAM,why:'Dựng được máy phát từ đồ bỏ đi. Cô ấy đã cãi với Lâm từng số đo một.',name:'kỹ sư Hà',says:'Kỹ sư Hà',place:'ha',word:'Tôi dựng được máy phát từ đồ bỏ đi. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Câu đó của Lâm mà. Chuyện gì tôi cũng cãi anh ấy, trừ câu đó.'}
+const NGUYET = {id:'radio',when:HA,why:'Máy phát hỏng mấy cũng sửa được. Cô ấy đã đo cùng Lâm suốt bốn năm.',name:'kỹ sư Nguyệt',says:'Kỹ sư Nguyệt',place:'nguyet',word:'Máy phát hỏng tới mấy tôi cũng làm cho kêu được. Cần nói cho cả nước nghe, cứ gọi tôi.',ate:'Chưa. Hồi trước Lâm cũng hay hỏi câu đó.'}
 const TIN = {id:'power',when:{},name:'kỹ sư Tín',says:'Kỹ sư Tín',place:'tin',word:'Lưới điện là tôi vẽ, cầu dao nào cũng mang tên mèo của con gái tôi. Cứ hỏi tôi.',ate:'Chưa. Anh nói y như Lâm.'}
 // What he is told of them on the way over: by Vy, or, she having nothing to say
 // to him, by himself.
@@ -157,8 +157,8 @@ export const five = {
       ['Cắt','Tôi còn cầm cây bút chì của bác ấy.'],
       [null,'',null,{for:6}]]},
     ...[HAS,NGUYET].map(p => ({kind:'choose',id:'engineer',save:true,quiet:'engineer-early',when:p.when,goal:'Chọn kỹ sư để cứu, chỉ kịp một người',options:[
-      {id:'radio',title:'Cứu '+p.name,text:'Giỏi máy phát sóng. Sau này cần đưa tin lên tháp thì có cô ấy.'},
-      {id:'power',title:'Cứu kỹ sư Tín',text:'Rành lưới điện. Sau này vào thành phố mất điện thì có anh ấy.'}]})),
+      {id:'radio',title:'Cứu '+p.name,text:p.why},
+      {id:'power',title:'Cứu kỹ sư Tín',text:'Người vẽ lưới điện cho cả thành phố. Anh ấy có một cô con gái đang đợi.'}]})),
     ...WHO.flatMap(p => [0,1].flatMap(k => rescue(p,k))),
     ...WHO.flatMap(p => ['clear','lost'].map(b => left(p,b))),
     ring(false),ring(true),

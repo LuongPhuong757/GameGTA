@@ -143,9 +143,9 @@ const beats = [
 
   // The two votes.
   {kind:'choose',id:'colonel',save:true,goal:'Quyết định số phận của Khôi',lines:[['Vy','Còn mười phút là hết giờ, Cắt. Anh quyết đi.']],options:[
-    {id:'arrest',title:'Bắt ông ta',text:'Ông ta phải khai trước tòa. Ông ta biết hết.'},
+    {id:'arrest',title:'Bắt ông ta',text:'Ông ta biết hết. Đưa về, bắt ông ta khai trước tòa.'},
     {id:'spare',title:'Thả ông ta đi',text:'Ngày đầu ra phố, ông ta cứu mạng bạn. Thả là hết nợ, nhưng không ai bắt ông ta khai được nữa.'},
-    {id:'kill',title:'Bắn',text:'Không bao giờ có ai phải sợ ông ta nữa.'}]},
+    {id:'kill',title:'Bắn',text:'Ông ta sẽ không hại được ai nữa. Nhưng cũng không khai được gì nữa.'}]},
   {kind:'talk',when:{colonel:'arrest'},lines:[['Khôi','Tòa à? Được. Bốn mươi người của tôi cũng đáng được nhắc tên.']]},
   {kind:'talk',when:{colonel:'spare'},lines:[['Khôi','Cậu vẫn nhìn bên phải trước. ...Cảm ơn, Cắt.']]},
   {kind:'talk',when:{colonel:'kill',lam:'alive'},lines:[['Khôi','Chim... về tổ rồi.'],['Cắt','Ông dạy tôi đừng bỏ ai lại. Ông thì tôi bỏ.']]},
@@ -155,8 +155,8 @@ const beats = [
   {kind:'choose',id:'air',save:true,goal:'Chọn: đọc cả trang tổ mình đã ký, hay giấu đi',lines:[
     ['Vy','Trang cuối là báo cáo giả về khí độc. Cả tổ anh đã ký mà không đọc. Đọc lên chứ?',{deal:['fake','refused',null]}],
     ['Vy','Cuốn sổ còn trong áo Khôi. Trang cuối là báo cáo giả, cả tổ anh đã ký. Đọc lên chứ?',{deal:'real'}]],options:[
-    {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt trên báo cáo giả'},
-    {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình'}]},
+    {id:'all',title:'Phát tất cả',text:'Đọc cả trang có chữ ký của tổ Chim Cắt. Rồi cả tổ phải trả lời trước mọi người.'},
+    {id:'hide',title:'Giấu trang đó',text:'Chỉ đọc phần của Hoàn Cầu, bỏ tên tổ mình. Chỉ bạn và Vy biết còn một trang.'}]},
   {kind:'talk',cut:true,when:{air:'all'},lines:[['Cắt','Đọc hết. Bắt đầu từ tên tôi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Tôi có tên những người đã ký.']]},
   {kind:'talk',cut:true,when:{air:'hide'},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
   {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},

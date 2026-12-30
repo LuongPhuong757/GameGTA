@@ -171,7 +171,7 @@ export const six = {
       ['Vy','Cắt, Khôi đang chạy ra cầu!']]},
     ...HELD.map(({when, name, him, fact}) => ({kind:'choose',id:'court',save:true,when,rival:'wait',goal:'Chọn ngay, '+name+' mất máu nhiều',options:[
       {id:'stay',title:'Ở lại cứu '+name,text:'Băng cho '+him+', giữ sân tới khi thuyền đến. Khôi sẽ thoát.',facts:{[fact]:'alive',khoi:'free'}},
-      {id:'go',title:'Đuổi theo Khôi',text:'Bắn hạ được ông ta thì Vy đỡ nguy. Nhưng '+name+' sẽ không qua khỏi.',facts:{[fact]:'dead',khoi:'hurt'}}]})),
+      {id:'go',title:'Đuổi theo Khôi',text:'Ông ta đang nhắm đến Vy, đuổi theo thì may ra chặn được. '+name+' sẽ không qua khỏi.',facts:{[fact]:'dead',khoi:'hurt'}}]})),
 
     // His guard first, who are to keep them in the court while he gets away.
     {kind:'fight',save:true,cut:true,when:{court:'go'},limit:[185,215],goal:'Phá toán cận vệ chặn đường',gift:{kind:'grenade',id:'six-g'},force:{waves:2,size:4,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[

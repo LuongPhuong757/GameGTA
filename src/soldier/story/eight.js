@@ -78,7 +78,7 @@ const HANDS = [['Cắt','Nhãn này mới viết: "Mướp". Tín từng ở đ�
   ['Cắt','Có mẩu giấy trong máy: "Xin lỗi mày." Nguyệt từng ở đây.',{engineer:'power',...HA}]]
 const MORE = ['Cắt','Toán Khôi gọi thêm tới rồi. Nửa cuốn sổ thì không giữ chân được ông ta.',{book:'lost'}]
 const REAL = {id:'real',title:'Đưa cuốn sổ thật'}, FAKE = {id:'fake',title:'Đưa cuốn sổ giả'}, REFUSED = {id:'refused',title:'Từ chối'}
-const NO = 'Không có gì để ông ta cầm. Ông ta sẽ đưa Vy đi ngay, và anh phải tự đánh vào trại của ông ta.'
+const NO = 'Giữ được sổ. Nhưng ông ta sẽ đưa Vy đi ngay, và bạn phải đánh vào trại đông lính, có kho súng.'
 const offer = (book, lines, options, more) => ({kind:'choose',id:'deal',save:true,when:{book},goal:'Chọn: có đưa cuốn sổ cho Khôi để đổi lấy Vy không',lines:lines.map(l => typeof l === 'string' ? ['Khôi',l] : l),options,...more})
 // Who made the false book: Lâm, or Hà in his hand; or no one but himself.
 const NONE = {lam:['dead',null],ha:['dead',null]}
@@ -168,11 +168,11 @@ export const eight = {
     // With the whole of it in the squad's hands he has to pay something first.
     ...[['read',['Cả cuốn sổ, lấy Vy. Tôi trả giá trước: tốp gác quanh cậu rút rồi, thùng đồ để lại.',['Cắt','Ông mà phải mặc cả thì cuốn sổ này đáng giá lắm.'],'Ngã tư phía nam công viên. Chỉ có tôi và cô ấy.'],{gift:{kind:'grenade',id:'eight-k'}}],
       [null,['Đổi nhé. Cuốn sổ, lấy Vy. Ngã tư phía nam công viên, chỉ có tôi và cô ấy.']]].map(([book,lines,more]) => offer(book,lines,[
-      {...REAL,text:'Không phải đánh nhau. Nhưng ông ta giữ lời tới đâu thì không ai biết, và anh mất bằng chứng.'},
-      {...FAKE,text:'Giữ được bằng chứng. Nhưng khi ông ta lật tới trang giữa, anh phải chạy cho nhanh.'},
+      {...REAL,text:'Đêm nay không phải đánh nhau. Nhưng mất bằng chứng, và chưa biết ông ta giữ lời đến đâu.'},
+      {...FAKE,text:'Giữ được bằng chứng. Nhưng ông ta mà nhận ra thì cả trại sẽ kéo đến, và về sau không nương tay.'},
       {...REFUSED,text:NO}],more)),
     offer('lost',['Nửa cuốn thì tôi không mặc cả. Đưa đây, lấy Vy. Ngã tư phía nam công viên.','Tôi gọi thêm một toán rồi, để cậu nghĩ cho nhanh.'],[
-      {...REAL,title:'Đưa nửa cuốn sổ thật',text:'Không phải đánh nhau. Nhưng đó là tất cả những gì anh còn giữ được.'},
+      {...REAL,title:'Đưa nửa cuốn sổ thật',text:'Đêm nay không phải đánh nhau. Nhưng đó là tất cả những gì bạn còn giữ được.'},
       {...FAKE,title:'Đưa nửa cuốn sổ giả',text:'Giữ được nửa cuốn thật. Nhưng ông ta đã đọc nửa kia, sẽ nhận ra rất nhanh.'},
       {...REFUSED,text:NO}]),
 

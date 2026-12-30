@@ -169,9 +169,9 @@ export const four = {
       ['Em trai Vy','Gác kho thì bao giờ mới đủ tiền lợp mái, chị.'],
       ['Vy','Mái dột thì lấy chậu mà hứng. Về đi, Út.']]})),
     {kind:'choose',id:'brother',spares:true,save:true,goal:'Quyết định về em trai Vy',options:[
-      {id:'friend',title:'Tin cậu ấy',text:'Để cậu ấy đi, cậu ấy hứa mở cửa và gọi lính đi chỗ khác.'},
+      {id:'friend',title:'Tin cậu ấy',text:'Cậu ấy hứa mở cửa và gọi lính đi chỗ khác. Nếu nói dối, cả khu sẽ biết bạn ở đâu.'},
       {id:'bound',title:'Trói lại',text:'Không ai phải chết. Nhưng bạn phải tự tìm đường ra.'},
-      {id:'dead',title:'Bắn',text:'Cậu ta vẫn mặc áo lính địch. Vy sẽ nghe thấy hết.'}]},
+      {id:'dead',title:'Bắn',text:'Cậu ta mặc áo lính địch, đã thấy mặt bạn, tay cầm bộ đàm. Vy sẽ nghe thấy hết.'}]},
     ...WAYS.map((w,k) => ({kind:'talk',cut:true,roll:['out',k],when:{brother:'friend'},sets:w.id,lines:[
       ['Em trai Vy','Đội tìm kiếm đây! Hắn chạy về cổng tây, tất cả qua đó!'],
       ['Em trai Vy','Cửa tôi mở rồi, anh đi đi. Chị à... tháng này em chưa gửi tiền được.'],
