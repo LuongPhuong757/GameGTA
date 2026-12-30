@@ -53,6 +53,8 @@
 .gear .aiding div{height:6px;margin:6px 0;background:rgba(244,243,238,.25);box-shadow:0 0 0 1px rgba(12,13,16,.4)}
 .gear .aiding u{display:block;height:100%;background:#5fd08a;transform-origin:0 0;transform:scaleX(0)}
 .gear .fuse{position:fixed;left:50%;bottom:34%;transform:translateX(-50%);min-width:210px;padding:8px 14px;text-align:center;background:rgba(16,18,22,.62);border-bottom:3px solid #ffc83d}
+/* Clear of what is said by the device of a riddle (riddle/panel.css). */
+@media (min-height:501px){.gear .fuse{bottom:37.5%}}
 .gear .fuse b{font:700 19px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.02em}
 .gear .fuse.close{border-color:#ff5a48}.gear .fuse.close b{color:#ff8a7a}
 .gear .fuse div{height:5px;margin-top:6px;background:rgba(244,243,238,.25)}
