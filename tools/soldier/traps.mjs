@@ -70,6 +70,18 @@ const leafy = (a, b) => bushes().some(s => {
 })
 const free = (f, x, y, z) => { const q = f.feet.below(x,y+1.2,z,3)?.y; return q !== undefined && Math.abs(q-y) < .3 && f.feet.clear(x,y+.4,z) && f.ground.open(Math.floor(x),Math.floor(z)) }
 const sees = (f, x, z, t) => { const c = charge(t); a.set(x,(f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y)+1.45,z); b.set(c.x,c.y+(t.kind === 'mine' ? .03 : .1),c.z); return f.geo.cast(a,b,.06,false) > a.distanceTo(b)-.4 && !leafy(a,b) }
+// And from where the player himself looks, behind the shoulder: a low wall or a
+// bush right before the man hides more from there. In a narrow place the
+// picture is drawn in to him, and his own eyes are all there is to go by.
+const BACK = 2.6, UP = 1.3
+function shown(f, x, z, t) {
+  if (!sees(f,x,z,t)) return false
+  const c = charge(t), l = Math.hypot(x-c.x,z-c.z), y = f.feet.below(x,t.y+1.6,z,4)?.y ?? t.y
+  a.set(x,y+1.6,z); b.set(x+(x-c.x)/l*BACK,y+UP,z+(z-c.z)/l*BACK)
+  if (f.geo.cast(a,b,.1,false) < BACK) return true
+  a.copy(b); b.set(c.x,c.y+(t.kind === 'mine' ? .03 : .1),c.z)
+  return f.geo.cast(a,b,.06,false) > a.distanceTo(b)-.4 && !leafy(a,b)
+}
 const gap = (x, z, [x0,z0], [x1,z1]) => { const u = x1-x0, v = z1-z0, l = u*u+v*v, k = l ? Math.max(0,Math.min(1,((x-x0)*u+(z-z0)*v)/l)) : 0; return Math.hypot(x0+u*k-x,z0+v*k-z) }
 export function keeps(number, zone, t, off = points(number)) {
   const bad = []
@@ -96,7 +108,7 @@ function faults(f, number, zone, t, route) {
   for (let k = 0; k < 24; k++) {
     const x = t.x+Math.cos(k*Math.PI/12)*SEEN, z = t.z+Math.sin(k*Math.PI/12)*SEEN
     if (!free(f,x,t.y,z) || !f.ground.straight(x,z,t.x,t.z)) continue
-    all++; if (sees(f,x,z,t)) seen++
+    all++; if (shown(f,x,z,t)) seen++
   }
   if (!all) bad.push('nobody comes straight at it: round a corner')
   else if (seen < all*.85) bad.push(`seen from ${seen} of ${all} sides`)
@@ -105,7 +117,7 @@ function faults(f, number, zone, t, route) {
     let l = 0, x = route[0], z = route[1]; const line = [[x,z,0]]
     for (let k = 2; k < route.length; k += 2) { const d = Math.hypot(route[k]-x,route[k+1]-z); for (let s = .5; s < d; s += .5) line.push([x+(route[k]-x)*s/d,z+(route[k+1]-z)*s/d,l+s]); l += d; x = route[k]; z = route[k+1]; line.push([x,z,l]) }
     const by = line.reduce((p,q) => Math.hypot(q[0]-t.x,q[1]-t.z) < Math.hypot(p[0]-t.x,p[1]-t.z) ? q : p)
-    if (Math.hypot(by[0]-t.x,by[1]-t.z) < (t.w ?? 0)/2+1.5) { const from = line.findLast(p => p[2] <= by[2]-SEEN); if (from && !sees(f,from[0],from[1],t)) bad.push('not seen along the usual way') }
+    if (Math.hypot(by[0]-t.x,by[1]-t.z) < (t.w ?? 0)/2+6) { if ([SEEN,7,5.5].some(d => { const from = line.findLast(p => p[2] <= by[2]-d); return from && !shown(f,from[0],from[1],t) })) bad.push('not seen along the usual way') }
   }
   return bad
 }
