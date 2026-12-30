@@ -37,14 +37,14 @@ export const one = {
       ['Vy','Tên tôi là Vy. Còn anh?'],
       ['Cắt','Cứ gọi tôi là Cắt.']]},
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
-      ['Vy','Gần anh có một trạm đo của Hoàn Cầu. Tới xem nó ghi gì.'],
+      ['Vy','Gần anh có một trạm đo khí của tập đoàn Hoàn Cầu. Tới xem nó ghi gì.'],
       ['Cắt','Xe đón tôi bị phục kích, mất hết đồ. Tôi chỉ còn khẩu súng lục. Cô biết ai làm không?'],
       ['Vy','Không. Cướp sạch mà chừa lại khẩu súng, lạ thật. Họ vẫn quanh đây.']],
-      at:[[.45,['Cắt','Ba người trong tổ đi chuyến xe trước. Gọi mãi không ai trả lời.']]]},
+      at:[[.45,['Cắt','Tổ tôi còn Kền, Vạc, Nhạn. Đi chuyến xe trước, gọi mãi không ai trả lời.']]]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],['Vy','Tôi đọc bản tin trên đài. Cái tin bảo cả thành phố phải đi... là tôi đọc đấy.']]},
-    {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Xem số đo của trạm không khí',place:'store',prop:'safe',far:[58,74],lines:[
-      ['Vy','Một máy thì có thể hỏng. Số đo cả tháng nằm trong tủ lưu ở phố bên, chúng đang tới dọn nó đi. Tới đó trước!']]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'store',time:3,lines:[
+    {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Giành tủ lưu số đo trước chúng',place:'store',prop:'safe',far:[58,74],lines:[
+      ['Vy','Một máy có thể hỏng. Số đo cả tháng nằm trong tủ ở phố bên, lính Hoàn Cầu sắp tới dọn đi!']]},
+    {kind:'use',timed:true,goal:'Xem số đo cả tháng trong tủ',place:'store',time:3,lines:[
       ['Cắt','Ba mươi ngày, ngày nào cũng số không. Chép tay, số bảy nào cũng gạch hai gạch.'],
       ['Vy','Hai gạch? ...Cả thành phố này chỉ có một người viết như thế.']]},
 
@@ -98,7 +98,7 @@ export const one = {
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
     {kind:'go',save:true,patrol:2,goal:'Bật cột phát sóng',place:'fuse',prop:'breaker',far:[58,74],lines:[
-      ['Vy','Có người vừa gọi cầu cứu, sóng rất yếu... Giọng này sáng nào tôi cũng nghe. Là Lâm!'],
+      ['Vy','Có người gọi cầu cứu, sóng rất yếu... Là Lâm, người viết số bảy, sáng nào cũng gọi tôi!'],
       ['Vy','Gần đây có cột phát, bật lên là bắt được cả câu. Nhưng cột mất điện, tìm hộp điện trước đã.']],
       // What there is of home, before anyone of it is met.
       hush:true,at:[[.2,['Cắt','Ở nhà, mũ ai nấy treo sau cửa. Có cái lúc nào cũng đầy vụn bánh mì.']],[.22,['Cắt','Cả bọn này một thầy dạy, lớn lên dưới một mái nhà.',{many:'yes'}]]]},
@@ -121,7 +121,7 @@ export const one = {
     {kind:'talk',cut:true,lines:[
       ['Vy','Tờ tin tôi đọc hôm đó do Lâm viết, theo lệnh trên. Lâm chết thì không ai chứng minh được gì.'],
       ['Cắt','Venice cách đây bao xa?'],
-      ['Vy','Đủ xa để họ tới trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
+      ['Vy','Đủ xa để chúng tới chỗ Lâm trước anh. Chạy đi. Sáu giờ sáng mai tôi muốn nghe máy reo.']]}
   ]
 }
 // Bound till they are cut loose, low while there is shooting, and then gone.

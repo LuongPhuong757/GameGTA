@@ -51,7 +51,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     // `out`, past that; `told`, by which the others hear of what is for all.
     // `raid`: a team on its way: where from, how many, in how many seconds.
     // `guns`: how many fire at a time, where the story has men of its own.
-    raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,gain,felled,rise,follow,pack,lose,prowl:null,
+    raid:null,guns:null,marks,crew,bleed:0,out:false,following:false,told:null,ease,enough,gain,felled,rise,follow,pack,lose,prowl:null,
     // How far a fight has come: waves down for good, and all of it, 0 to 1.
     get beaten() { return battle.state === 'calm' ? battle.parts : battle.part-(battle.state === 'gap' ? 0 : 1) },
     // No place at all has been found yet for those who are due, and none of them is there.
@@ -142,6 +142,17 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.state = 'calm'
     battle.left = coming = battle.more = 0
     battle.raid = late = null
+  }
+  // What they came for is done: nobody sets out any more. Those who are there,
+  // and those already said to come, are the last; one left behind stays there.
+  function enough() {
+    if (battle.state !== 'fight' && battle.state !== 'gap') return
+    wave.last = true
+    wave.least = battle.more = 0
+    if (battle.state === 'gap') { if (!battle.raid) return ease(); battle.parts = battle.part+1; return share({cue:'goal'}) }
+    battle.parts = battle.part
+    if (!battle.raid && !late && !landed) { battle.left = Math.max(0,battle.left-coming); coming = 0 }
+    if (battle.left > 0) share({cue:'goal'})
   }
   // How many more of this wave have a shield: the first few of them.
   let plates = 0
@@ -430,7 +441,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     if (battle.following) { if (battle.raid) battle.raid.left = Math.max(0,battle.raid.left-dt) } else if (battle.state === 'fight') {
       if (thin()) swell()
       const back = foes.strayed()
-      if (back) { coming += back; kinds.push(...foes.astray?.() ?? []) }
+      if (back) { const gone = foes.astray?.() ?? []; if (wave.last) battle.left -= back; else { coming += back; kinds.push(...gone) } }
       // A patrol or a watch has him: they wait till it is done with.
       const hounded = hounds() && !foes.hunters
       if (coming > 0 && source && fails < 20) wait = hounded ? Math.max(wait,.6) : wait-dt

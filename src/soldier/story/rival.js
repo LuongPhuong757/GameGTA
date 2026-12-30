@@ -46,7 +46,7 @@ export function worn(left, lost, whole, steps) {
 // How far from the way he looks a round comes from, 0 before him, pi behind.
 export const behind = (yaw, way) => { const l = Math.hypot(way.x,way.z); return l > 1e-6 ? Math.acos(Math.max(-1,Math.min(1,(way.x*Math.sin(yaw)+way.z*Math.cos(yaw))/l))) : Math.PI/2 }
 
-/* `spec`: {id: of his body (../heroes.js) and face, name, gun, hold, worth, first: where
+/* `spec`: {id: of his body (../heroes.js) and face, name, about: who that is, under it, gun, hold, worth, first: where
    he stands [x, z, y], yaw, exit: which way he leaves, grave: where he is found, parts: [{whole, steps,
    hint: [head, line], begin(r), step(r, dt), turned(r, n): a step done}],
    mail(r, part, way): how much of a round goes through, struck(r, from, to),
@@ -59,7 +59,7 @@ export function createRival(env, spec) {
   const looks = createPart(ctx,spec.id)
   man.kept = true
   man.figure.root.scale?.setScalar(STATURE[spec.id] ?? 1)
-  const boss = {name:spec.name,on:false,phase:1,share:0,left:0,parts:spec.parts.length,step:0,mode:''}
+  const boss = {name:spec.name,about:spec.about,on:false,phase:1,share:0,left:0,parts:spec.parts.length,step:0,mode:''}
   const a = new T.Vector3(), b = new T.Vector3(), aim = new T.Vector3()
   let beat = -1, part = null, whole = 1, over = false, shut = 0, slow = 0, flinch = 0, bared = false, gone = 0, role = '', spark = 0
 

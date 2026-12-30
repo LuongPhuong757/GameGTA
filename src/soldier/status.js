@@ -7,7 +7,7 @@ import {HEALTH} from './battle.js'
 import {chapters} from './story/chapters.js'
 import {side} from './hunt.js'
 import {standing} from './guide.js'
-import {PATIENCE,SECOND,unwiped} from './story/director.js'
+import {PATIENCE,SECOND,goalOf,mopping,unwiped} from './story/director.js'
 import {afresh} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -31,7 +31,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="chief" hidden><i>★</i><span>Chỉ huy</span></div>
     ${'<div class="role" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span> </span></div>'.repeat(KINDS)}
     <div class="take" hidden><b> </b><div><u></u></div></div>
-    <div class="boss" hidden><b> </b><i> </i><div><em></em><u></u></div></div>
+    <div class="boss" hidden><b> </b><i> </i><small> </small><div><em></em><u></u></div></div>
     <div class="vote" hidden role="group" aria-label="Biểu quyết"></div>
     <div class="stake" hidden role="status"><p class="won"><i>✓</i><span> </span></p><p class="lost"><i>✗</i><span> </span></p><small> </small></div>
     <div class="life" role="img" aria-label="Máu"><i></i><strong> </strong><div><em></em><u></u></div></div>
@@ -88,6 +88,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     const left = 1-boss.share
     worn = left > worn ? left : Math.max(left,worn-.006)
     text(chief.querySelector('b'),boss.name)
+    text(chief.querySelector('small'),boss.about ?? '')
     text(chief.querySelector('i'),'◆'.repeat(boss.parts-boss.phase+1)+'◇'.repeat(boss.phase-1))
     chief.querySelector('u').style.transform = `scaleX(${left.toFixed(3)})`
     chief.querySelector('em').style.transform = `scaleX(${worn.toFixed(3)})`
@@ -206,7 +207,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (now.log.length > logged) since = now.time
     logged = now.log.length
     const over = now.time-since < TOLD && now.log.at(-1), open = now.stake === null ? null : chapter.beats[now.stake].stake
-    const ends = open && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
+    const ends = open && !mopping(chapter.beats[now.at],now) && now.limit > 0 && now.limit < 30, show = !down && !now.done && (over || open && (now.clock < TOLD+5 || ends))
     hide(stake,!show)
     if (!show) return
     const s = over ? chapter.beats[over.at].stake : open, [won,lost,later] = stake.children
@@ -319,11 +320,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     stakes(story,down)
     hide(wave,!beat?.goal || down)
     if (beat?.goal) {
-      const goal = beat.kind === 'chase' && guide?.quarry?.goal || beat.goal, left = Math.ceil(now.limit)
-      text(wave.children[0],(now.limit > 0 ? mins(left)+' · ' : '')+goal)
+      const goal = beat.kind === 'chase' && guide?.quarry?.goal || goalOf(beat,now), over = mopping(beat,now), left = over ? 0 : Math.ceil(now.limit)
+      text(wave.children[0],(left > 0 ? mins(left)+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
-      wave.classList.toggle('late',now.limit > 0 && now.limit < 30 || !!runs && runs.late)
-      text(wave.children[1],beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
+      wave.classList.toggle('late',left > 0 && now.limit < 30 || !!runs && runs.late)
+      text(wave.children[1],over ? fight() : beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
         : beat.part && now.share < 1 ? now.note || beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet && battle.guards?.words ? battle.guards.words() : now.note || ' ')
@@ -331,9 +332,11 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     lead(down)
     ask()
     // Those that are open and he is not on his way to, from a way off.
-    const open = down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
+    // Whom he is after, while he has still to find a boat himself.
+    const hers = !down && beat?.kind === 'chase' && guide?.quarry?.board && guide.quarry.at
+    const open = hers ? [{...hers,letter:'!',name:beat.quarry.name ?? '',up:4}] : down || now.done || !beat?.open || battle.camps.engaged ? [] : [...standing(story,battle),battle.camps.list.find(c => c.id === beat.post)].filter(c => c && c.id !== guide?.goal?.id && Math.hypot(c.x-motor.position.x,c.z-motor.position.z) > 60)
     others.forEach((node,k) => {
-      const c = open[k], at = c && locate(p.set(c.x,-19.2+14,c.z))
+      const c = open[k], at = c && locate(p.set(c.x,c.up ? c.y+c.up : -19.2+14,c.z))
       hide(node,!c || at.out)
       if (!c || at.out) return
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`

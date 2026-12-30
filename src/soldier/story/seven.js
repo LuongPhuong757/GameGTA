@@ -118,7 +118,7 @@ export const seven = {
       ['Em trai Vy','Tìm chị Vy giúp em. Lần này em cõng chị, bảy tầng cũng được.']]),
     ...WAYS.flatMap(([a,b],k) => [
       ...ABOARD.map(([who,is]) => past(k,{brother:['bound','dead',null],...is},[[who,a],X])),
-      past(k,{brother:['bound','dead',null],...NONE,barge:'saved'},[['Người lái đò','Anh Cắt, chúng tôi ở khắp phố đây. '+b],X]),
+      past(k,{brother:['bound','dead',null],...NONE,barge:'saved'},[['Ông Tư','Anh Cắt, chúng tôi ở khắp phố đây. '+b],X]),
       past(k,{brother:['bound','dead',null],...NONE,barge:['lost',null]},[['Cắt','Đại lộ bị chặn. Còn phố phía nam và cổng công viên bên phải. Phải tự dò thôi.'],X])]),
 
     // The colonel's eyes, or, with him hurt, whoever carries his orders.
@@ -177,7 +177,7 @@ export const seven = {
       ['Cắt','Xin lỗi... Vy, giữ máy. Tôi tới đây.'],['Cắt','Con tàu đạn hôm đó tới bờ rồi. Xe nào của chúng cũng chật súng.']]},
 
     {kind:'talk',when:{barge:'saved'},gift:{kind:'rocket',id:'seven-d'},lines:[
-      ['Người lái đò','Anh Cắt, mười hai người chúng tôi góp thùng này. Phía trước chúng có xe tăng đấy.']]},
+      ['Ông Tư','Anh Cắt, sáu người trên sà lan chúng tôi góp thùng này. Phía trước chúng có xe tăng đấy.']]},
     ...[0,1].flatMap(k => [
       tank(k,{khoi:LED,arms:['sunk',null]},GUARD,[HAIL]),
       tank(k,{khoi:LED,arms:'loose'},{...GUARD,size:5,roles:['captain','bomber','bomber','rush']},[HAIL]),

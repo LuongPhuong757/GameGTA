@@ -47,13 +47,21 @@ const SHAPES = {
   jammer:({w,h,d}) => [[0,h*.09,0,w,h*.06,d,0],...[-1,1].flatMap(s => [-.62,.62].map(x => [x,h*.06,s*(d/2-.1),.62,h*.12,.2,8])),[-w*.1,h*.27,0,w*.72,h*.30,d*.86,5],[w*.38,h*.18,0,w*.2,h*.12,d*.6,0],
     [-w*.1,h*.44,0,w*.76,h*.03,d*.92,0],[-w*.1,h*.70,0,.14,h*.52,.14,7],[-w*.1,h*.95,0,1.7,.08,.08,7],[-w*.1,h*.86,0,1.2,.08,.08,7],[-w*.1,h*.78,0,.08,.08,1.3,7],[w*.16,h*.58,0,.1,h*.26,.1,0],[w*.18,h*.68,0,.16,.9,.9,7],
     ...[-1,1].map(s => [w*.12,h*.34,s*d*.435,.34,.12,.03,3]),...mark(w*.7,h*.52,d*.86)],
+  // A flat barge moored along a quay that lies to its +z: a hatch to sit on,
+  // bollards, tyres along the quay's side, and a step up.
+  barge:({w,h,d}) => [[0,h*.46,0,w,h*.92,d,6],[0,h-.05,0,w-.1,.1,d-.1,4],[0,h+.15,-.1,4.8,.3,1.1,2],[0,h+.31,-.1,4.9,.04,1.2,0],[0,h+.12,-d/2+.08,w,.24,.12,7],
+    ...[-1,1].flatMap(s => [[s*(w/2-.08),h+.12,0,.12,.24,d,7],[s*(w/2-.6),h+.2,d/2-.5,.22,.4,.22,0],[s*(w/2-.6),h+.2,-d/2+.6,.22,.4,.22,0]]),...[-.4,-.05,.25,.42].map(x => [w*x,h*.7,d/2+.08,.7,.7,.16,8]),
+    [-2.5,h+.13,d/2-.3,1.2,.26,.9,1],[-2.5,h+.38,d/2+.35,1.2,.08,1.3,1]],
   // Her bow along +x.
   ship:({w,h,d}) => [[0,h*.24,0,w*.8,h*.48,d,6],[w*.44,h*.27,0,w*.12,h*.42,d*.6,6],[w*.5,h*.31,0,w*.05,h*.34,d*.26,6],[0,h*.5,0,w*.82,.12,d+.1,7],[w*.45,h*.5,0,w*.12,.12,d*.62,7],
     [-w*.27,h*.66,0,w*.2,h*.32,d*.7,7],[-w*.27,h*.88,0,w*.14,h*.22,d*.56,7],[-w*.2,h*.9,0,.05,h*.1,d*.5,0],[-w*.3,h*1.08,0,1,h*.24,1,0],[-w*.27,h*1.25,0,.1,h*.4,.1,0],
     ...[-.06,.08,.22,.34].flatMap((x,i) => [-1,1].map(s => [w*x,h*.6,s*d*.2,w*.12,h*.2,d*.34,i%2 ? 5 : 0])),...mark(w,h*.62,d)]
 }
 // What is left of it: slabs lying about, low enough to walk over.
-const rubble = ({kind,w,d}, k) => ['ship','door','bus'].includes(kind) ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'bar' ? 6+(i%2) : kind === 'wall' ? 4 : 2] })
+const rubble = ({kind,w,d}, k) => ['ship','barge','door','bus'].includes(kind) ? [] : Array.from({length:9},(_,i) => { const a = Math.sin(i*12.9+k*7.1)*.5, b = Math.sin(i*78.2+k*3.3)*.5; return [a*w,.06+.05*(i%3),b*(d+1.6),.35+.3*Math.abs(b),.12+.1*(i%2),.3+.3*Math.abs(a),kind === 'gate' || kind === 'jammer' ? 0 : kind === 'bar' ? 6+(i%2) : kind === 'wall' ? 4 : 2] })
+
+// What goes down where it lay, with nothing left of it.
+const sinks = b => b.kind === 'ship' || b.kind === 'barge'
 
 // For the city's list, before the march: one place for each.
 export const breakSolids = (ctx, list) => createSlots(ctx,list.length,'break')
@@ -83,8 +91,8 @@ void main(){
   const all = list.map((o,k) => ({...o,y:o.y ?? -19.2,gone:false,out:false,known:false,t:0,whole:mesh(SHAPES[o.kind](o),{...o,y:o.y ?? -19.2},o.id),left:mesh(rubble(o,k),{...o,y:o.y ?? -19.2},o.id+' left')}))
   const at = new T.Vector3()
   function show(b) {
-    b.whole.visible = !b.out && (!b.gone || b.kind === 'ship' && b.t < 9)
-    b.left.visible = !b.out && b.gone && b.kind !== 'ship'
+    b.whole.visible = !b.out && (!b.gone || sinks(b) && b.t < 9)
+    b.left.visible = !b.out && b.gone && !sinks(b)
     slots.put(all.indexOf(b),b.gone || b.out ? null : b)
   }
   function lose(b, loud = true) {
@@ -119,11 +127,12 @@ void main(){
           break
         }
         // Told of at another machine, or before this one came in.
-        if (broken?.[b.id] && !b.gone) lose(b,false)
+        // The barge is the story's to take: whoever sees it hears it too.
+        if (broken?.[b.id] && !b.gone) lose(b,b.kind === 'barge' && now?.clock < 9)
         if (!b.gone || b.t > BURNS) continue
         b.t += dt
-        blaze?.burn(at.set(b.x,b.y+(b.kind === 'ship' ? 2.4 : .5),b.z),dt,Math.max(0,1-b.t/BURNS),3)
-        if (b.kind !== 'ship') continue
+        blaze?.burn(at.set(b.x,b.y+(sinks(b) ? 2.4 : .5),b.z),dt,Math.max(0,1-b.t/BURNS),3)
+        if (!sinks(b)) continue
         // She heels over and goes down by the stern.
         b.whole.position.y = b.y-Math.min(9,b.t*b.t*.14)
         b.whole.rotation.set(Math.min(.5,b.t*.06),b.yaw ?? 0,Math.min(.35,b.t*.045))

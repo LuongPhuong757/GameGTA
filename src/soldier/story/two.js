@@ -29,12 +29,12 @@ const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Coi ch�
 const DRIVE = [
   [.08,['Cắt','Hôm khiêng thầy đi, đường lầy. Vậy mà cả tổ cứ đi băng băng.']],
   [.2,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
-  [.32,['Cắt','Có người cứ bẻ đôi ổ bánh mì là đưa tôi nửa to. Ăn như hai người mà vẫn thế.']],
+  [.32,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi ổ bánh mì là đưa tôi nửa to.']],
   [.44,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi nhỏ tôi cõng Út leo chừng này, nó sợ thang máy.']],
-  [.57,['Cắt','Người ngồi cạnh tôi tám năm thì đọc gió bằng miệng. Đọc đủ từng mét rồi mới bóp cò.']],
-  [.59,['Cắt','Tám năm, tôi chưa thấy anh ấy trượt lần nào.']],
-  [.76,['Vy','Gõ ba tiếng, đứng nghe, rồi gạch một vạch. Của anh à?']],
-  [.78,['Cắt','Vạch là nhà trống. Vòng tròn là còn người, xe sẽ quay lại đón.']]]
+  [.57,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, đủ từng mét rồi mới bóp cò.']],
+  [.59,['Cắt','Tám năm, tôi chưa thấy Vạc trượt lần nào.']],
+  [.76,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh à?']],
+  [.78,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
 // director.js).
 const RETURN = {goal:'Hạ tốp tuần quay lại quảng trường',force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[
@@ -95,10 +95,10 @@ export const two = {
 
     lam({kind:'clear',save:true,patrol:1,captors:4,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm tới cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
       ['Lâm','Cổng kênh, chạy đi! Có nước thuyền mới vào được. Chúng chỉ hỏi một cuốn sổ... ra khỏi đây tôi nói.'],
-      ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy ở đâu trước khi bắn.']]}),
+      ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy đứng đâu rồi hãy bắn.']]}),
     lam({kind:'solve',save:true,riddle:'locks',level:1,limit:[150,185],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:2,size:3,shooters:1,skill:.8},gift:{kind:'grenade',id:'two-s'},facts:{canal:'open'},
       stake:{name:'Cổng kênh',won:'Thuyền vào đón được Lâm, về sau có người chở đồ cho bạn.',lost:'Chỉ còn đường bộ, và lính ở Bến du thuyền chặn sẵn lối vào.',later:'chương 3, 4'},lines:[
-      ['Lâm','Chúng tới kìa! Sơ đồ đây, Hà vẽ, cô ấy chưa sai số lẻ nào đâu. Nhanh lên, tôi không quay lại đó nữa!']],
+      ['Lâm','Chúng tới kìa! Sơ đồ đây, kỹ sư Hà vẽ, chưa sai bao giờ. Nhanh, tôi không quay lại đó đâu!']],
       fail:{facts:{canal:'shut',route:'road'},lines:[['Lâm','Kẹt cứng rồi! Không thuyền nào qua được nữa.'],['Vy','Vậy chỉ còn đường bộ. Đi ngay!']]}}),
     lam({kind:'choose',id:'route',when:{canal:'open'},save:true,goal:'Chọn đường đưa Lâm đi',options:[
       {id:'river',title:'Đường sông',text:'Kín hơn. Bạn ở lại trên bờ, bắn yểm trợ cho thuyền.'},
