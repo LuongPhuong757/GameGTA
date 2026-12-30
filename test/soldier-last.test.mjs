@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as module from 'node:module'
-import {ASKS,HANDS,TIMES,passage} from '../src/soldier/story/passage.js'
+import {ASKS,HANDS,TIMES,WORDS,passage} from '../src/soldier/story/passage.js'
 import {COLS,OF,ROWS,SIDES,beyond,candles,comes,hang,stands} from '../src/soldier/story/wall.js'
 import {fates,ten} from '../src/soldier/story/ten.js'
 import {met,spoken} from '../src/soldier/story/director.js'
@@ -90,14 +90,17 @@ test('the card has everyone once, and says of nobody unfound that he is dead', (
 
 test('what comes one after another lasts as long as was worked out', page, () => {
   for (const f of every) {
-    const p = passage(f), list = lastly.sequence(p), sum = list.reduce((s,o) => s+o.long,0), kinds = list.map(o => o.kind)
+    const p = passage(f), all = lastly.sequence(p), list = all.filter(o => o.kind !== 'word'), sum = list.reduce((s,o) => s+o.long,0), kinds = list.map(o => o.kind)
     assert.ok(Math.abs(sum-p.seconds) < 1e-9 && list.every(o => o.long > 0),JSON.stringify(f))
     assert.deepEqual(list.filter(o => o.kind === 'picture').map(o => o.id),p.pictures)
     assert.equal(list.filter(o => ['ask','walk'].includes(o.kind) && o.id).length,+!!p.asker)
     assert.equal(kinds.indexOf('ask') > 0,p.first === 'asker')
     assert.deepEqual([kinds[0],...kinds.slice(-2)],['dark','walk','out'])
+    // The last word between the wall and the card, if there is one, no longer than others wait for it.
+    assert.deepEqual(all.slice(-3).map(o => o.kind),p.words.length ? ['walk','word','out'] : [kinds.at(-3),'walk','out'])
+    assert.ok(all.every(o => o.kind !== 'word' || o.long > 4 && o.long < 20),JSON.stringify(all))
     // One who comes late has the wall, and nothing before it.
-    assert.deepEqual(lastly.sequence(p,{late:true}).map(o => o.kind),['dark','walk','out'])
+    assert.deepEqual(lastly.sequence(p,{late:true}).map(o => o.kind).filter(k => k !== 'word'),['dark','walk','out'])
   }
 })
 
@@ -107,7 +110,7 @@ function walker(facts, {late,mates = 0,at = null} = {}) {
   globalThis.addEventListener = (type, f) => { heard[type] = f }
   globalThis.document ??= {}
   document.body = {classList:{toggle() {},remove() {}}}
-  document.createElement = () => ({style:{},replaceChildren() {}})
+  document.createElement = () => ({style:{},replaceChildren(o) { log.still = o ?? null }})
   const node = () => ({addEventListener() {},classList:{add() {}},querySelector:() => ({after() {}}),hidden:true})
   const screen = {root:node(),leave:node(),button:node(),show() {},dark(v) { log.dark = v },say(l) { if (l && l.text !== said.at(-1)) said.push(l.text) },skip() {},offer(on) { log.offer = on }}
   const p = passage(facts), motor = {position:{x:0,y:0,z:0},reset([x,y,z]) { Object.assign(this.position,{x,y,z}) }}
@@ -125,8 +128,8 @@ test('one who walks along it sees each picture and hears each question once, and
     const w = walker(f), t = w.go(300), why = JSON.stringify(f)
     assert.ok(!w.last.on && t < 120,why+t)
     assert.deepEqual(w.shown,w.p.pictures,why)
-    const names = Object.values(HANDS).map(h => h[1]), told = w.said.filter(t => names.includes(t))
-    assert.deepEqual(w.said.filter(t => !names.includes(t)),w.p.asker ? [ASKS[w.p.asker.who][1]] : [],why)
+    const names = Object.values(HANDS).map(h => h[1]), told = w.said.filter(t => names.includes(t)), last = w.p.words.map(l => l[1]).filter(Boolean)
+    assert.deepEqual(w.said.filter(t => !names.includes(t)),[...w.p.asker ? [ASKS[w.p.asker.who][1]] : [],...last],why)
     // And it is written there who takes a picture down, of each once at the most.
     assert.ok(told.length && new Set(told).size === told.length && told.every(t => w.p.hands.some(h => HANDS[h][1] === t)),why+told)
     assert.deepEqual([w.log.over,w.log.ready,w.log.walls,w.last.free,w.last.hush],[1,1,1,false,false],why)
@@ -148,14 +151,30 @@ test('the key held leaves out the film, and then the wall; a tap leaves out noth
   w.go(4)
   hold(.3); w.go(.2)
   assert.equal(w.last.free,false)
+  assert.ok(w.log.still)
   hold(.8)
+  assert.equal(w.log.still,null,'the picture goes with it')
   assert.equal(w.last.step.kind,'walk')
   assert.equal(w.log.over,0)
   w.go(9)
   assert.ok(w.last.on)
   hold(1.5)
+  assert.equal(w.last.step.kind,'word')
+  hold(1.5)
   assert.equal(w.last.on,false)
   assert.equal(w.log.over,1)
+  // From the wall it is on to the last word, and from that to the card.
+  const v = walker({...f,lam:'alive'},{at:true})
+  const press = () => { v.key('keydown'); v.go(.8); v.key('keyup') }
+  v.go(4); press(); v.go(9); press()
+  assert.equal(v.last.step.kind,'word')
+  v.go(1); press(); v.go(1)
+  assert.deepEqual([v.last.on,v.log.over],[false,1])
+})
+test('the last word is one for every way he may have fared', () => {
+  assert.equal(ten.words,WORDS)
+  for (const f of every) assert.equal(WORDS.filter(w => met(w.when,f)).length,1,JSON.stringify(f))
+  for (const l of WORDS.flatMap(w => w.lines)) assert.ok(l[1].length <= 90 && (!l[0] || l[0] === 'Cắt' || TILES.includes(FACES[l[0]]?.[0])),l[0])
 })
 test('late, he has the wall alone; begun anew nothing of it is left', page, () => {
   const f = {end:'truth',family:'saved',boatmen:'saved',barge:'lost',khoi:'free',bus:'stay',folk:'saved',lam:'dead'}, w = walker(f,{late:true})

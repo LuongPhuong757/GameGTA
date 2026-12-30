@@ -378,6 +378,8 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     if (gear.weapon === 'rocket') pose.reload = gear.load
     arms.other = gear.weapon === 'rocket' ? pouch.now.rocket : gear.weapon === 'nade' ? pouch.now[gear.nade] : gear.weapon === 'knife' ? +knife.home : null
     arms.called = gear.weapon === 'nade' ? 'lựu đạn' : gear.weapon === 'knife' ? 'dao' : 'tên lửa'
+    // Nothing in his hands: they hang.
+    if (gear.stowed) Object.assign(pose,{hold:'one',reload:-1,ready:false})
   }
 
   function fire() {
@@ -666,7 +668,7 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     show(out)
   }
   function show(out) {
-    const up = gear.weapon === 'rocket', put = gear.weapon !== 'rifle', seen = figure.body.visible
+    const up = gear.weapon === 'rocket' && !gear.stowed, put = gear.weapon !== 'rifle' || !!gear.stowed, seen = figure.body.visible
     figure.gun.visible = seen && !put
     if (put || gear.aid) figure.mag.visible = false
     // On his back the long guns not in hand, the launcher only if there is room.
@@ -685,10 +687,10 @@ void main(){ float r=length(at_),w=max(.05,fwidth(r)*1.4);
     tube.matrix.copy(up ? out.gun : out.back)
     if (!up) figure.over?.(tube.matrix)
     round.matrix.copy(out.gun)
-    hand.visible = seen && gear.weapon === 'nade' && gear.fling < LET
+    hand.visible = seen && gear.weapon === 'nade' && !gear.stowed && gear.fling < LET
     if (hand.visible) hand.geometry = inHand[gear.nade]
     if (hand.visible) hand.matrix.makeTranslation(a.copy(out.spots[out.palm]).add(out.reach))
-    knife.show(out,seen && gear.weapon === 'knife')
+    knife.show(out,seen && gear.weapon === 'knife' && !gear.stowed)
     const {barrels} = figure.gun.userData
     if (barrels?.visible) barrels.rotation.z += arms.spin*.55
     for (const o of [tube,round,...slung,hand]) o.matrixWorldNeedsUpdate = true

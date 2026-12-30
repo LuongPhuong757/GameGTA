@@ -7,6 +7,8 @@
 // How heavily that weighs hangs on the choice and on what came after; only
 // what weighs EARNS has a picture of its own, or someone who asks. All else is
 // on the wall and nowhere else, and what ten.js has told already as well.
+import {met} from './director.js'
+import {HA,LAM} from './saga.js'
 
 // So much, and no more than so many pictures.
 export const EARNS = 7, PICTURES = 3
@@ -84,7 +86,7 @@ export function wall(f) {
    pictures: [id]; asker: {id, who} or null; wall; strangers: {n, up}; bare: the
    share of empty places, full: 'bare', 'half' or 'full'; hands: [id], whose
    own hand takes a picture down; folk: how many stand there; police, wipe:
-   whether there is that; seconds} */
+   whether there is that; words: what is said last of all, which `seconds` leaves out} */
 export function passage(f) {
   const night = NIGHT[f.end] ?? NIGHT.silence, all = costs(f).filter(c => c.weight >= EARNS)
   const heavy = (a, b) => b.weight-a.weight
@@ -100,7 +102,7 @@ export function passage(f) {
   // Of the seven of the bus some are home though she who counted them is not.
   const hands = ['vy',...own.map(o => o[1]).slice(0,2)]
   const seconds = Math.max(TIMES.least,TIMES.edge+TIMES.walk[full]+(hands.length-1)*TIMES.hand+(pictures.length ? TIMES.black+pictures.length*TIMES.picture : 0)+(ask ? TIMES.asks : 0))
-  return {end:f.end ?? null,first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',seconds}
+  return {end:f.end ?? null,first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',words:WORDS.find(w => met(w.when,f))?.lines ?? [],seconds}
 }
 // What they ask, the name first. There is no answer to it.
 export const ASKS = {
@@ -121,4 +123,12 @@ export const HANDS = {
   tu:['Ông Tư lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
   man:['Bác Mẫn','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
 }
+// The last word of all, once he has gone past the wall: he who rang at six
+// every day, or who has to ask it in his stead. Vy stands there, at the end.
+const HERE = {there:true}, SILENT = n => [null,'',null,{for:n}]
+export const WORDS = [
+  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
+  {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
+  {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
+  {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]
 export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full

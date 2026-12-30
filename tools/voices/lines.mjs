@@ -51,7 +51,7 @@ export async function collect() {
     // In the last chapter she is there from when she is cut loose.
     const free = beats.findIndex(b => b.kind === 'use' && b.place === 'vy')
     beats.forEach((b,k) => walk(b,(who,text,b,k,part) => add(n,who,text,b,k,part,free >= 0 && k >= free),b,k))
-    walk(rest,(who,text,_,__,part) => add(n,who,text,{},-1,part))
+    walk(rest,(who,text,b,_,part) => add(n,who,text,b.there ? {there:true} : {},-1,part))
     // Told by Vy where someone is held (houses.js, createHeld).
     if (n !== 10 && (chapter.friend || chapter.friends)) for (const text of WARN) add(n,'Vy',text,{},-1,'hurt')
     if (n === 6) for (const p of [VILLAGE,BRIDGE,WALLS].flatMap(o => Object.values(o).flat())) if (p.hint) add(n,'Vy',p.hint,{force:{}})
