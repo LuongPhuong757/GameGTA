@@ -11,7 +11,11 @@ export const strength = crew => crew.list.reduce((n,c) => n+!c.fresh,0)
    ground.js); `survey()`: another of the same, for a teammate far from him. */
 export function createCrew({motor, player, ground = null, arms = null, survey = null}) {
   const crew = {list:[],drive:null}
-  const self = {id:0,me:true,low:arms?.low ?? null,position:motor.position,velocity:motor.velocity,ground,away:false,out:false,bleed:0,
+  let away = false
+  const self = {id:0,me:true,low:arms?.low ?? null,position:motor.position,velocity:motor.velocity,ground,out:false,bleed:0,
+    // `away`: he sees a film for himself; `aside`: his page is paused or out of
+    // sight, and runs on for the others (aside.js).
+    aside:false,get away() { return away || self.aside },set away(on) { away = on },
     get down() { return !!player.down },get shots() { return arms?.shots ?? 0 },get car() { return !!crew.drive?.on },
     struck:(damage, man, how) => player.struck(damage,man,how)}
   crew.list.push(self)
