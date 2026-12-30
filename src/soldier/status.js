@@ -55,6 +55,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   // Once it is told to the end: all of it anew, with nothing settled.
   const renew = !!story?.chapter.ending && !after
   const endless = () => {
+    if (squad?.wait?.()) return
     const url = new URL(location.href)
     if (after) url.searchParams.set('chapter',after.number)
     else if (renew) { url.searchParams.set('chapter',1); afresh() }

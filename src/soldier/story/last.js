@@ -1,0 +1,164 @@
+// The last passage: after the last word of chapter 10, and before the card. In
+// the dark all come down to the foot of the tower; one to three pictures of
+// places nobody came to, or none; then each walks along the wall (wall.js) for
+// as long as he likes, and there may be somebody who asks him something.
+//
+// Every machine plays it by itself: the story is over and kept, the facts are
+// the same for all, and so is what passage.js makes of them. Nobody waits for
+// anybody, nobody takes another along: to one after the other his card comes.
+//
+// const last = createLast(env); last.begin(facts, {late}) once the chapter is
+// done; last.tick(dt); last.read(input); last.reset(). While `last.on` there is
+// no card; `last.free`: he may walk; `last.hush`: no music, else `last.mood`.
+import './last.css'
+import {createScreen} from '../film/screen.js'
+import {ASKS,TIMES,passage} from './passage.js'
+import {beyond,comes,createWall} from './wall.js'
+import {still} from './stills.js'
+
+// How long the key is held that goes on; how long it takes till that is
+// offered on the wall; when it is over for those who play together, at the
+// latest, from the first moment on; how long who asks is waited for.
+export const HELD = .6, OFFER = 7, LIMIT = 90
+const FADE = .9, NEAR = 4.2, PAUSE = 4.2
+
+/* What comes one after another, for what passage() gives: [{kind: 'dark',
+   'picture', 'ask' or 'walk', id, long}], together as long as it says. One who
+   joins them there comes to the wall and nothing else. */
+export function sequence(p, {late = false} = {}) {
+  const dark = {kind:'dark',long:TIMES.edge-.5}, end = {kind:'out',long:.5}, asks = p.asker ? TIMES.asks : 0
+  const film = p.pictures.length && !late ? [{kind:'dark',long:TIMES.black/2},...p.pictures.map(id => ({kind:'picture',id,long:TIMES.picture})),{kind:'dark',long:TIMES.black/2}] : []
+  const walk = p.seconds-TIMES.edge-asks-(p.pictures.length ? TIMES.black+TIMES.picture*p.pictures.length : 0)
+  // Asked first of all, the pictures are what he did not say.
+  const first = p.first === 'asker' && !late, ask = {kind:'ask',id:p.asker?.who ?? null,long:asks}
+  return first ? [dark,ask,...film,{kind:'walk',long:walk},end] : [dark,...film,{kind:'walk',id:p.asker?.who ?? null,long:walk+asks},end]
+}
+
+/* `env`: {ctx, motor, lens, speech, crew, squad, clear: puts the enemy away,
+   ready: gets him on his feet and out of whatever he sits in, over: he has
+   seen it}; the rest is
+   what it draws with. `left`: how long, at the latest, till all in the room have. */
+export function createLast(env, {screenOf = createScreen,wallOf = createWall,picture = still} = {}) {
+  const {ctx,motor,lens,crew,squad} = env, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
+  const state = {on:false,free:false,hush:false,mood:'sorrow',begin,tick,read,reset,get step() { return list[k] ?? null },get wall() { return wall },get left() { return age < 0 ? 0 : Math.max(0,LIMIT-age) },facts:null}
+  let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0
+  const push = e => { if (!state.on || e.code !== 'Enter') return; down = e.type === 'keydown'; e.preventDefault(); e.stopPropagation() }
+  const touched = e => { e.stopPropagation(); press = e.type === 'pointerdown' }
+
+  function build() {
+    screen = screenOf({number:'',title:'',left:''},touch)
+    screen.root.classList.add('last')
+    frame = Object.assign(document.createElement('div'),{className:'still'})
+    screen.root.querySelector('.dark').after(frame)
+    for (const type of ['keydown','keyup']) addEventListener(type,push,true)
+    for (const b of [screen.leave,screen.button]) for (const type of ['pointerdown','pointerup','pointerleave']) b.addEventListener(type,touched)
+  }
+  function begin(facts, {late = false} = {}) {
+    if (state.on) return
+    if (!screen) build()
+    p = passage(facts)
+    list = sequence(p,{late})
+    Object.assign(state,{on:true,free:false,hush:true,facts})
+    k = 0; age = 0; t = all = held = asked = sweep = 0; down = press = false
+    screen.show(true)
+    screen.dark(0)
+  }
+  // Under the dark: he, and the wall, are put where they are to be.
+  function arrive() {
+    if (wall) return
+    env.ready?.()
+    env.clear?.()
+    wall = wallOf(ctx,p)
+    const mine = Math.max(0,(squad.id ?? 1)-1), {position,yaw,pitch} = comes(mine%6)
+    motor.reset(position,yaw)
+    lens.yaw = yaw
+    lens.pitch = pitch
+  }
+  function next() {
+    const was = list[k]
+    if (was?.kind === 'picture') { shown = null; frame.replaceChildren(); frame.style.opacity = 0 }
+    k++
+    t = held = 0
+    down = press = false
+    const s = list[k]
+    if (!s) return finish()
+    const walks = s.kind === 'walk' || s.kind === 'ask' || s.kind === 'out'
+    if (walks || s.kind === 'dark') arrive()
+    state.free = walks && s.kind !== 'out'
+    state.hush = !walks || s.kind === 'ask'
+    screen.show(!walks,walks)
+    screen.root.hidden = false
+    document.body.classList.toggle('last-walk',walks)
+    screen.dark(s.kind === 'out' ? 0 : 1)
+    if (s.kind === 'picture') { frame.replaceChildren(shown = picture(s.id)); screen.dark(0) }
+  }
+  function finish() {
+    env.over?.()
+    close()
+  }
+  function close() {
+    state.on = state.free = state.hush = false
+    screen.show(false)
+    screen.say(null)
+    screen.dark(0)
+    document.body.classList.remove('last-walk')
+  }
+  // Past what is film to the wall; from the wall to the card.
+  function past() {
+    const s = list[k]
+    if (s.kind === 'walk') { k = list.length-2; screen.say(null); screen.offer(false); return next() }
+    const to = list.findIndex((o,i) => i > k && (o.kind === 'walk' || o.kind === 'ask'))
+    k = to-1
+    next()
+  }
+  function ask(dt, who) {
+    if (!who || asked < 0) return
+    const o = wall.people.find(o => o.asks), l = Math.hypot(o.x-motor.position.x,o.z-motor.position.z)
+    if (!asked && (l < NEAR || t > 24)) { asked = 1e-6; env.speech?.say?.(...ASKS[who],{radio:false}) }
+    if (!asked) return
+    asked += dt
+    const long = TIMES.asks-PAUSE
+    screen.say(asked < long ? {name:ASKS[who][0],text:ASKS[who][1]} : null)
+    if (asked > TIMES.asks) { asked = -1; o.over = true }
+  }
+  function tick(dt) {
+    if (age >= 0) age += dt
+    if (wall) wall.step(dt,motor.position)
+    if (!state.on) return
+    t += dt; all += dt
+    if ((sweep -= dt) <= 0) { sweep = 1; if (wall) env.clear?.() }
+    const s = list[k], together = crew.list.length > 1
+    held = (down || press) && s.kind !== 'ask' && s.kind !== 'out' ? held+dt : 0
+    if (held >= HELD) { held = 0; return past() }
+    if (s.kind === 'dark') screen.dark(k ? 1 : t/s.long*1.4)
+    if (s.kind === 'picture') {
+      frame.style.opacity = Math.min(1,t/FADE,(s.long-t)/FADE).toFixed(3)
+      shown.style.transform = `scale(${(1.03+.035*t/s.long).toFixed(4)})`
+    }
+    if (s.kind === 'walk' || s.kind === 'ask') {
+      screen.dark(1-t/1.4)
+      ask(dt,s.id)
+      const talks = asked > 0, close = together && all > LIMIT-3
+      screen.offer(!talks && all > OFFER && (s.kind === 'walk' && t > OFFER),held/HELD,touch ? 'Giữ để đi tiếp' : 'Giữ Enter để đi tiếp')
+      if (s.kind === 'ask' ? asked < 0 : !talks && (beyond(motor.position.x,motor.position.z,wall.items) || close)) return next()
+      return
+    }
+    if (s.kind === 'out') { screen.dark(t/s.long); screen.offer(false) } else screen.skip(held/HELD,'Bỏ qua',touch ? '' : 'giữ Enter')
+    if (t >= s.long) next()
+  }
+  // No arms here, and no running; and while it is dark or a picture is on, nothing.
+  function read(input) {
+    if (!state.on) return
+    for (const key of ['jump','jumpDown','run','trigger','sights','nade','throw','knife','use','seat','heal','lean']) if (key in input) input[key] = 0
+    if (!state.free || list[k]?.kind === 'ask' && t < 1) for (const key of ['x','y','walk']) input[key] = 0
+  }
+  function reset() {
+    if (state.on) close()
+    age = -1
+    wall?.dispose()
+    wall = null
+    k = -1
+    list = []
+  }
+  return state
+}

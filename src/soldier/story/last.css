@@ -1,0 +1,5 @@
+/* The last passage (last.js): the wall by itself, no arms, no map, no words. */
+body.last-walk > :is(.ink-route,.ink-controls,.ink-radio,.rifle-aim,.rifle-rounds,.rifle-scope,.war,.gear,.gear-blind,.dash,.riddle) {visibility:hidden!important}
+.film.last .still {position:absolute;inset:11.5vh 0;overflow:hidden;opacity:0}
+.film.last .still canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.film.last .said {text-shadow:0 1px 3px #000,0 0 18px rgba(0,0,0,.8)}

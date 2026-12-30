@@ -59,12 +59,13 @@ export function toneOf(beat, chapter) {
    of them that are said. */
 export const bridgeTone = lines => lines.some(l => facts(l[2]).some(v => GONE.test(v))) ? 'sorrow' : 'walk'
 
-/* `s`: {film: the mood of the one that is on; lost: he is down for good; done:
+/* `s`: {film: the mood of the one that is on; hush: it is to be still; lost: he is down for good; done:
    the chapter is over; last: the tone it ended on; kind: of the beat; tone: of
    the beat; open: he has a riddle in his hands; hot: there is shooting; siege:
    there was, and more of the same fight is to come; near: someone of the enemy
    is about, or he is being looked for} */
 export function moodOf(s) {
+  if (s.hush) return null
   if (s.film) return s.film
   if (s.lost) return null
   // A chapter that ends on somebody in danger has no triumph.
@@ -103,6 +104,7 @@ export function createWatch(env) {
     }
     if (now && now.at !== at) { at = now.at; if (tone) last = tone; tone = now.done ? null : toneOf(beat,chapter) }
     s.film = env.film?.() ?? null
+    s.hush = !!env.hush?.()
     s.lost = battle.state === 'lost'
     s.done = now ? !!now.done : battle.state === 'won'
     s.last = last
