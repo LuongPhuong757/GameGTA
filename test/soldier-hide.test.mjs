@@ -162,11 +162,11 @@ test('he took too long over the rings: fewer of them open, and he is told so; it
   assert.deepEqual([d.beat.kind,d.beat.spots.map(o => o.door)],['hide',['vong-1','vong-3']])
   assert.match(d.beat.lines[0][1],/xóa chậm/)
 })
-test('for every way the dice and the ledger have it there is one such task, and none for him who paid', () => {
+test('for every way the dice and the ledger have it there is one such task, and fewer men in it for him who paid', () => {
   for (const book of ['read','lost',null]) for (const roll of [0,1]) for (const deal of ['real','fake','refused',null]) for (const cham of [false,true]) {
     const all = hides.filter(b => b.roll[1] === roll && met(b.when,{book,deal}) && (b.loud ? cham : !cham))
-    assert.equal(all.length,deal === 'real' ? 0 : 1)
-    if (all[0]) assert.deepEqual([all[0].size,!!all[0].flares,all[0].spots.length],[book === 'lost' ? 6 : 5,roll === 1,cham ? 2 : 4])
+    assert.equal(all.length,1)
+    assert.deepEqual([all[0].size,!!all[0].flares,all[0].spots.length],[deal === 'real' ? 4 : book === 'lost' ? 6 : 5,roll === 1,cham ? 2 : 4])
   }
   assert.ok(hides.every(b => b.save && !b.limit && !b.fail && !b.facts && !b.force && b.goal && /trốn/.test(b.goal)))
 })
@@ -209,11 +209,13 @@ test('what Khôi has kept: a task of its own with nobody about, three things in 
     }
     assert.equal(d.now.at,1)
     assert.ok(t > 24,t+'')
-    for (const want of [/Bốn mươi cái mũ/,/bốn mươi lính của tôi không về/,/Tôi tắt đèn bến để cứu họ/,/Có ai hỏi đâu/]) assert.equal(heard.filter(l => want.test(l)).length,1,want+'')
+    for (const want of [/Bốn mươi cái mũ/,/bốn mươi lính của tôi không về/,/Điện chỉ đủ một nơi/,/Có ai hỏi đâu/]) assert.equal(heard.filter(l => want.test(l)).length,1,want+'')
+    // What the rest hangs on comes last, whichever he looks at last.
+    assert.match(heard.at(-2)+heard.at(-1),/Có ai hỏi đâu/)
   }
   // Each of them said nowhere else in the chapter, and who pays not at all.
-  const all = nine.beats.flatMap(b => [...b.lines ?? [],...(b.spots ?? []).flatMap(s => s.lines ?? [])]).map(l => l[1] ?? '')
-  for (const want of [/bốn mươi lính của tôi không về/,/Tôi tắt đèn bến/,/Có ai hỏi đâu/]) assert.equal(all.filter(l => want.test(l)).length,1)
+  const all = nine.beats.flatMap(b => [...b.lines ?? [],...b.kind === 'wipe' ? b.last ?? [] : [],...(b.spots ?? []).flatMap(s => s.lines ?? [])]).map(l => l[1] ?? '')
+  for (const want of [/bốn mươi lính của tôi không về/,/Điện chỉ đủ một nơi/,/Có ai hỏi đâu/]) assert.equal(all.filter(l => want.test(l)).length,1)
   assert.ok(!all.some(l => /chỉ Hoàn Cầu nuôi/.test(l)))
 })
 test('nothing is laid any more in the street where he hides', () => {

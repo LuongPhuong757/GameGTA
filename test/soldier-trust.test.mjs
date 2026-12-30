@@ -167,7 +167,7 @@ test('chapter 10 over every mixture: trust, the last vote, the ending, the card 
     if (reach === 'far') assert.equal(r.all.match(/Cả nước (đang nghe|nghe thấy rồi)/g)?.length,1,n)
     assert.equal(/Hoàn Cầu đã nói dối/.test(r.all),air === 'hide' && !gone,n)
     assert.equal(/Tôi định đọc, dù anh bảo không/.test(r.all),air === 'all' && gone,n)
-    assert.equal(/Đừng nói gì cả/.test(r.all),gone,n)
+    assert.equal(/Đừng nói gì cả/.test(r.all),gone || f.brother === 'dead' && f.deal !== 'real',n)
     assert.equal(r.played.filter(b => b.kind === 'use').length,1,'she is freed once')
     const want = reach === 'near' ? 'witness' : against || air === 'all' ? 'truth' : 'heroes'
     assert.equal(r.facts.end,want,n)

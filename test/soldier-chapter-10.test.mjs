@@ -198,7 +198,7 @@ test('whatever was settled before, each way through is whole and of the length i
     assert.equal(count(b => b.stage),3)
     assert.equal(count(b => b.kind === 'boss'),facts.khoi === 'hurt' ? 2 : 3)
     assert.ok(count(b => b.limit) >= 3)
-    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /ai cãi được nữa/ : /Phải có người của chúng nói ra/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
+    assert.ok(beats[0].kind === 'talk' && (facts.proof >= ENOUGH ? /ai cãi được nữa/ : /Phải có người ra lệnh đứng ra nói/).test(beats[0].lines.at(-1)[1]) && !/\d/.test(beats[0].lines.map(l => l[1]).join()))
   }
 })
 test('Khôi: guarded hardly a round tells; hurt he stands less and never climbs', () => {
@@ -214,11 +214,16 @@ test('the last card names the ending, who comes home, who does not, and what it 
   const f = {end:'heroes',proof:5,signal:'strong',lam:'alive',brother:'dead',family:'saved',colonel:'kill',book:'lost'}, card = ending(f)
   assert.match(card.title,/^Kết cục 2\/4: /)
   assert.match(rowOf(f,'Về nhà'),/^Lâm, gia đình/)
-  assert.match(rowOf(f,'Không về nữa'),/^Em trai Vy, Khôi\.$/)
+  assert.match(rowOf(f,'Không về nữa'),/^Em trai Vy, hai ông bà già ở khu phố trống, Khôi\.$/)
   assert.equal(rowOf(f,'Vì sao'),'Bằng chứng 5/8, cần 5: hụt ở chương 1, 4. Sóng mạnh.')
   assert.equal(card.rows.at(-1).well,true)
   assert.deepEqual(ending({...f,proof:ENOUGH-1}).rows.at(-1).well,false)
   assert.equal(rowOf({end:'silence'},'Không về nữa'),'Lâm.')
+  // Whoever paid for what was done elsewhere is on it too.
+  for (const [facts,who] of [[{family:'saved'},/hai ông bà già/],[{boatmen:'saved'},/bà cụ bán cháo/],[{khoi:'free'},/bác tài/]]) {
+    assert.match(rowOf({end:'silence',...facts},'Không về nữa'),who)
+    assert.doesNotMatch(rowOf({end:'silence'},'Không về nữa'),who)
+  }
   assert.equal(ending({}),null)
   assert.ok(ten.ending === ending)
   // Each riddle lost is in it, by its chapter; and those it cost.
@@ -232,7 +237,7 @@ test('the last card names the ending, who comes home, who does not, and what it 
   assert.match(gone({folk:'lost',bus:'on'}),/bảy người/)
   // Never both at home and not.
   const all = {end:'truth',brother:'friend',family:'saved',barge:'saved',boatmen:'saved',bombs:'clear',engineer:'radio',folk:'saved',lam:'alive',proof:8,signal:'strong'}
-  assert.equal(rowOf(all,'Không về nữa'),'')
+  assert.equal(rowOf(all,'Không về nữa'),'Hai ông bà già ở khu phố trống, bà cụ bán cháo.','what the good ones cost')
   assert.ok(ending(all).rows.every(r => r.text.length < 260))
 })
 // What there is to be had, and what is left to one who gets riddles wrong.

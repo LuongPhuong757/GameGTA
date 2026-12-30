@@ -11,7 +11,7 @@
 // written; isle.js for the ground, quarters.js for the rooms.
 import {ADRIFT,BOATMAN,BOATS,BREAKS,BEACH,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,MAN,PIER,PORCH,PRISON_ROOMS,RUNOFF,RUNS,SEA,SIRENS,START,STATION,WATCH,WEST,WORKS} from './isle.js'
 import {Vector3} from 'three'
-import {HA,LAM} from './saga.js'
+import {COLD,HA,LAM,WARM} from './saga.js'
 import {createQuarters} from './quarters.js'
 import {createStealth} from './stealth.js'
 import {met} from './director.js'
@@ -30,10 +30,8 @@ const NGUYET = {id:'radio',when:HA,why:'Máy phát hỏng mấy cũng sửa đư
 const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',place:'tin',word:'Lưới điện cả thành phố là tôi vẽ. Con gái tôi đem khoe khắp lớp.',ate:'Chưa. Anh nói y như Lâm.'}
 // What he is told of them on the way over: by Vy, or, she having nothing to say
 // to him, by himself.
-const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
+const VOICE = [['Vy',WARM],['Cắt',COLD]]
 const OF_THEM = VOICE.flatMap(([who,when]) => [
-  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]],
-  [.12,[who,'Cô kỹ sư sóng từng trèo lên nóc đài giữa bão, buộc lại mỗi một sợi dây.',{...when,...HA}]],
   // Why they matter now.
   [.32,[who,'Có sổ mà không còn ai từng đo, chúng sẽ bảo sổ là ta tự viết.',when]]])
 // Someone on the enemy's wave, whom he knows by how he speaks.
@@ -122,7 +120,8 @@ export const five = {
       ['Vy','Tôi gọi Út ba lần, lần nào nó cũng tắt máy. Hai tốp canh trên bờ, tự anh lo.']]},
     // The six of chapter 3: gone, there is no one on the river to say who comes.
     {kind:'talk',when:{barge:'lost'},lines:[
-      ['Vy','Không còn ai ngoài sông báo tin cho ta. Trên bờ còn một tốp nữa, tôi mới thấy.']]},
+      ['Vy','Không còn ai ngoài sông báo tin cho ta. Trên bờ còn một tốp nữa, tôi mới thấy.',WARM],
+      ['Vy','Trên bờ thêm một tốp. Hết.',COLD]]},
     ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:[...OF_THEM,...DEEP],lines:[line,...more]})),
     {kind:'talk',when:{barge:'saved'},gift:{kind:'cover',id:'isle-barge'},lines:[
       ['Ông cụ lái đò','Sáu người trên sà lan giấu cho anh một thùng ngoài bãi. Tôi đếm hai lần.'],
@@ -130,9 +129,11 @@ export const five = {
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
     ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam, hạ toán gác cửa',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines]})),
     {kind:'wipe',save:true,quiet:'prison-clear',goal:'Quay ba còi báo lụt, lùa lính khỏi nhà giam',place:'coi',on:SIRENS[0].on,of:'còi',spots:SIRENS,time:7,sets:'sirens',wake:DOUBT,gift:{kind:'smoke',id:'isle-r'},force:{waves:1,size:2,shooters:2,skill:.86,roles:['rush']},lines:[
-      ['Vy','Khoan xông vào! Chúng nghe súng rồi, đang dí súng vào dân mà chờ anh.'],
-      ['Vy','Quanh đảo có ba còi báo lụt, quay tay. Lính nào qua đêm lụt cũng sợ tiếng đó.'],
-      ['Vy','Chúng đuổi cả thành phố bằng báo động giả. Giờ đến lượt chúng nghe.']],
+      ['Vy','Khoan xông vào! Chúng nghe súng rồi, đang dí súng vào dân mà chờ anh.',WARM],
+      ['Vy','Đừng vào. Chúng dí súng vào dân, chờ anh.',COLD],
+      ['Vy','Quanh đảo có ba còi báo lụt, quay tay. Lính nào qua đêm lụt cũng sợ tiếng đó.',WARM],
+      ['Vy','Quanh đảo có ba còi báo lụt. Quay cả ba. Lính sợ tiếng đó.',COLD],
+      ['Vy','Chúng đuổi cả thành phố bằng báo động giả. Giờ đến lượt chúng nghe.',WARM]],
       last:['Cắt','Cái cuối. Chạy đi, nước lên đấy.']},
     {kind:'go',save:true,goal:'Vào nhà giam gặp dân đảo',place:'captives',on:CAPTIVES,within:3.4,lines:[
       ['Vy','Trong đó hết lính rồi. Dân ở phòng góc phía tây.']]},
@@ -154,7 +155,7 @@ export const five = {
     {kind:'use',when:{bombs:'clear'},goal:'Trả cây bút chì cho bác ghi sổ',place:'man',on:DOORWAY,time:2,within:3,at:[
       [.1,['Bác ghi sổ','Bút chì của tôi đâu? Muộn bốn phút rồi, phải ghi bù.']],
       [.3,['Cắt','Đây. Còn nguyên.']],
-      [.5,['Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên lính. Thầy Khôi của anh ngồi đọc từng tên.']]],lines:[
+      [.5,['Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên lính. Có ông đại tá ngồi đọc từng tên.']]],lines:[
       ['Vy','Cả hai im rồi. Số liệu thật ở trạm đo còn nguyên, tối nay tôi đọc hết vào băng.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân đảo thoát ra bãi, hạ toán đuổi theo',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra rồi, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},

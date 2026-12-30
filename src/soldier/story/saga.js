@@ -83,6 +83,9 @@
 // A beat's or a line's `when` (director.js): the story in which Lâm lived to be
 // taken, and the one in which the player shot him.
 export const LAM = {held:['lam',null]}, HA = {held:'ha'}
+// How she speaks to him in 5 and 6: as ever, or, her brother being dead by his
+// hand, in as few words as will do.
+export const WARM = {brother:['friend','bound',null]}, COLD = {brother:'dead'}
 // How many pieces of evidence there are to be had, and how many it takes:
 // written on the card after every chapter (../status.js).
 export const MOST = 8, ENOUGH = 5

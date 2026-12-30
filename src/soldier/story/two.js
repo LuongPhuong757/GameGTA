@@ -106,8 +106,11 @@ export const two = {
       {id:'road',title:'Đường bộ',text:'Bạn đi cùng Lâm, và trong xe có thùng tên lửa cho bạn. Nhưng cả bến phía trước sẽ nghe thấy.'}]}),
 
     lam({kind:'fight',save:true,when:{route:'river'},goal:'Yểm trợ thuyền của Lâm',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:.8,roles:['bomber','rush','medic']},lines:[
-      ['Vy','Tôi đón Lâm rồi, thuyền đang ra. Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
+      // She has not been out of doors since the day she read it.
+      ['Vy','Tôi tự lái thuyền ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
+      ['Vy','Lâm lên thuyền rồi! Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
     lam({kind:'go',save:true,when:{route:'road'},limit:[195,230],least:60,goal:'Đưa Lâm đến quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
+      ['Vy','Tôi tự lái xe ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chúng đang chặn từng cây cầu, đi ngay!']]}),
     lam({kind:'fight',timed:true,when:{route:'road'},goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
       ['Vy','Chúng dựng chốt giữa quảng trường, có toán trưởng chỉ huy! Thùng đạn cạnh lều.']]}),
@@ -150,7 +153,7 @@ export const two = {
       ['Cắt','Tôi ra rồi.',{many:null}],['Cắt','Cả tổ ra rồi.',{many:'yes'}],
       ['Vy','Một mình.',{many:null}],['Vy','Không có Lâm.',{many:'yes'}],
       [null,'',null,{for:3}],
-      ['Vy','Đến Bến du thuyền đi. Anh nợ Lâm cuốn sổ đó.']]})
+      ['Vy','Đường tới chỗ cuốn sổ đi qua Bến du thuyền. Anh nợ Lâm cuốn đó.']]})
   ]
 }
 // Bound till he is cut loose; by the lever while it is worked; not there once

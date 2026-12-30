@@ -12,7 +12,7 @@
 // a box each; where the island's bombs went off the castle has been warned.
 // The safe is the one thing here that may be lost for good.
 import {BLOCK,BOOK,BREAKS,FLEES,LOCK,PASS,SAFE,SKIFF,SPAN,WORKS,YARD,castle,place} from './castle.js'
-import {HA,LAM} from './saga.js'
+import {COLD,HA,LAM,WARM} from './saga.js'
 import {scene} from './six-scene.js'
 
 const brother = 'Em trai Vy'
@@ -65,15 +65,16 @@ export const six = {
       ['Vy','Lệnh nào cũng gửi từ tòa lâu đài trên núi. Lâm cũng bị giam ở đó.',LAM],
       ['Vy','Lệnh nào cũng gửi từ tòa lâu đài trên núi. Hà cũng bị giam ở đó.',HA]]},
     {kind:'talk',when:{book:'lost'},lines:[
-      ['Cắt','Mất cuốn sổ rồi. Giờ chỉ còn Lâm nhớ trong đó viết gì.',LAM],
-      ['Vy','Chúng giam anh ấy trong tòa lâu đài trên núi. Lệnh nào cũng gửi từ đó.',LAM],
-      ['Cắt','Mất cuốn sổ rồi. Lâm thì không còn. Giờ chỉ còn Hà nhớ trong đó viết gì.',HA],
-      ['Vy','Chúng giam cô ấy trong tòa lâu đài trên núi. Lệnh nào cũng gửi từ đó.',HA]]},
+      ['Cắt','Tôi còn mỗi nửa cuốn sổ. Nửa cháy mất viết gì, giờ chỉ Lâm nhớ.',LAM],
+      ['Vy','Anh còn nửa cuốn nên chúng còn giữ Lâm sống, trong lâu đài. Lệnh nào cũng gửi từ đó.',LAM],
+      ['Cắt','Tôi còn mỗi nửa cuốn sổ. Lâm không còn, nửa cháy mất giờ chỉ Hà nhớ.',HA],
+      ['Vy','Anh còn nửa cuốn nên chúng còn giữ Hà sống, trong lâu đài. Lệnh nào cũng gửi từ đó.',HA]]},
     {kind:'talk',when:{bombs:'clear'},gift:{kind:'rocket',id:'six-b'},lines:[
       ['Người đánh cá','Anh Cắt! Cả đảo góp thùng này, có người ghi sổ đủ từng món. Cầm lên núi mà dùng.']]},
     // One clock for the block on the road and the rest of the way.
     {kind:'clear',save:true,limit:[165,195],captors:5,shields:1,sides:[[3850,101.2]],size:4,goal:'Phá chốt chặn trên đường lên núi',place:'chot',on:place(...BLOCK),gift:{kind:'grenade',id:'six'},lines:[
-      ['Vy','Chúng dựng chốt chặn đường lên núi, sắp có thêm quân! Lấy một chiếc xe, đến đó phá ngay!'],
+      ['Vy','Chúng dựng chốt chặn đường lên núi, sắp có thêm quân! Lấy một chiếc xe, đến đó phá ngay!',WARM],
+      ['Vy','Có chốt chặn đường lên núi. Lấy xe, đến đó phá.',COLD],
       ['Vy','Đường vòng qua ngọn núi nhọn, chốt ở ngay chân núi. Dọc đường có một toán phục sẵn.']]},
     {kind:'go',save:true,timed:45,goal:'Chạy tiếp lên làng trước khi viện binh tới',place:'village',on:place(4110,-216),within:20,lines:[
       ['Vy','Đường thông rồi. Làng ở ngay phía bắc!']],
@@ -197,7 +198,7 @@ export const six = {
     {kind:'talk',cut:true,rival:'laid',mood:'sorrow',place:'grave',on:BOOK,prop:'notebook',till:true,lines:[
       [null,'',null,{for:2.5}],
       ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.',{vac:'asked'}],
-      ['Cắt','Vạc nằm dưới chân cầu. Cận vệ của Khôi bắn từ sau lưng. Súng anh ấy còn chưa hạ.',{vac:'obeyed'}],
+      ['Cắt','Vạc nằm dưới chân cầu, bị bắn từ sau lưng. Xong việc thì Khôi xóa luôn cả anh ấy.',{vac:'obeyed'}],
       ['Cắt','Viên trúng Lâm cũng là của anh ấy.',{vac:'obeyed',...LAM}],
       ['Cắt','Viên trúng Hà cũng là của anh ấy.',{vac:'obeyed',...HA}]]},
     {kind:'use',save:true,rival:'laid',mood:'sorrow',goal:'Nhặt cuốn sổ của Vạc',place:'grave',prop:'notebook',till:true,time:3,within:2.6},
@@ -224,7 +225,7 @@ export const six = {
       ['Vy','Ông ta ngã, lính rối cả lên. Nhờ thế tôi đọc kịp hết tên người ký vào băng.',{court:'go'}],
       ['Vy','...Khoan, có người ngoài cửa.',{court:'go'}],
       ['Cắt','Ra bằng lối sau, Vy! Tôi xuống núi ngay.'],
-      ['Vy','Cắt, nếu tôi mất sóng...']]}
+      ['Vy','Cắt, nếu tôi mất sóng...',WARM],['Vy','Nếu tôi mất sóng... phong bì của Út...',COLD]]}
   ]
 }
 // Lâm, or Hà, sits till he is freed, and from the shot on; a boat takes him once the

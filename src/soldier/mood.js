@@ -16,7 +16,7 @@ const FOES = /^(Khôi|Giọng lạ|Lính)/, GONE = /^(dead|lost)$/, WELL = /^(sa
 export const APART = [
   [1,/ba người dân sắp bị chở/,'tense'],
   [2,/Thoát khỏi Venice/,'sorrow'],
-  [2,/Đến Bến du thuyền đi/,'sorrow'],
+  [2,/Đường tới chỗ cuốn sổ/,'sorrow'],
   [3,/Không ai gọi\. \.\.\.Nghe đây|Chúng bắt lại Lâm rồi/,'sorrow'],
   // The one with the rifle turns out to be somebody's brother.
   [4,/Đứng yên! Khoan\.\.\. là anh à/,'tender'],
