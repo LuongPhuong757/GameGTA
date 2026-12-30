@@ -96,7 +96,7 @@ export const ZONES = {
     // The lawn, on both sides of the lane from cover to cover.
     {name:'lawn',n:4,spots:[mine(foot(168,-11)),wire(foot(158,12),NS,5,1),bell(foot(146,-13),NS,5,-1),mine(foot(133,11)),wire(foot(122,-12),NS,5,1),mine(foot(112,13))],more:[flash(foot(148,9),NS,4,1),mine(foot(130,-8)),wire(foot(172,14),NS,5,1),mine(foot(140,18))]},
     {name:'feet',n:2,spots:[mine(foot(70,-14)),wire(foot(58,-12),NS,4,1),flash(foot(66,24),NS,4,1),mine(foot(54,31))]},
-    {name:'camp',n:2,spots:[wire(foot(2,-40),NS,4.5,1),mine([-537.47,1311.53,WALK]),bell(foot(-22,24),0,4.5,1)],more:[mine(foot(-18,-24)),wire([-556,1319,WALK],NS,2.7,-1)]},
+    {name:'camp',n:2,spots:[wire(foot(2,-40),NS,4.5,1),mine([-537.47,1311.53,WALK]),bell(foot(-22,24),0,4.5,1)],more:[mine(foot(-18,-24)),wire([-552.5,1319,WALK],NS,2.7,1)]},
     // Round the first platform, on the side where Vy is not yet to be seen.
     {name:'north-ring',n:2,roll:['cell',0],spots:[wire([-545,1252,LEVEL.one],NS,2.6,1),mine([-536.31,1247.29,LEVEL.one]),flash([-537.5,1252.4,LEVEL.one],0,2.6,-1)],more:[mine([-532.46,1264.56,LEVEL.one]),bell([-522,1257,LEVEL.one],NS,4,1)]},
     {name:'south-ring',n:2,roll:['cell',1],spots:[wire([-545,1301.4,LEVEL.one],NS,2.6,1),mine([-537,1307,LEVEL.one]),flash([-523,1297,LEVEL.one],0,2.7,1)],more:[mine([-529.29,1290.69,LEVEL.one]),bell([-532,1299,LEVEL.one],0,3,1)]}
