@@ -62,7 +62,18 @@
 // and `now.broken` which are done. Under a `limit` it is done over like any
 // other task, all of them. `last`: what is said once hands are on the last of
 // them. `of`: what they are called on the screen. `visit`: the men who come there by that clock (../patrol.js); once they
-// are down there is no hurry any more.
+// are down there is no hurry any more. A spot may have `lines` of its own, told
+// as someone begins with it. `lapse`: what is in `now.broken` ever after if the
+// time once ran out: it is done over all the same, but it is not forgotten.
+//
+// 'hide': `spots` [{id, door, on: [x, z, y], lines}, ...], doors to be knocked at,
+// one after another, while the men of `visit` go up and down before them
+// (../patrol.js, `legs`). `time` seconds within `within` metres of one, with
+// nobody after the squad, and it is open (`now.door`, the name of the door): who
+// stands in it is not seen (refuge.js). They are past it, and the next one is
+// due: that is where the fallen come back to. Seen, it is for the squad to shake
+// them off, and the doors are shut meanwhile (`now.hunted`); or to put them
+// down, which ends it, with `bell` in `now.broken`.
 //
 // No task is over in a moment (LEAST): a fight lasts so many seconds however
 // quickly its men fall, by further teams that come while it is younger
@@ -227,7 +238,7 @@ export const IDLE = 40
 export function createDirector(chapter, world, random = Math.random) {
   const {beats} = chapter
   // Everything there is to know, and all that is sent.
-  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,wait:PATIENCE,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null,meet:null})
+  const fresh = () => ({at:-1,clock:0,share:0,places:{},line:null,queue:[],told:0,save:null,done:false,time:0,falls:0,beaten:0,way:0,votes:{},revives:{},choice:null,sure:0,wait:PATIENCE,tally:null,broken:{},hands:{},fallen:[],kept:0,near:-1,limit:0,woke:0,idle:0,late:false,door:null,hunted:false,solved:null,stake:null,log:[],facts:{...world.saga?.()},run:draw(),riddle:null,twin:null,meet:null})
   // What the dice gave each group, and the seed of all the rest.
   function draw() {
     const most = {}, old = world.run?.()
@@ -305,6 +316,10 @@ export function createDirector(chapter, world, random = Math.random) {
     if (!b) { now.done = true; now.queue = []; now.line = null; return }
     if (b.stake) now.stake = now.at
     if (b.kind === 'wipe') { now.hands = {}; if (again) for (const s of b.spots) delete now.broken[s.id] }
+    // The doors that are behind him stay so.
+    if (b.kind === 'hide') now.hands = {}
+    now.door = null
+    now.hunted = false
     if (b.cut) { now.queue = []; now.line = null }
     // So many seconds for it, and for those after it that are `timed`.
     if (b.limit) {
@@ -422,7 +437,7 @@ export function createDirector(chapter, world, random = Math.random) {
     // is found for those who are due it stands still: that is not his doing.
     now.idle = b.kind === 'fight' && world.waiting?.() ? now.idle+dt : 0
     const early = now.idle > 0 && (now.idle < IDLE || world.stranded?.()) || now.riddle?.wait || now.meet
-    if (now.limit > 0 && !solved && !last && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); now.late = true; world.late?.(); return }
+    if (now.limit > 0 && !solved && !last && !early && (now.limit -= dt) <= 0) { now.limit = 0; if (b.fail) return failed(b,squad.length); if (b.lapse) now.broken[b.lapse] = 1; now.late = true; world.late?.(); return }
     if (b.place && !now.places[b.place]) {
       const found = world.pick(b,[lot(5),lot(6)])
       if (!found) return
@@ -461,11 +476,26 @@ export function createDirector(chapter, world, random = Math.random) {
       const by = b.within ?? 2.2, left = unwiped(b,now), n = b.spots.length
       // Both hands on the last of them, whoever's they are.
       if (b.last && left.length === 1 && now.hands[left[0].id] && !now.told) { now.told = 1; say(...b.last) }
-      for (const {id, on:[x,z]} of left) if (squad.some(p => !p.down && Math.hypot(p.x-x,p.z-z) < by) && (now.hands[id] = Math.min(1,(now.hands[id] ?? 0)+dt/b.time)) >= 1) { now.broken[id] = 1; delete now.hands[id] }
+      for (const {id, on:[x,z], lines} of left) if (squad.some(p => !p.down && Math.hypot(p.x-x,p.z-z) < by) && (id in now.hands || say(...lines ?? []),now.hands[id] = Math.min(1,(now.hands[id] ?? 0)+dt/b.time)) >= 1) { now.broken[id] = 1; delete now.hands[id] }
       now.share = 1-unwiped(b,now).length/n
       over = now.share >= 1 && quiet
       // The clock was theirs who were on their way there.
       if (now.share >= 1) now.limit = 0
+    }
+    else if (b.kind === 'hide') {
+      const s = unwiped(b,now)[0], down = !!world.cleared?.(b.visit.name)
+      now.hunted = world.hunted?.() ?? !(world.quiet?.() ?? true)
+      if (now.hunted) now.door = null
+      else if (s && !down) {
+        const {id,door,on:[x,z,y],lines} = s
+        if (!now.door && squad.some(p => !p.down && Math.hypot(p.x-x,p.z-z) < (b.within ?? 1.8)) && (now.hands[id] = Math.min(1,(now.hands[id] ?? 0)+dt/b.time)) >= 1) { now.door = door; delete now.hands[id]; say(...lines ?? []) }
+        // Whoever let them by without it is past it too. With nobody about, an open door will do.
+        const by = world.passed?.(b.visit.name)
+        if (by === undefined ? now.door : by === id) { now.broken[id] = 1; now.door = null; keep(now.at,{...world.spot(),position:[x,(y ?? -19.2)+.15,z]}) }
+      }
+      now.share = 1-unwiped(b,now).length/b.spots.length
+      if (down) { if (b.bell) now.broken[b.bell] = 1; now.queue = [] }
+      over = down || !s && quiet
     }
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.

@@ -88,7 +88,9 @@ test('what the riddles before came to is felt in chapter 8, with a line that say
   // The ledger.
   assert.ok(gifts(run({book:'read'})).includes('eight-k') && /mặc cả/.test(run({book:'read'}).all) && !gifts(run({})).includes('eight-k'))
   for (let seed = 1; seed < 9; seed++) {
-    const waves = facts => run(facts,seed).fights.findLast(b => b.roll?.[0] === 'out' && b.save).force.waves
+    // Those who come if he is heard; and one more of those who look for him before that.
+    const waves = facts => run(facts,seed).fights.findLast(b => b.loud === 'on-ao' && b.save).force.waves, men = facts => run(facts,seed).played.filter(b => b.visit?.legs).map(b => b.size)
+    assert.deepEqual([men({book:'lost'}),men({book:'read'}),men({})],[[6,6],[5,5],[5,5]])
     assert.equal(waves({book:'lost'}),waves({})+1)
     assert.equal(waves({book:'read'}),waves({}))
   }

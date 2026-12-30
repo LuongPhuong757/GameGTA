@@ -10,6 +10,7 @@ import {side} from './hunt.js'
 import {bearing,clear} from './top.js'
 import {standing} from './guide.js'
 import {SECOND,goalOf,mopping,unwiped} from './story/director.js'
+import {sheltered} from './story/refuge.js'
 import {afresh,evidence} from './story/saga.js'
 import {ROLES} from './roles.js'
 import './status.css'
@@ -337,6 +338,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   // How far the one is that he has his hands on; else how many are done.
   const wiping = (b, now, id) => { const n = now.hands?.[id], left = unwiped(b,now).length; return n ? Math.floor(n*100)+'%' : 'Còn '+left+' '+(b.of ?? 'cửa') }
+  // What to do at a door, or before the next; `in_`: he is in the one that is open.
+  const hiding = (b, now, in_) => { const [s,...more] = unwiped(b,now); return now.hunted ? 'Bị thấy rồi! Chạy khỏi tầm mắt chúng, hoặc hạ cả tốp' : in_ ? 'Đứng yên trong nhà, chờ chúng đi qua' : now.door ? 'Cửa mở rồi, vào mau' : !s ? ' ' : now.hands?.[s.id] ? 'Đang gõ cửa '+Math.floor(now.hands[s.id]*100)+'%' : more.length ? 'Gõ cửa có ánh đèn. Còn '+(more.length+1)+' nhà' : 'Gõ cửa có ánh đèn. Nhà cuối' }
   function tell(down) {
     const {now,beat} = story, dark = now.at <= 0 && !now.done ? Math.min(1,Math.max(0,(story.titled ? 0 : 5.2-now.time)/1.6)) : 0
     hide(veil,dark <= 0)
@@ -352,7 +355,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       text(wave.children[0],(left > 0 ? mins(left)+' · ' : '')+goal)
       const runs = beat.kind === 'chase' && guide?.quarry
       wave.classList.toggle('late',left > 0 && now.limit < 30 || !!runs && runs.late)
-      text(wave.children[1],now.meet ? 'Chờ đồng đội: '+now.meet.n+'/'+now.meet.of+' · '+now.meet.left+' giây' : over ? fight() : beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : runs ? runs.words()
+      text(wave.children[1],now.meet ? 'Chờ đồng đội: '+now.meet.n+'/'+now.meet.of+' · '+now.meet.left+' giây' : over ? fight() : beat.kind === 'use' ? Math.floor(now.share*100)+'%' : beat.kind === 'wipe' ? wiping(beat,now,guide?.goal?.id) : beat.kind === 'hide' ? hiding(beat,now,sheltered(now,beat,motor.position.x,motor.position.z)) : runs ? runs.words()
         : beat.open ? abroad() : beat.kind === 'post' || beat.kind === 'break' && beat.post ? siege(battle.camps.list.find(c => c.id === beat.post) ?? battle.camp)
         : beat.part && now.share < 1 ? now.note || beat.part+' '+beat.what.filter(id => !now.broken[id]).length+'/'+beat.what.length
         : beat.kind === 'fight' || beat.kind === 'hold' || (beat.kind === 'boss' || beat.kind === 'break' || beat.kind === 'solve') && beat.force ? fight() : beat.quiet && battle.guards?.words ? battle.guards.words() : now.note || ' ')

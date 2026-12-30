@@ -24,7 +24,7 @@ export const MOST = 8
 const BODIES = 20, EYE = 1.55, RATE = .13
 // How fast they go about it, against the player's own paces: with the rifle
 // up, on the way, and with a long way to go.
-const PACE = {ready:.66,walk:.74,run:.62}
+const PACE = {ready:.66,walk:.74,run:.62,trot:.68}
 // Crouched, how high his eyes and his rifle are; rounds in his magazine, and
 // how long he takes to change it.
 const MAG = 24, CHANGE = 2.7
@@ -241,7 +241,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     Object.assign(man,special.fresh(role,skill))
     if (!chief) man.tough *= forSquad('stand',many())
     Object.assign(man,{prey,on:true,dead:false,hp:(chief || 100)*foes.hardy*man.tough,chief:!!chief,lord:false,gone:0,first:true,way:null,spot:null,wait:any(0,.4),burst:0,next:0,seen:false,aware:0,lost:0,stuck:0,
-      flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,stung:false,bound:false,
+      flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,trot:false,stung:false,bound:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
       turn:null,halt:false,aim:false,safe:false,mail:null,rests:false,worth:1,led:false,mind:null,faces:null,sally:0,tied:0,stays:false,spare:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
@@ -592,11 +592,11 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (l > 1) { x /= l; z /= l }
     // Out of sight and far he runs; hit, he falters.
     const far = man.led ? !!man.hurry && !ready : !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || (man.home.chase || man.sally > 0) && !man.calm) && ((man.home ? flat : gap) > 26 || road || dash)
-    haste = man.led ? 1 : (man.flinch > 0 ? .3 : man.calm ? 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : man.role === 'heavy' ? .85 : 1)
+    haste = man.led ? 1 : (man.flinch > 0 ? .3 : man.calm ? man.trot ? PACE.trot : 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : man.role === 'heavy' ? .85 : 1)
     const s = Math.sin(man.yaw), c = Math.cos(man.yaw)
     // In a boat he is where his seat is (chase.js).
     if (man.aboard) man.aboard(man)
-    else march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:far,walk:man.calm},man.yaw)
+    else march.step(t,dt,{x:(x*c-z*s)*haste,y:(-x*s-z*c)*haste,run:far,walk:man.calm && !man.trot},man.yaw)
     figure.root.position.copy(p)
     figure.root.rotation.y = march.yaw
     figure.root.updateMatrixWorld(true)

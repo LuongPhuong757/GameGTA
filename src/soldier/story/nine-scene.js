@@ -21,7 +21,7 @@ import {posted} from './posted.js'
 import {shape} from './props.js'
 import {thing} from './traces.js'
 import {forceFor} from './director.js'
-import {BREAKS,DRAIN,FLOOR,HORNS,MEET,OUTPOSTS,WALL} from './headquarters.js'
+import {BREAKS,DRAIN,FLOOR,HORNS,KEPSAKES,MEET,OUTPOSTS,WALL} from './headquarters.js'
 
 // Who comes once the first team at the headquarters is down or its gate is
 // open; from how near that counts; and how far off the squad must be for a
@@ -51,7 +51,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
   const main = camps.list.find(c => c.id === 'h'), sites = new Map(camps.list.map(c => [c.id,camps.site(c)])), at = new T.Vector3(), to = new T.Vector3()
   const base = id => camps.list.find(c => c.id === id), depot = BREAKS.find(b => b.id === 'depot')
   const dish = antenna(ctx), glow = ctx.beacon?.value.w ?? 0, allies = kit && motor ? createAllies({ctx,kit,motor,crew,foes,battle,marks,far}) : null
-  const holes = hatches(ctx), rack = caps(ctx), paper = thing(ctx,'order'), seven = kit && motor ? createCrowd(ctx,SEVEN.map(({seed}) => ({seed,x:0,y:FLOOR,z:0,yaw:0}))) : null, carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
+  const holes = hatches(ctx), rack = caps(ctx), paper = thing(ctx,'order'), kept = KEPSAKES.map(({kind,at:[x,z,y],yaw}) => { const m = thing(ctx,kind); m.position.set(x,y,z); m.rotation.y = yaw; return m }), seven = kit && motor ? createCrowd(ctx,SEVEN.map(({seed}) => ({seed,x:0,y:FLOOR,z:0,yaw:0}))) : null, carrier = kit && motor && loot ? createCarrier({ctx,motor,foes,battle,loot,ground,say}) : null, lights = lampsOf(ctx)
   paper.position.set(WALL.x+3.95,WALL.y+1.35,WALL.z-.03)
   let blown = null, light = 1, lit = -1, yards = -1, first = true, clock = 0, shells = [], next = 0, passed = false, opened = -1, seen = null, honk = 0, open = false
   // Whether what a quarter is there for is done with, though its guards may live.
@@ -175,6 +175,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     open = facts.safe === 'open'
     clock += dt
     rack(ctx.camera?.position)
+    for (const m of kept) m.visible = !!ctx.camera && Math.hypot(ctx.camera.position.x-m.position.x,ctx.camera.position.z-m.position.z) < 110
     // Where she is, on the wall beside them till somebody has run off with it.
     paper.visible = !!ctx.camera && Math.hypot(ctx.camera.position.x-WALL.x,ctx.camera.position.z-WALL.z) < 110 && !(now.run?.rolls?.end === 1 && facts.order)
     company(dt,now,story)

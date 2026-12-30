@@ -1,7 +1,8 @@
 // What chapter 8 has besides its fights: Khôi at the crossing, come to deal
 // himself, with Vy beside him, whom he leads away again; and his headquarters given up by its guards once they have been
 // drawn off, or called away (eight.js, `deal`); and Nhạn before the station
-// (nhan.js, rival.js); and a knock at the last of the doors by the park. `marks`: with the orders out of
+// (nhan.js, rival.js); and a knock at the last of the doors by the park, and at
+// each of those he asks to be let in by. `marks`: with the orders out of
 // his safe (chapter 6) those who stand guard are on the maps before they are seen.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
@@ -31,16 +32,18 @@ export function scene(env) {
     actor.distance = (actor.x-ctx.camera.position.x)**2+(actor.z-ctx.camera.position.z)**2
     if (vy.ready) vy.draw(clock)
   }
-  // Twice, as he puts his hand to the last of them (dark.js, RINGS).
+  // Twice, as he puts his hand to the last of them (dark.js, RINGS); three
+  // times where he wants to be let in.
   let knocks = 0, next = 0
   function rap(dt, now, b) {
-    if (b?.kind !== 'wipe' || !now.told) { knocks = 0; next = 0; return }
-    if (knocks > 1 || (next -= dt) > 0) return
+    const in_ = b?.kind === 'hide'
+    if (in_ ? now.door || now.hunted || !Object.keys(now.hands ?? {}).length : b?.kind !== 'wipe' || !now.told) { knocks = 0; next = 0; return }
+    if (knocks > (in_ ? 2 : 1) || (next -= dt) > 0) return
     const id = b.spots.map(s => s.id).find(id => now.hands?.[id]) ?? null, s = b.spots.find(s => s.id === id)
     if (!s) return
     eye.set(s.on[0]+1.2,s.on[2]+1.5,s.on[1])
     far?.('knock',eye,eye.distanceTo(ctx.camera.position))
-    knocks++; next = .42
+    knocks++; next = in_ ? .55 : .42
   }
   function look(dt, now, story) {
     const b = story.beat

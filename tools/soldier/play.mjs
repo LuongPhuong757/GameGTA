@@ -76,6 +76,8 @@ if (import.meta.main) {
     // Right where a guard is to stand he would keep him from coming.
     else if (p && b?.kind === 'clear' && !b.indoors && now.clock > 6 && now.clock%8 > 4) motor.reset(motor.position.clone().set(p.x+4,p.y+.15,p.z+4),s.lens.yaw)
     else if (b?.kind === 'wipe') { const s_ = b.spots.find(o => !now.broken[o.id]); if (s_) go(s_.on[0],s_.on[2],s_.on[1]) }
+    // At the door whose turn it is, till they are by.
+    else if (b?.kind === 'hide') { const s_ = b.spots.find(o => !now.broken[o.id]); if (s_) go(s_.on[0],s_.on[2],s_.on[1]) }
     else if (p && !(b.kind === 'break')) { if (Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 2.2 || Math.abs(motor.position.y-p.y) > 5) { s.drive.on && s.drive.leave?.(); motor.reset(motor.position.clone().set(p.x,p.y+.15,p.z),s.lens.yaw) } }
     else if (p && Math.hypot(motor.position.x-p.x,motor.position.z-p.z) > 26) motor.reset(motor.position.clone().set(p.x+9,p.y+.15,p.z+9),s.lens.yaw)
     if (b?.kind === 'post') { const all = s.camps.list.filter(c => [b.post].flat().includes(c.id)), c = all.find(c => c.owner === 'foe') ?? all[0]; if (Math.hypot(motor.position.x-c.x,motor.position.z-c.z) > 30) motor.reset(motor.position.clone().set(c.x,motor.position.y+.2,c.z),s.lens.yaw); if (now.clock > 4) Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true}) }
@@ -97,7 +99,8 @@ if (import.meta.main) {
     if (w && typeof __m.shoot === 'number' && now.at >= __m.shoot && now.clock > 1.5 && s.ward.stage !== 'down') { const y = w.y+(__m.head ? s.ward.tall-.1 : s.ward.tall*.5), v = motor.position.clone(); s.marks.shot(v.clone().set(w.x-3,y,w.z),v.clone().set(w.x+2,y,w.z)) }
     if (b?.kind === 'boss' && now.clock > 3) s.scene?.boss && (s.scene.boss.share = 1)
     // Those in the rooms of a house (story/quarters.js) once he is to go there.
-    if (now.clock > 2) fell(foes.men.find(m => m.on && !m.dead && !m.safe && (!m.home?.lends || rooms && b.what.some(id => m.home.id === 'room-'+id))))
+    // Those who go by the doors are to be hidden from, unless he is `--loud`.
+    if (now.clock > 2 && (!b?.visit?.legs || __m.loud)) fell(foes.men.find(m => m.on && !m.dead && !m.safe && (!m.home?.lends || rooms && b.what.some(id => m.home.id === 'room-'+id))))
   })
   // `--fail`: the time of these tasks, or of all that have a clock, runs out, and who is chased gets away.
   if (fail) await ev(f => { __m.fail = f === 'all' ? 'all' : f.split(',').map(Number) },fail)
