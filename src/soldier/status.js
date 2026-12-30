@@ -103,7 +103,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   const cast = k => { const o = story?.beat?.options?.[k]; if (o && !vote.hidden) (squad ? squad.vote(o.id) : story.vote(0,o.id)) }
   function ask() {
-    const {options} = story.beat ?? {}, show = !!options && !story.now.line
+    const {options} = story.beat ?? {}, show = !!options && !story.now.line && battle.state !== 'lost'
     if (!show && !vote.hidden) counted()
     hide(vote,!show)
     if (!show) return
