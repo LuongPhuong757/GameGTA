@@ -124,11 +124,12 @@ NOISES = [
     dict(at='16b$-.03',over=True,is_='tieng',of='made:rifle',long=1.1,peak=0.,side=-.1,far=0.,fade=(0,.75),what='MỘT phát súng, trên nhát cắt sang đen'),
     dict(at='16c+.02',to='17-.35',over=True,is_='tieng',of='made:ringing',lufs=-29.,fade=(.03,.5),swell=[(0,0),(.9,-3),(2.1,-15),(3.1,-34)],what='ù tai, tắt dần'),
     dict(at='16c+2.1',over=True,is_='tieng',of='made:laid_metal',peak=-25.,side=.3,far=.05,in_='street',room=.05,what='kim loại đặt xuống mặt đường, một lần'),
-    # 18
-    dict(at='18+.7',is_='tieng',of='made:breath',peak=-20.,side=0.,far=0.,in_='room',what='hít vào: tỉnh'),
-    dict(at='18+1.9',is_='tieng',of='cloth2',peak=-28.,side=.1,far=.02,in_='room',what='cựa mình'),
-    dict(at='18+0',to='18$+.6',is_='noi',of='made:drips each=.8',lufs=-46.,far=.5,in_='room',fade=(.8,.6),what='nước nhỏ, trong một căn phòng'),
-    dict(at='18+0',to='18$+.6',is_='noi',of='made:hush',lufs=-50.,fade=(1.,.6),what='căn phòng')]
+    # 18 the empty street, a wet white morning: what the first chapter begins with. No room.
+    dict(at='18+0',to='18$+.6',is_='noi',of='wind-roof',from_=6.,lufs=-39.,hi=1700,far=.15,in_='street',fade=(.9,.6),what='gió sớm trong phố trống'),
+    dict(at='18+0',to='18$+.6',is_='noi',of='made:drips each=1.1',lufs=-46.,side=.35,far=.4,in_='street',fade=(.8,.6),what='nước từ mái hiên nhỏ xuống mặt đường'),
+    dict(at='18+.5',to='18$+.6',is_='noi',of='bird',from_=9.,lufs=-49.,lo=1500,far=.7,side=-.5,in_='street',fade=(.8,.6),what='một con chim, xa'),
+    dict(at='18+.7',is_='tieng',of='made:breath',peak=-20.,side=0.,far=0.,what='hít vào: tỉnh'),
+    dict(at='18+1.9',is_='tieng',of='cloth2',peak=-28.,side=.1,far=.02,what='cựa mình trên mặt đường')]
 
 # Where everything else holds its breath: from, to, and how far the noises go down (dB); music goes altogether.
 STILL = [('16b$-1.0','16b$+0',-26.)]
