@@ -11,7 +11,7 @@
 // Of what was settled before: those of the barge and those of the island bring
 // a box each; where the island's bombs went off the castle has been warned.
 // The safe is the one thing here that may be lost for good.
-import {BLOCK,BREAKS,FLEES,LOCK,PASS,SAFE,SPAN,WORKS,YARD,castle,place} from './castle.js'
+import {BLOCK,BOOK,BREAKS,FLEES,LOCK,PASS,SAFE,SPAN,WORKS,YARD,castle,place} from './castle.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './six-scene.js'
 
@@ -189,18 +189,24 @@ export const six = {
       ['Lâm','Tôi lên thuyền rồi. Cà phê ở đây ngon quá, tôi uống không quen. Đi đi, Cắt.',LAM],
       ['Hà','Tôi lên thuyền rồi. Chuyện của Lâm... tôi chưa tha cho anh. Nhưng cảm ơn anh.',HA]]},
 
-    // Vạc, at the foot of the bridge.
-    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'asked'},lines:[
+    // Vạc, at the foot of the bridge, and what he wrote down: it is picked up
+    // and read there, whichever way he went.
+    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',place:'grave',on:BOOK,prop:'notebook',till:true,lines:[
       [null,'',null,{for:2.5}],
-      ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.'],
-      ['Cắt','Sổ của anh ấy, phát nào cũng ghi: cự ly, gió, giờ.'],
-      ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"'],
-      [null,'',null,{for:4}]]},
-    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',when:{vac:'obeyed'},lines:[
-      [null,'',null,{for:2.5}],
-      ['Cắt','Vạc nằm dưới chân cầu. Một phát từ sau lưng, súng còn chưa hạ.'],
-      ['Cắt','Sổ của anh ấy, dòng cuối: "Sáu mươi mét. Gió lặng. Theo lệnh."'],
-      [null,'',null,{for:4}]]},
+      ['Cắt','Vạc nằm dưới chân cầu, hết đạn. Anh ấy giữ đường cho mình.',{vac:'asked'}],
+      ['Cắt','Vạc nằm dưới chân cầu. Một phát từ sau lưng, súng còn chưa hạ.',{vac:'obeyed'}]]},
+    {kind:'use',save:true,rival:'laid',mood:'sorrow',goal:'Nhặt cuốn sổ của Vạc',place:'grave',prop:'notebook',till:true,time:3,within:2.6},
+    {kind:'talk',cut:true,rival:'laid',mood:'sorrow',lines:[
+      ['Cắt','Sổ của anh ấy, phát nào cũng ghi: cự ly, gió, giờ.',{vac:'asked'}],
+      ['Cắt','Cả cuốn chỉ có một phát ghi chữ trượt. Đêm chúng chặn xe tôi.',{many:null}],
+      ['Cắt','Cả cuốn chỉ có một đêm toàn chữ trượt. Đêm chúng chặn xe tổ mình.',{many:'yes'}],
+      ['Cắt','"Ba mươi mét. Gió lặng. Trượt. Để lại súng lục."'],
+      [null,'',null,{for:3}],
+      ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"',{vac:'asked'}],
+      ['Cắt','Sổ của anh ấy, dòng cuối: "Sáu mươi mét. Gió lặng. Theo lệnh."',{vac:'obeyed'}],
+      [null,'',null,{for:4}],
+      ['Cắt','Sáng nay, trước phát nào anh ấy cũng đọc to cho tôi nghe.'],
+      [null,'',null,{for:2}]]},
     {kind:'talk',rival:'laid',lines:[
       ['Vy','Khôi nói cần anh ở đó càng lâu càng tốt. Để làm gì?',{court:'stay'}],
       ['Cắt','Để tôi không ở chỗ khác. Vy, cô đang ở đâu?',{court:'stay'}],

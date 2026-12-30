@@ -50,6 +50,8 @@ export const VILLAGE = [...LEFT.map(z => balcony(z,-1)),...RIGHT.map(z => balcon
 // way he leaves; and where he is found in the end, at the foot of the bridge.
 export const VAC = {first:[4110,-372,-19.07],exit:[4110,-452],grave:[4278.6,-429.2,-19.2],perches:VILLAGE,
   covers:[[4112.2,-279],[4106.7,-292],[4112.5,-305],[4106,-370],[4117.6,-367],[4102,-378],[4113,-380],[4125,-373]]}
+// His notebook, by his hand.
+export const BOOK = [4277.6,-428.3,-19.2]
 // Over the water, against whoever comes to the bridge: on its roof, where he
 // lies down behind the ridge, and on the arm of a pylon of the cable cars,
 // where its mast hides him.

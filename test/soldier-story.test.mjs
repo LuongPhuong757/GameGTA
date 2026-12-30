@@ -6,7 +6,7 @@ import {one} from '../src/soldier/story/one.js'
 import {chapters,chapterOf} from '../src/soldier/story/chapters.js'
 import {SITES,out,stations} from '../src/soldier/posts.js'
 import {CAMP as BASE,WORKS as YARDS,HILLS as LAWN,STANDS,TOWER as FOOT} from '../src/soldier/story/eiffel.js'
-import {createBoss,wear,PARTS,ROUND,BLAST} from '../src/soldier/story/boss.js'
+import {createBoss,wear,PARTS,ROUND,BLAST,STILL} from '../src/soldier/story/boss.js'
 import {eiffel,TOWER} from '../src/island/sights/eiffel.js'
 import {createSpots} from '../src/soldier/story/spots.js'
 import {WORKS,HILLS} from '../src/soldier/story/venice.js'
@@ -421,6 +421,30 @@ test('spared he goes; hurt in chapter 6 he has two parts and gives way sooner', 
   free.scene.man.way = null
   free.tick(60*4)
   assert.ok(!free.scene.man.on && !free.scene.man.dead)
+})
+test('turn 2: he stands open for a moment, once, on his tower or lame', () => {
+  for (const [phase,facts] of [[2,{}],[3,{khoi:'hurt'}]]) {
+    const {scene,now,story,men,tick} = duel(facts), {man} = scene, idle = () => man.calm && man.halt && !man.aim && man.mark === 0
+    now.broken = {}; now.at = phase-1; story.beat = {kind:'boss',phase}
+    tick(30)
+    man.mark = .8; man.aim = true
+    now.broken.missed = 1
+    tick(2)
+    assert.ok(idle(),'at once')
+    tick((STILL-.2)*60)
+    assert.ok(idle() && !scene.warned,'and no ring on the ground meanwhile')
+    tick(30)
+    assert.ok(!man.halt && man.turn === null,'then he goes on')
+    // Not again for the same squad, whether it falls or not.
+    scene.reset(); tick(5)
+    assert.ok(man.on && !man.halt)
+    // Another run has it again.
+    scene.reset(); now.broken = {}; tick(5)
+    now.broken.missed = 1; tick(2)
+    assert.ok(idle())
+    // A step of him gone ends it.
+    if (phase === 2) { for (let k = 0; k < 9; k++) { man.hp -= 60; tick() } assert.ok(!man.halt) }
+  }
 })
 test('his grenades are told of well before they go off, and he begins a part anew once the player falls', () => {
   const {scene,now,story,log,tick} = duel()

@@ -27,11 +27,12 @@ const SQUARE = [{id:'',radio:null,patrol:1},{id:'-h',radio:'heard',patrol:0},{id
 const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Coi chừng có phục kích bên đường.',{radio:'lost'}]
 // On the drive, while no one is after him.
 const DRIVE = [
-  [.08,['Cắt','Hôm khiêng thầy đi, đường lầy. Vậy mà bốn đứa chúng tôi cứ đi băng băng.']],
+  [.08,['Cắt','Hôm khiêng thầy đi, đường lầy. Vậy mà cả tổ cứ đi băng băng.']],
   [.22,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
   [.36,['Cắt','Có người cứ bẻ đôi ổ bánh mì là đưa tôi nửa to. Ăn như hai người mà vẫn thế.']],
   [.5,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi nhỏ tôi cõng Út leo chừng này, nó sợ thang máy.']],
-  [.68,['Cắt','Người ngồi cạnh tôi tám năm thì đọc gió bằng miệng. Đọc đủ từng mét rồi mới bóp cò.']]]
+  [.68,['Cắt','Người ngồi cạnh tôi tám năm thì đọc gió bằng miệng. Đọc đủ từng mét rồi mới bóp cò.']],
+  [.7,['Cắt','Tám năm, tôi chưa thấy anh ấy trượt lần nào.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
 // director.js).
 const RETURN = {goal:'Hạ tốp tuần quay lại quảng trường',force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[

@@ -30,6 +30,9 @@ export const ROUND = 62, BLAST = 210
 export const WARN = 1.2
 const HP = 1000
 const BLIND = 7, STREET = -19.2
+// How long he stands there, his gun down, at what he is told of Vạc (ten.js):
+// once in a run, and not again for those who fall and come back.
+export const STILL = 4
 const RUSH = [5.5,8], THROW = [6.5,9]
 const any = ([a,b]) => a+(b-a)*Math.random()
 
@@ -47,7 +50,7 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
   const boss = {name:NAME,on:false,phase:0,share:0,left:0,parts:PARTS.length,guards:0}
   // `part`: which of PARTS it is, whatever number it has in the row; `knelt`:
   // '' while he fights, then 'down', and what became of him.
-  let beat = -1, part = 0, perch = 0, rush = 0, dash = 0, next = 0, warn = 0, over = false, tick = 0, blind = 0, hurt = false, whole = 1, knelt = '', gone = 0, limp = 0, guards = []
+  let beat = -1, part = 0, perch = 0, rush = 0, dash = 0, next = 0, warn = 0, over = false, tick = 0, blind = 0, hurt = false, whole = 1, knelt = '', gone = 0, limp = 0, still = 0, told = false, guards = []
   const a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3()
 
   const nade = createIncoming(ctx,{name:'Khôi grenade',trace:(o,way,most) => rifle.trace(o,way,most),burst:at => (wrecks.burst ?? wrecks.blast)(at,SIZE.grenade,3)}), {target} = nade
@@ -115,7 +118,8 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
     over = false
     rush = any(RUSH)
     next = 5
-    warn = dash = 0
+    warn = dash = still = 0
+    told = !!story.now.broken?.missed
     perch = 0
     if (which === 2) return climb()
     const from = which === 1 ? first : last, spot = [from,...perches].filter(s => away(s) > 12)[0] ?? from
@@ -128,6 +132,7 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
     stand(free ? [free[0]+.5,free[1]+.5,spot[2]] : spot,skill)
   }
   function leave() {
+    if (still > 0) wakes()
     smoke(man.march.position)
     foes.dismiss(man)
   }
@@ -167,7 +172,7 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
     boss.on = false
     knelt = ''
     man.arms.slow = 1
-    warn = 0
+    warn = still = 0
     nade.off()
   }
 
@@ -210,6 +215,8 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
       far('pin',man.march.position,8)
     }
   }
+  // He has himself in hand again.
+  function wakes() { still = 0; Object.assign(man,{calm:false,halt:false,turn:null,next:.9}); next = Math.max(next,2.5) }
   // As he makes off he drops a gun: the marksman's, then the great one.
   const left = phase => spoil(phase === 2 ? 'awm' : 'minigun')
   const flight = dt => nade.step(dt,warn > 0 ? 1-warn/WARN : null)
@@ -267,6 +274,13 @@ export function createBoss({ctx, kit, motor, player, ground, foes, battle, wreck
       nade.off()
       smoke(man.march.position)
       kneel()
+      return
+    }
+    if (!told && now.broken?.missed) { told = true; still = STILL; warn = dash = 0; tell('Khôi đứng sững lại','Nòng súng hạ xuống rồi') }
+    if (still > 0) {
+      // Upright, his red line out: an opening, till he has himself in hand again.
+      if ((still -= dt) <= 0) return wakes()
+      Object.assign(man,{calm:true,halt:true,aim:false,way:null,spot:null,burst:0,mark:0,turn:man.yaw,next:.6})
       return
     }
     if (part === 3) alone(dt)
