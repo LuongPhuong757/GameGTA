@@ -239,10 +239,27 @@ def drum(where, turn, yellow, dark, label):
     for i in range(n+1): a = math.radians(turn-90)+half*(i/n*2-1); V += [((r+.0016)*math.cos(a),(r+.0016)*math.sin(a),.325),((r+.0016)*math.cos(a),(r+.0016)*math.sin(a),.575)]; U += [(i/n,0),(i/n,1)]
     for i in range(n): T += [(2*i,2*i+2,2*i+3),(2*i,2*i+3,2*i+1)]
     m = Net('label'); t = m.add('TexImage',image=label); m.tell(color=t.outputs[0],rough=.6); o = mesh('label',V,T,uv=U,mat=m.m); o.location = where; o.data.polygons.foreach_set('use_smooth',np.ones(len(T),bool))
+def briquette(where, mat, dark, r=.066, h=.082, tilt=None):
+    """Pressed coal with its nineteen holes, burnt out or fresh."""
+    o = lathe('briquette',[(0,0),(r-.003,0),(r,.003),(r,h-.004),(r-.004,h),(0,h)],where,mat,56); foot = bpy.data.objects.new('coal',None); link(foot); foot.location = where
+    for k,(ring,n) in enumerate(((0.,1),(.022,6),(.045,12))):
+        for i in range(n): a = 2*math.pi*(i+.25*k)/n; q = lathe('hole',[(0,h+.0006),(.0058,h+.0006)],(ring*math.cos(a),ring*math.sin(a),0),dark,16); q.parent = foot
+    o.location = (0,0,0); o.parent = foot
+    if tilt: foot.rotation_euler = tilt
+def coal_stove(where, turn=0.):
+    """A Vietnamese one: a pail of sheet iron lined with clay, a mouth for the air low in its side, a wire to carry it by.
+    It is out: what lies in it is ash white."""
+    x, y, z = where; iron = stuff('stove iron','rusty_metal_02',.5,(.20,.17,.15,1),bump=.0015,keep=.35,stain=.5,rough=.55); clay = stuff('stove clay','plastered_wall_03',.4,(.42,.27,.18,1),bump=.003,keep=.15,stain=.4,rough=.95); dark = hard('stove dark',(.004,.004,.004,1),.9); wire = metal('stove wire',(.30,.28,.26,1),.45)
+    lathe('pail',[(.098,0),(.103,.004),(.112,.10),(.114,.104),(.114,.110),(.113,.114),(.124,.250),(.128,.254),(.128,.260),(.123,.262)],where,iron,72); lathe('lining',[(.123,.258),(.119,.268),(.092,.268),(.080,.258),(.074,.10),(0,.10)],where,clay,72)
+    for a in (90,210,330): b = math.radians(a+turn); lathe('knob',[(0,.0),(.014,.0),(.012,.020),(.007,.025),(0,.026)],(x+.105*math.cos(b),y+.105*math.sin(b),z+.264),clay,20)
+    ash = stuff('coal ash','plastered_wall_03',.25,(.60,.52,.46,1),bump=.004,keep=.1,stain=.35,rough=.98); coal = stuff('coal','plastered_wall_03',.25,(.022,.021,.021,1),bump=.004,keep=.05,rough=.75); briquette((x,y,z+.196),ash,dark)
+    q = math.radians(turn-90); d = Vector((math.cos(q),math.sin(q),0)); u = Vector((-d.y,d.x,0)); c = Vector(where)+d*.1075+Vector((0,0,.030)); box('mouth',(.066,.012,.042),c,dark,turn,bevel=.004); box('hatch',(.070,.004,.046),c+u*.062+d*.012,iron,turn+38,bevel=.002); box('ash',(.085,.060,.006),c+d*.040-Vector((0,0,.030)),ash,turn+6,bevel=.003)
+    tube('bail',[Vector(where)+u*.128*math.cos(t)+d*(.128*math.sin(t)*.96)+Vector((0,0,.244-.050*math.sin(t))) for t in np.linspace(0,math.pi,14)],.0026,wire)
+    briquette((x+.215,y+.03,z),coal,dark); briquette((x+.222,y+.022,z+.083),coal,dark)
 @scene
 def door():
     """An old couple's room, from within: before the window stand the firm's drums; every gap of door and window is
-    stuck over; two cups, two pairs of slippers; the lamp burns down. The second light is that lamp."""
+    stuck over; two cups, two pairs of slippers, and in the corner the coal stove they lit, gone out; the lamp burns down. The second light is that lamp."""
     H = home_stuffs(); cam = eye((-.10,-1.95,1.36),(.17,1.0,.895),24,focus=(.35,1.35,1.0),stop=5.0); Y = 1.70
     paperw = stuff('old wall','floral_jacquard',.95,(.40,.365,.25,1),bump=.0006,keep=.15,stain=.42,rough=.8); D, W = (.62,1.48,0,2.06), (-1.12,-.02,.92,1.92)
     wall(-2.6,2.5,Y,paperw,[W,D]); oak = stuff('dark paint','painted_plaster_wall',1.4,(.105,.060,.036,1),bump=.0014,keep=.15,stain=.4,rough=.40); casing(*D,Y,oak); casing(*W,Y,oak,sill=True); slab((.16,6,2.75),(-2.35,-.4,0),paperw); slab((.16,6,2.75),(2.25,-.4,0),paperw); slab((7,7,.04),(0,-.9,-.04),H.floor); slab((7,7,.05),(0,-.9,2.75),stuff('ceiling','plastered_wall_03',2.4,(.30,.29,.26,1),bump=.002)); slab((2.2,.018,.13),(-1.2,Y-.009,0),oak,.003); slab((.72,.018,.13),(1.94,Y-.009,0),oak,.003)
@@ -272,6 +289,7 @@ def door():
     thing('Rockingchair_01',(1.62,.62,0),-128,.92); bl = cloth('blanket',.52,.44,(1.60,.64,.47),40,stuff('blanket','wool_boucle' if os.path.exists(PH+'/wool_boucle') else 'knitted_fleece',.25,(.30,.12,.10,1),bump=.004,keep=.1,rough=.95),high=.03)
     cane = hard('cane',(.10,.045,.018,1),.3,.4); tube('cane',[(1.66,Y-.03,.90),(1.665,Y-.05,.935),(1.69,Y-.065,.955),(1.725,Y-.07,.945),(1.74,Y-.075,.91),(1.745,Y-.09,.80),(1.755,Y-.15,.40),(1.77,Y-.21,.0)],.0105,cane)
     thing('wall_clock',(1.92,Y-.025,1.42),0,tall=.26)
+    coal_stove((-1.50,1.02,0),12)
     # Outside: the drums under a street lamp, and what is let out of nothing.
     ye = stuff('drum yellow','painted_plaster_wall',1.6,(.62,.36,.030,1),bump=.001,keep=.05,stain=.4,rough=.42); dk = hard('drum dark',(.03,.03,.03,1),.4); lab = said('nhan-thung'); street(Y+.16)
     for x,y,z,t in ((-.92,2.62,0,8),(-.30,2.55,0,-10),(.36,2.75,0,0),(-.88,2.62,.90,-6),(-.28,2.56,.90,9),(-1.6,2.9,0,15)): drum((x,y,z-.02),t,ye,dk,lab)
