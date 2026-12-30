@@ -65,11 +65,11 @@ function street(beat, {many = 1, dark = 1, bodies = 8, at = {x:HEAD[0],z:HEAD[1]
 
 test('from door to door while they go by: unseen, alone or five together, in about a minute and a half, and no more men than there were', () => {
   for (const beat of [of(0),of(0,true),of(1),of(1,true)]) for (const many of [1,5]) {
-    const s = street(beat,{many}), kept = new Set()
+    const s = street(beat,{many,at:many > 1 ? {x:HEAD[0]-10,z:HEAD[1]+9} : undefined}), kept = new Set()
     let t = 0
     for (; t < 200 && s.d.beat.kind === 'hide'; t += DT) { s.list.forEach(s.sneak); s.step(); kept.add(s.d.now.save?.spot.position[2]); assert.ok(!s.patrols.engaged,'seen at '+t.toFixed(0)) }
     assert.equal(s.d.now.at,1,'done')
-    assert.ok(t > beat.spots.length*12 && t < beat.spots.length*32,t.toFixed(0)+' s')
+    assert.ok(t > beat.spots.length*12 && t < beat.spots.length*36,t.toFixed(0)+' s')
     assert.ok(!s.d.now.broken['on-ao'] && s.log.most <= 8 && (many > 1 || s.log.most === 5),s.log.most+'')
     // Every line of every door has been heard, and each door is a new start.
     for (const {lines} of beat.spots) for (const [,text] of lines) assert.ok(s.log.heard.includes(text),text)
@@ -83,7 +83,7 @@ test('he need never wait long for them: each time they are by within half a minu
   assert.ok(most > 4 && most < 24,most.toFixed(1))
 })
 test('who stands in the open street as they come is seen; the doors shut; shaken off he may knock again', () => {
-  const s = street(of(0),{at:{x:-191,z:-131}})
+  const s = street(of(0),{at:{x:-187,z:-131}})
   s.run(60,() => {})
   // He has stood there and done nothing: so near they find him, or he has knocked by it.
   assert.ok(s.patrols.engaged)

@@ -23,10 +23,10 @@
 // `yaw`, and go on to each of the others once so much of the beat's time is
 // gone. The beats that name the same one share it. They are as good as
 // `cleared` when down, and else walk off to `away` once the last of these is over.
-// Or, in place of the clock, `legs`: [{id, on: [x, z], way, from}, ...], a street
+// Or, in place of the clock, `legs`: [{id, on: [x, z], way, near, from}, ...], a street
 // they go up and down at a trot, by one door after another ('hide', director.js):
 // for the first that is not done with yet they stand at z `from`, and come by,
-// `way` 1 to the south and -1 to the north, once someone is at it. `passed` tells
+// `way` 1 to the south and -1 to the north, once someone is as `near` to it as that. `passed` tells
 // when all of them are by. Nobody is seen who stands in an open door (refuge.js).
 //
 // Those who hold a place that is locked up (story/locks.js) are there before
@@ -52,11 +52,10 @@ const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFA
 const CALL = 140
 const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, HERE = 70, WITHIN = 46
 
-// From door to door: how far beyond one of them they are by; how near someone is
-// to the next as they set out, coming after him, or towards him; from how far
+// From door to door: how far beyond one of them they are by; from how far
 // off they turn back at the sound of a door; how far from anyone they are put
 // there; and how long nobody at all may be about.
-const BY = 10, AFTER = 22, TOWARDS = 5, CREAK = 18, OFF = 34, NOBODY = 12
+const BY = 10, CREAK = 18, OFF = 34, NOBODY = 12
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -208,7 +207,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     const {visit:v} = t, men = alive(t), leg = t.off ? null : due(v,now), at = m => m.march.position.z, far = m => (at(m)-leg.on[1])*leg.way
     if (!men.length) return
     if (t.leg !== leg?.id) Object.assign(t,{leg:leg?.id,going:false,past:null})
-    if (leg && !t.going && beat?.kind === 'hide') t.going = now.door ? men.every(m => far(m) < -CREAK) : Math.abs(at(men[0])-leg.from) < 3 && crew.off(...leg.on) < (leg.way > 0 ? AFTER : TOWARDS)
+    if (leg && !t.going && beat?.kind === 'hide') t.going = now.door ? men.every(m => far(m) < -CREAK) : Math.abs(at(men[0])-leg.from) < 3 && crew.off(...leg.on) < leg.near
     if (leg && t.going && men.every(m => far(m) > BY)) t.past = leg.id
     const x = leg ? v.ends[0][0] : v.away[0], z = leg ? t.going ? leg.on[1]+leg.way*(BY+8) : leg.from : v.away[1]
     if (t.aim !== z) { t.aim = z; for (const m of men) m.way = null }
