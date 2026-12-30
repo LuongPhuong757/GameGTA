@@ -91,7 +91,7 @@ export const asked = ({done, over, lead, mates, sure}) => lead ? done && mates &
 export function createSquad(env) {
   const {ctx, kit, mode, crew, motor, lens, arms, foes, battle, camps, story, scene, gear, wrecks, drive, guests, player, marks, far, say, figure} = env
   const {self} = crew, hall = env.hall ?? createHall({mode})
-  const squad = {mode,hall,on:false,lead:true,note:'',held:false,guard:0,share:0,helping:null,mates:[],sure:0,step,send:after,open:hall.open,join:hall.join,leave:hall.leave,again,reset:onReset,vote,solve,ask:null,restart:null,go,read,mirror:make => make(ctx,kit),
+  const squad = {mode,hall,on:false,lead:true,note:'',held:false,guard:0,share:0,helping:null,mates:[],sure:0,step,send:after,open:hall.open,join:hall.join,leave:hall.leave,again,redo:false,reset:onReset,vote,solve,ask:null,restart:null,go,read,mirror:make => make(ctx,kit),
     get code() { return hall.code }, get waiting() { return hall.waiting }, get count() { return hall.company().n }, cast:hall.company,
     // Whether he is in the middle of the chapter, who makes a room now.
     get under() { return !!story && story.now.time > 5 && !story.now.done },
@@ -412,7 +412,7 @@ export function createSquad(env) {
     }
     if (m.gain) battle.gain({...m.gain,cue:cue[m.gain.cue] ? m.gain.cue : null})
     if (m.hurt && fine(m.hurt)) player.struck(m.hurt,foes.men[m.n] ?? {march:{position:new Vector3().fromArray(m.p)}},m.how)
-    if (m.reset) { epoch = m.reset.e; hall.tell(epoch); order(beside(motor,m.reset.spot,self.id)) }
+    if (m.reset) { epoch = m.reset.e; hall.tell(epoch); squad.redo = !!m.reset.redo; order(beside(motor,m.reset.spot,self.id)) }
   }
   function take(o) {
     if (o.e !== epoch) return
@@ -469,8 +469,10 @@ export function createSquad(env) {
     squad.sure = what === 'sure' ? SURE : 0
     return what === 'yes'
   }
+  // `redo`: they asked for the task over again, and did not fall.
   function onReset() {
-    ordered = false
+    const redo = squad.redo && {redo:1}
+    squad.redo = ordered = false
     through.clear()
     rounds.length = shots.length = 0
     squad.helping = null
@@ -480,7 +482,7 @@ export function createSquad(env) {
     haven = null
     hall.tell(epoch)
     news.renew()
-    all({reset:{e:epoch,spot:{position:[...ctx.summit.position],yaw:ctx.summit.yaw ?? 0,pitch:ctx.summit.pitch ?? .04}}})
+    all({reset:{e:epoch,spot:{position:[...ctx.summit.position],yaw:ctx.summit.yaw ?? 0,pitch:ctx.summit.pitch ?? .04},...redo}})
   }
   function vote(option) { if (squad.following) send(host,{vote:option}); else story.vote(self.id,option) }
   // A move in a riddle (soldier/riddle/): what came of it, or null where only

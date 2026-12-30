@@ -5,8 +5,9 @@
 // of theirs does him harm. The first round of the squad's in his body wounds
 // him; another, one in the head, or a blast close by, and he is dead. Both are
 // bells of the story's (`now.broken`, director.js): '<id>-hurt', '<id>-down',
-// and '<id>-mute' if he had no time for a last word; they stay so whoever falls
-// after that, till the chapter is begun anew.
+// and '<id>-mute' if he had no time for a last word. A task begun again has him as
+// he was when it began (director.js: keep, back). He is dead for good only once
+// the squad has chosen to go on without him: then the next task's start holds it.
 //
 // A chapter's `ward`: {id, name, seed, place: where he is held, free: the last
 // beat in which he is bound, rest: {at: [beats], place, dx, dz}: where he waits
@@ -201,8 +202,8 @@ export function createWard(ctx, spec, {motor, crew, foes, battle, marks, wrecks,
     pack:() => me && stage(now) && stage(now) !== 'bound' ? [me.x,me.y,me.z,me.yaw,me.v,me.low].map(cut) : undefined,
     watch(o, t) { if (Array.isArray(o) && o.length === 6 && o.every(v => typeof v === 'number' && Number.isFinite(v))) track.push(t,o) },
     marks:() => me && stage(now) === 'loose' ? [{kind:'mate',id:'+',name:spec.name,hue:HUE,x:me.x,z:me.z,yaw:me.yaw,down:false}] : [],
-    // Someone fell, or it is begun anew: he is by them again; but he lies
-    // where he died.
-    reset() { if (!now?.broken[DOWN]) me = null; now = null; last = -9; bowed = me ? 20 : 0; track.clear(); away() }}
+    // Someone fell, or it is begun anew: he is by them again; but if they went
+    // on without him he lies where he died.
+    reset() { if (!now?.save?.ward?.includes(DOWN)) me = null; now = null; last = -9; bowed = me ? 20 : 0; track.clear(); away() }}
   return ward
 }

@@ -124,20 +124,24 @@ export const two = {
       ['Vy','Đã bảo là dở lắm. Lên xe đi Lâm! Cắt, chặn đuôi giúp tôi, gặp nhau ở Bến du thuyền!']]}),
 
     // He is dead, by the squad's own fire. What is left to say is said once the
-    // shooting is over, and then it is quiet.
-    lost({kind:'talk',cut:true,hush:true,unless:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
+    // shooting is over, and then it is quiet. Then it is asked: his task over
+    // again, or on without him; not before that is he dead for good.
+    lost({kind:'talk',cut:true,hush:true,unless:'lam-mute',lines:[
       ['Lâm','Cuốn sổ... khu Kyoto. Số đo thật... ở trong đó.'],
       ['Lâm','Sáu giờ... anh gọi Vy giúp tôi. Cô ấy... hay quên ăn sáng.'],
       [null,'',null,{for:4}],
       ['Vy','Lâm? ...Lâm!'],
       ['Vy','Là đạn của anh, Cắt.',{many:null}],['Vy','Là đạn của tổ anh, Cắt.',{many:'yes'}],
       [null,'',null,{for:6}]]}),
-    lost({kind:'talk',cut:true,hush:true,loud:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
+    lost({kind:'talk',cut:true,hush:true,loud:'lam-mute',lines:[
       ['Vy','Lâm? ...Lâm!'],
       ['Vy','Là đạn của anh, Cắt.',{many:null}],['Vy','Là đạn của tổ anh, Cắt.',{many:'yes'}],
       [null,'',null,{for:4}],
       ['Cắt','Trong túi anh ấy có mảnh giấy. "Sổ đo thật: khu Kyoto. Sáu giờ: gọi Vy."'],
       [null,'',null,{for:6}]]}),
+    lost({kind:'choose',mood:'sorrow',goal:'Làm lại hoặc đi tiếp',options:[
+      {id:'again',title:'Làm lại nhiệm vụ',text:'Lâm sống lại, từ đầu nhiệm vụ này.',back:true},
+      {id:'on',title:'Đi tiếp',text:'Lâm chết hẳn, truyện rẽ sang hướng khác.',facts:{lam:'dead',held:'ha'}}]}),
     lost({kind:'fight',save:true,goal:'Phá vòng vây',gift:{kind:'rocket',id:'two-d'},force:{waves:2,shooters:2,skill:.82,roles:['captain','rush','medic']},lines:[
       ['Vy','Chúng đang vây anh. Ra khỏi đó đi.']]}),
     lost({kind:'go',save:true,limit:[170,200],least:60,wake:LAST,goal:'Thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
@@ -153,4 +157,4 @@ export const two = {
 // he is in the boat; and past harm at the last word.
 const where = is => two.beats.flatMap((b,k) => is(b) ? [k] : [])
 Object.assign(two.ward,{free:where(b => b.kind === 'use' && b.place === 'held')[0],gone:where(b => b.when?.route === 'river'),safe:where(b => b.facts?.held === 'lam')})
-two.ward.rest.at = where(b => b.kind === 'solve' || b.kind === 'choose')
+two.ward.rest.at = where(b => !b.loud && (b.kind === 'solve' || b.kind === 'choose'))

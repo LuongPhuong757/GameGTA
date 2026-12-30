@@ -19,7 +19,7 @@ function play(chapter, facts = {}, {rolls = {}, pick = 0, dull = false, down = f
   for (let k = 0; k < 9000 && !d.now.done; k++) {
     const b = d.beat, p = d.place
     if (b && b !== played.at(-1)) played.push(b)
-    if (b?.kind === 'choose') d.vote(0,b.options[pick].id)
+    if (b?.kind === 'choose') d.vote(0,(b.options.find(o => o.id === 'on') ?? b.options[pick]).id)
     if (b?.kind === 'break') d.now.broken[b.what] = 1
     if (b?.kind === 'solve') { if (down) d.now.broken['lam-down'] = 1; else if (dull) d.now.riddle.misses = 3; else d.act(0,d.hint(0)) }
     d.step(.25,[{x:(p?.x ?? 0)+(still() ? 0 : 900),z:p?.z ?? 0,y:p?.y,down:false}])
@@ -107,7 +107,7 @@ test('of the brother nothing hints before chapter 4 at where he is', () => {
 })
 test('Lâm dead: he is silent, one thing is left of him, then quiet; the next morning at six nobody rings', () => {
   for (const mute of [false,true]) {
-    const all = two.beats.filter(b => b.facts?.held === 'ha').find(b => mute === (b.loud === 'lam-mute')).lines
+    const all = two.beats.find(b => b.kind === 'talk' && (mute ? b.loud : b.unless) === 'lam-mute').lines
     assert.equal(all.filter(([who]) => who === 'Lâm').length,mute ? 0 : 2)
     assert.ok(all.some(([,text]) => /[Ss]áu giờ/.test(text)))
     assert.ok(all.at(-1)[0] === null && all.at(-1)[3].for >= 6,'nothing is asked of him for a while')

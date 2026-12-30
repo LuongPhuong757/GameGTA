@@ -105,14 +105,14 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
   }
   const cast = k => { const o = story?.beat?.options?.[k]; if (o && !vote.hidden) (squad ? squad.vote(o.id) : story.vote(0,o.id)) }
   function ask() {
-    const {options} = story.beat ?? {}, show = !!options && !story.now.line
+    const {options} = story.beat ?? {}, show = !!options && !story.now.line && battle.state !== 'lost'
     if (!show && !vote.hidden) counted()
     hide(vote,!show)
     if (!show) return
     // How long it may still take: another vote is another beat.
     const left = Math.max(0,Math.ceil(PATIENCE-story.now.clock)), key = story.now.at+' '+options.length
     const {sure,votes} = story.now
-    vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
+    vote.dataset.left = sure > 0 ? 'Chốt sau '+Math.max(1,Math.ceil(SECOND-sure))+' giây, còn đổi được' : options.some(o => o.back) && !Object.keys(votes).length ? 'Không cần vội' : left > 0 ? left+' giây để chọn' : 'Chọn đi!'
     // Who is for what, by name and colour; who is alone needs no telling.
     const cast = squad?.on ? JSON.stringify(Object.keys(votes).map(id => { const {name,hue} = squad.looks.look(+id); return [votes[id],name,hue] })) : '[]'
     if (vote.dataset.of === key && vote.dataset.cast !== cast) { vote.dataset.cast = cast; voters(options,JSON.parse(cast)) }

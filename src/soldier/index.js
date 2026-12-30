@@ -236,6 +236,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const begun = !endless && !!running(chapter.number)
   const story = endless ? null : createDirector(chapter,{
     pick,
+    // Asked for by the squad itself (a choice, `back`): as after a fall, but
+    // nobody fell.
+    again:() => { squad.redo = battle.again = true },
     boss:() => scene?.boss?.share ?? 1,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => brought(chapter.number),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
@@ -571,7 +574,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       input = next
     },
     reset() { input = {}; height = null; speech.stop(); guide.reset(); rest.on = false; lens.fallen = false; rifle.reset(); stance.reset()
-      const {kills,heads} = battle, down = battle.state === 'lost' || player.down, done = story?.now.done
+      const {kills,heads} = battle, redo = !!squad.redo, down = redo || battle.state === 'lost' || player.down, done = story?.now.done
       const won = battle.state === 'won'
       battle.reset({fell:down,won})
       held?.reset()
@@ -601,7 +604,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       if (squad.following) { breaks.restore(story.now.broken,story.now); tanks.reset(story.now); spoken = story.now.said; if (story.now.done) tally.kills = tally.heads = 0; else { tally.kills += kills; tally.heads += heads }; scene?.reset?.(story.now); beat = -1; return }
       // Back at the last beat kept, or at the first once the chapter is over.
       if (done || story.now.at < 0) { story.restart(); blackout?.reset(); camps?.reset(); spots.reset(); tally.kills = tally.heads = 0 }
-      else { tally.kills += kills; tally.heads += heads; locks.back(story.now); story.back(crew.list.length,down) }
+      else { tally.kills += kills; tally.heads += heads; locks.back(story.now); story.back(crew.list.length,down && !redo) }
       breaks.restore(story.now.broken,story.now)
       tanks.reset(story.now)
       scene?.reset?.(story.now)

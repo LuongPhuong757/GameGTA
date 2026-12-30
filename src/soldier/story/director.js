@@ -40,7 +40,9 @@
 // `facts`: {fact: value, or '+1' or '-1' to count} put on record once the beat is done with. The facts
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
-// and an option may have `facts` of its own. 'solve': a riddle (../riddle/),
+// and an option may have `facts` of its own; one with `back` is not on but the
+// last task over again, all of it, asked for of the world (`again`); the time for it
+// (PATIENCE) runs from the first vote on, and without one nothing is settled. 'solve': a riddle (../riddle/),
 // `riddle` its kind, `level` how hard, `panel` and `panelOn` [x, z, y] the
 // name and spot of the place where the others read its rules; solved it is done with, once the men
 // of its `force`, if any, are down. Every miss costs so many seconds of the
@@ -244,8 +246,14 @@ export function createDirector(chapter, world, random = Math.random) {
     return woken.get(b)
   }
   const place = () => now.places[beat()?.place] ?? null
-  // Where to come back to, and what was settled by then.
-  const keep = (at, spot = world.spot()) => { now.save = {at,spot,facts:{...now.facts},log:now.log.length,stake:now.stake} }
+  // Where to come back to, and what was settled by then; and how he was whom
+  // the squad brings out (`ward`, the bells of ward.js), if anything had
+  // happened to him.
+  const bells = chapter.ward ? ['-hurt','-down','-mute'].map(s => chapter.ward.id+s) : []
+  const keep = (at, spot = world.spot()) => {
+    const ward = bells.filter(id => now.broken[id])
+    now.save = {at,spot,facts:{...now.facts},log:now.log.length,stake:now.stake,...ward.length && {ward},...now.woke && {woke:now.woke}}
+  }
   // The task that is open is done with, well or not.
   function settle(well) {
     if (now.stake === null) return
@@ -279,7 +287,7 @@ export function createDirector(chapter, world, random = Math.random) {
   function begin(at, squad, again = false) {
     // Past what is for those who chose otherwise; what comes then is new to them.
     while (beats[at] && skipped(beats[at])) { at++; again = false }
-    if (!again || at !== now.at) now.woke = 0
+    if (!again) now.woke = 0
     now.at = at
     enough = -1
     been.clear()
@@ -458,6 +466,8 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       // Whoever came in the middle of it (`fresh`) may vote, and is not waited for.
+      // Of a choice with a way `back` the time runs from the first vote on.
+      if (b.options.some(o => o.back) && !Object.keys(now.votes).length) now.clock = 0
       const all = squad.every((p,k) => p.fresh || now.votes[p.id ?? k])
       // `sure`: how long they have all been agreed that it is said; who is alone is at once.
       now.sure = all ? now.sure+dt : 0
@@ -465,6 +475,8 @@ export function createDirector(chapter, world, random = Math.random) {
       now.choice = said?.choice ?? null
       if (said && squad.length > 1) now.tally = {at:now.at,...said}
       over = !!now.choice
+      // Not on, but back: all of it is begun anew from outside.
+      if (over && b.options.find(o => o.id === now.choice)?.back) return void world.again?.()
       if (over) { if (b.id) now.facts[b.id] = now.choice; put(now.facts,b.options.find(o => o.id === now.choice)?.facts) }
     } else if (b.kind === 'use' || b.kind === 'hold' || b.kind === 'boss') {
       // What is held is held till the last wave is down, and someone is there.
@@ -505,6 +517,9 @@ export function createDirector(chapter, world, random = Math.random) {
       if (now.save.facts) now.facts = {...now.save.facts}
       now.log.length = Math.min(now.log.length,now.save.log ?? Infinity)
       now.stake = now.save.stake ?? null
+      for (const id of bells) delete now.broken[id]
+      for (const id of now.save.ward ?? []) now.broken[id] = 1
+      now.woke = now.save.woke ?? 0
       // Waves already down stay so, and what was said of them.
       const from = now.save.at, same = now.at === from, told = same ? now.told : 0
       if (!same) now.beaten = 0
