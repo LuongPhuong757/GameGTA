@@ -38,20 +38,24 @@ export const one = {
       ['Cắt','Ai đấy? Sao cô thấy tôi?'],
       [HER,'Camera đường phố. Tôi làm ở đài, vẫn còn xem được.'],
       ['Cắt','Giọng này... Chính cô đọc tin khí độc, bảo cả thành phố phải đi.'],
-      [HER,'Ừ, tôi đọc. Rồi tôi mở cửa sổ hai ngày nay, mà vẫn thở đây.'],
+      [HER,'Ừ, tôi đọc. Từ hôm đó tôi chỉ muốn biết một điều, mà không ra đường được.'],
       ['Cắt','Xe tôi vừa bị phục kích thì cô gọi. Trùng hợp quá.'],
       [HER,'Vậy đừng tin tôi. Gần anh có trạm đo khí của Hoàn Cầu, tự đến mà xem.']]},
-    {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
+    // Why anybody stands guard over it is for him to wonder; what it shows he
+    // sees before a word is said of it.
+    {kind:'clear',save:true,patrol:1,captors:2,goal:'Đến xem số đo của trạm không khí',place:'meter',prop:'meter',far:[58,74],
+      wake:{goal:'Giữ trạm đo, hạ toán tới dọn máy',force:{waves:1,size:3,shooters:1,skill:.7},lines:[[HER,'Một toán nữa tới dọn cái máy đi! Chặn lại, anh còn chưa xem được số!']]},lines:[
       ['Cắt','Có một phát súng, tôi ngã. Tỉnh dậy, mũ thủng một lỗ mà đầu không sao.',{many:null}],
       ['Cắt','Có mấy phát súng, cả tổ ngã. Tỉnh dậy, mũ ai cũng thủng một lỗ mà đầu không sao.',{many:'yes'}],
       ['Cắt','Chúng lấy hết đồ, để lại mỗi khẩu súng lục. Cô thấy ai làm không?'],
-      [HER,'Không. Cướp sạch mà để lại khẩu súng, lạ thật. Họ vẫn quanh đây.']],
+      [HER,'Không. Cướp sạch mà để lại khẩu súng, lạ thật. Họ vẫn quanh đây.'],
+      [HER,'Có lính đứng canh cái trạm đo đó. Canh một cái máy đo khí để làm gì?']],
       at:[[.45,['Cắt','Tổ tôi còn thiếu ba người: Kền, Vạc, Nhạn. Đi chuyến xe trước, gọi mãi không ai trả lời.']]]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],[HER,'Vậy là tôi đã đuổi tám triệu người khỏi nhà, vì một tin giả.'],['Cắt','Hôm đó tôi cũng ký một xấp giấy. Ký xong là đi gõ cửa.'],['Cắt','...Tôi là Cắt.'],['Vy','Tôi tên Vy.']]},
-    {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Giành tủ lưu số đo trước chúng',place:'store',prop:'safe',far:[58,74],lines:[
-      ['Vy','Một máy có thể hỏng. Số đo cả tháng nằm trong tủ ở phố bên, lính Hoàn Cầu sắp tới dọn đi!']]},
-    {kind:'use',timed:true,goal:'Xem số đo cả tháng trong tủ',place:'store',time:3,lines:[
-      ['Cắt','Ba mươi ngày toàn số không. Nhưng chỉ là bản chép, số bảy nào cũng gạch hai gạch.'],
+    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:2,within:2.6,lines:[[null,'',null,{for:2.4}],
+      ['Cắt','Số không. Không khí sạch hoàn toàn.'],
+      [HER,'Hai ngày nay tôi mở cửa sổ mà vẫn thở. ...Tôi đã đuổi tám triệu người, vì một tin giả.'],
+      ['Cắt','Hôm đó tôi cũng ký một xấp giấy. Ký xong là đi gõ cửa.'],['Cắt','...Tôi là Cắt.'],['Vy','Tôi tên Vy.'],
+      ['Cắt','Cạnh máy có tờ chép tay: ba mươi ngày toàn số không. Số bảy nào cũng gạch hai gạch.'],
       ['Vy','Hai gạch? ...Cả thành phố này chỉ có một người viết như thế.']]},
 
     // Found out: shot down before they can call the others, or run from.
@@ -84,7 +88,7 @@ export const one = {
       ['Vy','Chúng vừa nhắc hai chỗ, cùng lúc: ba người dân sắp bị chở đi, và một xe thùng nổ lốp.'],
       ['Vy','Xe đó chở thùng gì tới trước nhà hai ông bà già. Ông bà cũng không chịu đi.']]},
     {kind:'choose',id:'first',save:true,quiet:'family-early',goal:'Chọn nơi đến trước',options:[
-      {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Người được cứu sẽ nhớ ơn bạn.'},
+      {id:'family',title:'Cứu gia đình',text:'Ba người dân sắp bị chở đi. Nhưng cứu họ thì xe thùng sẽ tới được nhà hai ông bà già.'},
       {id:'truck',title:'Chặn xe thùng',text:'Trong xe có giấy tờ của Hoàn Cầu, về sau rất đáng giá. Và xe không tới được nhà hai ông bà già.'}]},
 
     // Those who were not overheard are more on their guard.

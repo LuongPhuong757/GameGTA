@@ -89,14 +89,16 @@ export const three = {
     {kind:'talk',tune:'vy',lines:[
       ['Vy','♪ ♪ ♪',null,{for:4.4}],
       ['Vy','Bài thằng Út em tôi hay huýt lúc sợ. Lần nào nó cũng sai một nốt.',LAM],
-      ['Vy','Tôi vừa gọi nó lần nữa. Vẫn không bắt máy.',LAM],
+      // What the night of the flood was, in the quiet, before Kền names it.
+      ['Cắt','Đêm lụt năm ngoái, lính cũng huýt sáo cho đỡ sợ. Bốn mươi người không về.',LAM],
       ['Cắt','Vy, máy cô còn mở.',HA],
       ['Vy','...Bài thằng Út em tôi hay huýt lúc sợ. Lần nào nó cũng sai một nốt.',HA],
-      ['Vy','Nó không bắt máy. Tắt đây.',HA]]},
+      ['Cắt','Đêm lụt năm ngoái, lính cũng huýt sáo cho đỡ sợ. Bốn mươi người không về.',HA],
+      ['Vy','...Tắt đây.',HA]]},
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:SIX,place:'bomb',prop:'bomb',on:quay(63,-1977),folk:'aboard',within:3.4,lines:[
       ['Vy','Cắt! Sáu người không chịu đi, chúng bắt từng nhà, dồn lên sà lan. Cạnh đó có bom!'],
-      ['Vy','Hết bảy mươi hai giờ không còn ai, đất cả thành phố về tay họ, chẳng phải đền ai một đồng.'],
+      ['Vy','Hết bảy mươi hai giờ, nhà nước vào đếm. Không còn ai thì đất về tay họ, khỏi phải đền.'],
       ['Vy','Trên đó có ông cụ lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ đi!']]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:SIX,place:'bomb',folk:'aboard',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
       stake:{name:'Bom ở sà lan',won:'Sáu người trên sà lan sống, họ tiếp tế cho bạn về sau.',lost:'Sáu người trên sà lan chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
@@ -152,7 +154,7 @@ export const three = {
       ['Vy','Tấm chắn dày lắm! Nấp đi, đợi nòng súng bốc khói rồi bắn, hoặc vòng ra sau lưng!']],
       at:[[.34,['Kền','Ngày trước cậu nhắm khá hơn thế!']]]},
     {kind:'boss',phase:2,save:true,timed:true,cut:true,goal:'Hạ Kền để ra cầu tàu',place:'quayside',on:quay(78,-1964),lines:[
-      ['Kền','Nặng quá, bỏ bớt cho mát!'],
+      ['Kền','Cậu lì thật. Thôi, bỏ cái khiên, đánh cho xong.'],
       ['Vy','Súng hắn ăn đạn từ cái thùng! Bắn cái thùng, đừng bắn hắn!']],
       at:[[.67,['Kền','Khoan... để tôi thở đã.']]]},
     {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
@@ -163,7 +165,7 @@ export const three = {
     {kind:'talk',when:{barge:'saved'},rival:'down',mood:'tender',lines:[
       ['Cắt','Tôi gỡ bom kịp. Sáu người về cả rồi, ông lái đò đếm hai lần.'],
       ['Kền','Thế thì tôi không giữ cầu cho chúng nữa. Thằng sĩ quan ở sau cái cổng kia.'],
-      ['Kền','Ai sai tôi thì đừng hỏi. Tôi thề là không nói rồi.'],
+      ['Kền','Còn ai sai tôi thì tôi thề không nói rồi.'],
       ['Kền','Tôi đi tìm mấy người đó đây. Chắc họ còn đói.']]},
     {kind:'talk',when:{barge:'saved'},rival:'gone',mood:'tender',facts:{ken:'spared'},lines:[[null,'',null,{for:1.6}]]},
     {kind:'talk',when:{barge:'lost'},rival:'down',mood:'sorrow',lines:[

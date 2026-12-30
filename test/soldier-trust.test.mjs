@@ -164,7 +164,7 @@ test('chapter 10 over every mixture: trust, the last vote, the ending, the card 
     }
     assert.equal(/Tên đầu tiên: Cắt/.test(r.all),against,n)
     assert.equal(/chối được nữa\. Cả anh/.test(r.all),against && reach === 'far',n)
-    if (reach === 'far') assert.equal(r.all.match(/Cả nước đang nghe/g).length,1,n)
+    if (reach === 'far') assert.equal(r.all.match(/Cả nước (đang nghe|nghe thấy rồi)/g)?.length,1,n)
     assert.equal(/Hoàn Cầu đã nói dối/.test(r.all),air === 'hide' && !gone,n)
     assert.equal(/Tôi định đọc, dù anh bảo không/.test(r.all),air === 'all' && gone,n)
     assert.equal(/Đừng nói gì cả/.test(r.all),gone,n)

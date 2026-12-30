@@ -12,7 +12,7 @@ import {createDirector,met} from '../src/soldier/story/director.js'
 import {createStealth} from '../src/soldier/story/stealth.js'
 import {COSTS,createQuarters,grazes,into,inRoom} from '../src/soldier/story/quarters.js'
 import {five,heldIn,isleScene} from '../src/soldier/story/five.js'
-import {isle,BEACH,BOATS,BREAKS,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,MAN,PRISON_ROOMS,RUNS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
+import {isle,BEACH,BOATS,BREAKS,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HILLS,HOUSES,LANDINGS,MAN,PRISON_ROOMS,RUNS,SIRENS,START,STATION,WATCH,WEST,WORKS} from '../src/soldier/story/isle.js'
 import {createBanks} from '../src/soldier/afloat/banks.js'
 import {SWIFT,along,fresh,helm,pursue,ram,road,spent} from '../src/soldier/quarry.js'
 import {KINDS,advance,bump,launch,sail} from '../src/soldier/afloat/hull.js'
@@ -42,14 +42,14 @@ test('what the enemy has put up on the island stands in nothing, and on its sand
 test('the island can be walked from every landing to the prison, both bombs, both houses and off again', () => {
   const g = lay(BREAKS.map(shut)), gate = GATE.slice(0,2)
   const west = world(-68,8), east = world(78,8), bar = [[-60,22],[-100,20],[-140,22],[-170,34],[-200,48]].map(([u,v]) => world(u,v))
-  const ways = [[world(20,60),LANDINGS[0],gate],[LANDINGS[1],world(-46,20),gate],[LANDINGS[2],world(50,14),gate],[gate,STATION],[gate,CELL],[gate,west,HELD.w],[gate,world(44,6),east,HELD.e],[HELD.w,west,...bar,HIDDEN],[HELD.e,east,world(44,14),LANDINGS[0],world(20,66),world(20,100)]]
+  const ways = [[world(20,60),LANDINGS[0],gate],[LANDINGS[1],world(-46,20),gate],[LANDINGS[2],world(50,14),gate],[gate,STATION],[gate,CELL],[gate,world(32,14),SIRENS[0].on,world(-4,38),SIRENS[1].on,world(-30,-8),world(-24,-34),SIRENS[2].on,CELL],[gate,west,HELD.w],[gate,world(44,6),east,HELD.e],[HELD.w,west,...bar,HIDDEN],[HELD.e,east,world(44,14),LANDINGS[0],world(20,66),world(20,100)]]
   for (const [n,way] of ways.entries()) for (let k = 1; k < way.length; k++) {
     const [x0,z0] = way[k-1], [x1,z1] = way[k]
     know(g,(x0+x1)/2,(z0+z1)/2)
     const a = g.settle(x0,z0), b = g.settle(x1,z1)
     assert.ok(a && b && g.route(a[0]+.5,a[1]+.5,b[0]+.5,b[1]+.5,16000),`no way: ${n} ${k}`)
   }
-  for (const [x,z,y] of [GATE,CELL,CAPTIVES,MAN,DOORWAY,BEACH,STATION,HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
+  for (const [x,z,y] of [GATE,CELL,CAPTIVES,MAN,DOORWAY,BEACH,STATION,...SIRENS.map(s => s.on),HELD.w,HELD.e,HIDDEN,...LANDINGS]) { know(g,x,z); assert.ok(near(g,x,z) && Math.abs(g.height(x,z)-y) < .3,`${local(x,z)}: ${g.height(x,z)}`) }
   for (const m of WATCH.flatMap(t => t.men)) for (let k = 0; k < m.beat.length; k++) {
     const [x,z] = m.beat[k], [u,v] = m.beat[Math.max(0,k-1)]
     know(g,x,z)
@@ -141,7 +141,7 @@ test('the chapter: one riddle in two places, one of two engineers, and no more t
   for (const land of [0,1,2]) for (const held of [0,1]) for (const off of [0,1,2]) for (const engineer of ['radio','power']) for (const bombs of ['clear','lost']) for (const brother of [undefined,'friend','dead','bound']) for (const arms of [undefined,'sunk','loose']) for (const who of [undefined,'ha']) {
     const rolls = {land,held,off}, facts = {bombs,brother,arms,engineer,held:who}
     const run = beats(b => (!b.roll || rolls[b.roll[0]] === b.roll[1]) && met(b.when,facts))
-    assert.ok(run.length >= 14 && run.length <= 23,run.length+' beats')
+    assert.ok(run.length >= 14 && run.length <= 25,run.length+' beats')
     const go = run.find(b => b.kind === 'break' && b.when), free = run.find(b => b.kind === 'use' && b.when?.engineer), end = run.find(b => b.roll?.[0] === 'off'), shut = run[run.indexOf(end)-1]
     assert.equal(go.what,heldIn(engineer,held) === 'w' ? WEST : EAST)
     assert.deepEqual(free.on,HELD[heldIn(engineer,held)])
@@ -210,6 +210,63 @@ test('for a squad there are more to a room, never more than there is room for', 
   assert.equal(there().length,forSquad('house',3))
   // Those at the other end give way to those of the prison he is before.
   assert.ok(PRISON_ROOMS.reduce((n,id) => n+w.alive(id).length,0) >= 11,there().map(m => m.home.id).join())
+})
+test('given a fright they run out of the house with their rifles down, and are gone once nobody looks; no more of them come', () => {
+  const by = [HOUSES[0].x+20,HOUSES[0].z+30], far = [HOUSES[0].x+40,HOUSES[0].z+60]
+  let afraid = false, looks = true
+  const men = [], motor = {position:new Vector3(HOUSES[0].x,-20.7,HOUSES[0].z+50)}, list = [{id:0,me:true,position:motor.position,down:false,shots:0}]
+  const crew = {list,up:() => list,off:(x,z) => Math.hypot(motor.position.x-x,motor.position.z-z)}, battle = {}
+  const foes = {men,following:false,watched:() => looks,enlist({x,z},skill,{home,post,role}) { const m = {on:true,dead:false,calm:false,stung:false,seen:false,away:50,home,post,role,wait:0,prey:{ground:{route:(a,b,x,z) => [x,z]}},march:{position:new Vector3(x,-20.7,z)}}; men.push(m); return m },dismiss(m) { m.on = false }}
+  const rooms = createQuarters({ctx:{camera:{}},foes,crew,battle,say() {},wrecks:{bangs:0},motor},{houses:[HOUSES[0]],flees:() => afraid ? [by,far] : null}), now = {broken:{},limit:0}
+  const step = s => { for (let t = 0; t < s; t += .05) { rooms.step(.05,now,{beat:{}}); for (const m of men) if (m.on) { m.wait -= .05; if (m.way) { m.march.position.set(m.way[0],-20.7,m.way[1]); m.way = null } } } }
+  looks = false; step(1); looks = true
+  const n = men.length
+  assert.ok(n >= 8 && men.every(m => m.on && !m.led))
+  afraid = true; step(.1)
+  assert.ok(men.every(m => m.on && m.led && m.calm && !m.aim) && !rooms.engaged)
+  step(5)
+  assert.ok(men.every(m => m.on && Math.hypot(m.march.position.x-far[0],m.march.position.z-far[1]) < 6),'there, and before his eyes')
+  assert.ok(men.every(m => m.halt),'and there they stay')
+  looks = false; step(.2)
+  assert.ok(men.length === n && men.every(m => !m.on))
+})
+test('the prison is emptied by three flood sirens, or stormed by whoever would rather', () => {
+  const all = five.beats, k = all.findIndex(b => b.kind === 'wipe'), wipe = all[k]
+  assert.ok(wipe.spots === SIRENS && SIRENS.length === 3 && wipe.quiet === 'prison-clear' && wipe.wake.force && all[k+1].place === 'captives')
+  // One player has a way to go from one to the next, and from none of them far to the prison: its men are there to run.
+  for (const [n,s] of SIRENS.entries()) {
+    const [x,z] = s.on, h = HOUSES[0], [a,b] = into(h,x,z)
+    assert.ok(Math.hypot(Math.max(0,Math.abs(a)-h.X),Math.max(0,Math.abs(b)-h.Z)) < 60)
+    assert.ok(SIRENS.every((o,m) => m === n || Math.hypot(o.on[0]-x,o.on[1]-z) > 70))
+    assert.ok(five.traces.some(t => t.kind === 'siren' && t.x === x && t.z === z))
+  }
+  const me = {position:new Vector3(SIRENS[0].on[0],-20.7,SIRENS[0].on[1])}, heard = []
+  const env = {crew:{list:[],up:() => [me],off:(x,z) => Math.hypot(me.position.x-x,me.position.z-z)},battle:{},wrecks:{},foes:{men:[]},motor:{position:me.position,geo:geometry({shapes:[]},new Vector3())},arms:{},player:{},say() {},far:(name,at,off) => heard.push([name,off])}
+  const scene = isleScene(env), now = {at:k,facts:{},broken:{},hands:{},places:{},run:{rolls:{held:0,off:1}},queue:[]}, go = s => { for (let t = 0; t < s; t += .1) scene.step(.1,now,{beat:all[now.at]}) }
+  go(2); assert.equal(heard.length,0); assert.ok(now.astir,'said before the last of them is turned')
+  now.hands['coi-1'] = .2; go(1)
+  assert.deepEqual(heard.map(h => h[0]),['siren'])
+  Object.assign(now.broken,{'coi-1':1,'coi-2':1}); go(1)
+  assert.ok(!now.broken.fright && !now.broken['prison-0'])
+  now.broken['coi-3'] = 1; go(1)
+  assert.ok(now.broken.fright && HOUSES[0].ways.every((_,n) => now.broken['prison-'+n] === 2) && /chạy/.test(env.battle.news.head) && !now.broken['prison-clear'])
+  // Those who come to look wait till most who ran are gone: never more men about than when the rooms were stormed.
+  env.foes.men = Array.from({length:10},() => ({on:true,led:true})); go(.2); assert.ok(now.astir)
+  env.foes.men.length = 4; go(.2); assert.ok(!now.astir && wipe.force.size <= 2)
+  // He falls before they come: sirens and prison are both as they were.
+  const kept = {...now.broken}; for (const s of SIRENS) delete now.broken[s.id]; go(.2)
+  assert.ok(!now.broken.fright && now.astir); Object.assign(now.broken,kept)
+  // Past it, the house is on record as empty; and nothing wails in the ears of who takes a bomb apart.
+  now.at = all.findIndex(b => b.kind === 'solve'); go(.2); heard.length = 0; go(12)
+  assert.ok(now.broken['prison-clear'] && PRISON_ROOMS.every(id => now.broken[id]) && !heard.length)
+  // Both ways lead to the same door; only of the sirens is anything written down.
+  const run = storm => {
+    const him = {x:0,z:0,down:false}, d = createDirector({...five,beats:all.slice(k,k+4)},{pick:b => b.on && {x:b.on[0],z:b.on[1],y:b.on[2]},fight() {},progress:() => ({}),won:() => true,held:() => false,spot:() => ({position:[0,0,0],yaw:0})}), said = new Set()
+    for (let t = 0; t < 200 && d.now.at < 3 && !d.now.done; t += .1) { const s = SIRENS.find(s => !d.now.broken[s.id]), [x,z] = d.now.at < 1 && s && !storm ? s.on : CAPTIVES; if (storm && t > 5) d.now.broken['prison-clear'] = 1; Object.assign(him,{x,z}); d.step(.1,[him]); if (d.now.line) said.add(d.now.line.text) }
+    return {at:d.now.at,said:[...said].join('|')}
+  }
+  const quiet = run(false), loud = run(true)
+  assert.ok(quiet.at === 3 && /báo động giả\./.test(quiet.said) && loud.at === 3 && !/Tôi ghi rồi: báo động giả/.test(loud.said))
 })
 test('a round through those they came for, or a grenade beside them, costs time; one past them does not', () => {
   const at = {x:0,y:0,z:0}, p = (x,y,z) => new Vector3(x,y,z)

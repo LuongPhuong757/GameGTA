@@ -74,7 +74,7 @@ export function createRounds({footing, route = () => null, random = Math.random}
   const any = (a, b) => a+(b-a)*random(), left = new Map()
   let clock = 0
   const fresh = () => ({round:null,own:false,leg:0,rest:any(.2,4),gaze:null,shift:0,strolls:false,draft:null,keeps:false,lame:0,pinned:false,stand:null,strays:false})
-  const takes = m => m.on && !m.dead && (m.calm || m.pinned) && !m.halt && m.turn === null && !m.aboard && !m.safe && !m.trail && !(m.daze > 0) && !!(m.round?.length || m.home?.rounds)
+  const takes = m => m.on && !m.dead && (m.calm || m.pinned) && !m.led && !m.halt && m.turn === null && !m.aboard && !m.safe && !m.trail && !(m.daze > 0) && !!(m.round?.length || m.home?.rounds)
   // Which way he looks while he rests.
   function look(m) {
     const {rounds = {}} = m.home ?? {}, p = m.march.position, at = rounds.eye ?? rounds.at ?? bandOf(m), far = at ? flat(at,p) : 0

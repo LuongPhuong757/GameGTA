@@ -62,6 +62,10 @@ const ROOM = [['Cắt','Cửa sau bị phá, ghế đổ. Trên bàn có hai c�
   // How she saw him, the first day, is there to be seen (traces.js, `screen`).
   ['Cắt','Cạnh máy là tờ giấy ghi giờ gọi cho Út. Cô ấy vẫn ghi đến tận hôm nay.',{brother:'dead'}]]
 
+// The one riddle here, wherever it is met. Whoever went after Khôi and left the
+// other lying gets this for it: nobody has changed their codes since he was hit.
+const CODES = [{khoi:LED,level:2,limit:[150,180],old:[]},{khoi:HURT,level:1,limit:[170,200],old:[['Cắt','Khôi trúng đạn nên chưa ai đổi mã. Chúng vẫn dùng bảng cũ, dễ dò hơn.']]}]
+
 // How the last of it goes: against those who come in, or out through them.
 const TRAP = ['Cắt','Chúng để cái máy lại làm mồi. Cả phố đang kéo tới.']
 
@@ -125,7 +129,7 @@ export const seven = {
 
     // What there is to choose between, before anyone has to.
     {kind:'talk',cut:true,lines:[
-      ['Lính Khôi','Trong phòng thu có cuộn băng cô ta đọc tên người ký. Đốt.'],
+      ['Lính Khôi','Trong phòng thu có băng cô ta đọc tên người ký, với bốn năm số đo của thằng Lâm. Đốt.'],
       ['Lính Khôi','Xe buýt bảy người, tưới xăng xong. Đợi lệnh đốt.'],
       ['Cắt','Bảy người trốn lại. Còn một người thôi là chúng không được nhận thành phố.'],
       ['Cắt','Đúng như giấy trong két ghi: bãi đất trống phía bắc, ngay sát đại lộ.',{safe:'open'}],
@@ -138,11 +142,11 @@ export const seven = {
       ['Cắt','Chúng hay đỗ xe ở ngã tư phía nam, thử chỗ đó trước. Có một toán đi tuần quanh đấy.']]},
     {kind:'clear',save:true,when:{bus:'stay'},timed:true,captors:5,shields:1,limit:[200,230],goal:'Hạ bọn canh xe buýt nhốt bảy người',place:'bus',on:street(1050,34.5),gift:{kind:'grenade',id:'seven-b'},lines:[
       ['Cắt','Không có ở đây. Khoan... phía bắc đại lộ có tiếng đập cửa kính.',{safe:'shut'}]]},
-    {kind:'solve',save:true,when:{bus:'stay'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Trả lời ám hiệu để chúng không đốt xe',place:'dam',prop:'case',on:street(...SET),panel:'ma',panelProp:'panel',panelOn:street(...SHEET),force:{waves:1,size:3,shooters:2,skill:.94,roles:['rush']},facts:{tape:'lost'},
+    ...CODES.map(({khoi,level,limit,old}) => ({kind:'solve',save:true,when:{bus:'stay',khoi},timed:true,riddle:'radio',level,limit,goal:'Trả lời ám hiệu để chúng không đốt xe',place:'dam',prop:'case',on:street(...SET),panel:'ma',panelProp:'panel',panelOn:street(...SHEET),force:{waves:1,size:3,shooters:2,skill:.94,roles:['rush']},facts:{tape:'lost'},
       stake:{name:'Ám hiệu ở xe buýt',won:'Cả bảy người sống. Về sau họ đứng ra giúp bạn.',lost:'Có người không ra kịp. Về sau không còn ai ở đó giúp bạn.',later:'chương 8, 9, 10'},lines:[
       ['Cắt','Toán châm lửa đang chờ ám hiệu trên bộ đàm này. Trả lời đúng thì chúng quay về.'],
-      ['Cắt','Bảng ám hiệu dựng ở góc bãi bên kia.']],
-      fail:{facts:{folk:'lost',tape:'lost'},sets:'lua',lines:[['Lính Khôi','Sai ám hiệu. Đốt.']]}},
+      ['Cắt','Bảng ám hiệu dựng ở góc bãi bên kia.'],...old],
+      fail:{facts:{folk:'lost',tape:'lost'},sets:'lua',lines:[['Lính Khôi','Sai ám hiệu. Đốt.']]}})),
     {kind:'use',save:true,when:{bus:'stay',folk:null},goal:'Phá khóa, mở cửa xe buýt',place:'bus',time:4,within:3.4,facts:{folk:'saved'},lines:[
       ['Lính Khôi','Đúng ám hiệu. Toán lửa, quay về.']]},
     {kind:'use',save:true,when:{bus:'stay',folk:'lost'},goal:'Phá khóa, kéo họ ra khỏi xe',place:'bus',time:3,within:3.4,lines:[
@@ -177,10 +181,10 @@ export const seven = {
     {kind:'talk',cut:true,lines:[
       ['Cắt','Cửa số hai mươi bảy. Có một vạch phấn.'],[null,'',null,{for:2.5}],
       ['Cắt','Vạch này tôi gạch. Tôi đã đứng ngay đây, gõ ba tiếng, rồi ghi: nhà trống.'],[null,'',null,{for:2}]]},
-    {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
+    ...CODES.map(({khoi,level,limit,old}) => ({kind:'solve',save:true,cut:true,when:{bus:'on',khoi},timed:true,riddle:'radio',level,limit,goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
       stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 9, 10'},lines:[
-      ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
-      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...Cắt, họ phá cửa rồi...'],['Cắt','Hết rồi. Nó xóa đến giây cuối.']]}},
+      ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.'],...old],
+      fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...Cắt, họ phá cửa rồi...'],['Cắt','Hết rồi. Nó xóa đến giây cuối.']]}})),
     {kind:'talk',tune:'vy',when:{bus:'on',tape:'kept'},lines:[
       [null,'',null,{for:4}],
       ['Vy (băng ghi)','Thử máy, thử máy. ...Đúng nốt đó là Út toàn huýt sai.'],

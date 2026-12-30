@@ -529,7 +529,9 @@ export function createDirector(chapter, world, random = Math.random) {
       over = held && !now.queue.length
     }
     else { now.beaten = world.progress().beaten; over = world.won() }
-    if (over && b.wake && !now.woke && now.clock < leastOf(b,squad.length)-NEARLY) return wake(b,squad.length)
+    // `astir`, said by the chapter's own ground: those who run away are still
+    // about, and no more are to come before most of them have gone.
+    if (over && b.wake && !now.woke && now.clock < leastOf(b,squad.length)-NEARLY) { if (now.astir) over = false; else return wake(b,squad.length) }
     // `sets`: what is on record as done with once this is, one or several.
     if (over && b.sets) for (const id of [b.sets].flat()) now.broken[id] = 1
     if (over) put(now.facts,b.facts)

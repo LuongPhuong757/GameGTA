@@ -18,7 +18,7 @@ export const BEGUN = {
   2:[['Khí độc là giả. Lâm giữ số đo thật, và đang bị chúng giam ở khu Venice.']],
   3:[['Lâm đã mất. Số đo thật nằm trong một cuốn sổ giấu ở khu Kyoto.',HA],['Số đo thật nằm trong một cuốn sổ giấu ở khu Kyoto. Lâm lại bị bắt rồi.',LAM]],
   4:[['Hà bị chúng bắt. Phải lấy cuốn sổ ở khu Kyoto trước khi chúng đốt nó.',HA],['Lâm bị chúng bắt. Phải lấy cuốn sổ ở khu Kyoto trước khi chúng đốt nó.',LAM]],
-  5:[['Hai kỹ sư từng đo cùng Lâm bị giam trên đảo San Hô. Tổ ta đang ở cửa sông.']],
+  5:[['Chúng sắp bịt miệng hai kỹ sư từng đo cùng Lâm, đang giam trên đảo San Hô.']],
   6:[['Hà bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',HA],['Lâm bị giam trong tòa lâu đài trên núi. Lệnh nào của chúng cũng gửi từ đó.',LAM]],
   7:[['Người đứng sau là thầy Khôi, thầy của cả tổ. Vy thì đã mất liên lạc.']],
   8:[['Thầy Khôi đang giữ Vy, và đã tắt đèn cả thành phố.']],

@@ -123,6 +123,7 @@ export const eight = {
       ['Vy','♪ ♪ ♪',null,{for:4.4}],
       ['Cắt','Vy? ...Đúng từng nốt. Vậy là cô còn sống.']]},
     {kind:'go',save:true,patrol:1,size:5,goal:'Đến trạm điện của thành phố',place:'tram',on:[-292,-106],within:8,lines:[
+      ['Cắt','Vào trạm điện mà bị bắt thì mất cả cuốn sổ. Tôi giấu nó dưới thùng đạn ở công viên.'],
       ['Cắt','Vy. Nếu cô nghe thấy, gõ hai tiếng.',{brother:['dead',null]}],
       ['Vy','(Cộc. Cộc.)',{brother:['dead',null]}],
       ['Cắt','Còn sống.',{brother:['dead',null]}],
@@ -141,7 +142,7 @@ export const eight = {
     {kind:'talk',rival:'wait',mood:'tense',lines:[
       ['Nhạn','"Đừng bỏ ai lại". Anh dạy em câu đó, rồi anh bỏ em.'],
       ['Cắt','Vy đang ở đâu, Nhạn?'],
-      ['Nhạn','Em đưa chị ấy đi đấy. Ông Khôi bảo em làm, rồi chặn anh ở đây.']]},
+      ['Nhạn','Em dắt chị ấy ra cửa sau. Chị ấy không khóc. Rồi ông Khôi bảo em ra chặn anh.']]},
     {kind:'boss',phase:1,save:true,goal:'Đánh lui Nhạn, người bắt Vy đi',place:'truoc-tram',on:FRONT,gift:{kind:'grenade',id:'eight-g'},lines:[
       ['Cắt','Em ấy vẫn lao thẳng như ngày xưa. Né là hụt.']],
       at:[[.45,['Nhạn','Chín ngày em mới về tới nhà. Không ai hỏi một câu.']]]},
@@ -151,7 +152,8 @@ export const eight = {
       at:[[.6,['Nhạn','Anh nương tay đấy à? Đừng làm thế.']]]},
     {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
       [null,'',null,{for:2.2}],
-      ['Nhạn','Chị ấy ở chỗ ông Khôi, giấu đâu em không biết. Ông ấy hứa gì cũng chỉ giữ một nửa.']]},
+      ['Nhạn','Chị ấy ở chỗ ông Khôi, giấu đâu em không biết. Ông ấy hứa gì cũng chỉ giữ một nửa.'],
+      ['Cắt','Em biết thầy còn sống từ bao giờ?'],['Nhạn','Từ hôm đưa tang. Em tưởng anh cũng biết.']]},
     {kind:'talk',when:{grid:'lit'},rival:'down',mood:'sorrow',cut:true,lines:[
       ['Cắt','Đọc đi. "Bến số bốn: ngắt đèn". Ai ký thì em xem.'],
       [null,'',null,{for:3}],
@@ -189,7 +191,7 @@ export const eight = {
       {...REFUSED,text:NO}]),
 
     // The real one: no shot is fired, and he keeps half of his word.
-    fetch('real','Lúc vào công viên tôi đã giấu cuốn sổ dưới thùng đạn, phòng khi bị bắt. Phải lấy đã.'),
+    fetch('real','Cuốn sổ còn dưới thùng đạn ở công viên. Phải lấy đã.'),
     {kind:'use',timed:true,when:{deal:'real'},goal:HIDE.real,place:'giau',time:4},
     {kind:'go',save:true,timed:true,when:{deal:'real'},scene:'khoi',goal:'Mang cuốn sổ đến chỗ Khôi, đổi lấy Vy',place:'trao',on:DEAL,within:6,lines:[
       ['Cắt','Tôi mang đến đây. Để tôi thấy cô ấy trước.']]},
@@ -203,7 +205,7 @@ export const eight = {
       ['Khôi','Đêm nay không ai bắn cậu. Lính ở trại tôi rút hết rồi, vào mà tìm.']]},
 
     // A false one: it goes well for as long as it takes him to turn the pages.
-    fetch('fake','Lúc vào công viên tôi đã giấu cuốn sổ, phòng khi bị bắt. Giờ lấy cái bìa ra, tráo ruột.'),
+    fetch('fake','Cuốn sổ còn dưới thùng đạn ở công viên. Lấy cái bìa ra, tráo ruột.'),
     {kind:'use',timed:true,when:{deal:'fake'},goal:HIDE.fake,place:'giau',time:4},
     ...[[NONE,[]],[{lam:'alive'},[
       ['Lâm','Tôi chép vội cho anh một cuốn, số sai hết. Chữ của tôi thì ông ta tin, sẽ gọi lính muộn.']]],[{ha:'alive'},[

@@ -70,6 +70,11 @@ export const GATE = inHouse(HOUSES[0],0,15), CELL = inHouse(HOUSES[0],-10.6,-5.6
 // The one of them who holds the door for the rest: where he sits with them, and
 // beside that door, on the side of the measuring station; and where the others run to.
 export const MAN = [CAPTIVES[0]+1.3,CAPTIVES[1]+.5,CAPTIVES[2]], DOORWAY = inHouse(HOUSES[0],-17.4,4.2), BEACH = isle(3,28)
+// The flood sirens, each on its post with a crank: on the beach by the landing,
+// to the west past the measuring station, and behind the prison. All three are
+// heard from the prison; RUNOFF is the way of those who believe them: down to
+// the jetty, and out to its head.
+export const SIRENS = [['coi-1',46,26,-20.76],['coi-2',-48,30,-20.7],['coi-3',9,-42,-20.85]].map(([id,u,v,y]) => ({id,on:isle(u,v,y)}))
 // Before the front door of either guardhouse, where their guards stand.
 export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}
@@ -109,6 +114,7 @@ export const HEAD = {position:(([x,z,y]) => [x,y+.03,z])(isle(JETTY.u,JETTY.to,S
 // The three ways in, by the dice.
 export const LANDINGS = [isle(20,33),isle(-94,29,-21.05),isle(92,28,-21.1)]
 export const SEA = isle(-330,140,-22), PIER = isle(JETTY.u,JETTY.to-4,STREET+BOARDS)
+export const RUNOFF = [isle(20,33),PIER]
 
 // Who watches each of them (stealth.js), by teams, `at`: which landing; one
 // more where the boat full of people went up in chapter 3. Two are about on
