@@ -192,7 +192,7 @@ export function scene({ctx, kit = null, motor = null, lens = null, camps, battle
     // The desk on fire, seen from afar by its light.
     if (beat?.burns && now.places[beat.place] && blaze) {
       const p = now.places[beat.place]
-      for (const [x,z] of [[-2.6,1.9],[2.5,1.7],[.2,2.9]]) blaze.burn(at.set(p.x+x,p.y+.5,p.z+z),dt,.45,1.2,1,0)
+      for (const [x,z] of Array.isArray(beat.burns) ? beat.burns : [[-2.6,1.9],[2.5,1.7],[.2,2.9]]) blaze.burn(at.set(p.x+x,p.y+.5,p.z+z),dt,.45,1.2,1,0)
     }
     // Their horns, far off in the north, till the headquarters is entered.
     if (broken.lure && beat?.post === 'h' && main.owner === 'foe' && (honk -= dt) <= 0) { honk = 1.6+Math.random()*4; far('horn',at.set(HORNS[0],FLOOR,HORNS[1]),70+Math.random()*20) }

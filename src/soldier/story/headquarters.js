@@ -54,7 +54,7 @@ export const DESK = hq(-2.6,8.2), KEYS = hq(15.5,-2)
 // The side of the tent towards it: what hangs there (nine-scene.js), so many in a row.
 export const WALL = {x:X,y:FLOOR,z:Z+13.4-2.5,rows:4,row:10}
 // By the corner of the tent, its face to the yard: what all they broadcast runs through (nine.js).
-export const MIC = hq(6.2,11.9)
+export const MIC = hq(5.2,9.2)
 // The drain that comes up inside the inner yard, behind the general's tent;
 // where those who come along wait, by who they are; where all gather before
 // the north gate; the street west of it, by the side gate; and the avenue where

@@ -152,7 +152,7 @@ export const THERE = [
   [5,'Người lái thuyền'],[5,'Người đánh cá'],[5,'Bác Mẫn'],[5,'Kỹ sư Hà'],[5,'Kỹ sư Nguyệt'],[5,'Kỹ sư Tín'],
   [6,'Lâm',(b,t) => !/^(Vy à|Ăn sáng\.|Tôi lên)/.test(t)],[6,'Hà',(b,t) => !/^(Số lẻ|Là|Tôi lên)/.test(t)],[6,'Khôi',held],[6,'Giọng lạ'],
   [7,'Lâm',(b,t) => /^Thuyền cập/.test(t)],[7,'Hà',(b,t) => /^Thuyền cập/.test(t)],[8,'Khôi',b => b.scene === 'khoi'],[8,'Vy',b => b.scene === 'khoi' && !b.riddle],[9,'Em trai Vy',b => b.kind === 'go'],[9,'Người lái thuyền',b => b.kind === 'go'],[9,'Bà con',(b,t) => /^Anh kéo chúng tôi/.test(t)],
-  [10,'Khôi',(b,t) => b.kind === 'boss' || b.kind === 'talk' && !/^(Đêm lụt|Bốn mươi lính)/.test(t)],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
+  [10,'Khôi',(b,t) => b.kind === 'boss' || b.kind === 'talk' && !/^(Đêm lụt|Bốn mươi lính|Lôi cô ta|Không có cô ấy thì)/.test(t)],[10,'Vy',(b,t,k,late) => late],[10,'Em trai Vy',b => b.place === 'met'],
   ...['Người đàn ông','Người mẹ','Người phụ nữ','Cô gái','Ông cụ'].map(who => [10,who]),[10,'Người lái thuyền',(b,t) => /^Nhà em gái/.test(t)]
 ]
 
