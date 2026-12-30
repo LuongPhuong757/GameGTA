@@ -1,0 +1,105 @@
+// The last passage, after the end of chapter 10 and before the card: what of
+// it there is for one who settled things as this one did (saga.js). A plain
+// sum of the facts, the same on every machine; it changes none of them, draws
+// nothing and says nothing. What is not settled adds nothing to it.
+//
+// Every choice had two sides, and whichever was left cost somebody something.
+// How heavily that weighs hangs on the choice and on what came after; only
+// what weighs EARNS has a picture of its own, or someone who asks. All else is
+// on the wall and nowhere else, and what ten.js has told already as well.
+
+// So much, and no more than so many pictures.
+export const EARNS = 7, PICTURES = 3
+// Seconds: the way in and out, a picture, the black round them, one who asks
+// and the silence after, a hand more, the walk by how full the wall is, and
+// the least of it all.
+export const TIMES = {edge:2,picture:6,black:2.5,asks:9,hand:3,walk:{bare:26,half:34,full:43},least:35}
+// Who is there and what hangs there of people one has never met, by the
+// ending: how many stand there, how many pictures, how many of them are taken
+// down by now, and whether others than those he brought are there at all.
+const NIGHT = {
+  truth:{folk:8,strangers:44,home:30,come:true},
+  heroes:{folk:8,strangers:44,home:30,come:true},
+  witness:{folk:5,strangers:28,home:7,come:true},
+  silence:{folk:4,strangers:18,home:0,come:false}
+}
+export const FULL = .62, BARE = .4
+
+// What became of him who was not got off the island, and who he is.
+function engineers(f) {
+  const radio = f.held === 'ha' ? 'nguyet' : 'ha', got = f.fallen ?? (f.engineer === 'power' ? 'tin' : f.engineer === 'radio' ? radio : null)
+  return {got,other:got && (got === 'tin' ? radio : 'tin')}
+}
+
+/* What each side left has cost, those that have weight: {id, choice, chapter,
+   weight, picture, asks: who would ask for them, friend: he knows who asks}. */
+export function costs(f) {
+  const out = [], put = (is, o) => { if (is) out.push(o) }, {got,other} = engineers(f)
+  const come = NIGHT[f.end]?.come ?? false, held = f.colonel === 'arrest', never = f.colonel === 'kill'
+  // Those who were carried off: he who knows where to can be made to say so,
+  // or no one will ever know.
+  const carried = held ? -1 : never ? 1 : 0
+  // As long as the lie stands, no one will ask why that door is shut.
+  put(f.family === 'saved',{id:'door',choice:'first',chapter:1,weight:f.end === 'silence' ? 7 : 5})
+  put(f.family === 'lost',{id:'chairs',choice:'first',chapter:1,weight:8+carried,asks:f.boatmen === 'saved' && !held ? 'uncle' : null,friend:true})
+  // Without the ferry there is nobody left on that river.
+  put(f.boatmen === 'saved',{id:'boat',choice:'port',chapter:3,weight:f.barge === 'lost' ? 7 : 6})
+  put(f.boatmen === 'lost',{id:'oars',choice:'port',chapter:3,weight:7,asks:f.family === 'saved' ? 'sister' : null,friend:true})
+  // Of one of the two he knows who waits for him.
+  put(other && f.bombs === 'clear',{id:'cell',choice:'engineer',chapter:5,weight:(other === 'tin' ? 7 : 6)+carried,asks:come && other === 'tin' && !held ? 'daughter' : null})
+  put(f.khoi === 'free',{id:'car',choice:'court',chapter:6,weight:7,asks:come ? 'wife' : null})
+  // The tapes are all there is of him, if he is dead.
+  put(f.bus === 'stay',{id:'shelf',choice:'bus',chapter:7,weight:f.lam === 'dead' ? 8 : 5})
+  put(f.bus === 'on' && f.folk === 'lost',{id:'bus',choice:'bus',chapter:7,weight:9,asks:come ? 'list' : null})
+  put(f.air === 'hide' && f.end === 'heroes',{id:'page',choice:'air',chapter:10,weight:8,asks:'thanks',only:true})
+  return out
+}
+
+/* Who hangs on the wall: {id, n, up: how many still do, slip: 'whole', 'torn'
+   or null, whether it says where they are}. */
+export function wall(f) {
+  const out = [], put = (id, n, up, slip = null) => { if (up !== null) out.push({id,n,up,slip}) }
+  const of = (v, gone, home, n) => v === gone ? n : [home].flat().includes(v) ? 0 : null
+  const slip = {arrest:'whole',spare:'torn'}[f.colonel] ?? null, {got,other} = engineers(f), taken = other && f.bombs === 'clear'
+  // The one all have heard and nobody has seen: a sheet with no face.
+  put('vy',1,0)
+  put('family',3,of(f.family,'lost','saved',3),f.family === 'lost' ? slip : null)
+  put('couple',1,f.family === 'saved' ? 1 : null)
+  put('boatmen',2,of(f.boatmen,'lost','saved',2))
+  put('sau',1,f.boatmen === 'saved' ? 1 : null)
+  put('barge',12,of(f.barge,'lost','saved',12))
+  put('ut',1,of(f.brother,'dead',['friend','bound'],1))
+  put('man',1,of(f.bombs,'lost','clear',1))
+  put(got,1,got ? +!!f.fallen : null)
+  put(other,1,other && ['clear','lost'].includes(f.bombs) ? 1 : null,taken ? slip : null)
+  if (f.held === 'ha') { put('lam',1,1); put('ha',1,of(f.ha,'dead','alive',1)) } else put('lam',1,of(f.lam,'dead','alive',1))
+  put('driver',1,f.khoi === 'free' ? 1 : null)
+  put('folk',23,of(f.folk,'lost','saved',f.bus === 'stay' ? 6 : 23))
+  // Those on the other side have mothers too.
+  put('uniform',f.wing === 'barracks' ? 6 : 2,f.wing ? f.wing === 'barracks' ? 6 : 2 : null)
+  return out
+}
+
+/* {first: 'asker', 'pictures' or null, what comes before the walk or on it;
+   pictures: [id]; asker: {id, who} or null; wall; strangers: {n, up}; bare: the
+   share of empty places, full: 'bare', 'half' or 'full'; hands: [id], whose
+   own hand takes a picture down; folk: how many stand there; police, wipe:
+   whether there is that; seconds} */
+export function passage(f) {
+  const night = NIGHT[f.end] ?? NIGHT.silence, all = costs(f).filter(c => c.weight >= EARNS)
+  const heavy = (a, b) => b.weight-a.weight
+  // Of two as heavy the later is asked for and the earlier is shown.
+  const ask = all.filter(c => c.asks).sort((a,b) => heavy(a,b) || b.chapter-a.chapter)[0] ?? null
+  const pictures = all.filter(c => c !== ask && !c.only).sort((a,b) => heavy(a,b) || a.chapter-b.chapter).slice(0,PICTURES).sort((a,b) => a.chapter-b.chapter).map(c => c.id)
+  const on = wall(f), home = id => on.some(p => p.id === id && !p.up)
+  const strangers = {n:night.strangers,up:night.strangers-night.home}
+  const n = on.reduce((s,p) => s+p.n,strangers.n), bare = 1-on.reduce((s,p) => s+p.up,strangers.up)/n
+  const full = bare >= FULL ? 'bare' : bare < BARE ? 'full' : 'half'
+  // She who asks for her brother has her hands full with that.
+  const own = [['ut','ut'],['family','mother'],['folk','thao'],['barge','tu'],['man','man']].filter(([p,who]) => home(p) && !(who === 'mother' && ask?.asks === 'sister'))
+  // Of the twenty-three some are home though she who counted them is not.
+  const hands = ['vy',...own.map(o => o[1]).slice(0,2)]
+  const seconds = Math.max(TIMES.least,TIMES.edge+TIMES.walk[full]+(hands.length-1)*TIMES.hand+(pictures.length ? TIMES.black+pictures.length*TIMES.picture : 0)+(ask ? TIMES.asks : 0))
+  return {first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',seconds}
+}
+export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
