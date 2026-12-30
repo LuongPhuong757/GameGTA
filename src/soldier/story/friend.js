@@ -6,7 +6,7 @@
 // one from which they have left; `dx`, `dz`: how far they are from the place,
 // turned with it where it has a `yaw` of its own (houses.js); `bound`: the last
 // beat in which they are tied up, and a round at them is paid for. A place that is
-// {boat: its id} is a free seat in that boat (../afloat), wherever it goes.
+// {boat: its id} is a free seat in that boat (../afloat), or its `seat`, wherever it goes.
 import * as T from 'three'
 import {attire,bodies} from '../../world/sidewalk/bodies.js'
 import {company,paletteRow} from '../../world/sidewalk/company.js'
@@ -91,8 +91,8 @@ export function createFriend(ctx, {place, yaw:own = 0, seed = 1, hide = [], hurt
   let clock = 0, forward = STEP, hit = 0, yaw = own, facing = null
   const on = new T.Vector3()
   // Aboard, on every machine by where it has the boat.
-  function seated({boat}, boats) {
-    const b = boats?.fleet.find(b => b.id === boat), k = b?.sunk < 0 ? [3,2,1,4].find(k => b.seats[k] === null) : undefined
+  function seated({boat, seat}, boats) {
+    const b = boats?.fleet.find(b => b.id === boat), k = b?.sunk < 0 ? seat ?? [3,2,1,4].find(k => b.seats[k] === null) : undefined
     if (k === undefined) return null
     const {at,hip} = SEATS[b.kind][k] ?? {}
     return at ? {...boats.aboard(b,at,on),turn:b.yaw,hip:hip[1]} : null

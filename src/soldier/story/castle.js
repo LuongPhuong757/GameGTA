@@ -67,6 +67,17 @@ export const WALLS = {
   south:[wall(-2,25.9,13.1,Math.PI),wall(-8,26,13.1,Math.PI),wall(-16.6,25.4,15.6,Math.PI)]
 }
 
+// The shot in the inner court (six-scene.js): Vạc on the wall over it, and
+// beside him another who has a rifle.
+export const OVER = [WALLS.south[0],WALLS.south[1]]
+// Who comes by water for the one that is hurt: where he waits in the inner
+// court, round a corner from where that one lies; the boat he has, and how it
+// goes once they are aboard: from under the south wall across the bridge's view
+// to the shore of the village.
+export const NOOK = castle(21.5,20.5)
+export const SKIFF = {kind:'boat',x:4492,z:-262,yaw:-Math.PI/2}
+export const HOME = [[4492,-262],[4446,-262],[4404,-268],[4368,-288],[4352,-322],[4342,-354],[4336,-384]]
+
 // What lies on the way (traps.js), by the stretch it is on: a wire from post
 // to post, `w` metres across the way, or a mine. Of each stretch the dice
 // leave `n`. A wire has its charge at the end that `side` says; `yaw` 0: it

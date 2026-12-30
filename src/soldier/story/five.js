@@ -161,7 +161,7 @@ export const five = {
     ...[0,1,2].flatMap(k => [flight(k,false),flight(k,true)]),
     {kind:'go',timed:true,roll:['off',0],goal:'Chiếm ca nô giấu ở doi cát, rời đảo',place:'sea',on:SEA,within:44,lines:[
       ['Cắt','Lên thuyền! Cúi đầu xuống!']]},
-    ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Đuổi ca nô chỉ huy đảo, đừng để hắn báo tin',quarry:{who:'boat',way},lines:[
+    ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Đuổi ca nô chỉ huy đảo, đừng để hắn báo tin',quarry:{who:'boat',way,board:'Lên ca nô, đuổi theo chỉ huy đảo',name:'Ca nô của chỉ huy đảo'},lines:[
       ['Vy','Chỉ huy đảo kìa, tên đặt bom! Hắn phóng ca nô đi báo tin cho lâu đài, chặn lại!'],
       ['Cắt','Hắn định chạy vòng quanh đảo cho ta mất dấu. Bám theo cho máy hắn đuối, rồi đâm.']],
       at:[[.4,['Cắt','Hắn mà tới nơi thì Lâm bị chuyển đi mất.',LAM]],[.4,['Cắt','Hắn mà tới nơi thì Hà bị chuyển đi mất.',HA]],[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
