@@ -8,7 +8,8 @@
 //          yaw: which way it leans, (sin yaw, cos yaw), tint: [r, g, b]}
 //   kind: 0 upright, 1 tall and slender, 2 leaning, 3 far over the water
 import {BufferAttribute,BufferGeometry,DataArrayTexture,DoubleSide,InstancedMesh,LinearFilter,LinearMipmapLinearFilter,Matrix4,MeshDepthMaterial,NoColorSpace,Quaternion,RepeatWrapping,ShaderMaterial,Texture,Vector3} from 'three'
-import {streetFile} from '../render/kit.js'
+import {packed,streetFile} from '../render/kit.js'
+import {again} from '../again.js'
 import {stand} from './stand.js'
 
 export const KINDS = 4
@@ -95,7 +96,7 @@ export function readPalm(buffer) {
 
 const LAYERS = 4
 async function pixels(name,w,h) {
-  const answer = await fetch(streetFile(name))
+  const answer = await again(streetFile(name))
   if (!answer.ok) throw Error(name)
   const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none',resizeWidth:w,resizeHeight:h,resizeQuality:'medium'})
   const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w,h) : Object.assign(document.createElement('canvas'),{width:w,height:h}), c = canvas.getContext('2d',{willReadFrequently:true})
@@ -110,7 +111,7 @@ function sheets(data,side,name) {
 }
 async function fetched(ctx) {
   const side = ctx.low ? 512 : 1024
-  const [kit,colour,relief,cut] = await Promise.all([fetch(streetFile('palm.bin')).then(r => { if (!r.ok) throw Error('palm.bin'); return r.arrayBuffer() }).then(readPalm),
+  const [kit,colour,relief,cut] = await Promise.all([packed('palm.bin').then(readPalm),
     pixels('palm.webp',side,side*LAYERS),pixels('palm-n.webp',side/2,side/2*LAYERS),pixels('palm-cut.webp',side,side)])
   for (let i = 0; i < side*side; i++) colour[(2*side*side+i)*4+3] = cut[4*i]
   // The shade needs only the cut, small.

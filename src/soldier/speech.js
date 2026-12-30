@@ -20,6 +20,7 @@
 //   `out`: a little lower while someone speaks.
 // speech.cut(for): whoever speaks is cut off as with a knife, and so is all that
 //   sounds through `under`, which stays shut so many seconds.
+import {again} from '../again.js'
 import {PACKS} from './speech-table.js'
 
 // How long a radio is open before anyone is heard on it: its click comes first.
@@ -70,7 +71,7 @@ function lead(buffer) {
 }
 const safe = act => { try { return act() } catch { return null } }
 
-export function createSpeech({ctx, get = url => fetch(url,{priority:'low'}), url = home, env = globalThis}) {
+export function createSpeech({ctx, get = url => again(url,{priority:'low'}), url = home, env = globalThis}) {
   const kept = safe(() => env.localStorage), loud = Number(safe(() => kept.getItem('speech-volume')) ?? 1)
   const packs = new Map(), arrived = new Map()
   let turn = 0, now = null, held = false, desk = null, hush = null, last = null, shut = 0

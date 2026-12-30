@@ -48,6 +48,7 @@ import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
 import {squadPanel} from './squad/panel.js'
+import {tries} from './again.js'
 import {settle} from './radio/aside.js'
 import {withFilm} from './squad/replay.js'
 import {createHall,modeOf} from './squad/hall.js'
@@ -73,7 +74,7 @@ const proof=__CAPTURE__&&params.has('proof')
 // In Manhattan a soldier plays (src/soldier). ?classic keeps the swinger, and
 // the capture build does too unless it asks for ?soldier.
 const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.has('soldier'))
-const enlisting=fighting?import('./soldier/index.js').then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
+const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
   console.warn('The soldier could not be loaded',error)
   return null
 }):null
@@ -128,8 +129,8 @@ const early=island&&earlyMode(params.get('early'),proof)
 // city's, asked for as the page starts: it arrives beside the scene. Started
 // early, the island's workers start as soon as it has come, to be ready for
 // its build.
-const islandModule=island?import('./island/index.js').then(m=>{if(early)m.hire(low);return m}):null
-const builder=island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
+const islandModule=island?tries(()=>import('./island/index.js')).then(m=>{if(early)m.hire(low);return m}):null
+const builder=island?islandModule.then(m=>m.island):tries(()=>import('./world.js')).then(m=>m.city)
 
 function progress(value){
   const v=Math.max(Number(dial.getAttribute('aria-valuenow')),Math.round(value*100))
@@ -526,7 +527,7 @@ function realtime(ctx,game,wardrobe){
   // The soldier has music of his own (soldier/score.js), and the radio is
   // aside of it.
   if(!tuner)sound.soundtrack(!soldier)
-  else import('./radio/index.js').then(m=>{
+  else tries(()=>import('./radio/index.js')).then(m=>{
     radio=m.radio({sound,paused:()=>state.paused||waiting(),
       hold(on){if(on!==state.paused)actions.togglePause()},
       music:()=>actions.toggleMusic(),

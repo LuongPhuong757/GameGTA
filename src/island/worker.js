@@ -2,6 +2,7 @@
 // a tile, regions of the far outlines, or the land. What it makes travels
 // back in the same parcels the district workers use, its arrays moved
 // rather than copied.
+import {again} from '../again.js'
 import {packer} from '../world/parcel.js'
 import {pad,folded} from '../render/pad.js'
 import {recorded} from '../render/record.js'
@@ -26,7 +27,7 @@ import {waterfront} from './water/walk.js'
 import {make} from './approach/makers.js'
 
 async function bytes(url) {
-  const response = await fetch(url)
+  const response = await again(url)
   if (!response.ok) throw new Error(response.status+' '+url)
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
@@ -48,7 +49,7 @@ async function shoreOf(base) {
 }
 async function planOf(base) {
   if (!base) return null
-  plan ??= fetch(new URL('plan.json',base)).then(r => r.ok ? r.arrayBuffer() : null).then(buffer => buffer ? planFile(buffer) : null)
+  plan ??= again(new URL('plan.json',base)).then(r => r.ok ? r.arrayBuffer() : null).then(buffer => buffer ? planFile(buffer) : null)
     .catch(error => { console.error('Island plan:',error); return null })
   return plan
 }

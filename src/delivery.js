@@ -1,5 +1,6 @@
 // Scene requests are bound to an origin. Each tab uses a fresh, non-exportable
 // private key. Block paths are authenticated so responses cannot be swapped.
+import {again} from './again.js'
 const curve={name:'ECDH',namedCurve:'P-256'}
 const aes={name:'AES-GCM',length:256}
 export async function identity(){
@@ -28,7 +29,7 @@ export async function loadPack(parts,progress){
     while(next<parts.length){
       const {url,offset,length}=parts[next++]
       const path=new URL(url,location.href)
-      const response=await fetch(path,tab?{method:'POST',body:tab.bytes,cache:'no-store'}:{})
+      const response=await again(path,tab?{method:'POST',body:tab.bytes,cache:'no-store'}:{})
       if(!response.ok)throw new Error('Scene resource unavailable')
       let data=new Uint8Array(await response.arrayBuffer())
       if(tab){

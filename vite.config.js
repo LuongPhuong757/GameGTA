@@ -9,6 +9,7 @@ import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/c
 import { count as phrases } from './src/sound/phrases.js'
 import { headersFile, uploadable } from './worker/files.js'
 import { squeeze } from './scripts/shelf.mjs'
+import { folded, walkers } from './scripts/fold.mjs'
 
 // How links to the game look when shared. Crawlers read only the static
 // HTML and need absolute URLs, so the page head is written for one address:
@@ -183,10 +184,19 @@ function bootstrap(html,version){
 </style>
 </head>`).replace('</body>',`<script>
 {
-  const start=()=>{
-    const game=document.createElement('script')
+  // It is asked for again if it did not come (src/again.js), and at last, once,
+  // the whole page.
+  const start=(tried=0)=>{
+    const game=document.createElement('script'),wait=[700,2500,7000][tried]
     game.type='module'
     game.src=${JSON.stringify(src)}
+    game.onerror=()=>{
+      game.remove()
+      if(wait)return void setTimeout(start,wait,tried+1)
+      try{if(sessionStorage.getItem('swing-again'))return;sessionStorage.setItem('swing-again','1')}catch{return}
+      location.reload()
+    }
+    game.onload=()=>{try{sessionStorage.removeItem('swing-again')}catch{}}
     document.head.append(game)
   }
   if(!(${framed})())start()
@@ -256,8 +266,9 @@ export default defineConfig(({command,mode})=>{
     publicDir:false,
     define:{
       __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
-      // The streets' surfaces and models keep their names: this is what changes.
-      __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat(readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f)))).slice(0,10):''),
+      // The streets' surfaces and models keep their names: this is what changes,
+      // with them or with how they are folded.
+      __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat([Buffer.from('folded 1'),...readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f))])).slice(0,10):''),
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
@@ -291,7 +302,17 @@ export default defineConfig(({command,mode})=>{
       name:'island',
       writeBundle({dir:out}){
         // The streets' photographed surfaces and detailed models (tools/street).
-        if(existsSync('data/street'))cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
+        // The models go folded, smaller to squeeze (scripts/fold.mjs), and those
+        // on foot a second time by themselves.
+        if(existsSync('data/street')){
+          cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
+          const kit=out+'/street/kit.bin'
+          if(existsSync(kit))writeFileSync(out+'/street/walkers.bin',walkers(readFileSync(kit)))
+          for(const name of readdirSync(out+'/street'))if(name.endsWith('.bin')){
+            const file=out+'/street/'+name
+            writeFileSync(file,folded(name,readFileSync(file)))
+          }
+        }
         // What the characters say (tools/voices).
         if(existsSync('data/music'))cpSync('data/music',out+'/music',{recursive:true,filter:src=>!src.endsWith('.md')})
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})

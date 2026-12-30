@@ -15,6 +15,7 @@
 // will be in SOONER; `quiet`, the player's own radio takes the place of the
 // way's music. score.hold(on): the game stands still. score.shot(): he has
 // fired, or another near him. `score.on`: his radio has to be still.
+import {again} from '../again.js'
 import {readPack} from './speech.js'
 import {PIECES} from './score-table.js'
 
@@ -60,7 +61,7 @@ const home = name => new URL('music/'+name,location.href.replace(/[?#].*$/,'').r
 
 /* `ctx`: () => the page's audio context, or null while there is no sound;
    `wanted`: () => whether music is on; `chapter`: its number. */
-export function createScore({ctx, wanted = () => true, chapter = 1, get = url => fetch(url,{priority:'low'}), url = home, table = PIECES}) {
+export function createScore({ctx, wanted = () => true, chapter = 1, get = url => again(url,{priority:'low'}), url = home, table = PIECES}) {
   const packs = new Map(), left = new Map()
   let desk = null, now = null, going = [], mood, held = false, time = 0, from = 0, talked = 0, fired = 0, spoken = 0, soon = 0, dip = 1, cut = 0, turn = 0
   const score = {on:false,step,hold,shot() { fired = FIRES },ready:bring,
