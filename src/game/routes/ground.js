@@ -11,6 +11,7 @@
 // which has neither, shows its buildings and its river alone.
 
 import { mapName } from '../../map.js'
+import { tries } from '../../again.js'
 
 // The city in squares this many metres wide.
 export const CELL = 250
@@ -224,4 +225,7 @@ export async function survey(ctx,blocks) {
 // `told`: the soldier's story is told there, which has names of its own.
 const lists = {manhattan:() => import('./places/manhattan.js'),sunset:() => import('./places/sunset.js'),saigon:() => import('./places/saigon.js'),bay:() => import('./places/bay.js')}
 const story = () => import('./places/chim-cat.js')
-export const placesOf = async (city, told = false) => (await (told && city === 'manhattan' ? story : lists[city])?.().catch(() => null)) ?? {places:[],ways:[]}
+export const placesOf = async (city, told = false) => {
+  const list = told && city === 'manhattan' ? story : lists[city]
+  return (list && await tries(list).catch(() => null)) ?? {places:[],ways:[]}
+}

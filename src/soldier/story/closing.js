@@ -16,6 +16,7 @@
 // coda.begin(facts, {late}) once it is done; tick(dt); read(input); reset();
 // hear(who, m, lead). While `coda.on` there is no card; `coda.told`: it has
 // told of somebody who is dead or lost, so the music stays as it is.
+import {picture} from '../../again.js'
 import './closing.css'
 import {createScreen} from '../film/screen.js'
 import {cues} from '../film/sounds.js'
@@ -76,7 +77,7 @@ export function createClosing(env, {screenOf = createScreen,imageOf = () => new 
   // ---- the pictures ------------------------------------------------------------
   // Fetched once, and kept as they come: unpacked it is only as it is shown.
   function fetched(name) {
-    if (!kept.has(name)) { const img = imageOf(); img.decoding = 'async'; img.fetchPriority = 'low'; img.alt = ''; img.src = fileOf(name); kept.set(name,img) }
+    if (!kept.has(name)) { const img = imageOf(); img.decoding = 'async'; img.fetchPriority = 'low'; img.alt = ''; picture(img,fileOf(name)); kept.set(name,img) }
     return kept.get(name)
   }
   // Which there will be is known by then.

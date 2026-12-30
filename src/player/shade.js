@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tries} from '../again.js'
 
 // The figure's own shadow, drawn each frame into a small map of its own
 // (render/shadows.js), needs none of the figure's finest triangles. A
@@ -24,18 +25,27 @@ export function shadowOf(mesh) {
 export function shadows({work = null} = {}) {
   let begun = false, worker = null, next = 0
   const queue = [], waiting = new Map()
-  const run = work ?? ((index,position) => {
+  // One whose script did not come is made again, with its work (again.js):
+  // else every figure's shadow would stay as heavy as the figure.
+  const run = work ?? ((index,position) => tries(() => ask(index,position)))
+  const ask = (index,position) => {
     worker ??= new Worker(new URL('./shade-worker.js',import.meta.url),{type:'module'})
     // Let go of the worker and its memory once nothing waits on it.
     worker.onmessage ??= ({data}) => {
-      waiting.get(data.id)?.(data.index)
+      waiting.get(data.id)?.[0](data.index)
       waiting.delete(data.id)
       if (!waiting.size) { worker.terminate(); worker = null }
     }
+    worker.onerror ??= error => {
+      for (const [,fail] of waiting.values()) fail(error)
+      waiting.clear()
+      worker?.terminate()
+      worker = null
+    }
     const id = next++
     worker.postMessage({id,index:Uint32Array.from(index),position:Float32Array.from(position)})
-    return new Promise(resolve => waiting.set(id,resolve))
-  })
+    return new Promise((...ends) => waiting.set(id,ends))
+  }
   const lighten = mesh => {
     const s = mesh.userData.shadow, g = mesh.geometry
     return run(g.index.array,g.getAttribute('position').array).then(index => {

@@ -133,7 +133,20 @@ function bootstrap(html,version){
   const entry=/<script type="module" crossorigin src="([^"]+)"><\/script>\s*/
   const src=html.match(entry)?.[1]
   if(!src)throw Error('No module entry in index.html')
-  return html.replace(entry,'').replace('</head>',`<style>
+  // The lettering and the panels are nothing without their sheet: one that did
+  // not come is asked for again, in its own place (src/again.js).
+  const sheets=`<script>
+addEventListener('error',({target:old})=>{
+  if(old?.tagName!=='LINK'||old.rel!=='stylesheet')return
+  const tried=+(old.dataset.tried??0),wait=[700,2500,7000][tried]
+  if(!wait)return
+  const link=old.cloneNode()
+  link.dataset.tried=tried+1
+  setTimeout(()=>old.replaceWith(link),wait)
+},true)
+</script>
+`
+  return html.replace(entry,'').replace(/(?=\s*<link rel="stylesheet")/,()=>'\n'+sheets).replace('</head>',`<style>
 #poster{position:fixed;inset:0;z-index:20;display:grid;place-items:center;width:100%;border:0;padding:0;cursor:pointer;
   background:${site.color} url(./share.jpg?v=${version}) center/cover no-repeat}
 #poster span{display:flex;align-items:center;gap:.5em;padding:.55em 1.2em .55em 1em;border-radius:2em;
