@@ -55,7 +55,7 @@ export const ZONES = {
   4:[
     {name:'west',n:1,roll:['set',0],spots:[bell(kyoto(205,110.4),0,2.4,1),bell([-595.31,-865.71,FLAG],0,4,1)]},
     {name:'east',n:1,roll:['set',1],spots:[bell(kyoto(247,110.4),0,2.4,-1),bell([-582.47,-865.47,FLAG],0,4,-1)]},
-    {name:'pond',n:2,roll:['hide',0],spots:[bell(kyoto(176,72),NS,4,1),flash(kyoto(146,60),NS,4,-1),bell(kyoto(124,66),NS,4,1)],more:[mine(kyoto(136,44)),wire(kyoto(158,44),NS,4,1)]},
+    {name:'pond',n:2,roll:['hide',0],spots:[bell(kyoto(176,72),NS,4,1),flash(kyoto(146,60),NS,4,-1),bell(kyoto(127,61),NS,4,1)],more:[mine(kyoto(136,44)),wire(kyoto(158,44),NS,4,1)]},
     {name:'sand',n:2,roll:['hide',1],spots:[bell(kyoto(158,142),NS,4,1),flash(kyoto(132,166),NS,4,-1),bell(kyoto(116,176),NS,4,1)],more:[mine(kyoto(144,176)),wire(kyoto(170,124),NS,4,1)]},
     {name:'dance',n:2,roll:['hide',2],spots:[bell(kyoto(274,132),NS,4,1),flash(kyoto(286,151),NS,4,-1),bell(kyoto(308,140),0,4,1)],more:[mine(kyoto(296,166)),wire(kyoto(284,118),NS,4,1)]},
     {name:'stair',n:2,roll:['out',0],spots:[wire(kyoto(306,212),NS,4,1),mine(kyoto(338,208)),wire([-449,-823,FLAG],NS,4,1)],more:[mine(kyoto(386,206)),flash([-493,-818,FLAG],0.785,4,-1)]},

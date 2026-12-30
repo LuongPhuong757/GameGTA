@@ -15,6 +15,7 @@ import {Vector3} from 'three'
 import {decodeTile} from '../../src/island/format.js'
 import {buildTile} from '../../src/island/build.js'
 import {sights} from '../../src/island/sights/index.js'
+import {brim} from '../../src/island/sights/zones.js'
 import {shore} from '../../src/coast/shore/index.js'
 import {BEACHES,brink,local} from '../../src/coast/shore/layout.js'
 import {isle as island} from '../../src/coast/isle/index.js'
@@ -51,11 +52,13 @@ function standing(chapter) {
   return [...far,...solids(own),...walls([...rooms,...lagoon,...chapter.houses ?? []]),...built,...(chapter.breaks ?? []).filter(b => b.kind !== 'barge').map(b => ({...b,y:b.y+b.h/2,tag:'break'}))]
 }
 const PAD = 48
+// The pond of the garden is no ground either, nor its very brink.
+const RIM = brim(1), pond = (x, z) => { let inside = false; for (let i = 0, j = RIM.length-2; i < RIM.length; j = i, i += 2) if (RIM[i+1] > z !== RIM[j+1] > z && x < (RIM[j]-RIM[i])*(z-RIM[i+1])/(RIM[j+1]-RIM[i+1])+RIM[i]) inside = !inside; return inside }
 export function field(chapter, box, extra = []) {
   const [x0,z0,x1,z1] = [box[0]-PAD,box[1]-PAD,box[2]+PAD,box[3]+PAD], all = [...extra], add = list => { for (const s of list) if (s.x+s.w/2+s.d/2 > x0 && s.x-s.w/2-s.d/2 < x1 && s.z+s.w/2+s.d/2 > z0 && s.z-s.w/2-s.d/2 < z1) all.push(s) }
   for (let i = Math.floor((x0-20)/256); i <= Math.floor((x1+20)/256); i++) for (let j = Math.floor((z0-20)/256); j <= Math.floor((z1+20)/256); j++) add(at(i,j))
   add(sites ??= standing(chapter))
-  const geo = geometry({shapes:all},new Vector3()), sea = (x, z) => chapter.number === 5 || BEACHES.some(b => { const [u,v] = local(b,x,z); return Math.abs(u) < b.L/2 && v > brink(b,u) && v < 60 }), feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
+  const geo = geometry({shapes:all},new Vector3()), sea = (x, z) => chapter.number === 5 || [[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].some(([u,v]) => pond(x+u,z+v)) || BEACHES.some(b => { const [u,v] = local(b,x,z); return Math.abs(u) < b.L/2 && v > brink(b,u) && v < 60 }), feet = body(geo,sea), ground = createGround(geo,feet,HILLS)
   return {geo,feet,ground,look(x, y, z) { ground.reset(); for (let n = 0; n < 420; n++) ground.step(new Vector3(x,y,z)) }}
 }
 
