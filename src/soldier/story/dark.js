@@ -35,7 +35,7 @@ export const HIDDEN = [-230.6,14.4]
 // each. Those with a ring have someone behind them; `spots`: where one stands to
 // wipe it off, clear of the trees at the kerb.
 const front = (z, x, mark, id) => ({x:x-.07,z,y:STREET,yaw:-Math.PI/2,mark,...id && {id}})
-export const DOORS = [front(-131,-181.15,'ring','vong-1'),front(-112,-181.15,'stroke'),front(-94.5,-185.84,'ring','vong-2'),front(-78,-186,'stroke'),front(-59,-186.14,'ring','vong-3'),front(-48,-186.14,'stroke'),front(-31,-186.04,'ring','vong-4'),front(-14,-181.04,'stroke')]
+export const DOORS = [front(-131,-181.15,'ring','vong-1'),front(-112,-181.31,'stroke'),front(-93.9,-186,'ring','vong-2'),front(-78,-186,'stroke'),front(-59,-186.14,'ring','vong-3'),front(-48,-186.3,'stroke'),front(-31,-186.2,'ring','vong-4'),front(-14,-181.04,'stroke')]
 export const RINGS = DOORS.filter(d => d.id).map(d => ({id:d.id,on:[d.x-1.3,d.z,STREET]}))
 // The men who go from door to door there: where they stand till which share of
 // the time is gone (../patrol.js, `visit`), and where they go in the end.

@@ -59,7 +59,7 @@ export const FOLK = {deck:-19.7,plank:[61,-1993.4,-1991.4],
 // Where the officer's boat lies, off the head of the jetty; and his way there
 // from behind the gate, beside the board on it (officer.js).
 const BERTH = [96,-2074.4]
-export const OFFICER = [[76.7,-1992.1],[77.7,-1994.6],[78,-2006],[78,-2073.3],[92.6,-2073.6]]
+export const OFFICER = [[79.5,-1992.1],[78.4,-1994.6],[78,-2006],[78,-2073.3],[92.6,-2073.6]]
 
 // The ways an enemy speedboat takes out of the harbour (../quarry.js), her
 // berth first: down along the west shore and its piers and back by the middle

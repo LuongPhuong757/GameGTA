@@ -27,7 +27,7 @@ export function officerAt(beat, t, sails = false, sunk = false) {
 // cap's cloth, 1 its band, 2 brass, 3 the coat, 4 the case, 5 pale cotton.
 const COAT = [
   [2,0,.045,1,[[1.70,.1,.125],[1.765,.106,.13]]],[2,0,.05,0,[[1.765,.106,.13],[1.80,.15,.165],[1.83,.148,.162],[1.85,.09,.1],[1.852,0,0]]],
-  [1,0,.03,3,[[1.52,.1,.1],[1.49,.205,.125],[1.42,.235,.135],[1.3,.2,.15],[1.1,.205,.155],[1.0,.215,.165]]],[0,0,.035,3,[[1.08,.205,.16],[.94,.215,.175],[.8,.225,.18]]],
+  [1,0,.03,3,[[1.53,.1,.11],[1.5,.21,.145],[1.42,.24,.162],[1.3,.215,.172],[1.1,.21,.168],[1.0,.215,.168]]],[0,0,.035,3,[[1.08,.205,.16],[.94,.215,.175],[.8,.225,.18]]],
   ...[1,-1].flatMap(s => [[s > 0 ? 3 : 6,s*.1,.02,3,[[.93,.12,.15],[.7,.135,.155],[.5,.15,.165]]],[s > 0 ? 9 : 12,s*.19,.005,3,[[1.46,.06,.075],[1.3,.074,.082],[1.08,.074,.078]]],[s > 0 ? 10 : 13,s*.2,0,3,[[1.1,.072,.076],[.95,.066,.07],[.83,.06,.064]]]])]
 const BOXES = [[2,0,1.708,.2,.17,.014,.1,0],[2,0,1.79,.212,.035,.035,.012,2],[1,.3,1.1,.06,.09,.3,.42,4],[1,.3,1.255,.06,.095,.02,.1,2],[1,0,1.25,.187,.02,.3,.008,2]]
 const ROUND = 14
@@ -67,7 +67,7 @@ export function dressed(ctx, geometry, name) {
     vertexShader:'attribute vec2 tag; uniform mat4 joints[16]; varying vec3 n_; varying float part_; void main(){ mat4 m=joints[int(tag.x+.5)]; part_=tag.y; n_=mat3(m)*normal; gl_Position=projectionMatrix*viewMatrix*m*vec4(position,1.); }',
     fragmentShader:`uniform float night; uniform vec3 sun; varying vec3 n_; varying float part_;
 void main(){ vec3 n=normalize(n_)*(gl_FrontFacing?1.:-1.); if(n.y<-.99)n=vec3(0.,1.,0.);
-  vec3 base=part_<.5?vec3(.05,.065,.12):part_<1.5?vec3(.42,.05,.04):part_<2.5?vec3(.62,.46,.14):part_<3.5?vec3(.50,.46,.37):part_<4.5?vec3(.10,.055,.03):vec3(.60,.52,.38);
+  vec3 base=part_<.5?vec3(.05,.065,.12):part_<1.5?vec3(.42,.05,.04):part_<2.5?vec3(.62,.46,.14):part_<3.5?vec3(.50,.46,.37):part_<4.5?vec3(.10,.055,.03):vec3(.98,.88,.70);
   gl_FragColor=vec4(base*(.42+.22*n.y+.75*max(0.,dot(n,sun))*(1.-night))*mix(1.2,.5,night),1.); }`}))
   Object.assign(mesh,{name,visible:false,frustumCulled:false})
   mesh.userData.dynamic = true

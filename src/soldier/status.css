@@ -32,7 +32,8 @@
 .war .post i {position:absolute;left:-13px;top:-14px;width:26px;height:30px;box-sizing:border-box;padding-top:2px;text-align:center;background:var(--red);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);font:normal 800 19px/20px 'Barlow Condensed',sans-serif;text-shadow:none}
 .war .post span {position:absolute;top:17px;left:-40px;width:80px;text-align:center;font-size:13px}
 .war .more {opacity:.82}
-.war .more span {left:-60px;width:120px}
+.war .more span {left:-80px;width:160px;white-space:nowrap}
+.war .more.kin i {background:#2f9e5b}
 .war .chief {position:absolute;left:0;top:0;will-change:transform}
 .war .chief i {position:absolute;left:-14px;top:-24px;width:28px;text-align:center;font:normal 800 24px/24px 'Barlow Condensed',sans-serif;color:#ffce3a}
 .war .chief span {position:absolute;top:0;left:-50px;width:100px;text-align:center;font-size:14px;color:#ffce3a}

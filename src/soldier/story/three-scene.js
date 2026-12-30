@@ -34,7 +34,7 @@ export function scene(env) {
   // nothing of what is said is to know them (guide.js, `seen`).
   function seen(now) {
     const b = now.done ? null : beats[now.at]
-    if (b?.folk === 'aboard') return [{x:BARGE.x,y:FOLK.deck,z:BARGE.z,up:3.4,letter:String(folk.all.length),name:'Người trên sà lan'}]
+    if (b?.folk === 'aboard') return [{x:BARGE.x,y:FOLK.deck,z:BARGE.z,up:3.4,letter:String(folk.all.length),name:'Người trên sà lan',kin:true}]
     return b?.officer === 'runs' && officer.shown ? [{x:officer.at.x,y:officer.at.y,z:officer.at.z,up:2.5,letter:'!',name:'Tên sĩ quan'}] : []
   }
   return {boss:ken.boss,rival:ken,seen,

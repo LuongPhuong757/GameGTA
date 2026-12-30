@@ -341,6 +341,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
       hide(node,!c || at.out)
       if (!c || at.out) return
       node.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`
+      node.classList.toggle('kin',!!c.kin)
       text(node.children[0],c.letter)
       text(node.children[1],c.name+' '+Math.round(Math.hypot(c.x-motor.position.x,c.z-motor.position.z))+' m')
     })
