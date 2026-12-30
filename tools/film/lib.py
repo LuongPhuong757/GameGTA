@@ -262,5 +262,5 @@ def air(o):
 
 def shoot(path, wide=1920, high=804, samples=64, share=1.):
     """One picture, as light (OpenEXR): graded by grade.py."""
-    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples
+    s = bpy.context.scene; r = s.render; r.resolution_x, r.resolution_y = round(wide*share), round(high*share); r.resolution_percentage = 100; s.cycles.samples = samples; s.cycles.seed = 0 if os.environ.get('FILM_STILL_NOISE') else s.frame_current   # new noise each time: the same one again lies over the picture like a dirty pane
     f = r.image_settings; f.media_type = 'MULTI_LAYER_IMAGE' if hasattr(f,'media_type') else None; f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '16'; f.exr_codec = 'ZIP'; r.filepath = path; import time; t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT',path,'%.1f s'%(time.time()-t),flush=True)

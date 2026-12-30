@@ -113,12 +113,12 @@ class Actor:
         if thumb: h = self.bone(f'{side} Finger2')-self.bone(f'{side} Hand'); [self.turn(f'{side} Finger0{j}',h*(1 if side == 'R' else -1),thumb*(.4 if j else .6)) for j in ('','1') if f'{side} Finger0{j}' in self.at_]
         return self
     def fist(self, side, much=1.): return self.curl(side,(62*much,)*4,40*much)
-    def look(self, to, amount=1., eyes=.4, neck=.35, roll=0.):
+    def look(self, to, amount=1., eyes=.4, neck=.35, roll=0., level=.8):
         """The head, and for the rest the eyes, towards a point."""
         g = self.local(to); h = self.at_['Head']; c = self.P[h]+self.R[h]@self.R0[h].T@(self.eyes-self.P0[h]); f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); d = unit(g-c); D = onto(f,d); q = Quaternion(Matrix(D.tolist()).to_quaternion()); a, ax = math.degrees(q.angle), np.array(q.axis[:]); share = amount*(1-eyes*.5)
         if a > .1: self.turn('Neck',ax,a*share*neck); self.turn('Head',ax,a*share*(1-neck))
-        # Level: the head does not hang to a side by it.
-        x = self.R[h]@self.R0[h].T@X; f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); s = math.degrees(math.asin(np.clip(x[2],-1,1))); self.turn('Head',f,s*.8*amount+roll)
+        # `level`: more of the lean to a side that the head has (above 0), or upright again (-1).
+        x = self.R[h]@self.R0[h].T@X; f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); s = math.degrees(math.asin(np.clip(x[2],-1,1))); self.turn('Head',f,s*level*amount+roll)
         self.gaze(g); return self
     def gaze(self, g, most=24):
         for n in ('LEye','REye'):

@@ -11,4 +11,4 @@ span, _, by = which.partition('/'); lo, _, hi = span.partition('-'); frames = li
 t = time.time(); s = begin(); told = shots.SHOTS[name](players); air(told['look']); print('BUILT',name,'%.1f s'%(time.time()-t),flush=True); json.dump(dict(told['look'],seconds=told['seconds']),open(f'{out}/{tag}.json','w'))
 for f in sorted({g for f in left for g in (f-1,f,f+1)}): told['pose'](f)
 for f in left: s.frame_set(f); shoot(path(f),samples=samples,share=share)
-if name in shots.SQUAD and 'heads' in told: json.dump({f:told['heads'](f) for f in frames},open(f'{out}/{tag}-heads.json','w'))
+if name in shots.SQUAD and 'heads' in told: p = f'{out}/{tag}-heads.json'; had = json.load(open(p)) if os.path.exists(p) else {}; had.update({str(f):told['heads'](f) for f in frames}); json.dump(dict(sorted(had.items(),key=lambda k: int(k[0]))),open(p,'w'))

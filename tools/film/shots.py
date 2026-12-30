@@ -10,6 +10,13 @@ import lib
 SHOTS, SQUAD = {}, {'san'}
 def shot(f): SHOTS[f.__name__] = f; return f
 ease = lambda x: (lambda t: t*t*(3-2*t))(min(1,max(0,x)))
+def lids(t, *when):
+    """How far the eyes are shut: down in two pictures, up again in five. `when`: the seconds they begin at; never at a cut."""
+    return max([0.]+[ease((t-w)/.085) if t < w+.10 else 1-ease((t-w-.10)/.20) for w in when if w <= t < w+.31])
+# How far a mouth is open for a line, picture by picture: the loudness of the voice that says it.
+SAID = dict(so=(0,0,0,0,1,1,3,4,2,6,7,5,4,5,5,4,5,6,5,4,4,6,5,2,0,0,0,0,0,0,0,0,0,0,0,2,5,4,2,2,5,3,3,1,2,4,9,9,6,3,0,0,0))
+def saying(line, t):  # a little before it is heard, and rounder than it is loud
+    v = np.convolve(np.pad(np.array(SAID[line])/9.,4),[.2,.6,.2],'same'); return float(np.interp(t*24+4+.8,np.arange(len(v)),v,0,0))**.8
 def key(o, frame, **k):
     for a,v in k.items(): setattr(o,a,v); o.keyframe_insert(a,frame=frame)
 def camera(frame, where, to, focus=None, roll=0.):
@@ -61,9 +68,9 @@ def vy(players=1):
     v = Actor('vy',(0,.02,0),14,.955); v.bare(lambda p: (p[:,0] > -.005)&(p[:,0] < .080)&(p[:,1] < -.045)&(p[:,2] < 1.632)&(p[:,2] > 1.53),'worn'); mote = motes((-1.2,-.7,.9),(.9,1.2,1.7),60,.0005)
     chair = thing('metal_stool_01',(0,.05,0),0,tall=.47)
     def pose(f):
-        t = f/24; v.rest().play('f_sit_table_idle_relaxed_01',3+t); v.lean(forward=9+1.0*math.sin(t*1.5)); v.sit(.47); say = max(0,math.sin(t*11)*.35+math.sin(t*6.1+1)*.35+.1)
+        t = f/24; v.rest().play('f_sit_table_idle_relaxed_01',3+.45*t); v.lean(forward=9+1.0*math.sin(t*1.5)); v.sit(.47); glad = ease((t-3.2)/1.1)
         ear = v.spot('Head',(.0,0,0)); v.look((.13,-.60,1.02+.10*ease((t-1.2)/1.2)),.9,.5); side = v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]+[-.092,.085,-.025])
-        v.reach('R',np.array(side)+[-.060,-.010,-.085],elbow=(-.35,-.55,-1.),hand=(.10,.22,.97),palm=(1,.1,-.2)); v.curl('R',(14,16,20,26),12); v.reach('L',(.20,-.42,.775),elbow=(.9,.2,-.5),hand=(-.55,-.80,-.10),palm=(0,0,-1)); v.curl('L',(16,18,20,22),6); v.face(.5,.08+.30*say,blink=1. if (t%3.1) < .10 else 0.,brows=.15).write(f); drifting(mote,f)
+        v.reach('R',np.array(side)+[-.060,-.010,-.085],elbow=(-.35,-.55,-1.),hand=(.10,.22,.97),palm=(1,.1,-.2)); v.curl('R',(14,16,20,26),12); v.reach('L',(.20,-.42,.775),elbow=(.9,.2,-.5),hand=(-.55,-.80,-.10),palm=(0,0,-1)); v.curl('L',(16,18,20,22),6); v.face(.45+.45*glad,.06,blink=lids(t,1.25,3.95),brows=.15+.15*glad).write(f); drifting(mote,f)
         k = ease(t/5); w = np.array([-.52+.10*k,-1.88+.14*k,1.37-.03*k])+sway(t,.002); camera(f,w,(.13+.02*k,0,1.095),v.spot('Head',np.array(v.eyes)-v.P0[v.at_['Head']]))
     return dict(pose=pose,seconds=4.5,look=dict(ev=.35,bloom=.12))
 def stuff_of(r): c = r.choice([(.10,.03,.02),(.03,.05,.08),(.12,.11,.09),(.02,.02,.02),(.05,.08,.05),(.16,.10,.03)]); k = 'tape %.2f'%c[0]; return bpy.data.materials.get(k) or hard(k,(*c,1),.55)
@@ -83,8 +90,8 @@ def lam(players=1):
     v = Actor('lam',(0,.10,0),-8,1.); thing('wooden_stool_01',(0,.12,0),0,tall=.46); mote = motes((-.9,-.9,.85),(1.6,1.4,1.8),130,.0005)
     def pose(f):
         t = f/24; v.rest().play('m_sit_chair_idle_relaxed_01',5+t); v.lean(forward=13+.8*math.sin(t*1.4)); v.sit(.46); look_ = np.array([.20,-.75,.86]); up = ease((t-1.0)/1.2); v.look(look_*(1-up)+np.array([1.5,-1.1,1.30])*up,.85,.5,roll=6); e = np.array(v.eyes)-v.P0[v.at_['Head']]; ear, mouth = v.spot('Head',e+[-.094,.088,-.036]), v.spot('Head',e+[-.050,-.036,-.098]); x = np.array(ear)-np.array(mouth); x = x/np.linalg.norm(x); o = np.array(v.spot('Head',e+[-.2,.03,-.06]))-np.array(v.spot('Head',e+[-.1,.03,-.06])); z = o-x*(o@x); z = z/np.linalg.norm(z); M = np.stack([x,np.cross(z,x),z],1); mid = (np.array(ear)+np.array(mouth))/2-x*.012; q = Matrix(M.tolist()).to_quaternion(); phone.rotation_mode = 'QUATERNION'; key(phone,f,location=mid.tolist(),rotation_quaternion=q)
-        v.reach('R',mid+z*.050-x*.060+np.array([0,.0,-.045]),elbow=(-.45,-.35,-1.),hand=x*.75+np.array([.10,-.25,.55]),palm=-z); v.curl('R',(34,38,40,44),26); v.reach('L',(.24,-.40,.775),elbow=(1.,.1,-.4),hand=(-.35,-.93,-.12),palm=(-.1,0,-1)); v.curl('L',(14,22,28,32),12); say = max(0,math.sin(t*9)*.4+math.sin(t*5.3+1)*.3); v.face(1.,.10+.25*say,blink=1. if (t%2.7) < .10 else 0.,brows=.25).write(f); drifting(mote,f)
-        k = ease(t/4.5); w = np.array([.46-.10*k,-1.86+.12*k,1.56-.03*k])+sway(t,.002,2.); camera(f,w,(.06,0,.965),v.spot('Head',e))
+        v.reach('R',mid+z*.050-x*.060+np.array([0,.0,-.045]),elbow=(-.45,-.35,-1.),hand=x*.75+np.array([.10,-.25,.55]),palm=-z); v.curl('R',(34,38,40,44),26); v.reach('L',(.24,-.40,.775),elbow=(1.,.1,-.4),hand=(-.35,-.93,-.12),palm=(-.1,0,-1)); v.curl('L',(14,22,28,32),12); say = saying('so',t+1.2); hears = ease((t-1.9)/1.2); v.face(.65+.45*hears,.06+.42*say,blink=lids(t,1.05,3.55),brows=.25+.1*hears).write(f); drifting(mote,f)
+        k = ease(t/4.5); w = np.array([.46-.10*k,-1.86+.12*k,1.56-.03*k])+sway(t,.002,2.); camera(f,w,(.06,0,1.0-.02*k),v.spot('Head',e))
     return dict(pose=pose,seconds=4.5,look=dict(ev=.12,bloom=.14))
 
 # ---- the squad ------------------------------------------------------------------------------
@@ -138,13 +145,13 @@ def san(players=1):
     def pose(f):
         t = f/24; g = lambda a: np.array(head(a)); lay_ = {}
         old.rest().play('m_idle_neutral_03',2+t).ground(old.where[2]); old.lean(forward=4,side=1.2*math.sin(t*.8)); c = np.array(old.spot('Pelvis')); b = place(0,-1)-place(0,0); s = place(1,0)-place(0,0); w = c-(-b)*0+b*.19+np.array([0,0,.09]); old.reach('R',w+s*.03,elbow=s*1.+b*.5+[0,0,-.3],hand=-s*.75+[0,0,-.45],palm=b); old.reach('L',w-s*.05+[0,0,.035],elbow=-s*1.+b*.5+[0,0,-.3],hand=s*.75+[0,0,-.45],palm=b); [old.curl(q,(35,38,42,46),20) for q in 'LR']; old.look(place(.3,1.1,1.05),.8,.2).write(f)
-        ken.rest().play('m_sit_chair_idle_relaxed_01',4+t); ha = .5+.5*math.sin(t*7.5); ken.lean(forward=7+2.0*ha,side=-4); ken.sit(ken.where[2]+.47); at_ = place(.20,.60,.80+.02*math.sin(t*1.1)); ken.reach('L',at_,elbow=place(-.2,0,-1)-place(0,0),hand=place(.62,-.30,.12)-place(0,0),palm=np.array([0,0,1.])); ken.curl('L',(22,24,28,30),18); kn = np.array(ken.spot('R Calf')); hip = np.array(ken.spot('R Thigh')); u3 = (kn-hip)/np.linalg.norm(kn-hip); ken.reach('R',kn-u3*.16+[0,0,.140],elbow=-s*.9+[0,0,-.3]-(np.array(place(0,1))-np.array(place(0,0)))*.2,hand=u3+[0,0,-.12],palm=np.array([0,0,-1.])); ken.curl('R',(20,22,26,28),10); ken.look(place(1.2,-1.1,1.12),.8,.4); ken.face(1.5,.05+.06*ha,brows=.55,squint=.7).write(f); p = ken.spot('L Finger2',(0,0,0)); key(bread,f,location=(np.array(p)+[0,0,.030]).tolist(),rotation_euler=(.1,.2,math.radians(face(70)))) 
-        nhan.rest().play('f_sit_chair_idle_relaxed_01',6+t); nhan.lean(forward=9,side=1+.8*math.sin(t*1.3)); nhan.sit(nhan.where[2]+.42); m = place(.50,.74,.80); fw = place(0,-1)-place(0,0); nhan.reach('R',m-s*.045-fw*.03,elbow=-s*.6+[0,0,-1.],hand=s*.35+fw*.75+[0,0,.35],palm=s); nhan.reach('L',m+s*.045-fw*.03,elbow=s*.6+[0,0,-1.],hand=-s*.35+fw*.75+[0,0,.35],palm=-s); [nhan.curl(q,(26,28,30,32),16) for q in 'LR']; nhan.look(g(ken)+[0,0,-.02],.75,.6,roll=12); nhan.face(.85,.16,brows=.3,blink=1. if .8 < t%3.4 < .9 else 0.).write(f); key(hold,f,location=(np.array(m)+fw*.045+[0,0,-.030]).tolist())
-        vac.rest().play('m_idle_neutral_06',3+t).ground(vac.where[2]); vac.lean(forward=1); u_ = np.array(place(0,1))-np.array(place(0,0)); h = place(1.12,1.74,1.16); vac.reach('L',h,elbow=s*.7-u_*.5+[0,0,-.8],hand=-s*.9+[0,0,.35],palm=u_); vac.fist('L',1.); vac.look(place(-14,30,2.6),.8,.3); vac.face(.12,0,squint=.8).write(f); h = np.array(vac.spot('L Finger2',(0,0,0)))+u_*.030+s*.030; key(gun,f,location=(h+[0,0,-.40]).tolist(),rotation_euler=(0,-math.pi/2,math.radians(face(90))))
+        ken.rest().play('m_sit_chair_idle_relaxed_01',5.2+t); ha = .5+.5*math.sin(t*7.5); ken.lean(forward=7+2.0*ha,side=-4); ken.sit(ken.where[2]+.47); give = ease((t-.5)/1.5); at_ = np.array(place(-.10,.56,.72))*(1-give)+np.array(place(.20,.60,.80+.02*math.sin(t*1.1)))*give+[0,0,.05*math.sin(math.pi*give)]; ken.reach('L',at_,elbow=place(-.2,0,-1)-place(0,0),hand=place(.62,-.30,.12)-place(0,0),palm=np.array([0,0,1.])); ken.curl('L',(22,24,28,30),18); kn = np.array(ken.spot('R Calf')); hip = np.array(ken.spot('R Thigh')); u3 = (kn-hip)/np.linalg.norm(kn-hip); ken.reach('R',kn-u3*.16+[0,0,.140],elbow=-s*.9+[0,0,-.3]-(np.array(place(0,1))-np.array(place(0,0)))*.2,hand=u3+[0,0,-.12],palm=np.array([0,0,-1.])); ken.curl('R',(20,22,26,28),10); ken.look(place(1.2,-1.1,1.12),.8,.4); ken.face(1.5,.05+.06*ha,brows=.55,squint=.7,blink=lids(t,2.6,5.7)).write(f); p = ken.spot('L Finger2',(0,0,0)); key(bread,f,location=(np.array(p)+[0,0,.030]).tolist(),rotation_euler=(.1,.2,math.radians(face(70)))) 
+        nhan.rest().play('f_sit_chair_idle_relaxed_01',6+t); nhan.lean(forward=9,side=1+.8*math.sin(t*1.3)); nhan.sit(nhan.where[2]+.42); m = place(.50,.74,.80); fw = place(0,-1)-place(0,0); nhan.reach('R',m-s*.045-fw*.03,elbow=-s*.6+[0,0,-1.],hand=s*.35+fw*.75+[0,0,.35],palm=s); nhan.reach('L',m+s*.045-fw*.03,elbow=s*.6+[0,0,-1.],hand=-s*.35+fw*.75+[0,0,.35],palm=-s); [nhan.curl(q,(26,28,30,32),16) for q in 'LR']; nhan.look(g(ken)+[0,0,-.02],.75,.6,roll=12); nhan.face(.85,.16,brows=.3,blink=lids(t,.9,3.9,6.1)).write(f); key(hold,f,location=(np.array(m)+fw*.045+[0,0,-.030]).tolist())
+        vac.rest().play('m_idle_neutral_06',3+t).ground(vac.where[2]); vac.lean(forward=1); u_ = np.array(place(0,1))-np.array(place(0,0)); h = place(1.12,1.74,1.16); vac.reach('L',h,elbow=s*.7-u_*.5+[0,0,-.8],hand=-s*.9+[0,0,.35],palm=u_); vac.fist('L',1.); vac.look(place(-14,30,2.6),.8,.3); vac.face(.12,0,squint=.8,blink=lids(t,2.2,5.1)).write(f); h = np.array(vac.spot('L Finger2',(0,0,0)))+u_*.030+s*.030; key(gun,f,location=(h+[0,0,-.40]).tolist(),rotation_euler=(0,-math.pi/2,math.radians(face(90))))
         lay(f,h+[0,0,.13],np.array(place(-.95,.12))-np.array(place(0,0)))
         for k,a in enumerate(me):
-            a.rest().play(['m_sit_chair_idle_relaxed_01','m_sit_table_breathe_01','m_sit_chair_idle_relaxed_01','m_idle_neutral_06','m_idle_neutral_03'][k],2.7*k+t); a.lean(forward=[12,4,10,3,2][k]+.7*math.sin(t*1.4+k)); a.sit(a.where[2]+.44) if k < 3 else a.ground(a.where[2]); a.look([g(ken),g(ken),g(nhan),place(5,60,3),place(-9,60,3)][k],.8,.2).write(f)
-        k = ease(t/7); w_ = np.array(place(-.33+.42*k,-4.32+.35*k,1.56-.04*k))+sway(t,.004); camera(f,w_,place(.42,1,.97),head(ken))
+            a.rest().play(['m_sit_chair_idle_relaxed_01','m_sit_table_breathe_01','m_sit_chair_idle_relaxed_01','m_idle_neutral_06','m_idle_neutral_03'][k],[5.2,2.7,5.4,8.1,10.8][k]+t); a.lean(forward=[12,4,10,3,2][k]+.7*math.sin(t*1.4+k)); a.sit(a.where[2]+.44) if k < 3 else a.ground(a.where[2]); a.look([g(ken),g(ken),g(nhan),place(5,60,3),place(-9,60,3)][k],.8,.2).write(f)
+        k = ease(t/7); w_ = np.array(place(-.31+.14*k,-4.36+.42*k,1.56-.04*k))+sway(t,.004); camera(f,w_,place(.42,1,.97),head(ken))
     def heads(f): s = bpy.context.scene; s.frame_set(f); pose(f); return [on_screen(head(a,(0,.09,.20))) for a in me]
     d = sun_way(az,7.5); c = cam.location; pose(1); bpy.context.scene.frame_set(1); bpy.context.view_layer.update(); at_ = on_screen(Vector(c)+Vector(d)*500)
     return dict(pose=pose,seconds=7,heads=heads,look=dict(ev=.0,fog=700,most=.85,air=(.42,.33,.30),glow=(1.3,.62,.26),to=at_,wide=.55,start=20,skyfog=.25,bloom=.18))
@@ -177,6 +184,43 @@ def walk(a, f, z=0.):
     if a.eye_ is not None: a.look(a.eye_,.75,.3)
     a.write(f)
     if a.bag is not None: p = a.spot(f'{a.side} Finger2'); key(a.bag,f,location=(np.array(p)+[0,0,-.022]).tolist(),rotation_euler=(.05*math.sin(t*4+a.start),0,math.radians(a.turned+90)))
+def wheels(o, them):
+    """Cuts the wheels out of a model, each (its middle, its radius) as the model is told at rest; → [(object, radius)], to be turned about x."""
+    import bmesh; body = next(c for c in o.children if c.type == 'MESH'); own = body.data; out = []; M = np.array(body.matrix_local); mid = None
+    whole = np.array([v.co[:] for v in own.vertices])@M[:3,:3].T+M[:3,3]; lo, hi = whole.min(0), whole.max(0); b = bmesh.new(); b.from_mesh(own); b.verts.ensure_lookup_table(); left = set(range(len(b.verts))); parts = []
+    while left:
+        i = left.pop(); st, part = [i], [i]
+        while st:
+            for e in b.verts[st.pop()].link_edges:
+                for v in e.verts:
+                    if v.index in left: left.remove(v.index); st.append(v.index); part.append(v.index)
+        parts.append(part)
+    b.free(); shift = np.array([0,-(-.605+.486)/2,-.006]); taken = set()
+    for (c,q) in them:
+        c = np.array(c)+shift; mine = [i for p in parts for i in p if (lambda w: (np.hypot(w[:,1]-c[1],w[:,2]-c[2]) < q).all() and (np.abs(w[:,0]-c[0]) < .055).all())(whole[p])]; taken |= set(mine); out.append((c,q,set(mine)))
+    def cut(keep, name):
+        m = own.copy(); k = bmesh.new(); k.from_mesh(m); k.verts.ensure_lookup_table(); bmesh.ops.delete(k,geom=[v for v in k.verts if v.index not in keep],context='VERTS'); k.to_mesh(m); k.free(); return m
+    done = []
+    for c,q,mine in out:
+        e = link(bpy.data.objects.new('wheel',None)); e.parent = o; e.location = c; w = link(bpy.data.objects.new('wheel',cut(mine,'wheel'))); w.parent = e; w.matrix_local = Matrix.Translation(-c)@body.matrix_local; done.append((e,q)); print('WHEEL',len(mine))
+    body.data = cut(set(range(len(own.vertices)))-taken,'body'); return done
+def apart(P, chair, seconds, room=.62):
+    """Moves those who would walk through one another aside before they set out; the first three stay where they were put."""
+    def way(a): b = Actor.play(a.rest(),a.gait,0,a.pace); h = b.hips[1]; Actor.play(a.rest(),a.gait,seconds,a.pace); return a.Q@np.array([0,a.hips[1]-h,0])*a.size/seconds
+    fast = [way(a)[:2] for a in P]; push, at_ = chair; v = way(push)[:2]; T = np.linspace(0,seconds,25)[:,None]
+    for _ in range(60):
+        moved = 0
+        for i,a in enumerate(P):
+            d = a.where[:2]+fast[i]*T-(np.array(at_)+[0,.35]+v*T); k = int(np.argmin(np.hypot(d[:,0],d[:,1]*.55))); lack = .92-abs(d[k,0])
+            if i > 2 and np.hypot(d[k,0],d[k,1]*.55) < .85 and lack > 0: a.where[0] += (1 if d[k,0] > 0 else -1)*lack*.6; moved += 1
+            for j in range(i):
+                d = a.where[:2]+fast[i]*T-P[j].where[:2]-fast[j]*T; l = np.hypot(*d.T); k = int(np.argmin(l))
+                if l[k] < room:
+                    s = (1 if d[k,0] > 0 else -1)*(room-l[k]+.02)*.6; moved += 1
+                    if i > 2: a.where[0] += s*(1 if j <= 2 else .5)
+                    if j > 2: P[j].where[0] -= s*.5
+        if not moved: break
+    print('APART',_,moved)
 def blown(n, lo, hi, wind, seed=3, size=(.21,.297), img=None):
     """Sheets of paper in the wind, turning over; → to be moved picture by picture."""
     r = random.Random(seed); out = []
@@ -200,13 +244,14 @@ def don(players=1):
     case = lambda k: carried(which=('suitcase_01','suitcase_02')[k%2]); P = []
     # Near: a man with two cases and his wife; an old one pushed in a chair; then the many.
     P += [walker('d02',49.55,-27.9,4,'m_walk_neutral',.1,1.,case(0),'L',(49.9,-44,1.5)),walker('d05',48.75,-27.3,-3,'f_walk_neutral',.45,.95,None,'R',(49.6,-40,1.45)),walker('d11',52.6,-28.6,-6,'f_walk_fast_01',.62,.97,case(1),'R',(52,-40,1.5))]
-    chair = thing('wheelchair_01',(51.0,-23.4,0),270); old = Actor('d04',(51.0,-23.45,0),0,.96); push = walker('d01',51.0,-22.55,0,'f_walk_neutral',.2,.97)
+    chair = thing('wheelchair_01',(51.0,-20.8,0),0); spin = wheels(chair,[((-.36,.148,.343),.35),((.36,.148,.343),.35),((-.28,-.507,.109),.104),((.28,-.507,.109),.104)]); old = Actor('d04',(51.0,-20.85,0),0,.96); push = walker('d01',51.0,-19.95,0,'f_walk_neutral',.2,.97)
     who = ['d14','d03','d08','d07','d10','d09','d12','d13','d12','d15','d16','d17','d18','d19','d00','d04','d01','d10','d05','d11']; k = 0; y = -23.
     while y < 60:
         for x in r.sample([47.6,48.5,49.4,50.4,51.6,52.6,53.6,54.4,58.6,59.6],3 if y < 15 else 4):
             if y < -20 and 49.9 < x < 52.2: continue
             w = who[(k+k//20)%20]; man = w in ('d00','d02','d04','d06','d08','d10','d12','d14','d16','d18'); g = r.choice(['m_walk_neutral','m_walk_fast_01','m_walk_fast_02']) if man else r.choice(['f_walk_neutral','f_walk_fast_01','f_walk_fast_02']); P.append(walker(w,x+r.uniform(-.3,.3),y+r.uniform(-.9,.9),r.uniform(-7,7),g,r.uniform(0,2),r.uniform(.94,1.03)*(1 if man else .95),case(k) if r.random() < .45 and y < 25 else None,r.choice('LR'))); P[-1].kerb = x > 57.5; k += 1
         y += 1.9 if y < 15 else 3.2
+    apart(P,[push,(51.0,-20.8)],6)
     litter(46,46,58,-31,20); fly = blown(12,(44,-21,.2),(56,-2,2.4),(-1.0,-1.6,.10)); thing('rubber_duck_toy',(50.32,-31.35,.0),205,.55); thing('vintage_suitcase',(53.7,-30.2,.0),70,only=lambda n: 'suitcase_01' in n,tilt=(0,0)); thing('cardboard_box_01',(54.4,-29.4,0),20)
     lamp((49.5,-35.5,3.2),70,3.0,(.62,.76,1.),to=(49.6,-26,1.2)).visible_glossy = False   # a little sky on those near, but not in their eyes
     if FOG: haze(FOG)
@@ -214,8 +259,8 @@ def don(players=1):
         t = f/24
         for c,v,q in cars: c.drive(f,v*max(0,t*.8-q))
         for a in P: walk(a,f,.15 if getattr(a,'kerb',0) else 0.)
-        go = -(push.hips[1]*push.size) if push.hips is not None else 0; key(chair,f,location=(51.0,-23.4-go,0)); old.where = np.array([51.0,-23.50-go,0]); old.rest().play('m_sit_chair_idle_relaxed_01',3+t); old.sit(.53); old.lean(forward=8); old.look((50.6,-34,1.1),.5).write(f)
-        push.reach('L',(51.24,-23.4-go+.45,.93),elbow=(.6,.7,-.6)); push.reach('R',(50.76,-23.4-go+.45,.93),elbow=(-.6,.7,-.6)); push.fist('L',.8); push.fist('R',.8); push.write(f); fly(f)
+        walk(push,f); go = -push.hips[1]*push.size; [key(o,f,rotation_euler=(go/q,0,0)) for o,q in spin]; key(chair,f,location=(51.0,-20.8-go,0)); old.where = np.array([51.0,-20.90-go,0]); old.rest().play('m_sit_chair_idle_relaxed_01',5.2+t); old.sit(.53); old.lean(forward=8); old.look((50.2-.5*math.sin(t*.7),-20.8-go-9,1.15),.85,level=-1.).write(f)
+        [push.reach(q,(51.0+x*.275,-20.8-go+.50,1.115),elbow=(x*.5,.6,-.8),hand=(0,-1.,-.12),palm=(0,.1,-1.)) for q,x in (('L',1),('R',-1))]; push.fist('L',.8); push.fist('R',.8); push.write(f); fly(f)
         for l,p in ((blue,0.),(red,.5)): key(l.data,f,energy=1400. if (t*2.2+p)%1 < .34 else 30.)
         k = ease(t/6); camera(f,np.array([51.0-.15*k,-33.5+.5*k,1.02+.10*k])+sway(t,.012),(48.4,0,1.75),(49.4,-28.,1.3))
     return dict(pose=pose,seconds=6,look=dict(ev=.08,fog=95,most=.76,contrast=1.3,air=(.27,.19,.16),glow=(1.7,.70,.26),to=(.60,.40),wide=.40,start=9,skyfog=.45,bloom=.2,hot=1.4))
@@ -244,7 +289,7 @@ def cua(players=1):
     v = Actor('toi0-q',(X-.86,Y-.05,z),90,1.); from mathutils import Matrix, Euler; on_back = tuple((Matrix.Rotation(math.radians(4),3,'Y')@Euler((math.radians(8),math.radians(-118),math.radians(90))).to_matrix()).to_euler())   # flat on his back, not through his belt
     gun = thing('bolt_action_rifle_7_62',(0,0,0),only=lambda n: 'bullet' not in n and 'wrap' not in n); fly = blown(5,(56.5,Y+1.2,.3),(60,Y+9,1.3),(-.3,-.9,.02),seed=9)
     def pose(f):
-        t = f/24; v.rest().play('m_knock_door',2.2+t); v.ground(z+.0); v.look((X+.1,Y+.05,z+1.55),.8,.2); v.write(f); fly(f); s = np.array(v.spot('Spine2',(.02,.17,.02))); key(gun,f,location=(s-[.045,0,0]).tolist(),rotation_euler=on_back)
+        t = f/24; v.rest().play('m_knock_door',2.2+t); v.ground(z+.0); no = ease((t-3.9)/1.3); v.lean(forward=3*no); v.look((X+.1-.35*no,Y+.05+.25*no,z+1.55-.75*no),.8,.2); v.write(f); fly(f); s = np.array(v.spot('Spine2',(.02,.17,.02))); key(gun,f,location=(s-[.045,0,0]).tolist(),rotation_euler=on_back)
         k = ease(t/6); camera(f,np.array([58.60+.12*k,Y-3.2+.35*k,1.50])+sway(t,.006,3.),(60.45,Y+1.5,1.40),v.spot('Head'))
     pose(1); bpy.context.scene.frame_set(1); bpy.context.view_layer.update(); to = on_screen(Vector(cam.location)+Vector(sun_way(106,11))*500)
     return dict(pose=pose,seconds=6,look=dict(ev=.3,fog=130,most=.8,air=(.40,.33,.28),glow=(1.5,.78,.36),to=to,wide=.5,start=8,skyfog=.3,bloom=.18))
@@ -265,4 +310,4 @@ def toi(players=1):
         for a,g in zip(men,guns): walk(a,f); hold(a,g,f); a.write(f)
         v.rest().play('m_crouch_idle',1+t); v.ground(0); v.lean(forward=6); v.look((46.6,-10,1.5),.8,.2); hold(v,g0,f,False); v.write(f)
         k = ease(t/5); camera(f,np.array([47.6-.25*k,-41.5+.5*k,.92])+sway(t,.012,5.),(46.6,0,1.62),v.spot('Head'))
-    return dict(pose=pose,seconds=5,look=dict(ev=.1,bloom=.26,hot=1.6,vignette=.38,contrast=1.28,cool=(.82,1.0,1.20)))
+    return dict(pose=pose,seconds=5,look=dict(steady=1,ev=.1,bloom=.26,hot=1.6,vignette=.38,contrast=1.28,cool=(.82,1.0,1.20)))
