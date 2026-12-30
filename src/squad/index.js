@@ -36,6 +36,8 @@ const CLEAR = 12
 const HAVEN = 1
 // For so long the lead's second press, that all play the chapter anew, is waited for.
 const SURE = 5
+// They stand still for so long before they are told why.
+const BREATH = .8
 
 // A place beside `spot` for the k-th of them, on the same ground.
 export function beside(motor, spot, k) {
@@ -450,7 +452,7 @@ export function createSquad(env) {
   // The last passage (story/last.js) each sees by himself: the lead takes nobody
   // away from it, neither back nor on, as long as it can last.
   const through = new Set()
-  let hint = 0, hinted = ''
+  let hint = 0, hinted = '', stood = 0
   function wait() {
     if (!squad.on || squad.following || !awaited(env.rest?.() ?? 0,squad.mates,through)) return false
     note('Đợi cả đội xem hết đã')
@@ -508,7 +510,9 @@ export function createSquad(env) {
     drive.boats?.seated(inside('boat'))
     // Not so while he only sees a film: his page plays on behind it.
     squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away && !mateOf(host).watching)
-    if (link.open) squad.note = squad.held ? why() : (hint -= dt) > 0 ? hinted : ''
+    // A short breath of the lead's page is over before it could be read.
+    stood = squad.held ? stood+dt : 0
+    if (link.open) squad.note = squad.held ? stood > BREATH ? why() : '' : (hint -= dt) > 0 ? hinted : ''
     assist(dt)
     // Where they were last left in peace, for one who comes late.
     if (squad.lead && (rest += dt) > HAVEN) {
