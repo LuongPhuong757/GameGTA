@@ -212,6 +212,11 @@
 .riddle .scheme .end rect {fill:#ffc83d}
 .riddle .picked {margin:0;color:var(--amber)}
 
+/* A sheet that is cut: who has the rest. */
+.riddle .rest span {color:var(--pale);border-bottom:.16em solid var(--hue,var(--pale))}
+.riddle .near span[style] {border-bottom:.14em solid var(--hue,var(--pale))}
+.riddle .sheet .row .tag {white-space:nowrap}
+
 /* What the others sent, and the hint by the device. */
 .riddle .hears p {margin:0;padding:.3em .8em .35em;background:#20352a;font-size:1.08em;border-top:1px solid rgba(95,227,154,.3)}
 .riddle .work>.hears {align-self:flex-start;max-width:23em;background:#20352a}
