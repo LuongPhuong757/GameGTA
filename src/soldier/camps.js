@@ -60,8 +60,9 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
   const patches = new Map(sites.map(s => [s.id,s.teams.map((_,k) => { const all = watches.get(s.id).filter(w => w.team === k && !w.more); return {x:all.reduce((n,w) => n+w.x,0)/all.length,z:all.reduce((n,w) => n+w.z,0)/all.length,r:s.patch ?? PATCH} })]))
   // Which teams have him, by post and number, beside the first (stir).
   const woken = new Set()
-  // When each post next looks whether one may come, and since when none could.
-  const turns = new Map(sites.map(s => [s.id,{hush:0,vain:0}]))
+  // When each post next looks whether one may come, since when none could, and
+  // how near the team is that waits for one: the nearest of all goes first.
+  const turns = new Map(sites.map(s => [s.id,{hush:0,vain:0,claim:Infinity,at:-1}]))
   let loading = 0, squads = [], round = 1, clock = 0, retry = 0
   const p = motor.position
   // How far the nearest of the squad is; `mine`, the player here.
@@ -195,7 +196,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     const s = turns.get(c.id)
     if ((s.hush -= dt) > 0) return [-1]
     s.hush = .2
-    const next = all.flatMap((w,k) => due(w,k) ? [k] : []).sort((a,b) => far[all[a].team]-far[all[b].team] || a-b), free = berths(foes,strength(crew)), off = m => crew.off(m.march.position.x,m.march.position.z)
+    const next = all.flatMap((w,k) => due(w,k) ? [k] : []).sort((a,b) => far[all[a].team]-far[all[b].team] || a-b), free = berths(foes,strength(crew)), off = m => m.patch ? crew.off(m.patch.x,m.patch.z) : crew.off(m.march.position.x,m.march.position.z)
+    Object.assign(s,{claim:next.length ? far[all[next[0]].team] : Infinity,at:clock})
     if (free < 0 || !free && next.length) {
       const than = free < 0 ? -Infinity : far[all[next[0]].team]+NEARER
       const m = foes.men.filter(m => m.camp && m.on && !m.dead && m.calm && !m.seen && !m.high && !m.chief && off(m) > than).sort((a,b) => off(b)-off(a))[0]
@@ -203,17 +205,24 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
       return [-1]
     }
     if (free < 1 || !next.length) { s.vain = 0; return [-1] }
+    if ([...turns.values()].some(o => o.at > clock-.3 && o.claim < s.claim)) return [-1]
+    // Before any of them knows of the squad they are simply there, as ever.
+    if (!c.alert && c.team < 0) { s.hush = 0; return [next[0]] }
     for (const k of next.slice(0,2)) {
       const w = all[k]
       if (crew.off(w.x,w.z) > OPEN) return [k]
       const at = beside(w)
       if (!seen(at,c)) { s.vain = 0; return [k,at] }
     }
-    // His place lies open: from somewhere about it that does not; at long last
-    // from as far off as there is.
-    const k = next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
+    // His place lies open: from somewhere about it that does not, or in from
+    // the streets round it; at long last from as far off as there is. Up on a
+    // tower he can only be put there: those on the ground go before him.
+    const k = next.find(k => !all[k].high) ?? next[0], w = all[k], turn = Math.random()*6.283, r = 5+Math.random()*(9+s.vain), x = w.x+Math.cos(turn)*r, z = w.z+Math.sin(turn)*r
     if (!w.high && room(x,z) && within(site(c),x,z,0) && !seen({x,z},c)) { s.vain = 0; return [k,{...w,x,z}] }
-    if ((s.vain += .2) < 14) return [-1]
+    s.vain += .2
+    const from = s.vain > 1.5 && !w.high && foes.gate?.(ctx.camera,true)
+    if (from) { s.vain = 0; return [k,{...w,x:from.x,z:from.z}] }
+    if (s.vain < 14) return [-1]
     s.vain = 0
     return [next.reduce((a,b) => crew.off(all[b].x,all[b].z) > crew.off(all[a].x,all[a].z) ? b : a)]
   }
