@@ -76,8 +76,8 @@ test('one or two keep them down while another goes round, the next by the other 
       together.step(.5,men,squad,players)
       const out = men.filter(m => m.flank)
       most = Math.max(most,out.length)
-      for (const m of out) if (!m.had) { m.had = true; hands.push(m.flank.hand) }
-      for (const m of men) if (!m.flank) m.had = false
+      // The same man may set out again the moment he is done: each time counts.
+      for (const m of out) if (m.had !== m.flank) { m.had = m.flank; hands.push(m.flank.hand) }
       assert.ok(new Set(out.map(m => m.flank.hand)).size === out.length,'no two by the same way')
       assert.ok(men.filter(m => m.pins).length <= forSquad('pins',players))
       assert.ok(out.every(m => !m.pins && rounding(m)))
