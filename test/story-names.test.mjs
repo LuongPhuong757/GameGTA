@@ -58,6 +58,9 @@ test('the page is called by the game it opens with, and the old game keeps its n
   assert.match(page,/<h1 id="dawn-title">Chim Cắt<\/h1>/)
   assert.match(config,/name:'Chim Cắt'/)
   assert.match(config,/name:site\.name,short_name:site\.name/)
+  // A link's preview carries no address but this copy's own, if it has one.
+  assert.match(config,/home:process\.env\.SITE_ORIGIN\?\?''/)
+  assert.match(config,/if\(!site\.home\)return/)
   assert.match(main,/if\(!fighting\)document\.title=.*'swingverse'/)
   // Its name is whole from the start: with the letters it needs.
   assert.match(read('src/screen.css'),/barlow-condensed\/vietnamese-800-italic/)

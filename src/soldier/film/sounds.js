@@ -55,6 +55,61 @@ export const cues = {
     n.loop = true
     swell(bell,out,n,{at,length:long,level:level*.5,rise:long*.45,cut:520})
   },
+  // Small water against wood, now and then.
+  water(bell, out, long = 6) {
+    const at = bell.currentTime, n = bell.createBufferSource()
+    n.buffer = hiss(bell)
+    n.loop = true
+    swell(bell,out,n,{at,length:long,level:.010,rise:long*.4,cut:420})
+    for (let t = .5; t < long-1; t += 1.1+Math.random()*1.3) { const l = bell.createBufferSource(); l.buffer = hiss(bell); swell(bell,out,l,{at:at+t,length:.55,level:.022,rise:.16,cut:760}) }
+  },
+  // Through a street, or under a door.
+  wind(bell, out, long = 6) {
+    const at = bell.currentTime
+    for (const [k,[f,q,level]] of [[340,3,.05],[610,7,.03]].entries()) {
+      const n = bell.createBufferSource(), band = bell.createBiquadFilter()
+      n.buffer = hiss(bell)
+      n.loop = true
+      band.type = 'bandpass'
+      band.Q.value = q
+      band.frequency.setValueAtTime(f,at)
+      band.frequency.linearRampToValueAtTime(f*1.35,at+long*(.35+.2*k))
+      band.frequency.linearRampToValueAtTime(f*.85,at+long)
+      n.connect(band)
+      const gain = bell.createGain()
+      gain.gain.setValueAtTime(.0001,at)
+      gain.gain.exponentialRampToValueAtTime(level,at+long*.4)
+      gain.gain.exponentialRampToValueAtTime(.0001,at+long)
+      band.connect(gain).connect(out)
+      n.start(at)
+      n.stop(at+long+.05)
+    }
+  },
+  // A clock on a desk.
+  clock(bell, out, long = 6) {
+    const at = bell.currentTime
+    for (let k = 0; k < long; k++) for (const [d,f,level] of [[0,2100,.030],[.5,1650,.022]]) { const n = bell.createBufferSource(); n.buffer = hiss(bell); const o = note(bell,'triangle',f); swell(bell,out,n,{at:at+k+d,length:.03,level,rise:.001,cut:3800}); swell(bell,out,o,{at:at+k+d,length:.035,level:level*.35,rise:.001,cut:5000}) }
+  },
+  // What is left of a fire.
+  fire(bell, out, long = 6) {
+    const at = bell.currentTime, n = bell.createBufferSource()
+    n.buffer = hiss(bell)
+    n.loop = true
+    swell(bell,out,n,{at,length:long,level:.012,rise:.8,cut:300})
+    for (let t = .2; t < long-.6; t += .08+Math.random()**2*.9) { const c = bell.createBufferSource(); c.buffer = hiss(bell); swell(bell,out,c,{at:at+t,length:.012+.02*Math.random(),level:.02+.04*Math.random(),rise:.001,cut:2200+2600*Math.random()}) }
+  },
+  // Cups and bowls, further down the table.
+  china(bell, out) {
+    const at = bell.currentTime
+    for (const [t,f] of [[.7,2350],[.83,2980],[2.6,2610]]) for (const [m,level] of [[1,.016],[2.76,.006]]) swell(bell,out,note(bell,'sine',f*m),{at:at+t,length:.42/m,level,rise:.002,cut:9000})
+  },
+  // A lamp that swings on its hook.
+  creak(bell, out, long = 6) {
+    const at = bell.currentTime
+    for (let t = .5, k = 0; t < long-.8; t += 1.3, k++) { const o = note(bell,'sawtooth',k%2 ? 310 : 265); o.frequency.linearRampToValueAtTime(k%2 ? 372 : 238,at+t+.3); swell(bell,out,o,{at:at+t,length:.34,level:.007,rise:.12,cut:900}) }
+  },
+  // Valves that are warm.
+  hum(bell, out, long = 5) { for (const [f,level] of [[100,.018],[200,.007]]) swell(bell,out,note(bell,'sine',f),{at:bell.currentTime,length:long,level,rise:1,cut:500}) },
   // Under it all, hardly to be heard: a few low notes that come and go.
   bed(bell, out, k = 0) {
     for (const [i,f] of CHORDS[k%CHORDS.length].entries()) swell(bell,out,note(bell,'triangle',f),{at:bell.currentTime+i*.12,length:7.5,level:[.030,.018,.012][i],rise:2.6,cut:620})

@@ -43,7 +43,7 @@ export function attach(server,{most}={}){
     conn.onMessage=bytes=>seat.receive(bytes,Date.now())
     conn.onClose=()=>seat.leave(Date.now())
   })
-  setInterval(()=>rooms.tend(Date.now()),2000).unref()
+  setInterval(()=>rooms.tend(Date.now()),1000).unref()
   if(server.line)giveWay(server.line,rooms)
   return rooms
 }
@@ -53,8 +53,11 @@ export function attach(server,{most}={}){
 // asked for a sign, which its browser gives by itself. What the least delayed
 // of them waits longer than at his best is the home's own line, for all come by
 // it; the others may be on a poor line of their own.
+const SILENT=10e3
 export function giveWay(line,{rooms},{now=()=>performance.now(),every=fn=>setInterval(fn,1000).unref()}={}){
-  const players=()=>[...rooms.values()].filter(r=>r.begun).flatMap(r=>r.seats).filter(s=>s?.conn?.far&&!s.idle).map(s=>s.conn)
+  // Not one who has been silent for long: he is gone, though his line does not know it.
+  const gone=c=>!!c.way?.asked&&now()-c.way.asked>SILENT
+  const players=()=>[...rooms.values()].filter(r=>r.begun).flatMap(r=>r.seats).filter(s=>s?.conn?.far&&!s.idle&&!gone(s.conn)).map(s=>s.conn)
   line.playing=()=>players().length>0
   every(()=>{
     let least=Infinity

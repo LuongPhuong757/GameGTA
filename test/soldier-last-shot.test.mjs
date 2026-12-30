@@ -92,6 +92,7 @@ test('no music from her cry to the commander\'s last word, though there was shoo
     assert.equal(on.length,1,kyoto+k)
     if (kyoto === 'quiet') assert.ok(on[0].lines[0][1].includes(h.post))
   }
-  const said = four.beats.flatMap(b => b.lines ?? []).filter(l => l[0] === 'Giọng lạ').map(l => l[1]).join('\n')
+  const said = four.beats.flatMap(b => b.lines ?? []).filter(l => l[0] === 'Lính Hoàn Cầu').map(l => l[1]).join('\n')
+  assert.match(said,/Chốt bờ hồ/)
   assert.doesNotMatch(said,/[Mm]ột (người|tên)|giết|chết/)
 })

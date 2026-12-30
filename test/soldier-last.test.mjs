@@ -9,11 +9,11 @@ import {COLS,OF,ROWS,SIDES,beyond,candles,comes,hang,stands} from '../src/soldie
 import {fates,ten} from '../src/soldier/story/ten.js'
 import {met,spoken} from '../src/soldier/story/director.js'
 import {FACES,TILES} from '../src/soldier/faces.js'
-import {PLACES} from '../src/soldier/story/stills.js'
 import {MOODS,moodOf} from '../src/soldier/mood.js'
 
 // Styles are for a page; without this node cannot read last.js.
 module.registerHooks?.({load:(url, context, next) => url.endsWith('.css') ? {format:'module',source:'',shortCircuit:true} : next(url,context)})
+const {STILLS} = module.registerHooks ? await import('../src/soldier/story/stills.js') : {STILLS:{car:1,shelf:1}}
 const lastly = module.registerHooks ? await import('../src/soldier/story/last.js') : null, page = {skip:!lastly && 'needs a newer node'}
 
 const OPEN = {held:['lam','ha'],family:['saved','lost'],boatmen:['saved','lost'],barge:['saved','lost'],brother:['friend','bound','dead'],bombs:['clear','lost'],engineer:['power','radio','dead'],khoi:['free','hurt'],
@@ -76,7 +76,7 @@ test('whoever may speak there has a face and a short line, and every picture is 
   assert.equal(ten.asks,ASKS)
   assert.deepEqual(Object.keys(HANDS).sort(),Object.keys(OF).sort())
   for (const [who,text] of Object.values(ASKS)) { assert.ok(TILES.includes(FACES[who]?.[0]),who); assert.ok(text.length <= 90,text) }
-  for (const f of every) { const p = passage(f); for (const id of p.pictures) assert.ok(PLACES[id],id); if (p.asker) assert.ok(ASKS[p.asker.who]) }
+  for (const f of every) { const p = passage(f); for (const id of p.pictures) assert.ok(STILLS[id],id); if (p.asker) assert.ok(ASKS[p.asker.who]) }
 })
 test('the card has everyone once, and says of nobody unfound that he is dead', () => {
   for (const f of every) {
@@ -203,26 +203,17 @@ test('what stands by the way hangs on the same as what is said of it', async () 
   const [{three},{five},{seven},{eight}] = await Promise.all(['three','five','seven','eight'].map(n => import(`../src/soldier/story/${n}.js`)))
   const words = (chapter, facts) => chapter.beats.filter(b => met(b.when,facts)).flatMap(b => [...spoken(b.lines,facts),...(b.at ?? []).filter(([,l]) => met(l[2],facts)).map(([,l]) => l)]).map(l => l[1])
   const has = (chapter, part, facts) => words(chapter,facts).some(t => t.includes(part))
-  for (const [chapter,key,sides,part] of [[three,'family',['saved','lost'],'Dán từ bên trong'],[seven,'khoi',['free','hurt'],'năm cái chăn']]) {
-    assert.deepEqual([...sides,null].map(v => has(chapter,part,{[key]:v})),[true,false,false],part)
+  // The sealed door and the driver's blankets are only seen: nobody tells of them again.
+  for (const [chapter,key,sides,part] of [[three,'family',['saved','lost'],'dán kín'],[seven,'khoi',['free','hurt'],'cái chăn']]) {
+    assert.ok(!sides.some(v => has(chapter,part,{[key]:v})),part)
     for (const t of chapter.traces.filter(t => t.when)) assert.deepEqual([...sides,null].map(v => met(t.when,{[key]:v})),[true,false,false])
   }
-  assert.deepEqual(['lost','saved',null].map(family => [has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'}),has(five,'bà Sáu',{family,boatmen:'saved',arms:'loose'})]),[[true,false],[false,true],[false,true]])
+  assert.deepEqual(['lost','saved',null].map(family => has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'})),[true,false,false])
   assert.deepEqual(['loose','sunk',null].map(arms => met(five.traces[0].when,{arms})),[true,false,false])
   // One of the three at the most, and none after the bombs went off.
-  for (const f of every) assert.equal(['Tín từng','Hà từng','Nguyệt từng'].filter(part => has(eight,part,f)).length,+(f.bombs === 'clear' && ['power','radio'].includes(f.engineer)),JSON.stringify(f))
-  for (const part of ['trạm đo','Dán từ bên trong','năm cái chăn','Em gái tôi','bà Sáu','Tín từng','Hà từng','Nguyệt từng','Mỗi tháng một cuộn']) {
+  for (const f of every) assert.equal(['Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng'].filter(part => has(eight,part,f)).length,+(f.bombs === 'clear' && ['power','radio'].includes(f.engineer)),JSON.stringify(f))
+  for (const part of ['trạm đo','Em gái tôi','Anh kỹ sư điện từng','Hà từng','Cô kỹ sư sóng từng']) {
     const said = [three,five,seven,eight].flatMap(c => c.beats).flatMap(b => [...b.lines ?? [],...(b.at ?? []).map(l => l[1])]).filter(l => l[1]?.includes(part))
     assert.ok(said.length && said.every(l => l[1].length <= 90),part)
-  }
-})
-
-test('a picture no one has drawn yet is left out, and all else stays as long as it was', page, () => {
-  for (const f of every) {
-    const p = passage(f), q = lastly.drawnOnly(p,() => false), half = lastly.drawnOnly(p,id => id === p.pictures[0]), sum = lastly.sequence(q).filter(o => o.kind !== 'word').reduce((s,o) => s+o.long,0)
-    assert.deepEqual([q.pictures,q.wall,q.asker,q.hands],[[],p.wall,p.asker,p.hands])
-    assert.ok(Math.abs(sum-q.seconds) < 1e-9 && lastly.sequence(q).every(o => o.long > 0),JSON.stringify(f))
-    assert.equal(lastly.sequence(q).find(o => o.kind === 'walk').long > 10,true)
-    assert.deepEqual(half.pictures,p.pictures.slice(0,1))
   }
 })

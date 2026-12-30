@@ -5,17 +5,19 @@
 //
 // Every choice had two sides, and whichever was left cost somebody something.
 // How heavily that weighs hangs on the choice and on what came after; only
-// what weighs EARNS has a picture of its own, or someone who asks. All else is
-// on the wall and nowhere else, and what ten.js has told already as well.
+// what weighs EARNS has someone who asks. Most were shown at the end of the
+// chapter they were made in (coda.js) and are not shown again; of two of them,
+// SHOWN, the picture comes back once more. All else is on the wall and nowhere
+// else, and what ten.js has told already as well.
 import {met} from './director.js'
 import {HA,LAM} from './saga.js'
 
-// So much, and no more than so many pictures.
-export const EARNS = 7, PICTURES = 3
+// So much; and the pictures there are.
+export const EARNS = 7, SHOWN = ['car','shelf'], PICTURES = SHOWN.length
 // Seconds: the way in and out, a picture, the black round them, one who asks
 // and the silence after, a hand more, the walk by how full the wall is, and
 // the least of it all.
-export const TIMES = {edge:2,picture:6,black:2.5,asks:9,hand:3,walk:{bare:26,half:34,full:43},least:35}
+export const TIMES = {edge:2,picture:3,black:1.6,asks:9,hand:3,walk:{bare:26,half:34,full:43},least:35}
 // Who is there and what hangs there of people one has never met, by the
 // ending: how many stand there, how many pictures, how many of them are taken
 // down by now, and whether others than those he brought are there at all.
@@ -90,9 +92,9 @@ export function wall(f) {
 export function passage(f) {
   const night = NIGHT[f.end] ?? NIGHT.silence, all = costs(f).filter(c => c.weight >= EARNS)
   const heavy = (a, b) => b.weight-a.weight
-  // Of two as heavy the later is asked for and the earlier is shown.
+  // Of two as heavy the later is asked for.
   const ask = all.filter(c => c.asks).sort((a,b) => heavy(a,b) || b.chapter-a.chapter)[0] ?? null
-  const pictures = all.filter(c => c !== ask && !c.only).sort((a,b) => heavy(a,b) || a.chapter-b.chapter).slice(0,PICTURES).sort((a,b) => a.chapter-b.chapter).map(c => c.id)
+  const pictures = all.filter(c => c !== ask && SHOWN.includes(c.id)).sort((a,b) => heavy(a,b) || a.chapter-b.chapter).slice(0,PICTURES).sort((a,b) => a.chapter-b.chapter).map(c => c.id)
   const on = wall(f), home = id => on.some(p => p.id === id && !p.up)
   const strangers = {n:night.strangers,up:night.strangers-night.home}
   const n = on.reduce((s,p) => s+p.n,strangers.n), bare = 1-on.reduce((s,p) => s+p.up,strangers.up)/n
@@ -110,7 +112,7 @@ export const ASKS = {
   sister:['Người mẹ','Anh cứu cả nhà tôi. Còn anh trai tôi lái thuyền ở bến, anh có gặp không?'],
   uncle:['Người lái thuyền','Nhà em gái tôi ở khu phố trống, không ai về cả. Tôi nói sao với bà ngoại đây?'],
   wife:['Người phụ nữ','Chồng tôi lái xe đi đón người còn ở lại. Anh có thấy xe anh ấy không?'],
-  daughter:['Cô gái','Bố tôi tên Tín. Con mèo Mướp vẫn ngồi đợi ở cửa. Anh có gặp bố tôi không?'],
+  daughter:['Cô gái','Bố tôi vẽ lưới điện thành phố. Con Mướp vẫn đợi ở cửa. Anh có gặp bố tôi không?'],
   thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
 }
 // Who it is that takes a picture down, for him who comes near enough to see it:
@@ -119,16 +121,28 @@ export const HANDS = {
   vy:['Vy','(gỡ tờ giấy tìm "cô đọc tin" xuống)'],
   ut:['Út, em trai Vy','(gỡ tấm ảnh của mình xuống)'],
   mother:['Người mẹ ở khu phố trống','(gỡ tấm ảnh cả nhà mình xuống)'],
-  thao:['Cô Thảo','(gỡ ảnh bảy người trên xe buýt, đếm từng tấm)'],
-  tu:['Ông Tư lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
-  man:['Bác Mẫn','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
+  thao:['Người trên xe buýt','(gỡ ảnh bảy người trên xe, từng tấm một)'],
+  tu:['Ông cụ lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
+  man:['Bác ghi sổ','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
 }
 // The last word of all, once he has gone past the wall: he who rang at six
 // every day, or who has to ask it in his stead. Vy stands there, at the end.
 const HERE = {there:true}, SILENT = n => [null,'',null,{for:n}]
-export const WORDS = [
-  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi trễ. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
+const PARTING = [
+  {when:{...LAM,lam:'alive'},lines:[['Lâm','Hôm nay tôi gọi muộn. Số đo: không. ...Ăn sáng chưa?'],['Vy','Chưa. Anh Cắt cũng chưa.',null,HERE],['Lâm','Vậy về đi. Tôi để phần cà phê cho cả hai.']]},
   {when:{...LAM,lam:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Ba cốc.',null,HERE]]},
-  {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng tới số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
+  {when:{...HA,ha:'alive'},lines:[['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa, Vy?'],['Vy','Chưa. Giờ thì tôi ăn được.',null,HERE],['Hà','Đúng đến số lẻ. Về đi, tôi đưa anh tới chỗ Lâm nằm.']]},
   {when:{...HA,ha:['dead',null]},lines:[['Vy','Qua sáu giờ rồi.',null,HERE],SILENT(3.4),['Cắt','Số đo hôm nay: không. ...Ăn sáng chưa?'],['Vy','Chưa. Về thôi, tôi pha cà phê. Bốn cốc.',null,HERE]]}]
-export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
+// What one passage has that another has not: its pictures, who asks, how full the wall is.
+export const shapeOf = p => [p.pictures.join('+') || 'none',p.asker?.who ?? 'nobody',p.full].join(' ')
+
+// So for all but one who asked her to hide that page and to whom she owes
+// nothing (ten.js, `trust`): she stays where she is. In the order of the above.
+const WITH = [{trust:['near','wary',null]},{trust:'gone',air:['all',null]}], ALONE = ['Vy','Anh về trước đi. Tôi ngồi lại đây một lúc.',null,HERE]
+const APART = PARTING.map(({lines:[one,two,three]}, k) => [[one,['Vy','Chưa.',null,HERE],three],[one,two,three,ALONE],[one,SILENT(3),three],[one,two,three,ALONE]][k])
+// Where the city is lost nobody goes home from here: the last line is another.
+const LEAVING = ['Vậy lên thuyền đi. Tôi để phần cà phê cho cả hai.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Ba cốc.','Đúng đến số lẻ. Đi thôi, thuyền đợi ngoài bến.','Chưa. Đi thôi. Chỗ nào có bếp, tôi pha cà phê. Bốn cốc.']
+const STAYS = ['truth','heroes','witness',null]
+export const WORDS = PARTING.flatMap(({when, lines}, k) => [
+  {when:{...when,end:'silence'},lines:lines.map((l,n) => n === lines.length-1 ? [l[0],LEAVING[k],...l.slice(2)] : l)},
+  ...WITH.map(so => ({when:{...when,...so,end:STAYS},lines})),{when:{...when,trust:'gone',air:'hide',end:STAYS},lines:APART[k]}])

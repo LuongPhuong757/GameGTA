@@ -58,7 +58,7 @@
 // several at once by a squad; `now.hands` {id: 0 to 1} says how far each is,
 // and `now.broken` which are done. Under a `limit` it is done over like any
 // other task, all of them. `last`: what is said once hands are on the last of
-// them. `visit`: the men who come there by that clock (../patrol.js); once they
+// them. `of`: what they are called on the screen. `visit`: the men who come there by that clock (../patrol.js); once they
 // are down there is no hurry any more.
 //
 // No task is over in a moment (LEAST): a fight lasts so many seconds however
@@ -94,7 +94,7 @@
 // beat that follows, where that is not simply the next one not passed over.
 // From there on is also where the fallen come back to. One that is passed over,
 // he whom it was about being lost, counts neither as won nor as lost.
-// `hush`: what is said on the way (`at`), or in a beat of talk all of it, waits
+// `hush`: what is said on the way (`at`; of a beat 'go' or 'clear'), or in a beat of talk all of it, waits
 // till no one is after them; the talk no longer than IDLE.
 // `stake`: {name, won, lost, later}: what hangs on a riddle, in the player's own
 // words, told as it begins and again as the time runs short. How it
@@ -425,16 +425,14 @@ export function createDirector(chapter, world, random = Math.random) {
     if (b.open || b.near) abroad(b,squad)
     const quiet = !now.line && !now.queue.length
     let over = false
-    if (b.kind === 'talk') over = quiet
-    else if (b.kind === 'go') {
-      over = meet(squad,p => there(p,b.within ?? NEAR),dt)
-      // What is said on the way there, by how much of it is behind him.
-      if (b.at) {
-        const d = Math.min(...squad.filter(p => !p.down).map(p => Math.hypot(p.x-at.x,p.z-at.z)))
-        if (d < Infinity) { now.way ||= Math.max(1,d); now.share = Math.max(now.share,1-d/now.way) }
-        if (!b.hush || (world.quiet?.() ?? true)) for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { say(line); now.told++ }
-      }
+    // What is said on the way there, by how much of it is behind him.
+    if (b.at && (b.kind === 'go' || b.kind === 'clear')) {
+      const d = Math.min(...squad.filter(p => !p.down).map(p => Math.hypot(p.x-at.x,p.z-at.z)))
+      if (d < Infinity) { now.way ||= Math.max(1,d); now.share = Math.max(now.share,1-d/now.way) }
+      if (!b.hush || (world.quiet?.() ?? true)) for (const [share,line] of b.at.slice(now.told)) if (now.share >= share) { say(line); now.told++ }
     }
+    if (b.kind === 'talk') over = quiet
+    else if (b.kind === 'go') over = meet(squad,p => there(p,b.within ?? NEAR),dt)
     // Those who stand about a place are to be put down; a thing to be blown up.
     else if (b.kind === 'solve') { now.share = solved ? 1 : riddles().reduce((n,r) => n+(r.done ? 1 : RIDDLES[r.kind].share?.(r.state) ?? 0),0)/riddles().length; if (b.force) now.beaten = world.progress().beaten; over = solved && (!b.force || world.won()) }
     else if (b.kind === 'chase') {

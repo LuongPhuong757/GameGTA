@@ -1,0 +1,19 @@
+/* The end of a chapter (closing.js), on the films' screen: between the bars a
+   picture of 1920 by 804 that fills what there is, and what goes over it. */
+.film.coda .frame {position:absolute;inset:11.5vh 0;overflow:hidden;container-type:size}
+.film.coda .view {position:absolute;left:50%;top:50%;width:max(100cqw,238.806cqh);aspect-ratio:1920/804;translate:-50% -50%;opacity:0;visibility:hidden}
+/* Of its own from the start, so that nothing has to be painted as it begins. */
+.film.coda .view.on {visibility:visible;will-change:transform,opacity}
+.film.coda .view img {position:absolute;inset:0;width:100%;height:100%;display:block}
+.film.coda .view .over {will-change:opacity}
+.film.coda .view i {position:absolute;pointer-events:none}
+.film.coda .glow {background:radial-gradient(closest-side,rgba(255,176,84,.17),rgba(255,160,70,.06) 45%,transparent);will-change:opacity}
+.film.coda :is(.steam,.smoke) {overflow:hidden;opacity:0;-webkit-mask:radial-gradient(50% 56% at 50% 62%,#000,transparent 96%);mask:radial-gradient(50% 56% at 50% 62%,#000,transparent 96%)}
+.film.coda :is(.steam,.smoke) u {position:absolute;left:-20%;right:-20%;top:0;height:300%;background-size:100% 50%;opacity:.30;animation:coda-rise 9s linear infinite;will-change:transform}
+.film.coda .smoke u {opacity:.20;animation-duration:15s;filter:grayscale(1)}
+@keyframes coda-rise {from {transform:translateY(0)} to {transform:translateY(-50%)}}
+.film.coda .dust b {position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(255,232,200,.55);animation:coda-drift 13s ease-in-out infinite alternate}
+@keyframes coda-drift {from {transform:translate(0,0);opacity:.1} 50% {opacity:.9} to {transform:translate(-46px,-38px);opacity:.15}}
+@media (max-height:480px) {.film.coda .frame {inset:8vh 0}}
+/* Above it is black: what the game shows is not to be seen through it. */
+body.filming .film.coda .said {text-shadow:0 0 4px #000,0 1px 3px #000,0 0 18px rgba(0,0,0,.9)}

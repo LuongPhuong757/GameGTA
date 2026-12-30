@@ -235,18 +235,30 @@ test('teams that were down stay so when he falls; one with men left is made up a
 })
 
 test('the jammers are cut in one round, or start again', () => {
-  const c = {x:CAMP.x,z:CAMP.z,r:CAMP.r,guards:0}, step = CAMP.tasks.findIndex(t => t.kind === 'jammer'), t = CAMP.tasks[step], log = [], me = {position:new Vector3()}
-  begin(CAMP,c,step)
-  const run = n => { for (let k = 0; k < n; k += .05) tend(CAMP,c,.05,[me],false,name => log.push(name)) }, go = k => { const p = out(CAMP,...t.at[k]); me.position.set(p.x-1,-19.2,p.z) }
+  const step = CAMP.tasks.findIndex(t => t.kind === 'jammer'), t = {...CAMP.tasks[step],at:[[40.6,40.6],[40.6,-40.6]]}, PAIR = {...CAMP,tasks:CAMP.tasks.map((o,k) => k === step ? t : o)}
+  const c = {x:CAMP.x,z:CAMP.z,r:CAMP.r,guards:0}, log = [], me = {position:new Vector3()}
+  begin(PAIR,c,step)
+  const run = n => { for (let k = 0; k < n; k += .05) tend(PAIR,c,.05,[me],false,name => log.push(name)) }, go = k => { const p = out(CAMP,...t.at[k]); me.position.set(p.x-1,-19.2,p.z) }
   go(0); run(t.time+.1)
   assert.ok(c.timer > t.limit-1 && log.includes('rush') && log.includes('part'))
   run(t.limit)
   assert.ok(log.includes('lapse'))
   c.work.fill(0); c.timer = 0
   for (const k of t.at.keys()) if (k) { go(k-1); run(t.time+.1) }
-  assert.equal(over(CAMP,c),false)
-  again(CAMP,c)
+  assert.equal(over(PAIR,c),false)
+  again(PAIR,c)
   assert.ok(c.work.every(w => !w))
   for (const k of t.at.keys()) { go(k); run(t.time+.1) }
-  assert.ok(over(CAMP,c))
+  assert.ok(over(PAIR,c))
+})
+test('a jammer by itself: whom it brings come as it is begun, and it needs no second', () => {
+  const c = {x:CAMP.x,z:CAMP.z,r:CAMP.r,guards:0}, step = CAMP.tasks.findIndex(t => t.kind === 'jammer'), t = CAMP.tasks[step], log = [], p = out(CAMP,...t.at[0]), me = {position:new Vector3(p.x-1,-19.2,p.z)}
+  assert.equal(t.at.length,1)
+  begin(CAMP,c,step)
+  const run = n => { for (let k = 0; k < n; k += .05) tend(CAMP,c,.05,[me],false,name => log.push(name)) }
+  run(.1)
+  assert.deepEqual([log,over(CAMP,c),c.rushed],[['rush'],false,true])
+  assert.doesNotMatch(ask(CAMP,c),/\d/)
+  run(t.time+.1)
+  assert.ok(over(CAMP,c) && c.rushed && !log.includes('lapse') && !log.includes('part'))
 })

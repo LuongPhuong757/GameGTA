@@ -4,6 +4,7 @@ import {existsSync} from 'node:fs'
 import {ALIAS,keyOf} from '../../src/soldier/speech.js'
 import {WARN} from '../../src/soldier/story/houses.js'
 import {BRIDGE,VILLAGE,WALLS} from '../../src/soldier/story/castle.js'
+import {SCENES} from '../../src/soldier/story/coda.js'
 import {FACES} from '../../src/soldier/faces.js'
 import {SAME,CAST,cutOf,moodOf,recipeOf,sayingOf,thereOf,voiceOf} from './cast.mjs'
 import {spoken} from './spoken.mjs'
@@ -56,6 +57,8 @@ export async function collect() {
     if (n !== 10 && (chapter.friend || chapter.friends)) for (const text of WARN) add(n,'Vy',text,{},-1,'hurt')
     if (n === 6) for (const p of [VILLAGE,BRIDGE,WALLS].flatMap(o => Object.values(o).flat())) if (p.hint) add(n,'Vy',p.hint,{force:{}})
   }
+  // At the end of a chapter, of whoever was left behind; not by radio.
+  for (const [n,scenes] of Object.entries(SCENES)) for (const s of scenes) walk(s.lines,(who,text,b) => add(+n,who,text,b),{there:true,coda:true,warm:!!s.warm})
   for (const [n,who,text] of LOOSE) add(n,who,text,{kind:'fight'})
   if (existsSync(FILM)) walk({...await import(FILM)},(who,text,b) => add(0,who,text,{...b,kind:'talk'}))
   return {lines:[...all.values()],odd}

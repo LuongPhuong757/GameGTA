@@ -4,8 +4,9 @@ import { count, held, file, entry } from './sound/phrases.js'
 
 // priority: how the browser is to rank the download beside its others
 // ('low': behind them), where it ranks them at all.
+// The one that is fetched ahead is not asked for again here: the tap does that.
 async function fetched(url,priority) {
-  const response = await again(url,priority ? {priority} : undefined)
+  const response = await (priority ? fetch(url,{priority}) : again(url))
   if (!response.ok) throw new Error('Audio unavailable ('+response.status+')')
   return response.arrayBuffer()
 }

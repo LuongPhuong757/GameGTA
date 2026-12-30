@@ -32,7 +32,8 @@ import {writeFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {chromium} from 'playwright-core'
 import {serve} from '../../scripts/serve.mjs'
-import {createRooms,pack,unpack,LONGEST,ROOM,SAYS} from '../../src/squad/room.js'
+import {createRooms,pack,unpack,LONGEST,ROOM} from '../../src/squad/room.js'
+import {SAYS,TOLD} from '../../src/squad/way.js'
 import {frame,spoken,OPUS,STATE,MIC,EAR,CAN} from '../../src/squad/voice-wire.js'
 import {ABOUT} from '../../src/soldier/growth.js'
 import {GATE} from '../../src/soldier/story/isle.js'
@@ -155,11 +156,11 @@ export function bot(base, mode, k, {talks = true} = {}) {
   ws.binaryType = 'arraybuffer'
   const me = {id:0,host:1,men:[],spot:null,shots:0,close:() => { me.over = true; clearInterval(own); clearInterval(voice); ws.close() }}
   const send = (who, data) => ws.readyState === 1 && ws.send(pack(who,data)), t0 = performance.now(), cut = v => Math.round(v*100)/100
-  let got = 0, told = 0
+  let got = 0, told = 0, tells = 0
   ws.onclose = e => { if (!me.over) console.log(`   bot ${k} is gone: ${e.code} ${e.reason}`) }
   ws.onmessage = e => {
     const bytes = new Uint8Array(e.data)
-    if ((got += bytes.length)-told >= SAYS) { told = got; send(ROOM,{got}) }
+    if ((got += bytes.length)-told >= SAYS || performance.now()-tells >= TOLD) { told = got; tells = performance.now(); send(ROOM,{got}) }
     if (spoken(bytes)) return
     const m = unpack(bytes)
     if (m?.data.welcome) { me.id = m.data.welcome; me.host = m.data.host; send(0,{look:{n:'Bot '+me.id,c:null}}); if (talks) ws.send(frame({kind:STATE,body:[MIC|EAR|CAN]})) }

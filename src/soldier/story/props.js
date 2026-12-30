@@ -17,6 +17,13 @@ const PARTS = {
   // A switch cabinet, its doors open on a row of levers, and what it feeds.
   breaker:[[0,.06,0,1.5,.12,.7,0],[0,1.02,-.05,1.4,1.8,.5,2],[0,1.96,-.05,1.5,.08,.6,0],[-.93,1.02,.38,.06,1.7,.5,2],[.93,1.02,.38,.06,1.7,.5,2],[0,1.02,.205,1.24,1.62,.02,0],
     ...[-.42,-.14,.14,.42].flatMap(x => [[x,1.3,.24,.16,.34,.06,1],[x,1.36,.32,.05,.22,.1,0]]),[-.3,.62,.23,.4,.22,.03,3],[.32,.62,.23,.34,.3,.03,1],[0,2.2,-.05,.1,.42,.1,0],[-.45,2.2,-.05,.1,.42,.1,0],[.45,2.2,-.05,.1,.42,.1,0]],
+  // The cabinet all that is broadcast runs through, its face to the north: the
+  // sets behind glass, the lever that shuts the microphone off, and on top of it
+  // the horn that says out loud what goes out.
+  mic:[[0,.06,0,1.7,.12,.8,0],[0,.95,.06,1.6,1.7,.56,2],[0,1.84,.06,1.7,.08,.68,0],[0,1.3,-.235,1.44,.78,.03,0],...[-.5,-.2,.1].flatMap(x => [[x,1.46,-.26,.22,.2,.03,3],[x,1.16,-.26,.2,.05,.04,2]]),[0,1.75,-.24,1.5,.06,.04,4],
+    [.5,1.3,-.26,.3,.62,.05,1],[.5,1.4,-.35,.07,.34,.14,0],[.5,1.57,-.42,.2,.08,.08,4],[-.4,.5,-.235,.6,.44,.03,1],[.4,.5,-.235,.6,.44,.03,1],[-.38,1.06,-.29,.24,.3,.015,4],[-.38,1.2,-.3,.1,.04,.03,0],
+    [0,2.1,.1,.09,.5,.09,0],[0,2.5,.34,.2,.2,.3,0],...[[.06,.3,.2],[-.1,.5,.18],[-.24,.72,.14],[-.35,.98,.1]].flatMap(([z,r,d]) => [[0,2.5,z,r,r*.62,d,4],[0,2.5,z,r*.62,r,d,4]]),
+    ...[[-.405,.8,2],[-.415,.5,0]].flatMap(([z,r,k]) => [[0,2.5,z,r,r*.62,.02,k],[0,2.5,z,r*.62,r,.02,k]]),[0,2.5,-.43,.2,.2,.04,3],[-.8,2.3,.2,.03,.9,.03,2]],
   // A bomb: a steel case, its lid up, tubes in a row, the clock and the wires.
   bomb:[[0,.17,0,.86,.34,.56,0],[0,.36,0,.9,.04,.6,2],[0,.62,-.3,.86,.52,.05,0],[0,.62,-.265,.74,.4,.02,2],...[-.28,-.17,-.06].map(x => [x,.45,.04,.09,.14,.42,1]),[-.17,.53,.04,.36,.03,.06,0],
     [.24,.44,-.06,.3,.12,.24,0],[.24,.51,-.06,.22,.02,.12,3],...[.12,.2,.28,.36].map((x,k) => [x,.41,.18,.025,.04,.2,k%2 ? 1 : 2]),[-.45,.2,0,.05,.12,.2,1],[.45,.2,0,.05,.12,.2,1],[.38,.95,-.3,.02,.5,.02,2],[.38,1.22,-.3,.06,.06,.06,3]],
@@ -39,7 +46,7 @@ const PARTS = {
 }
 // Another of the same, for two at once.
 PARTS.bomb2 = PARTS.bomb
-export const GIRTH = {cargo:1.5,meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7,safe:.95,lock:.6,bomb:.7,bomb2:.7,panel:.75,valve:1.05,notebook:0}
+export const GIRTH = {cargo:1.5,meter:.55,case:.75,mast:.8,breaker:1.05,ledger:.7,safe:.95,lock:.6,bomb:.7,bomb2:.7,panel:.75,valve:1.05,mic:1.15,notebook:0}
 
 export function shape(parts) {
   const pos = [], nor = [], part = [], index = []
@@ -89,9 +96,10 @@ void main(){
       pulse.value = .5+.5*Math.sin(clock*5)
       // One of a kind stands where the story last came to; and a riddle's
       // sheet has a stand of its own (../riddle/roles.js). `till`: gone once its
-      // beat is done with.
+      // beat is done with. `stands`: it is there from the first, not only once
+      // the story has come to it.
       const where = {}
-      for (const [k,b] of beats.entries()) for (const [name,at] of [[b.prop,now.places[b.place]],[b.panel && (b.panelProp ?? 'panel'),now.places[b.panel]],[b.twin?.prop,now.places[b.twin?.place]]]) if (name) where[name] = (b.till && now.at > k ? null : at) ?? where[name] ?? null
+      for (const [k,b] of beats.entries()) for (const [name,at] of [[b.prop,now.places[b.place] ?? (b.stands ? {x:b.on[0],y:b.on[2],z:b.on[1]} : undefined)],[b.panel && (b.panelProp ?? 'panel'),now.places[b.panel]],[b.twin?.prop,now.places[b.twin?.place]]]) if (name) where[name] = (b.till && now.at > k ? null : at) ?? where[name] ?? null
       for (const name in where) {
         const mesh = meshes[name], at = where[name]
         mesh.visible = !!at

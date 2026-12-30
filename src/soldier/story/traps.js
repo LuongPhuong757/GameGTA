@@ -36,7 +36,7 @@ export const COUNT = 125, RING = 65, BANG = 48
 
 // How many there are for so many players, against one.
 export const SHARE = [1,1.3,1.6,1.9,2.2]
-export const many = (zone, squad = 1) => Math.min(zone.spots.length+(zone.more?.length ?? 0),Math.round(zone.n*SHARE[Math.min(SHARE.length,Math.max(1,squad))-1]))
+export const many = (zone, squad = 1) => Math.min(zone.most ?? Infinity,zone.spots.length+(zone.more?.length ?? 0),Math.round(zone.n*SHARE[Math.min(SHARE.length,Math.max(1,squad))-1]))
 export const keyOf = zone => 'bay-'+zone.name
 export const idOf = (zone, k) => keyOf(zone)+'-'+k
 export const placesOf = zone => [...zone.spots,...zone.more ?? []]
