@@ -209,6 +209,9 @@ export const six = {
       ['Cắt','Cả cuốn chỉ có một đêm toàn chữ trượt. Đêm chúng chặn xe tổ mình.',{many:'yes'}],
       ['Cắt','"Ba mươi mét. Gió lặng. Trượt. Để lại súng lục."'],
       [null,'',null,{for:3}],
+      // Said once in plain words: who it was, that he meant to miss, and what the pistol was for.
+      ['Cắt','Người bắn là anh ấy. Cố ý trượt. Để súng lại, đạn đầy, cho người ngã còn đường sống.'],
+      [null,'',null,{for:2}],
       ['Cắt','Trang cuối không có số. Chỉ hai chữ: "Tại sao?"',{vac:'asked'}],
       ['Cắt','Sổ của anh ấy, dòng cuối: "Hai mươi lăm mét. Gió lặng. Theo lệnh."',{vac:'obeyed'}],
       [null,'',null,{for:4}],

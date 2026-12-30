@@ -95,7 +95,7 @@ const beats = [
   {kind:'talk',when:{brother:'friend'},lines:[['Vy','Được. Em tôi sao rồi?'],['Cắt','Ở dưới kia, đang huýt sáo.'],['Vy','Vậy là nó sợ. Đi nhanh lên.']]},
   {kind:'talk',when:{brother:'dead'},lines:[['Vy','Được.'],SILENT(2.6),['Cắt','Vy...'],['Vy','Xong việc đã.']]},
 
-  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới gọi anh.']]},
+  {kind:'talk',lines:[['Vy','Hôm đó tôi ngồi sau cửa, nín thở. Anh gõ ba tiếng, rồi đứng nghe.'],['Cắt','Tôi có nghe thấy gì đâu.'],['Vy','Chưa ai đứng nghe lâu thế. Nên tôi mới tìm anh trên camera, rồi gọi.']]},
 
   // To the second platform: up the lift with men over him, or the stairs outside.
   {kind:'clear',save:true,roll:['way',0],by:'lift',stage:'lift',limit:[150,180],goal:'Đi thang máy lên tầng hai',place:'top',on:tower(20,0,LEVEL.two),gift:{kind:'grenade',id:'six-g'},lines:[
