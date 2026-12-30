@@ -128,11 +128,11 @@ class Actor:
             if k is None: continue
             h = self.at_['Head']; f = self.R[h]@self.R0[h].T@np.array([0,-1.,0]); d = unit(g-self.P[k]); D = onto(f,d); q = Matrix(D.tolist()).to_quaternion(); a = min(most,math.degrees(q.angle)); T = about(q.axis[:],a) if a > .05 else np.eye(3); self.R[k] = T@self.R[h]@self.R0[h].T@self.R0[k]
         return self.solve()
-    def face(self, smile=0., open=0., blink=0., brows=0., worry=0., squint=0.):
-        """A smile, the mouth open, the lids down, the brows up: each from 0 to 1."""
+    def face(self, smile=0., open=0., blink=0., brows=0., worry=0., squint=0., round=0.):
+        """A smile, the mouth open, the lids down, the brows up, the lips drawn together as for an o: each from 0 to 1."""
         P = self.push; P[:] = 0; h = self.at_['Head']; H = self.R[h]@self.R0[h].T; put = lambda n, v: P.__setitem__(self.at_[n],np.array(v)/1000) if n in self.at_ else None; add = lambda n, v: P.__setitem__(self.at_[n],P[self.at_[n]]+np.array(v)/1000) if n in self.at_ else None
         for s,x in (('L',1),('R',-1)):
-            add(s+'MouthCorner',(x*4.2*smile,2.4*smile,4.0*smile)); add(s+'MouthBottom',(x*1.0*smile,.5*smile,.8*smile)); add(s+'MouthTop',(x*.8*smile,.6*smile,.8*smile)); add(s+'Cheek',(x*1.2*smile,-1.6*smile,3.4*smile)); add(s+'MouthCorner',(0,0,-2.0*open))
+            add(s+'MouthCorner',(x*4.2*smile,2.4*smile,4.0*smile)); add(s+'MouthBottom',(x*1.0*smile,.5*smile,.8*smile)); add(s+'MouthTop',(x*.8*smile,.6*smile,.8*smile)); add(s+'Cheek',(x*1.2*smile,-1.6*smile,3.4*smile)); add(s+'MouthCorner',(-x*5.5*round,-2.6*round,-2.0*open)); add(s+'MouthTop',(-x*1.6*round,-3.4*round,.6*round)); add(s+'MouthBottom',(-x*1.6*round,-3.2*round,-.6*round))
             add(s+'OuterEyebrow',(0,0,4*brows-1.0*worry)); add(s+'InnerEyebrow',(x*-.8*worry,0,4*brows+3.0*worry)); add(s+'EyeBlinkBottom',(0,0,1.0*smile+1.2*squint+1.2*blink)); add(s+'EyeBlinkTop',(0,-LID[0]*blink,-LID[1]*blink))   # the lid goes down over the ball: turned alone it hardly moves, its bone lies in it
             for n,deg in ((s+'EyeBlinkTop',24*blink+5*smile+6*squint),(s+'EyeBlinkBottom',-7*blink-2*smile)):
                 if n in self.at_: self.R[self.at_[n]] = about(H@X,deg)@H@self.R0[self.at_[n]]
