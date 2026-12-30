@@ -30,6 +30,14 @@ test('one player meets what the dice leave, each more some besides, and none is 
     }
   }
 })
+test('no place is written down that five would never meet', () => {
+  for (const [n,zones] of Object.entries(ZONES)) for (const zone of zones) {
+    const met = new Set()
+    for (let seed = 0; seed < 400; seed++) for (const t of laid(zone,seed,5)) met.add(t.id)
+    assert.equal(met.size,placesOf(zone).length,n+' '+zone.name)
+  }
+})
+
 test('in chapter 6 one player has the very traps he always had', () => {
   const before = (zone, seed) => { const roll = seeded(seed+zone.name.length*7717+zone.name.charCodeAt(0)*131), left = zone.spots.map((_,k) => k); while (left.length > zone.n) left.splice(Math.floor(roll()*left.length),1); return left.map(k => 'bay-'+zone.name+'-'+k) }
   for (const zone of ZONES[6]) for (let seed = 0; seed < 80; seed++) assert.deepEqual(laid(zone,seed).map(t => t.id),before(zone,seed))
