@@ -5,7 +5,7 @@ FRAMES: 48, or 0-119, or 0-119/2 (every second), or several of these: 10,48,100-
 import sys, os, json, time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-import shots, more
+import shots, more, wide
 a = sys.argv[sys.argv.index('--')+1:]; name, which, out = a[:3]; share = float(a[3]) if len(a) > 3 else 1.; samples = int(a[4]) if len(a) > 4 else 64; players = int(a[5]) if len(a) > 5 else 1
 
 def several(w): span, _, by = w.partition('/'); lo, _, hi = span.partition('-'); return list(range(int(lo),int(hi or lo)+1,int(by or 1)))
