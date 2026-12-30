@@ -120,13 +120,13 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // `bell`: the audio context, while there is sound to be heard.
   const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null,film:endless ? 0 : chapter.number})
   const score = voice.score = createScore({ctx:() => voice.bell?.() ?? null,wanted:() => voice.tunes?.() ?? true,chapter:endless ? 1 : chapter.number})
-  // What will be heard is laid in from the waiting room on (larder.js); `filmed`: the music of its film.
-  const larder = createLarder({busy:() => ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true})
+  // What will be heard and seen is laid in from the waiting room on (larder.js); `filmed`: the music of its film.
+  const larder = createLarder({busy:() => ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true,people:!endless,fine:!!ctx.kit})
   speech.load = async () => {
-    const {voices,music} = heard(), n = endless ? 1 : chapter.number
+    const {voices} = heard(), n = endless ? 1 : chapter.number
     // Those of the film first: it is the first that is heard.
     if (voices) for (const name of [...film ? ['film'] : [],'c'+n,'all']) await speech.fetch([name])
-    return larder.lay(stock(n,{film:filmed,voices:false,music}))
+    return larder.lay(stock(n,{...heard(),film:filmed,voices:false,end:!endless}))
   }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
   // Before the march: the drums are solids of the street's.
@@ -411,13 +411,13 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.
-  const filmed = !story ? 'film' : chapter.number === 1 ? 'film' : bridgeTone((BRIDGES[chapter.number] ?? []).filter(l => met(l[2],recall(chapter.number-1))))
+  const toneOf = n => bridgeTone((BRIDGES[n] ?? []).filter(l => met(l[2],recall(n-1)))), filmed = !story || chapter.number === 1 ? 'film' : toneOf(chapter.number)
   const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : coda?.on || coda?.told ? 'sorrow' : last?.on && !last.hush ? last.mood : null,hush:() => !!last?.hush,open:() => riddles?.open}), keeper = createKeeper()
   fired.push(score.shot)
   function play(dt) {
     const said = speech.due < SOONER || speech.soft
     // The next chapter's, once this one is over: before its card, while nobody fights.
-    if (story?.now.done && !stored && chapter.number < 10) { stored = true; larder.lay(stock(chapter.number+1,heard())) }
+    if (story?.now.done && !stored && chapter.number < 10) { stored = true; larder.lay(stock(chapter.number+1,{...heard(),film:toneOf(chapter.number+1)})) }
     score.step(dt,{mood:keeper(dt,moodOf(feel(dt))),talk:!!story?.now.line || speech.busy || said,said,quiet:voice.radio?.()})
   }
   const dipped = [true,true]

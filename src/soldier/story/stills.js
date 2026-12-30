@@ -1,6 +1,6 @@
 // The pictures of the last passage (passage.js): two of those that were shown
 // at the end of a chapter (coda.js, tools/film), once more and without a word.
-import {fileOf} from './closing.js'
+import {fileOf} from './coda.js'
 import {picture} from '../../again.js'
 
 export const STILLS = {car:'car-a',shelf:'shelf-a'}

@@ -84,6 +84,9 @@ export const SCENES = {
       ['Cắt','Tôi chạy tiếp để giữ băng. ...Bảy người trên xe buýt chết cả rồi.',null,{wait:1.6}]]}
   ]
 }
+// Where a picture of theirs lies.
+const STAMP = typeof __CODA__ === 'undefined' ? '' : '?v='+__CODA__
+export const fileOf = name => new URL('coda/coda-'+name+'.webp'+STAMP,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')).href
 // Those there are for one who settled things so.
 export const scenesOf = (chapter, facts) => (SCENES[chapter] ?? []).filter(s => met(s.when,facts))
 // The pictures they need.

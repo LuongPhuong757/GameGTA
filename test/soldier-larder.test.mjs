@@ -1,12 +1,14 @@
-// What is laid in before it is heard (src/soldier/larder.js): in the order it is
+// What is laid in before it is heard or seen (src/soldier/larder.js): in the order it is
 // needed, one file at a time, and none begun in a fight.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {createLarder,stock} from '../src/soldier/larder.js'
+import {existsSync,readFileSync} from 'node:fs'
+import {createLarder,peopleOf,stock} from '../src/soldier/larder.js'
+import {HEROES} from '../src/soldier/heroes.js'
 import {PLAYS,pieceOf} from '../src/soldier/score.js'
 import {chapters} from '../src/soldier/story/chapters.js'
 
+globalThis.location = {href:'http://a.b/?chapter=1'}
 const tick = () => new Promise(done => setImmediate(done))
 test('the voices first, then the beginnings of the music, each file once', () => {
   for (const {number} of chapters) {
@@ -19,9 +21,32 @@ test('the voices first, then the beginnings of the music, each file once', () =>
     // No more than two half minutes of any piece.
     assert.ok(all.every(p => p.startsWith('voices/') || /-[01]\.bin$/.test(p)))
   }
-  assert.ok(stock(1,{film:'film'})[3].includes(PLAYS.film[0]))
+  assert.ok(stock(1,{film:'film',people:true,fine:true})[3].includes(PLAYS.film[0]))
   assert.ok(stock(2,{voices:false}).every(p => p.startsWith('music/')))
   assert.deepEqual(stock(2,{voices:false,music:false}),[])
+})
+test('whom the chapter is about, and the pictures of its end, last of all: files that there are', () => {
+  const file = p => new URL('../'+p.replace('http://a.b/','').replace(/^(street|coda)\//,'data/$1/').replace(/\?.*/,''),import.meta.url)
+  for (const {number} of chapters) for (const fine of [false,true]) {
+    const all = stock(number,{film:'walk',people:true,fine,end:true}), who = all.filter(p => p.includes('/cast-')), ends = all.filter(p => p.includes('/coda/'))
+    for (const p of [...who,...ends]) assert.ok(existsSync(file(p)),p)
+    assert.equal(who.length,3*peopleOf(number,fine).length)
+    // The first of the music, then they, then the rest of it; the end last.
+    if (who.length) assert.ok(all.indexOf(who[0]) === 4 && all.indexOf(who.at(-1)) < all.findIndex((p,k) => k > 3 && p.startsWith('music/')))
+    assert.deepEqual(all.slice(all.length-ends.length),ends)
+  }
+  assert.ok(stock(4,{people:true}).some(p => p.endsWith('/cast-ut-s.bin')))
+  assert.equal(stock(6,{end:true}).filter(p => p.includes('/coda/')).length,8)
+})
+test('nobody of the story is left out who is made by a chapter\'s own doings', () => {
+  const at = new URL('../src/soldier/story/',import.meta.url), names = ['one','two','three','four','five','six','seven','eight','nine','ten'], text = n => ['','-scene'].map(e => new URL(n+e+'.js',at)).filter(existsSync).map(u => readFileSync(u,'utf8')).join('\n')
+  for (const [k,name] of names.entries()) {
+    const t = text(name), low = peopleOf(k+1), all = peopleOf(k+1,true)
+    if (/createKhoi\(|from '\.\/climb\.js'/.test(t)) assert.ok(low.includes('khoi'),name)
+    for (const [,id] of t.matchAll(/createRival\(env,(\w+)Spec/g)) assert.ok(low.includes(id),name+' '+id)
+    for (const [,id] of t.matchAll(/createPart\([^,]+,'(\w+)/g)) assert.ok(low.includes(id),name+' '+id)
+    for (const [,seed] of t.matchAll(/(?:seed:|createPerson\(ctx,)(\d+)/g)) if (HEROES[seed]) assert.ok(all.includes(HEROES[seed]),name+' '+seed)
+  }
 })
 test('one at a time; none is begun while there is fighting; one that fails holds up nothing', async () => {
   let fight = false, open = 0, most = 0, wait
