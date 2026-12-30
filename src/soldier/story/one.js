@@ -14,7 +14,7 @@ export const overheard = (force, now) => now.facts.radio === 'heard' ? {...force
 const HER = 'Giọng trên sóng'
 // Whom Vy knows by a seven, and her brother: told here, met later.
 const SIX = [
-  ['Vy','Người viết số bảy đó sáng nào cũng gọi tôi lúc sáu giờ, đọc số đo. Bốn năm liền.'],
+  ['Vy','Người viết số bảy đó sáng nào cũng gọi tôi lúc sáu giờ, đọc số đo. Bốn năm, tôi ghi băng đủ.'],
   ['Vy','Câu cuối luôn là "Ăn sáng chưa?". Hai sáng nay máy không reo.']]
 const UT = [
   ['Vy','Em tôi, thằng Út, mười chín tuổi, gác kho ở xa. Tháng nào cũng gửi tiền về sửa mái nhà.'],
@@ -47,7 +47,7 @@ export const one = {
       ['Cắt','Chúng lấy hết đồ, để lại mỗi khẩu súng lục. Cô thấy ai làm không?'],
       [HER,'Không. Cướp sạch mà để lại khẩu súng, lạ thật. Họ vẫn quanh đây.']],
       at:[[.45,['Cắt','Tổ tôi còn thiếu ba người: Kền, Vạc, Nhạn. Đi chuyến xe trước, gọi mãi không ai trả lời.']]]},
-    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],[HER,'Vậy là tôi đã đuổi tám triệu người khỏi nhà, vì một tin giả.'],['Cắt','...Tôi là Cắt.'],['Vy','Tôi tên Vy.']]},
+    {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],[HER,'Vậy là tôi đã đuổi tám triệu người khỏi nhà, vì một tin giả.'],['Cắt','Hôm đó tôi cũng ký một xấp giấy. Ký xong là đi gõ cửa.'],['Cắt','...Tôi là Cắt.'],['Vy','Tôi tên Vy.']]},
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Giành tủ lưu số đo trước chúng',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy có thể hỏng. Số đo cả tháng nằm trong tủ ở phố bên, lính Hoàn Cầu sắp tới dọn đi!']]},
     {kind:'use',timed:true,goal:'Xem số đo cả tháng trong tủ',place:'store',time:3,lines:[
@@ -78,8 +78,7 @@ export const one = {
       ['Cắt','Câu đó chỉ tổ tôi dùng. Mà sóng rè quá, không nghe ra ai.']]},
     // What there is of home, before anyone of it is met.
     {kind:'talk',hush:true,lines:[
-      ['Cắt','Mũ Kền, mũ Vạc, mũ Nhạn với mũ tôi treo chung sau cánh cửa. Mũ Kền đầy vụn bánh mì.'],
-      ['Cắt','Ai về sau cùng thì tắt đèn. Lần này chắc là tôi.'],['Vy','Vậy tôi để đèn cho anh.']]},
+      ['Cắt','Tổ tôi có lệ: ai về sau cùng thì tắt đèn. Lần này chắc là tôi.'],['Vy','Vậy tôi để đèn cho anh.']]},
     // Who may pay for either choice is named before it is made (coda.js).
     {kind:'talk',lines:[
       ['Vy','Chúng vừa nhắc hai chỗ, cùng lúc: ba người dân sắp bị chở đi, và một xe thùng nổ lốp.'],
@@ -90,14 +89,14 @@ export const one = {
 
     // Those who were not overheard are more on their guard.
     {kind:'clear',save:true,when:{first:'family',radio:'heard'},captors:3,limit:[150,180],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,wake:VAN,lines:[
-      ['Vy','Họ bị nhốt trong nhà khoá cửa. Tên mũ xanh dương canh ngoài giữ chìa, hạ hắn. Xe sắp tới đón rồi!'],
+      ['Vy','Họ bị nhốt trong nhà khoá cửa. Tên canh ngoài giữ chìa. Xe sắp tới đón rồi!'],
       ['Vy','Có TNT thì phá cửa cho nhanh, nhưng cả bọn đều nghe. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'clear',save:true,when:{first:'family',radio:'lost'},captors:4,limit:[160,190],goal:'Cứu gia đình trước khi xe tới',place:'family',indoors:true,wake:VAN,lines:[
-      ['Vy','Chúng gọi thêm người canh, xe sắp tới! Cửa nhà nhốt họ khoá, tên mũ xanh dương canh ngoài giữ chìa.'],
+      ['Vy','Chúng gọi thêm người canh, xe sắp tới! Cửa nhà nhốt họ khoá, tên canh ngoài giữ chìa.'],
       ['Vy','Chúng ở cả trong lẫn ngoài. Ngắm kỹ, đừng bắn trúng họ.']]},
     {kind:'use',save:true,when:{first:'family'},goal:'Cởi trói cho gia đình',place:'family',time:3,within:3.2,facts:{family:'saved'},lines:[
       ['Người mẹ','Chúng tôi không chịu đi. Có ai ho, có ai ngất đâu mà khí độc.'],
-      ['Người mẹ','Anh tôi có chiếc thuyền ở bến. Lúc nào cần, cứ nói tên tôi.']]},
+      ['Người mẹ','Anh tôi có chiếc thuyền ở bến. Lúc nào cần, cứ bảo em gái gửi.']]},
     {kind:'talk',when:{first:'family'},lines:[['Vy','Xe thùng chạy mất rồi. Nhưng ba người còn sống. Là tôi, tôi cũng làm thế.'],...UT]},
     {kind:'clear',save:true,when:{first:'truck',radio:'heard'},captors:3,limit:[150,180],goal:'Chiếm xe thùng trước khi thay xong lốp',place:'truck',prop:'cargo',far:[56,72],wake:LORRY,lines:[
       ['Vy','Ba tên đang thay lốp. Xong là chúng chạy, nhanh lên!']]},
@@ -107,8 +106,8 @@ export const one = {
       ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
     {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... tôi đang gọi, chưa ai trả lời.'],...UT]},
 
-    {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
-      ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},
+    {kind:'fight',save:true,goal:'Hạ toán trưởng (mũ xanh dương), cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
+      ['Vy','Lại một toán nữa! Hạ tên toán trưởng trước thì bọn còn lại hoảng loạn.']]},
     {kind:'clear',save:true,patrol:2,captors:3,goal:'Bật cột phát sóng',place:'mast',prop:'mast',far:[58,74],gift:{kind:'rocket',id:'mast',by:'mast'},
       wake:{goal:'Hạ toán lính chạy tới giữ cột phát',force:{waves:1,shooters:2,skill:.78,roles:['rush']},lines:[['Vy','Chúng đoán ra ta định bật cột rồi! Một toán đang chạy tới, chặn chúng đã!']]},lines:[
       ['Vy','Có người gọi cầu cứu, sóng rất yếu... Là Lâm, người viết số bảy, sáng nào cũng gọi tôi!'],

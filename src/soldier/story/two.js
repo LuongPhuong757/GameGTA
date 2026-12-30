@@ -34,12 +34,9 @@ const DRIVE = [
   [.12,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.14,['Vy','Đọc xong tôi không đi nổi. Với lại sáu giờ máy còn reo, tôi đi thì ai bắt máy?']],
   [.3,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi cái bánh mì là đưa tôi nửa to.']],
-  [.4,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, chưa trượt phát nào.']],
-  [.5,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy túm cổ áo kéo lại: "Bên phải trước."']],
-  // That he is dead, for whoever has not seen the first film.
-  [.52,['Cắt','Hôm đưa thầy, tôi khiêng quan tài.']],
-  [.62,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
-  [.74,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi bé tôi cõng Út leo chừng này, nó sợ thang máy.']]]
+  [.4,['Cắt','Vạc ngồi cạnh tôi tám năm. Trước khi bắn cứ lẩm bẩm: mấy mét, gió mấy. Chưa trượt phát nào.']],
+  [.5,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy Khôi túm cổ áo kéo lại: "Bên phải trước."']],
+  [.62,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
 // director.js).
 const RETURN = {goal:'Hạ tốp tuần quay lại quảng trường',force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[
@@ -62,9 +59,9 @@ export const two = {
     ['Lâm','Tôi... vẫn đi được. Thêm một phát nữa thì không đâu.']]},
   beats:[
     {kind:'talk',lines:[
-      ['Vy','Tôi nghe được bộ đàm của chúng: sáng nay chúng bắt Lâm ở khu Venice.',{radio:null}],
-      ['Vy','Tôi vẫn nghe được sóng của chúng, toán nào tới tôi báo sớm. Sáng nay chúng bắt Lâm ở khu Venice.',{radio:'heard'}],
-      ['Vy','Chúng đổi sóng rồi, tôi chỉ nghe lọt một câu: sáng nay chúng bắt Lâm ở khu Venice.',{radio:'lost'}],
+      ['Vy','Tôi nghe được bộ đàm của chúng: chúng vừa bắt Lâm ở khu Venice.',{radio:null}],
+      ['Vy','Tôi vẫn nghe được sóng của chúng, toán nào tới tôi báo sớm. Chúng vừa bắt Lâm ở khu Venice.',{radio:'heard'}],
+      ['Vy','Chúng đổi sóng rồi, tôi chỉ nghe lọt một câu: chúng vừa bắt Lâm ở khu Venice.',{radio:'lost'}],
       ['Cắt','Sao chúng chưa đưa anh ấy đi?'],
       ['Vy','Nước kênh đang đứng, thuyền không vào được. Chúng giữ Lâm trong một căn nhà để tra hỏi.']]},
 
@@ -113,7 +110,7 @@ export const two = {
     lam({kind:'go',save:true,when:{route:'road'},limit:[195,230],least:60,goal:'Đưa Lâm đến quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chúng đang chặn từng cây cầu, đi ngay!']]}),
     lam({kind:'fight',timed:true,when:{route:'road'},goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
-      ['Vy','Chúng dựng chốt giữa quảng trường. Tên mũ xanh dương là toán trưởng, hạ hắn trước! Thùng đạn cạnh lều.']]}),
+      ['Vy','Chúng dựng chốt giữa quảng trường, có toán trưởng chỉ huy! Thùng đạn cạnh lều.']]}),
 
     lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
       ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],

@@ -4,7 +4,7 @@ import test from 'node:test'
 import {LESSONS,REST,SHOWN,createLessons} from '../src/soldier/lessons.js'
 
 const CALM = {taken:false,talk:false,time:0,foot:true,speed:0,still:0,running:false,away:0,fight:false,hit:false,sneak:false,armed:true,rounds:30,size:30,left:60,loading:false,sights:false,fired:false,swapped:false,
-  spare:-1,stance:0,lean:false,wall:false,foes:0,close:0,bunch:false,health:100,bandage:1,medkit:0,aid:null,nades:2,throwing:false,dark:false,torch:false,use:false,share:0,fallen:'',helping:false,map:false}
+  spare:-1,stance:0,lean:false,wall:false,foes:0,close:0,bunch:false,health:100,bandage:1,medkit:0,aid:null,nades:2,throwing:false,dark:false,torch:false,use:false,share:0,fallen:'',helping:false,map:false,blade:false}
 function school(kept = null) {
   const shelf = {text:kept,read:() => shelf.text,write:t => { shelf.text = t }}, l = createLessons({store:shelf}), e = {...CALM}, shown = []
   const run = (s, more = {}) => { Object.assign(e,more); for (let t = 0; t < s; t += .05) { l.step(.05,() => e); if (l.now && !l.now.hidden && shown.at(-1) !== l.now.id) shown.push(l.now.id) } return l.now }
@@ -81,10 +81,10 @@ test('what he does unasked he needs no telling; nor who plays with no keys', () 
 })
 
 test('each lesson has its moment, its words in few, and the key the game has', () => {
-  const at = {reload:{rounds:4},bandage:{health:40},medkit:{health:30,bandage:0,medkit:1},help:{fallen:'Lan'},crouch:{hit:true},aim:{fight:true,foes:1},swap:{fight:true,loading:true,close:1,spare:2},grenade:{fight:true,bunch:true},
+  const at = {reload:{rounds:4},bandage:{health:40},medkit:{health:30,bandage:0,medkit:1},help:{fallen:'Lan'},crouch:{hit:true},dagger:{sneak:true},aim:{fight:true,foes:1},swap:{fight:true,loading:true,close:1,spare:2},grenade:{fight:true,bunch:true},
     lean:{fight:true,wall:true},torch:{dark:true},walk:{still:4,away:90},use:{use:true,speed:1},run:{speed:2,away:90},map:{away:300,time:40}}
   assert.deepEqual(Object.keys(at).sort(),LESSONS.map(l => l.id).sort())
-  const code = {R:'KeyR',5:'Digit5',6:'Digit6',C:'KeyC',M:'KeyM',3:'Digit3'}
+  const code = {R:'KeyR',5:'Digit5',6:'Digit6',C:'KeyC',M:'KeyM',X:'KeyX',3:'Digit3'}
   const keys = readFileSync(new URL('../src/game/controls.js',import.meta.url),'utf8')+readFileSync(new URL('../src/soldier/torch.js',import.meta.url),'utf8')+readFileSync(new URL('../src/squad/index.js',import.meta.url),'utf8')
   for (const l of LESSONS) {
     const e = {...CALM,...at[l.id]}, text = typeof l.text === 'function' ? l.text(e) : l.text, list = typeof l.keys === 'function' ? l.keys(e) : l.keys

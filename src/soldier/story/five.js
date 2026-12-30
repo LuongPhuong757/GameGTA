@@ -30,8 +30,7 @@ const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',
 // to him, by himself.
 const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
 const OF_THEM = VOICE.flatMap(([who,when]) => [
-  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]],
-  [.12,[who,'Cô kỹ sư sóng hay nói chuyện với máy. Mở nắp máy nào cũng xin lỗi nó trước.',{...when,...HA}]]])
+  [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]]])
 // Someone on the enemy's wave, whom he knows by how he speaks.
 const DEEP = [[.5,['Giọng trầm','Gió đông, ba mét. Biển lặng. Chưa thấy ai.']],[.52,['Vy','Sóng của chúng đấy. Anh quen giọng này à?',VOICE[0][1]]],[.54,['Cắt','...Lo lái thuyền đã.',VOICE[0][1]]],[.54,['Cắt','...Đọc gió bằng miệng.',VOICE[1][1]]]]
 const WHO = [HAS,NGUYET,TIN], here = (p, facts) => met(p.when,facts)
@@ -46,7 +45,7 @@ const rescue = ({id,when,name,says,place}, k) => {
     {kind:'use',save:true,when:{...when,engineer:id},roll:['held',k],goal:'Cởi trói cho '+name,place,on:HELD[side],time:3,within:3.2,lines:[
       [says,'Lâm bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',LAM],
       [says,'Hà bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',HA],
-      [says,'Sân nhỏ phía tây có đoạn tường nứt, dấu vàng. Thuốc nổ là đổ.']]}]
+      [says,'Sân nhỏ phía tây có đoạn tường nứt. Thuốc nổ là đổ.']]}]
 }
 // Whom they hold at either end, and whether they still do: once the squad goes
 // for one of them, the other is taken away.
@@ -122,7 +121,7 @@ export const five = {
       ['Vy','Sáu phòng, thông nhau. Trong thùng có lựu đạn choáng: ném vào phòng trước, rồi mới vào.'],
       ['Vy','Phòng góc tây có dân bị nhốt, đừng bắn trúng họ. Và canh sau lưng, toán ngoài bãi tới đấy!']]},
     {kind:'use',save:true,goal:'Cởi trói cho dân đảo',place:'captives',on:CAPTIVES,time:3,within:3.4,lines:[
-      ['Người đánh cá','Bom! Chỉ huy đảo đặt hai quả: một ngay phòng này, một ngoài trạm đo!'],
+      ['Người đánh cá','Bom! Chúng đặt hai quả: một ngay phòng này, một ngoài trạm đo!'],
       ['Người đánh cá','Hai kỹ sư thì chúng nhốt riêng, mỗi người một nhà ở hai đầu đảo.'],
       ['Bác ghi sổ','Tôi ghi số đo ở đây mười một năm, chưa sót một giờ nào.'],
       ['Bác ghi sổ','Cầm giúp tôi cây bút chì. Tôi ra giữ cửa cho họ, lát anh trả.']]},
@@ -136,7 +135,7 @@ export const five = {
     {kind:'use',when:{bombs:'clear'},goal:'Trả cây bút chì cho bác ghi sổ',place:'man',on:DOORWAY,time:2,within:3,at:[
       [.1,['Bác ghi sổ','Bút chì của tôi đâu? Muộn bốn phút rồi, phải ghi bù.']],
       [.3,['Cắt','Đây. Còn nguyên.']],
-      [.5,['Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên. Chưa ai đến hỏi xin.']]],lines:[
+      [.5,['Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên lính. Thầy Khôi của anh ngồi đọc từng tên.']]],lines:[
       ['Vy','Cả hai im rồi. Số liệu thật ở trạm đo còn nguyên, tối nay tôi đọc hết vào băng.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân đảo thoát ra bãi, hạ toán đuổi theo',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra rồi, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},
@@ -157,8 +156,8 @@ export const five = {
     ...[0,1,2].flatMap(k => [flight(k,false),flight(k,true)]),
     {kind:'go',timed:true,roll:['off',0],goal:'Chiếm ca nô giấu ở doi cát, rời đảo',place:'sea',on:SEA,within:44,lines:[
       ['Cắt','Lên thuyền! Cúi đầu xuống!']]},
-    ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Đuổi ca nô chỉ huy đảo, đừng để hắn báo tin',quarry:{who:'boat',way,board:'Lên ca nô, đuổi theo chỉ huy đảo',name:'Ca nô của chỉ huy đảo'},lines:[
-      ['Vy','Chỉ huy đảo kìa, tên đặt bom! Hắn phóng ca nô đi báo tin cho lâu đài, chặn lại!']],
+    ...RUNS.map((way,n) => ({kind:'chase',save:true,back:HEAD,roll:['off',n+1],goal:'Đuổi ca nô tên đặt bom, đừng để hắn báo tin',quarry:{who:'boat',way,board:'Lên ca nô, đuổi theo tên đặt bom',name:'Ca nô của tên đặt bom'},lines:[
+      ['Vy','Tên đặt bom kìa! Hắn phóng ca nô đi báo tin cho lâu đài, chặn lại!']],
       at:[[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
     // One goes along in the boat, and is asked what Lâm used to ask.
     ...WHO.map(p => ({kind:'talk',cut:true,when:{...p.when,engineer:p.id},lines:[
@@ -166,6 +165,9 @@ export const five = {
     // On the way back, of the night they were stopped: one man, by himself.
     {kind:'talk',cut:true,lines:[
       [null,'',null,{for:2.5}],
+      // The coffin, in the quiet, before the castle: his teacher's.
+      ['Cắt','Đêm lụt, bốn mươi người lính không về. Rồi đến thầy Khôi. Tôi khiêng quan tài thầy.'],
+      [null,'',null,{for:2}],
       ['Cắt','Trước khi lịm đi, tôi nghe một đôi giày tới gần. Đứng lâu lắm, rồi báo máy: "Xong."'],
       [null,'',null,{for:2}]]},
     {kind:'talk',cut:true,lines:[

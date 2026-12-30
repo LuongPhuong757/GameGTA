@@ -55,7 +55,7 @@ export const BRIDGES = {
     ['Cắt','Chúng cần Hà sống tới khi có cuốn sổ. Vậy tôi phải có nó trước.',HA]],
   5:[
     ['Cắt','Cuốn sổ nằm trong áo tôi, còn mùi hương trầm.',{book:'read'}],
-    ['Cắt','Nửa trang sổ cháy, gói trong khăn tay. Tôi cứ sờ lại mãi.',{book:'lost'}],
+    ['Cắt','Nửa cuốn sổ cháy dở, gói trong khăn tay. Tôi cứ sờ lại mãi.',{book:'lost'}],
     ['Cắt','Em trai Vy ở lại trong đó, đợi ngày mở cửa cho người khác.',{brother:'friend'}],
     ['Cắt','Tôi trói em trai Vy, chặt đúng như cậu ấy bảo. Tay tôi còn vết dây.',{brother:'bound'}],
     ['Cắt','Trong túi tôi có phong bì của em trai Vy. Cô ấy không hỏi tới.',{brother:'dead'}],

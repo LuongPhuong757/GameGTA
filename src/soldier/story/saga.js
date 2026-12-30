@@ -37,7 +37,7 @@
 // Settled in other ways:
 //   proof   how many pieces of evidence, 0 up. Of eight (MOST, ENOUGH): 1 the lorry's papers
 //           (for who left the family), 3, 4, 5, 6, 7 the tape (for who left the
-//           bus), 8, 9; a real ledger given away in 8 takes one again. Four are
+//           bus), 8, 9; a real ledger given away in 8 takes one again. Five are
 //           enough (ten.js).
 //   family  'saved' | 'lost'     those who were held in chapter 1
 //   route   'river' | 'road'     which way Lâm was sent in chapter 2
@@ -85,7 +85,7 @@
 export const LAM = {held:['lam',null]}, HA = {held:'ha'}
 // How many pieces of evidence there are to be had, and how many it takes: said
 // by Vy at the end of 4 and written on the card after every chapter (../status.js).
-export const MOST = 8, ENOUGH = 4
+export const MOST = 8, ENOUGH = 5
 export function evidence(facts) {
   const n = Math.min(MOST,Number(facts?.proof) || 0), well = n >= ENOUGH, text = `Có ${n}. ${well ? `Từ ${ENOUGH} trở lên là chúng hết đường chối` : `Phải đủ ${ENOUGH} thì chúng mới hết đường chối`}.`
   return {name:'Bằng chứng',won:text,lost:text,well,sign:well ? '✓' : '·'}

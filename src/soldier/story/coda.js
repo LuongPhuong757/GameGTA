@@ -33,7 +33,7 @@ export const SCENES = {
       ['Vy','Ba người anh cứu đã đến chỗ an toàn. Họ gói phần anh nắm cơm.']]},
     {id:'door',when:{family:'saved'},...SAD,a:'door-a',b:'door-b',light:'out',about:[1120,60],smoke:[659,408,60,260],sound:'wind',lines:[
       ['Vy','Chúng bày thùng khí giả trước nhà hai ông bà già.',null,{wait:.8}],
-      ['Vy','Ông bà tưởng có khí độc thật, dán kín cửa rồi đốt lò sưởi. ...Cả hai mất rồi.']]},
+      ['Vy','Ông bà tưởng có khí độc thật, dán kín cửa rồi đốt bếp than. ...Cả hai mất rồi.']]},
     {id:'chairs',when:{family:'lost'},...SAD,a:'chairs-a',b:'chairs-b',light:'away',about:[1010,260],dust:[620,40,680,520],sound:'engine',lines:[
       ['Vy','Lúc ta giữ xe thùng, chúng chở ba người nhà này đi. ...Tôi gọi mãi, không ai bắt máy.',null,{wait:1.4}]]}
   ],
