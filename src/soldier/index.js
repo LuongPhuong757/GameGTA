@@ -526,7 +526,9 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       last?.read(next)
       const over = battle.state === 'lost' || !!story?.now.done || battle.state === 'won'
       const still = player.down || battle.state === 'lost' || !!story?.now.done && !last?.free || battle.state === 'won'
-      if (over && !last?.on && press && !pressed && battle.clock > 2.4) battle.again = true
+      // Not at a chapter's end: whoever still fires then would have all play it
+      // anew. Without a keyboard the same press goes on.
+      if (over && !last?.on && press && !pressed && battle.clock > 2.4) { if (!story?.now.done) battle.again = true; else if (!lessons.wanted?.()) battle.onward = true }
       pressed = press
       if (last?.on) arms.ready = arms.sights = false
       if (still) { arms.ready = arms.sights = false; for (const key of ['x','y','jump','jumpDown','run','walk','trigger','sights','nade','knife','use','seat']) next[key] = 0 }

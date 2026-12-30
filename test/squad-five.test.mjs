@@ -12,7 +12,7 @@ import {createLink} from '../src/squad/link.js'
 import {heldFor} from '../src/squad/lobby-words.js'
 import {createDelta,FRESH,WHOLE} from '../src/squad/delta.js'
 import {card} from '../src/squad/panel.js'
-import {awaited,beside} from '../src/squad/index.js'
+import {asked,awaited,beside} from '../src/squad/index.js'
 import {verdict} from '../src/soldier/story/director.js'
 import {appoint,part} from '../src/soldier/riddle/roles.js'
 import {seats} from '../src/soldier/drive.js'
@@ -294,4 +294,17 @@ test('those who stand still read why, and for how long yet', () => {
   assert.match(heldFor({leader:'Tuấn',loads:40}),/đang tải lại, 40%/)
   assert.match(heldFor({leader:'Tuấn',paused:true}),/tạm vắng/)
   for (const m of [{gone:0},{loads:0},{paused:true},{}]) assert.ok(heldFor({leader:'Một cái tên dài',...m}).length < 90)
+})
+
+test('a chapter that is over is played anew by all only if the lead says so twice', () => {
+  const end = {done:true,over:true,lead:true,mates:4,sure:false}
+  assert.equal(asked(end),'sure')
+  assert.equal(asked({...end,sure:true}),'yes')
+  assert.equal(asked({...end,mates:0}),'yes','alone it is his own affair')
+  assert.equal(asked({...end,lead:false}),'only')
+  // A task that is lost any of them may begin again, as before.
+  const lost = {done:false,over:true,lead:false,mates:4,sure:false}
+  assert.equal(asked(lost),'please')
+  assert.equal(asked({...lost,lead:true}),'yes')
+  assert.equal(asked({...lost,over:false}),'')
 })

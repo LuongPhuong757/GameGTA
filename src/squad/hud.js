@@ -81,7 +81,7 @@ export function createSquadHud(squad, battle, motor, camera) {
       fallen.classList.toggle('saved',!!by || battle.out)
     }
     hide(get('.note'),!squad.note)
-    if (squad.note) text(get('.note'),squad.note)
+    if (squad.note) { text(get('.note'),squad.note); get('.note').classList.toggle('over',over) }
   }
   return {draw,root}
 }
