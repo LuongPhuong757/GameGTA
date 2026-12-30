@@ -10,7 +10,7 @@ import {extname} from 'node:path'
 import {parseArgs} from 'node:util'
 import worker from '../worker/index.js'
 import {addresses,attach,where} from './squad.mjs'
-import {abroad,createLine,createShelf,same} from './shelf.mjs'
+import {abroad,createLine,createShelf,rankOf,same} from './shelf.mjs'
 
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.woff2':'font/woff2','.woff':'font/woff','.mp3':'audio/mpeg','.ico':'image/x-icon','.png':'image/png',
@@ -74,7 +74,7 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
       told['Content-Length']=body.length
       res.writeHead(result.status,told)
       if(req.method==='HEAD')return void res.end()
-      line.send(res,body,abroad(req))
+      line.send(res,body,abroad(req),rankOf(new URL(req.url,'http://x').pathname,req.headers))
     }catch{
       if(!res.headersSent)res.writeHead(400)
       res.end()

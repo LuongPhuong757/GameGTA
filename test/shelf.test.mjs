@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {brotliDecompressSync,gunzipSync} from 'node:zlib'
-import {LEAST_RATE,PIECE,START,abroad,createLine,createShelf,reads,same,squeeze} from '../scripts/shelf.mjs'
+import {AHEAD,LEAST_RATE,NEED,PIECE,START,abroad,createLine,createShelf,rankOf,reads,same,squeeze} from '../scripts/shelf.mjs'
 import {serve} from '../scripts/serve.mjs'
 import {giveWay} from '../scripts/squad.mjs'
 
@@ -88,7 +88,7 @@ test('while no one plays a file goes as fast as it is taken; to the same wifi al
 })
 test('while a room plays all files share one allowance, the nearly done first; slower when words come late',()=>{
   const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),a=new Out(),b=new Out()
-  line.send(a,Buffer.alloc(5e6),true)
+  line.send(a,Buffer.alloc(4e7),true)
   line.send(b,Buffer.alloc(1e5),true)
   c.run(1000)
   assert.ok(b.ended,'the small one is over')
@@ -98,13 +98,77 @@ test('while a room plays all files share one allowance, the nearly done first; s
   const was=a.got
   c.run(2000)
   assert.ok(a.got-was<=2*LEAST_RATE+2*PIECE&&a.got>was)
-  for(let k=0;k<20;k++)line.late(10)
+  const well=n=>{for(let k=0;k<n;k++){c.run(300);line.late(10)}}
+  well(20)
   assert.ok(line.rate>LEAST_RATE*3)
   // Near where it was too much it goes by small steps, and yet past it at last.
-  const near=line.rate;line.late(10)
+  const near=line.rate;well(1)
   assert.ok(line.rate<near*1.06)
-  for(let k=0;k<100;k++)line.late(10)
-  assert.ok(line.rate>START*3)
+  well(30)
+  assert.ok(line.rate>START*2)
+})
+test('what the game needs goes first, then the voices, the music, and what is laid in ahead',()=>{
+  assert.deepEqual([rankOf('/street/a.webp'),rankOf('/voices/c7-1.bin'),rankOf('/music/a-0.bin'),rankOf('/street/cast-vac.webp'),rankOf('/voices/c8-1.bin',{[AHEAD]:'1'})],[0,1,2,2,3])
+  const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),all=[4e5,3e5,2e5,1e5].map(size=>({out:new Out(),size})),ended=[]
+  for(const [k,{out,size}] of [...all.entries()].reverse())line.send(out,Buffer.alloc(size),true,k)
+  for(let t=0;t<4000;t+=50){c.run(50);for(const [k,{out}] of all.entries())if(out.ended&&!ended.includes(k))ended.push(k)}
+  assert.deepEqual(ended,[0,1,2,3],'the largest first, and the least last')
+})
+// As it was measured with five over the internet: 70 files of music went
+// before one player's voices, which took a minute and a half.
+test('four friends have their voices within fifteen seconds, whatever music comes in meanwhile, and one loads the game',()=>{
+  for(const joins of [false,true]){
+    const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),voices=[0,1,2,3].map(()=>new Out()),music=[]
+    // What the home's line bears: words are late when more than that goes out.
+    const bears=15e5
+    for(const o of voices)line.send(o,Buffer.alloc(125e4),true,1)
+    let t=0
+    for(;t<40000&&voices.some(o=>!o.ended);t+=250){
+      if(t%1000===0){line.late(line.rate>bears?300:5);for(let k=0;k<2;k++){const o=new Out();music.push(o);line.send(o,Buffer.alloc(4e5),true,2)}}
+      if(joins)line.send(new Out(),Buffer.alloc(1e5),true,0)
+      c.run(250)
+    }
+    assert.ok(t<=(joins?20000:15000),joins+' '+t)
+    // And the music, asked for over twenty seconds ahead, is there in time.
+    assert.ok(t<20500);c.run(20500-t);assert.ok(music[0].ended&&music[1].ended,'music '+joins)
+  }
+})
+test('five megabytes of voices are over in fifteen seconds on a line that was slow, if the line bears it, and not at the cost of the words if not',()=>{
+  for(const wide of [true,false]){
+    const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),game=new Out(),all=[0,1,2,3].map(()=>new Out())
+    line.send(game,Buffer.alloc(4e7),true,3)
+    // The line has borne much before the words came late, or too little.
+    if(wide)for(let k=0;k<30;k++){c.run(300);line.late(5)}
+    else{line.late(400);for(let k=0;k<30;k++){c.run(300);line.late(5)};for(let k=0;k<3;k++)line.late(400)}
+    for(let k=0;k<20;k++)line.late(400)
+    assert.equal(line.rate,LEAST_RATE)
+    for(const o of all)line.send(o,Buffer.alloc(12e5),true,1)
+    let t=0;while(all.some(o=>!o.ended)&&t<60000){c.run(500);t+=500}
+    if(wide)assert.ok(t<=15000,t)
+    assert.ok(48e5/t<=1.1*NEED/1000,'no more than NEED')
+    // And then it is slow again.
+    game.got=0;c.run(4000)
+    assert.ok(game.got<=5*LEAST_RATE,game.got)
+  }
+  // Where the words came late at the very beginning: three quarters of that.
+  const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),o=new Out()
+  line.send(new Out(),Buffer.alloc(4e7),true,3);c.run(100)
+  for(let k=0;k<20;k++)line.late(400)
+  line.send(o,Buffer.alloc(9e6),true,1);c.run(4000)
+  assert.ok(o.got<=.8*START*4&&o.got>LEAST_RATE*6,o.got)
+})
+test('what was not used does not grow, and after a rest the files begin slowly again',()=>{
+  const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),a=new Out(),b=new Out()
+  // A quiet minute, every word in time: it says nothing of the line.
+  for(let k=0;k<60;k++){c.run(1000);line.late(5)}
+  assert.equal(line.rate,START)
+  line.send(a,Buffer.alloc(2e7),true)
+  for(let k=0;k<14;k++){c.run(1000);line.late(5)}
+  assert.ok(line.rate>START*2&&!a.ended)
+  c.run(60000);assert.ok(a.ended)
+  line.send(b,Buffer.alloc(5e6),true)
+  c.run(1000)
+  assert.ok(b.got<1.2*START,b.got)
 })
 test('it is the home\'s line if all are late, and one\'s own if he alone is',()=>{
   const told=[],line={late:ms=>told.push(ms)},c={t:0}

@@ -82,7 +82,7 @@ test('a picture that did not come is asked for again, and in the end left be',as
   assert.deepEqual(asked,Array(1+WAITS.length).fill('a.webp'))
 })
 test('the page asks again for its sheet of styles, in its own place',()=>{
-  const code=readFileSync('vite.config.js','utf8').match(/const sheets=`<script>\n([\s\S]*?)<\/script>/)[1]
+  const code=readFileSync(new URL('../vite.config.js',import.meta.url),'utf8').match(/const sheets=`<script>\n([\s\S]*?)<\/script>/)[1]
   let hear,timers=[]
   new Function('addEventListener','setTimeout',code)((kind,f)=>{hear=f},(f,ms)=>timers.push([f,ms]))
   const sheet=(tried,put=[])=>({tagName:'LINK',rel:'stylesheet',dataset:tried?{tried}:{},put,cloneNode:()=>sheet(tried,put),replaceWith(l){put.push(l)}})

@@ -105,31 +105,62 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 // START and follows how much longer than usual a word to the players' pages and
 // back takes (late(ms), scripts/squad.mjs): by more than SLOW, and the files
 // give way at once; not, and they get a little more. Nobody telling, it stays.
-export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80
+// Only what is made use of grows: a line on which nothing went says nothing of how
+// much it bears, and after REST ms of that the next files begin at START again, not
+// all at once in the middle of a fight.
+// By rank (rankOf): what the game cannot go on without; the voices of the chapter
+// that runs, for their line may be the next; the music that is due and what
+// is only prettier (people, the pictures of an end); and last what a page lays in ahead
+// (src/soldier/larder.js says so of it). Whoever waits rises by a rank every
+// RISE ms, as far as HIGHEST: so a friend who loads the whole game does not
+// keep the others without voices, nor, after them, without music. As long as voices wait the rate does not go under
+// what brings them within SOON seconds, up to NEED, unless the line has shown
+// that it does not bear that: three quarters of where the words came late.
+export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80,REST=5000,SOON=12,NEED=4e5
+export const AHEAD='x-ahead',RISE=3000,HIGHEST=[0,-1,-.5,2],VOICE=1
+export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\//.test(path)?VOICE:/^\/(?:music|coda)\/|^\/street\/cast-/.test(path)?2:0
 export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
-  let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false
+  let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false,tight=false,used=-Infinity
   const waiting=new Set()
   const line={send,playing,get rate(){return rate},get waiting(){return waiting.size},
     // Where it was too much last time it goes on by small steps.
     late(ms){
       if(ms>SLOW){if(!full)top=rate;rate=Math.max(LEAST_RATE,rate*.6)}
-      else rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.05:1.12))
+      else if(tight)rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.05:1.12))
       full=ms>SLOW
+      tight=false
     }}
+  // What it is just now, with what the voices need.
+  function pace(t){
+    let left=0,since=t
+    for(const o of waiting)if(o.rank===VOICE){left+=o.left;since=Math.min(since,o.since)}
+    if(!left)return rate
+    return Math.max(rate,Math.min(NEED,.75*top,1000*left/Math.max(1000,SOON*1000-(t-since))))
+  }
   function turn(){
     const slow=line.playing(),t=now()
     if(slow&&!was){rate=START;top=Infinity;full=false;had=0;at=t}
     was=slow
-    had=Math.min(Math.max(PIECE,rate*.1),had+rate*(t-at)/1000)
+    if(t-used>REST)rate=Math.min(rate,START)
+    if(waiting.size)used=t
+    const flow=pace(t)
+    had=Math.min(Math.max(PIECE,flow*.1),had+flow*(t-at)/1000)
     at=t
     for(;;){
-      // What is nearly over goes first: a small file is not behind a large one.
+      // Of those that matter alike what is nearly over goes first: a small file
+      // is not behind a large one.
       let next=null
-      for(const o of waiting)if(!o.full&&(!next||o.left<next.left))next=o
+      let best=Infinity
+      for(const o of waiting){
+        if(o.full)continue
+        const rank=Math.max(HIGHEST[o.rank],o.rank-Math.floor((t-o.since)/RISE))
+        if(rank<best||rank===best&&o.left<next.left){next=o;best=rank}
+      }
       if(!next)return
       const n=Math.min(PIECE,next.left)
       if(slow&&had<n){
-        if(!timed){timed=true;later(()=>{timed=false;turn()},Math.max(5,1000*(n-had)/rate))}
+        tight=true
+        if(!timed){timed=true;later(()=>{timed=false;turn()},Math.max(5,1000*(n-had)/flow))}
         return
       }
       had-=slow?n:0
@@ -141,9 +172,9 @@ export function createLine({playing=()=>false,now=()=>performance.now(),later=se
   }
   function wait(o){o.full=true;o.res.once('drain',()=>{o.full=false;turn()})}
   // `far`: over the internet, and not this computer or the same wifi.
-  function send(res,bytes,far){
+  function send(res,bytes,far,rank=0){
     if(!far||!bytes.length)return void res.end(bytes)
-    const o={res,bytes,left:bytes.length,full:false}
+    const o={res,bytes,left:bytes.length,full:false,rank,since:now()}
     waiting.add(o)
     res.once('close',()=>waiting.delete(o))
     turn()
