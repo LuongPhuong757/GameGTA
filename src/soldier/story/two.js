@@ -27,18 +27,17 @@ const SQUARE = [{id:'',radio:null,patrol:1},{id:'-h',radio:'heard',patrol:0},{id
 const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Coi chừng có phục kích bên đường.',{radio:'lost'}]
 // On the drive, while no one is after him.
 const DRIVE = [
-  [.08,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy túm cổ áo kéo lại: "Bên phải trước."']],
-  [.2,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
-  [.32,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi ổ bánh mì là đưa tôi nửa to.']],
-  [.44,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi nhỏ tôi cõng Út leo chừng này, nó sợ thang máy.']],
-  [.57,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, đủ từng mét rồi mới bóp cò.']],
-  [.59,['Cắt','Tám năm, tôi chưa thấy Vạc trượt lần nào.']],
-  [.65,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
-  [.66,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
-  [.67,['Vy','Nên tôi mở cửa sổ. Có khí thật thì tôi phải là người hít đầu tiên.']],
-  [.68,['Vy','Với lại sáu giờ máy còn reo. Tôi đi thì ai bắt máy?']],
-  [.76,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
-  [.78,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']]]
+  // First what the rest of the story stands on, while the street is still empty.
+  [.02,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
+  [.04,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']],
+  [.1,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
+  [.12,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
+  [.14,['Vy','Đọc xong tôi không đi nổi. Với lại sáu giờ máy còn reo, tôi đi thì ai bắt máy?']],
+  [.3,['Cắt','Kền trong tổ tôi to như cái tủ, hay cười. Bẻ đôi ổ bánh mì là đưa tôi nửa to.']],
+  [.4,['Cắt','Vạc ngồi cạnh tôi tám năm. Anh ấy đọc gió bằng miệng, chưa trượt phát nào.']],
+  [.5,['Cắt','Ngày đầu ra phố, xe tải suýt cán tôi. Thầy túm cổ áo kéo lại: "Bên phải trước."']],
+  [.62,['Vy','Gặp Lâm thì đừng uống cà phê anh ấy pha. Dở lắm, mà lúc nào cũng hai cốc, lỡ có ai ghé.']],
+  [.74,['Vy','Tôi đang leo bảy tầng lên bắt sóng. Hồi bé tôi cõng Út leo chừng này, nó sợ thang máy.']]]
 // Who comes where the squad was done sooner than anyone would think (`wake`,
 // director.js).
 const RETURN = {goal:'Hạ tốp tuần quay lại quảng trường',force:{waves:1,shooters:2,skill:.8,roles:['rush']},lines:[

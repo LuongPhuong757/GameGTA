@@ -141,7 +141,7 @@ export const eight = {
       at:[[.6,['Nhạn','Anh nương tay đấy à? Đừng làm thế.']]]},
     {kind:'talk',rival:'down',mood:'sorrow',cut:true,lines:[
       [null,'',null,{for:2.2}],
-      ['Nhạn','Chị ấy ở chỗ ông Khôi. Giấu ở đâu thì ông ấy không nói với em.']]},
+      ['Nhạn','Chị ấy ở chỗ ông Khôi, giấu đâu em không biết. Ông ấy hứa gì cũng chỉ giữ một nửa.']]},
     {kind:'talk',when:{grid:'lit'},rival:'down',mood:'sorrow',cut:true,lines:[
       ['Cắt','Đọc đi. "Bến số bốn: ngắt đèn". Ai ký thì em xem.'],
       [null,'',null,{for:3}],
@@ -162,9 +162,6 @@ export const eight = {
       ['Cắt','Em ấy để lại một con dao. Con tôi mài cho.'],
       [null,'',null,{for:2}]]},
 
-    // Those who know him say what his word is worth.
-    {kind:'talk',when:{tape:'kept'},lines:[
-      ['Vy (băng ghi)','Ông Khôi luôn giữ một nửa lời hứa. Nhớ đấy: đúng một nửa.']]},
     {kind:'talk',tune:'ut',when:{brother:'friend'},gift:{kind:'rocket',id:'eight-b'},lines:[
       ['Cắt','Đầu phố có người huýt sáo. Sai một nốt.',null,{for:4}],
       ['Cắt','Có thùng súng phóng ở đây, trên nắp vẽ con chim cắt.']]},

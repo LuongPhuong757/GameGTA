@@ -33,6 +33,7 @@ const brother = 'Em trai Vy', SILENT = n => [null,'',null,{for:n}]
 // What he has in his hands, said at once: one of these is played.
 const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.'],
+  ['Vy','Hết giờ, tôi phải đọc: thành phố này là của Hoàn Cầu. Không ai được về nữa.'],
   ['Vy','Tôi giấu tai nghe của đài trong tóc. Sát cột phát thế này nó mới có sóng.'],
   ['Cắt',n ? 'Tôi mang theo '+Math.min(n,MOST)+' trên '+MOST+' bằng chứng. Đủ không?' : 'Tôi tới đây tay không, chẳng có bằng chứng nào.'],
   ['Vy',n >= ENOUGH ? 'Cần '+ENOUGH+' là không ai chối được. Đủ rồi, miễn là cột phát còn nguyên!' : 'Cần ít nhất '+ENOUGH+' mới làm cả nước tin. Thiếu... nhưng còn nhân chứng: chính Khôi.']]}))
@@ -56,12 +57,10 @@ const bomb = (k, level, limit, where) => [wires(k,level,limit,where,null,1),
 const heard = (reach, when, lines) => ({kind:'talk',cut:true,when,facts:{reach},lines})
 const last = (end, when, lines) => ({kind:'talk',cut:true,save:true,when,facts:{end},lines})
 
-// The lamp on the pier, the night Nhạn was left behind.
-const LAMP = [[.4,['Khôi','Đèn bến là tôi cho tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}]],[.4,['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]]]
-// And of Vạc. What he is told then he stands still at (`missed`, boss.js).
-const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "tại sao". Hỏi đúng một lần.',{vac:'asked'}]],[share,['Khôi','Vạc bắn đúng lệnh tới phát cuối cùng. Cậu thì chưa bao giờ.',{vac:'obeyed'}]],
-  [share,['Cắt','Đêm chặn xe, Vạc bắn trượt.',{vac:['asked','obeyed']},{sets:'missed'}]],
-  [share,['Khôi','Vạc không bao giờ trượt.',{vac:['asked','obeyed']}]],[share,['Cắt','Đúng.',{vac:['asked','obeyed']}]]]
+// What Vạc did on the night they were stopped. What he is told then he stands
+// still at (`missed`, boss.js).
+const MISSED = {vac:['asked','obeyed']}
+const WHY = share => [[share,['Cắt','Đêm chặn xe, Vạc bắn trượt.',MISSED,{sets:'missed'}]],[share,['Khôi','Vạc không bao giờ trượt.',MISSED]],[share,['Cắt','Đúng.',MISSED]]]
 
 const beats = [
   ...counted,
@@ -115,10 +114,6 @@ const beats = [
   {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',LAM],
     ['Kỹ sư Nguyệt','Nguyệt đây, tôi nối thêm bộ khuếch đại rồi. Tối nay ngoài khơi cũng nghe được.',HA]]},
 
-  // Why he did it, before there is anything to be decided about him. Nobody
-  // answers: it is no excuse.
-  {kind:'talk',cut:true,lines:[['Khôi','Đêm lụt, điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu bốn mươi lính. Mất cả.'],
-    ['Khôi','Bốn mươi lính của tôi chết, không ai hỏi tới. Chỉ Hoàn Cầu nuôi vợ con họ.'],SILENT(2.6)]},
   {kind:'boss',phase:1,save:true,cut:true,up:LEVEL.two,goal:'Hạ hai cận vệ che cho Khôi',gift:{kind:'rocket',id:'six-k'},lines:[
     ['Khôi','Đủ rồi. Để tôi.'],['Vy','Hai cận vệ cầm khiên che cho ông ta! Hạ họ trước, đạn mới tới được ông ta!']],
     // What he has to say of the three, a word to each part.
@@ -127,14 +122,27 @@ const beats = [
     ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
     at:WHY(.36)},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
-    ['Khôi','Chỉ còn thầy với trò.'],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']],
-    at:LAMP},
+    ['Khôi','Chỉ còn thầy với trò.'],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']]},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
     ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Vòng đỏ là lựu đạn, tránh ra!']],
-    at:[...LAMP,...WHY(.6)]},
+    at:WHY(.6)},
+
+  // He kneels, his rifle down (boss.js), and nobody shoots: what he is to be
+  // judged by is asked and answered here, in the quiet, and not in the fight.
+  {kind:'talk',cut:true,save:true,mood:'sorrow',lines:[SILENT(2.4),
+    ['Khôi','Vạc bắn trượt vì cậu. Rồi hỏi tôi "tại sao". Hai mươi năm, đúng một lần.',{vac:'asked'}],
+    ['Khôi','Vạc bắn trượt vì cậu. Vậy mà sau đó vẫn làm theo lệnh, không hỏi một câu.',{vac:'obeyed'}],
+    ['Cắt','Giờ tôi hỏi. Sao thầy để tôi khiêng một cỗ quan tài rỗng?'],
+    ['Khôi','Đại tá mà đuổi cả thành phố đi thì phải ra tòa. Người chết thì không.'],
+    ['Cắt','Còn tờ báo cáo? Sao lại là tổ tôi ký?'],
+    ['Khôi','Vì các cậu không bao giờ hỏi. Tôi dạy các cậu thế mà.'],SILENT(1.6),
+    ['Khôi','Đêm lụt, điện chỉ đủ một nơi. Tôi tắt đèn bến để cứu bốn mươi lính. Mất cả bốn mươi.'],
+    ['Khôi','Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}],
+    ['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}],
+    ['Khôi','Không ai hỏi tới họ. Chỉ Hoàn Cầu nuôi vợ con họ, rồi đòi một thành phố.'],SILENT(2.4)]},
 
   // The two votes.
-  {kind:'choose',id:'colonel',save:true,cut:true,goal:'Quyết định số phận của Khôi',options:[
+  {kind:'choose',id:'colonel',save:true,goal:'Quyết định số phận của Khôi',lines:[['Vy','Còn mười phút là hết giờ, Cắt. Anh quyết đi.']],options:[
     {id:'arrest',title:'Bắt ông ta',text:'Ông ta phải khai trước tòa. Ông ta biết hết.'},
     {id:'spare',title:'Thả ông ta đi',text:'Ngày đầu ra phố, ông ta cứu mạng bạn. Thả là hết nợ, nhưng không ai bắt ông ta khai được nữa.'},
     {id:'kill',title:'Bắn',text:'Không bao giờ có ai phải sợ ông ta nữa.'}]},

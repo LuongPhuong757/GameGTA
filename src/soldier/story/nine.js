@@ -85,7 +85,7 @@ export const nine = {
       ['Nhạn','Em để lại một thùng cho anh. Em vào trước, bằng cửa sổ.'],['Cắt','Đừng đi một mình.'],['Nhạn','Thế thì anh đi nhanh lên.']]},
     {kind:'talk',when:{vac:'asked'},lines:[['Cắt','Sổ của Vạc ghi cả cự ly từng tháp canh ở đây. Anh ấy đo sẵn cho tôi rồi.']]},
     {kind:'talk',when:{tape:'kept'},gift:{kind:'rocket',id:'nine-tape'},lines:[
-      ['Vy (băng ghi)','"Tổng hành dinh có ba chỗ mềm: kho xăng, đài liên lạc, doanh trại. Đánh mấy chỗ đó trước."'],POSTS]},
+      ['Vy (băng ghi)','"Trên sóng chúng hay lo cho ba chỗ: kho xăng, đài liên lạc, doanh trại. Đánh vào đó trước."'],POSTS]},
     {kind:'talk',when:{tape:['lost',null]},lines:[['Cắt','Quanh đó có kho xăng, đài liên lạc và doanh trại. Phá chúng trước, rồi mới vào trong.'],POSTS]},
     ...votes,
     {kind:'talk',when:{brother:'dead'},lines:[['Cắt','Ngoài phố có tên lính huýt sáo. Không phải điệu đó.'],SILENT(4)]},
@@ -194,7 +194,7 @@ export const nine = {
     {kind:'talk',when:{ally:'boatmen'},lines:[[BOAT,'Chúng tôi xuống giữ bến. Khi nào xong, anh cứ ra bờ sông, thuyền luôn ở đó.']]},
     {kind:'talk',when:{ally:'folk'},lines:[[FOLK,'Chúng tôi đi gọi mọi người quay về. Khi cô ấy lên tiếng, sẽ có người nghe.']]},
     {kind:'talk',when:{ally:'alone'},lines:[['Cắt','Không thêm ai phải nằm lại vì tôi nữa. Còn một đoạn nữa thôi.']]},
-    {kind:'talk',lines:[['Khôi','Còn một giờ, Cắt. Tôi đợi dưới chân tháp. Bản tin cuối sẽ do cô ấy đọc.']]}
+    {kind:'talk',lines:[['Khôi','Còn một giờ, Cắt. Tôi đợi trên tháp. Bản tin cuối sẽ do cô ấy đọc.']]}
   ]
 }
 

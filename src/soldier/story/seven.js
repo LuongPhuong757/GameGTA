@@ -29,9 +29,7 @@ const ABOARD = [['Lâm',{lam:'alive'}],['Hà',{ha:'alive'}]], NONE = {lam:DEAD,h
 const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out',k],when:{khoi},limit:[200,230],hounds,sides,size:4,goal:'Lấy xe, chạy tới phòng thu của Vy',place:'chan',on:street(3142,88),within:18,lines:[
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines],
-  at:[[.22,['Cắt','Đêm lụt năm đó, đèn bến tắt. Tắt là về đủ, nên tôi cho thuyền đi.']],[.24,['Cắt','Còn thiếu Nhạn, đứa nhỏ nhất tổ. Chín ngày sau nó mới về. Tôi không hỏi thêm.']],
-    [.26,['Cắt','Thầy Khôi đứng trên đê tới sáng. Tôi hỏi, thầy bảo không sao.']],
-    [.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
+  at:[[.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
     [.62,['Hà','Chốt chặn còn bốn trăm mét. Bốn trăm mười hai, nói cho đúng.',{ha:'alive'}]],[.62,['Cắt','Chắc còn bốn trăm mét nữa. ...Không ai cãi cả.',{...HA,ha:'dead'}]]]})
 // While the boat is coming in.
 const SHORE = {goal:'Giữ bến cho thuyền cập vào',force:{waves:1,size:4,shooters:3,skill:.92,roles:['rush','bomber']},lines:[['Lâm','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',LAM],['Hà','Tôi đang cho thuyền vào! Nhưng có một toán chạy dọc bờ tới chỗ anh, chặn chúng lại!',HA]]}
@@ -117,6 +115,13 @@ export const seven = {
     {kind:'talk',when:{lam:'alive'},lines:[['Lâm','Thuyền cập bến rồi, Cắt. Người ta băng cho tôi rồi. Anh lấy xe đi tìm Vy đi.']]},
     {kind:'talk',when:{ha:'alive'},lines:[['Hà','Thuyền cập bến rồi. Tôi ở lại đây dò sóng. Anh lấy xe đi tìm Vy đi.']]},
 
+    // The night of the flood, before anyone is after him: chapter 8 stands on it.
+    {kind:'talk',hush:true,mood:'sorrow',lines:[
+      ['Cắt','Tôi từng bỏ người lại một lần. Đêm lụt, đèn bến tắt là về đủ, nên tôi cho thuyền đi.'],
+      ['Cắt','Còn thiếu Nhạn, đứa nhỏ nhất tổ. Chín ngày sau nó mới về. Tôi không hỏi thêm.'],
+      ['Cắt','Thầy Khôi đứng trên đê đến sáng. Tôi hỏi, thầy bảo không sao.'],
+      [null,'',null,{for:1.6}]]},
+
     // By car, and not alone.
     out(0,LED,{n:2,men:2,at:[.14,.5]},[],[TOLD]),
     out(1,LED,{n:1,men:3,at:[.34]},[[3700,101.2]],[TOLD]),
@@ -148,6 +153,7 @@ export const seven = {
     {kind:'talk',cut:true,lines:[
       ['Cắt','Vy đọc hết số đo thật và tên người ký vào băng, để ở phòng thu. Chúng sắp đốt nó.'],
       ['Lính Khôi','Xe buýt bảy người, tưới xăng xong. Đợi lệnh đốt.'],
+      ['Lính Khôi','Từ đêm lụt, vợ con anh em mình đều do Hoàn Cầu nuôi. Đại tá bảo đốt thì đốt.'],
       ['Cắt','Bảy người trốn lại, bị lùa lên xe. Chúng đốt để không ai kể ra được.'],
       ['Cắt','Đúng như giấy trong két ghi: bãi đất trống phía bắc, ngay sát đại lộ.',{safe:'open'}],
       ['Cắt','Không mở được két ở lâu đài, tôi chỉ biết xe ở đâu đó quanh đây.',{safe:'shut'}]]},
@@ -205,7 +211,7 @@ export const seven = {
       ['Cắt','Cửa số hai mươi bảy. Có một vạch phấn.'],[null,'',null,{for:2.5}],
       ['Cắt','Vạch này tôi gạch. Tôi đã đứng ngay đây, gõ ba tiếng, rồi ghi: nhà trống.'],[null,'',null,{for:2}]]},
     {kind:'solve',save:true,cut:true,when:{bus:'on'},timed:true,riddle:'radio',level:2,limit:[150,180],goal:'Dừng máy đang xóa băng của Vy',place:'bang',prop:'case',on:street(-147.8,-23.9,-19.07),panel:'ma-2',panelProp:'panel',panelOn:street(...NOTES),facts:{tape:'kept',proof:'+1'},
-      stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 8, 9, 10'},lines:[
+      stake:{name:'Đoạn băng của Vy',won:'Giữ được lời Vy đọc số đo thật: thêm một bằng chứng.',lost:'Băng bị xóa sạch: mất một bằng chứng.',later:'chương 9, 10'},lines:[
       ...ROOM,['Cắt','Chúng cho máy tự xóa băng. Dò đúng đài của cô ấy rồi bấm mã thì nó mới dừng.']],
       fail:{facts:{tape:'lost'},lines:[['Vy (băng ghi)','...anh Cắt, họ lên cầu thang rồi...'],['Cắt','Hết rồi. Nó xóa tới giây cuối.']]}},
     {kind:'talk',tune:'vy',when:{bus:'on',tape:'kept'},lines:[

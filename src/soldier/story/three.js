@@ -152,7 +152,7 @@ export const three = {
       ['Kền','Họ bảo tôi là cậu chết rồi. Người về báo nói chắc lắm.'],
       ['Kền','Đông đủ thế này, y như bữa cơm hồi trước.',{many:'yes'}],
       ['Cắt','Tránh ra, Kền. Tên sĩ quan ở sau lưng anh, tôi cần giấy tờ của hắn.'],
-      ['Kền','Không được. Hoàn Cầu trả hết nợ cho tôi. Họ bảo giữ cầu tàu tới khi ông ta đi thoát.'],
+      ['Kền','Không được. Hoàn Cầu trả nợ cho tôi, nuôi cả vợ con lính chết đêm lụt. Tôi hứa giữ cầu.'],
       ['Kền','Đừng bắt tôi bắn cậu.']]},
     {kind:'boss',phase:1,save:true,timed:true,cut:true,goal:'Vượt qua Kền, kẻ giữ cầu tàu',place:'quayside',on:quay(78,-1964),gift:{kind:'rocket',id:'port-r'},lines:[
       ['Vy','Tấm chắn dày lắm! Nấp đi, đợi nòng súng bốc khói rồi bắn, hoặc vòng ra sau lưng!']],
