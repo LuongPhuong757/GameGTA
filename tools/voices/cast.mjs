@@ -76,7 +76,7 @@ export const MOOD = [
   ['Cắt','Đêm lụt, bốn mươi người lính','sad'],
   ['Vy','Cắt! Sáu người không','startled'],['Vy','Ông cụ đếm hai lần. Sáu','sad'],['Ông cụ lái đò','Chúng đến đúng từng nhà','sad'],['Kền','Không được. Vợ','sad'],['Kền','Ai sai tôi thì','weak'],['Vy','Hà, người cãi','glad'],
   ['Vy','Anh có đọc trước','soft'],['Cắt','Không. Tôi không hỏi','sad'],['Cắt','Kẹp ở trang cuối','sad'],['Cắt','Dưới tờ báo cáo là','sad'],['Vy','Nó nói ở lại thì','soft'],
-  ['Cắt','Hôm nay cô không hát','soft'],['Cắt','Nhớ giúp tôi người','sad'],['Bác ghi sổ','Cầm giúp tôi','soft'],['Vy','Ca nô chở','sad'],['Kỹ sư điện','Chưa. Anh nói','sad'],['Kỹ sư sóng','Chưa. Ngày trước','sad'],['Vy','Còn cô kỹ sư sóng','sad'],
+  ['Cắt','Hôm nay cô không hát','soft'],['Cắt','Nhớ giúp tôi người','sad'],['Bác ghi sổ','Cầm giúp tôi','soft'],['Vy','Ca nô chở','sad'],['Cắt','Ca nô chở','sad'],['Kỹ sư điện','Chưa. Anh nói','sad'],['Kỹ sư sóng','Chưa. Ngày trước','sad'],['Vy','Còn cô kỹ sư sóng','sad'],
   ['Cắt','Tám năm ngồi cạnh','sad'],['Cắt','Anh ấy dạy tôi thở','sad'],['Hà','Các anh là người bắn','cold'],['Cắt','Viên trúng','sad'],['Vy','Khôi bảo anh cứ','startled'],['Cắt','Để tôi không ở chỗ','urgent'],['Vy','Chưa. Tôi đang đọc nốt','startled'],['Vy','Sắp sáng rồi. Lại','sad'],['Cắt','Bác tài quay lại','sad'],
   ['Hà','Còn chuyện Lâm','cold'],['Cắt','Lâm mà còn thì','sad'],['Người trên xe','...Đếm lại đi','weak'],['Cắt','Cạnh máy là tờ','sad'],['Cắt','Tôi chạy tiếp để giữ','grave'],
   ['Cắt','Tờ báo cáo, vạch phấn','sad'],['Kỹ sư điện','Mướp sáng rồi','glad'],['Kỹ sư sóng','Điện chạy rồi','glad'],['Kỹ sư sóng','Cháy tủ','urgent'],['Cắt','Trạm bắc? Trả lời','startled'],['Nhạn','Em đi tìm tờ','sad'],['Cắt','Lính Khôi bắn em ấy','sad'],
