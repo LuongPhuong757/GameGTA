@@ -264,6 +264,8 @@ test('while nobody chooses he is not given up, however long; a vote settles it, 
   for (const n of [1,3]) {
     const q = question(n); q.run(PATIENCE*5)
     assert.equal(q.d.now.at,q.at); assert.equal(q.again,0); assert.equal(q.d.now.facts.lam,undefined)
+    // The first to vote after so long leaves the others their time.
+    if (n > 1) { q.d.vote(0,'on'); q.run(PATIENCE-2); assert.equal(q.d.now.at,q.at); q.d.vote(1,'again'); q.d.vote(2,'again'); q.run(3); assert.ok(q.again); assert.equal(q.d.now.facts.lam,undefined) }
   }
   let q = question(2,d => d.back(2,false))
   q.d.vote(0,'on'); q.d.vote(1,'again'); q.d.now.revives = {1:2}; q.run(3)

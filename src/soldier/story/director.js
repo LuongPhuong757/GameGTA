@@ -41,8 +41,8 @@
 // are kept from chapter to chapter (saga.js).
 // Kinds besides: 'choose' with `id`: what was chosen is a fact of that name,
 // and an option may have `facts` of its own; one with `back` is not on but the
-// last task over again, all of it, asked for of the world (`again`); while
-// nobody votes nothing is settled, however long it takes. 'solve': a riddle (../riddle/),
+// last task over again, all of it, asked for of the world (`again`); the time for it
+// (PATIENCE) runs from the first vote on, and without one nothing is settled. 'solve': a riddle (../riddle/),
 // `riddle` its kind, `level` how hard, `panel` and `panelOn` [x, z, y] the
 // name and spot of the place where the others read its rules; solved it is done with, once the men
 // of its `force`, if any, are down. Every miss costs so many seconds of the
@@ -466,6 +466,8 @@ export function createDirector(chapter, world, random = Math.random) {
     else if (b.kind === 'choose') {
       // All of the squad, the fallen too; `id` where there are several.
       // Whoever came in the middle of it (`fresh`) may vote, and is not waited for.
+      // Of a choice with a way `back` the time runs from the first vote on.
+      if (b.options.some(o => o.back) && !Object.keys(now.votes).length) now.clock = 0
       const all = squad.every((p,k) => p.fresh || now.votes[p.id ?? k])
       // `sure`: how long they have all been agreed that it is said; who is alone is at once.
       now.sure = all ? now.sure+dt : 0
