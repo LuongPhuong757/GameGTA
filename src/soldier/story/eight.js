@@ -231,10 +231,8 @@ export const eight = {
     ...[[['read',null],1,[150,180]],['lost',2,[190,220]]].flatMap(([book,waves,limit]) => [[['free',null],6],['hurt',4]].map(([khoi,size]) => ({kind:'fight',save:true,timed:true,roll:['out',1],when:{khoi,book},limit,goal:'Hạ toán chặn đường ra khỏi trại',gift:{kind:'grenade',id:'eight-p'+size+waves},force:{waves,size,shields:1,shooters:3,skill:1,roles:['captain','rush','medic']},lines:[MORE,
       ['Cắt','Một toán chặn lối ra, đang gọi thêm người. Phá nhanh rồi đi.']]}))),
     {kind:'talk',cut:true,when:{khoi:['free',null]},lines:[
-      ['Khôi','Tổng hành dinh, Cắt. Lần này tôi không tắt đèn nữa. Tôi muốn thấy cậu đến.'],
-      ['Cắt','Ông sẽ thấy.']]},
+      ['Khôi','Tổng hành dinh, Cắt. Lần này tôi không tắt đèn nữa. Tôi muốn thấy cậu đến.']]},
     {kind:'talk',cut:true,when:{khoi:'hurt'},lines:[
-      ['Khôi','(thở dốc) Tổng hành dinh... Đến nhanh đi, Cắt. Cả hai ta đều không còn nhiều thời gian.'],
-      ['Cắt','Cứ ngồi yên đấy mà chờ.']]}
+      ['Khôi','(thở dốc) Tổng hành dinh... Đến nhanh đi, Cắt. Cả hai ta đều không còn nhiều thời gian.']]}
   ]
 }

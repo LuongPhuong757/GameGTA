@@ -62,8 +62,8 @@ export const one = {
     {kind:'go',timed:true,roll:['found',1],goal:'Chạy thoát toán lính',place:'hide-2',far:[60,74],within:4,force:{waves:1,shooters:1,skill:.7},lines:[
       ['Vy','Khoá này tôi không mở được! Sang cửa khác, cuối phố bên kia!']],
       wake:{goal:'Chặn chúng ở cửa, đừng để chúng thấy lối anh đi',force:{waves:1,shooters:1,skill:.72,size:3},lines:[['Vy','Cửa mở rồi, nhưng chúng bám sát quá! Hạ mấy tên này đã, không thì chúng theo vào tận trong!']]}},
-    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Cô mở cửa đúng lúc đấy.'],['Cắt','Thoát rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],...SIX]},
-    {kind:'talk',roll:['found',0],lines:[['Cắt','Cô báo đúng lúc đấy.'],['Cắt','Số bảy hai gạch. Cô biết người đó à?'],...SIX]},
+    {kind:'talk',cut:true,roll:['found',1],lines:[['Cắt','Thoát rồi. Chúng lên súng giống hệt tôi. Cùng một thầy dạy.'],...SIX]},
+    {kind:'talk',roll:['found',0],lines:[['Cắt','Số bảy hai gạch. Cô biết người đó à?'],...SIX]},
 
     {kind:'go',save:true,patrol:2,goal:'Lấy bộ đàm, dò sóng của chúng',place:'case',prop:'case',far:[58,74],gift:{kind:'grenade',id:'first'},lines:[
       ['Vy','Chúng đánh rơi súng thì nhặt mà dùng. Để ý đạn, giờ viên nào cũng quý.'],

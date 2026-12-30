@@ -98,8 +98,7 @@ export const four = {
     {kind:'talk',when:{boatmen:'saved'},gift:{kind:'rocket',id:'four-boat'},lines:[
       ['Người lái thuyền','Người lái thuyền đây. Mạng tôi còn là nhờ anh. Tôi để sẵn cho anh một thùng.']]},
     {kind:'talk',tune:'vy',lines:[
-      ['Cắt','Lại bài đó.',null,{for:4.2}],
-      ['Vy','Bài của Út, em tôi. Tôi ngân lúc chờ máy, mà nó vẫn không bắt.']]},
+      ['Cắt','Lại bài đó.',null,{for:4.2}]]},
 
     // By car, before the watch is changed; or past those who wait at the kerb.
     {kind:'go',save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Đến Kyoto tìm cuốn sổ, trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
@@ -209,7 +208,6 @@ export const four = {
     {kind:'talk',cut:true,roll:['out',1],when:{family:'saved'},gift:{kind:'grenade',id:'four-kin'},lines:[
       ['Người mẹ','Gia đình anh cứu trong thành phố đây. Chúng tôi để sẵn cho anh ít đồ ở ngã tư.']]},
     {kind:'talk',cut:true,when:{book:'read'},lines:[
-      ['Cắt','Cuốn sổ còn nguyên. Nhưng tổ tôi đã ký vào tờ báo cáo giả kẹp trong đó.'],
       ['Vy','Một cuốn sổ thì chúng bảo ta bịa. Phải có thêm giấy tờ, và người đo làm chứng.',TALKS],
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
     {kind:'talk',cut:true,when:{book:'lost'},lines:[

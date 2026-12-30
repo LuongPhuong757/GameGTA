@@ -46,7 +46,7 @@ const gather = (ally, goal, gift, lines, more) => ({kind:'go',save:true,meet:tru
 // The quarters: what is done there, and what comes of it, told once it falls.
 const QUARTERS = {
   fuel:{goal:'Cho nổ kho xăng để xe tăng nằm im',how:['Cắt','Kho xăng. Đặt TNT sát bồn, rồi chạy ra xa. Không cần hạ hết lính.'],
-    fell:[['Cắt','Kho xăng xong. Xe tăng hết đường chạy, súng phóng của chúng cũng hết đồ tiếp tế.'],['Khôi','Xe tăng chỉ để dọa người chưa được tôi dạy.']]},
+    fell:[['Cắt','Kho xăng xong. Xe tăng hết đường chạy, súng phóng của chúng cũng hết đồ tiếp tế.']]},
   radar:{goal:'Phá đài liên lạc để chúng hết gọi được quân',how:['Cắt','Đài liên lạc có ba máy. Bắn hoặc cho nổ cả ba là chúng câm.'],
     fell:[['Cắt','Đài tắt rồi. Chúng có gọi cũng không ai nghe, lính bắn tỉa cũng mất người chỉ điểm.']]},
   barracks:{goal:'Cho nổ kho súng ở doanh trại',how:['Cắt','Doanh trại đông lính nhất. Gài thuốc nổ vào kho súng rồi chạy, mười giây thôi.'],
@@ -201,7 +201,7 @@ export const nine = {
       ['Khôi','Đọc xong rồi chứ? Pháo binh, Tổng hành dinh không còn là của ta nữa. San phẳng nó.'],
       ['Cắt','Ra cổng nam! Nó bị hàn kín, phải dùng TNT.']]},
     {kind:'go',cut:true,timed:true,roll:['end',0],goal:'Chạy khỏi vùng pháo, ra đường đến tháp',place:'road',on:[-667,1010,-19.2],within:9,shells:1.5,force:{waves:1,size:4,shooters:2,skill:1.08,roles:['rush']},lines:[
-      ['Cắt','Cổng nổ rồi! Ra ngay, đừng đánh nhau dưới làn pháo!'],['Khôi','Pháo binh, đuổi theo cậu ta đến cuối phố.'],['Cắt','Đường đến tháp ở phía nam!']]},
+      ['Cắt','Cổng nổ rồi! Ra ngay, đừng đánh nhau dưới làn pháo!'],['Khôi','Pháo binh, đuổi theo cậu ta đến cuối phố.']]},
 
     {kind:'talk',cut:true,lines:[['Cắt','Ra được rồi. Tôi thấy ngọn tháp, đèn trên đỉnh còn sáng.']]},
     {kind:'talk',when:{ally:'brother'},lines:[

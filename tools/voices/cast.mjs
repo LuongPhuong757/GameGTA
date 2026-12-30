@@ -80,7 +80,7 @@ export const MOOD = [
   ['Ông Tư','Năm, sáu. Tôi','glad'],['Vy','Cắt! Sáu người dân','startled'],['Vy','Bom tắt rồi','glad'],['Vy','Kìa, sau cổng','startled'],['Người lái thuyền','Bạn anh còn sống','glad'],['Vy','Nó chìm rồi','sad'],['Vy','Ông Tư đếm hai lần','sad'],['Cắt','Lâm thì tôi không','sad'],
   // The brother
   ['Giọng lính','Đội tìm kiếm đây','calm'],['Giọng lính','Đứng yên!','startled'],['Giọng lính','Chị Vy','soft'],['Giọng lính','Ngừng bắn','urgent'],['Vy','Út? Là em','startled'],['Vy','Khoan. Cho tôi nghe','startled'],
-  ['Vy','Khoan! Cắt, đừng','cry'],['Vy','Em nói em gác kho','soft'],['Vy','Không cần gửi','soft'],['Vy','Nằm yên nhé','soft'],['Vy','Bài của Út','soft'],['Vy','Bài thằng Út','soft'],['Vy','...Bài thằng Út','soft'],['Vy','Hôm cả thành phố đi','soft'],['Vy','Sáu giờ sáng mai, anh','soft'],['Vy','Chúng cởi trói','soft'],['Vy','Ông Tư đếm','grave'],['Cắt','Vy, trả lời tôi','sad'],['Em trai Vy','Đội tìm kiếm đây!','urgent'],['Em trai Vy','Cửa tôi mở rồi, anh đi','soft'],
+  ['Vy','Khoan! Cắt, đừng','cry'],['Vy','Em nói em gác kho','soft'],['Vy','Không cần gửi','soft'],['Vy','Nằm yên nhé','soft'],['Vy','Bài thằng Út','soft'],['Vy','...Bài thằng Út','soft'],['Vy','Hôm cả thành phố đi','soft'],['Vy','Sáu giờ sáng mai, anh','soft'],['Vy','Chúng cởi trói','soft'],['Vy','Ông Tư đếm','grave'],['Cắt','Vy, trả lời tôi','sad'],['Em trai Vy','Đội tìm kiếm đây!','urgent'],['Em trai Vy','Cửa tôi mở rồi, anh đi','soft'],
   ['Em trai Vy','Gác kho thì','soft'],['Vy','Mái dột thì','soft'],
   ['Vy','Bọn dưới lên. Hai','grave'],['Vy','Dưới này sạch.','grave'],['Vy','Dưới sạch.','grave'],['Vy','Trên đền có một toán. Mạnh','grave'],['Vy','Thêm một tốp,','grave'],['Vy','Bọn trong vườn ra. Hai','grave'],
   ['Vy','Ngoài cổng có một toán. Mạnh','grave'],['Vy','Trong vườn sạch.','grave'],['Cắt','Trong áo cậu ấy','sad'],['Vy','Cứu họ đi','grave'],
@@ -102,7 +102,7 @@ export const MOOD = [
   // The night
   ['Cắt','Vy? ...Đúng','startled'],['Cắt','Không ngọn nến','sad'],['Kỹ sư Tín','Cháy tủ','urgent'],['Kỹ sư Hà','Cháy tủ','urgent'],['Kỹ sư Nguyệt','Cháy tủ','urgent'],['Cắt','Trạm bắc tắt','sad'],['Cắt','Ba giây rưỡi','sad'],['Cắt','(đóng cửa','sad'],
   ['Kỹ sư Tín','Mướp, Mun','glad'],['Kỹ sư Hà','3,2 giây','glad'],['Kỹ sư Nguyệt','Nó chạy rồi','glad'],['Người mẹ','Đèn sáng rồi','glad'],['Cắt','Lâm chết vì tôi rồi','sad'],['Vy','Cắt, đừng! Không có','startled'],['Vy','Cắt... ông','startled'],
-  ['Khôi','(thở dốc)','weak'],['Cắt','Cứ ngồi yên','cold'],['Cắt','Ông sẽ thấy','cold'],
+  ['Khôi','(thở dốc)','weak'],
   // The doors
   ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Xóa hết','brisk'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Cô Thảo','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],['Khôi','Cậu ghi xong','cold'],
   ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Nhà nào từng','soft'],

@@ -100,13 +100,9 @@ export const five = {
       // One thing he asks or tells of, never both (traces.js).
       ['Người lái thuyền','Em gái tôi ở khu phố trống. Anh có gặp nhà nó không?',{family:'lost'}],
       [null,'',{family:'lost'},{for:3}],
-      ['Người lái thuyền','Tôi thấy thuyền bà Sáu rồi. Nồi cháo vẫn còn trên bếp.',{family:['saved',null]}],
-      ['Vy','Hai người đo cùng Lâm, kỹ sư Hà và kỹ sư Tín, bị giam trên đảo kia.',LAM],
-      ['Vy','Hai người từng đo cùng Lâm, kỹ sư Tín và kỹ sư Nguyệt, bị giam trên đảo kia.',HA]]},
+      ['Người lái thuyền','Tôi thấy thuyền bà Sáu rồi. Nồi cháo vẫn còn trên bếp.',{family:['saved',null]}]]},
     {kind:'talk',when:{boatmen:['lost',null]},lines:[
-      ['Cắt','Không còn ai lái thuyền giúp ta nữa. Tôi tự đi.'],
-      ['Vy','Hai người đo cùng Lâm, kỹ sư Hà và kỹ sư Tín, bị giam trên đảo trước mặt anh.',LAM],
-      ['Vy','Hai người từng đo cùng Lâm, kỹ sư Tín và kỹ sư Nguyệt, bị giam trên đảo trước mặt anh.',HA]]},
+      ['Cắt','Không còn ai lái thuyền giúp ta nữa. Tôi tự đi.']]},
     {kind:'talk',when:{brother:'friend'},tune:'ut',lines:[
       ['Vy','Út đó. Em lại sợ à?',null,{for:4}],
       ['Em trai Vy','Có một tí. Anh Cắt, em cho tốp thứ hai nghỉ rồi, trên bờ còn một tốp thôi.']]},

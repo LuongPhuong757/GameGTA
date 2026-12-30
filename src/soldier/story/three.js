@@ -184,7 +184,7 @@ export const three = {
     ...RUNS.map((way,k) => ({kind:'chase',save:true,back:MOLE,roll:['escape',k],goal:'Đuổi ca nô của tên sĩ quan, lấy cặp giấy',officer:'aboard',quarry:{who:'boat',way,waits:[12,45],board:'Lên ca nô, đuổi theo tên sĩ quan',name:'Ca nô của tên sĩ quan',load:'Vớt cặp giấy của tên sĩ quan'},facts:{proof:'+1'},lines:[
       ['Vy','Hắn đang nổ máy! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
       ['Vy','Giấy nằm trong cặp, có lớp chống nước. Thuyền hắn chìm thì cặp sẽ nổi lên.']],
-      at:[[.4,['Cắt','Hắn quen sông này. Tôi cũng vậy.']],[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
+      at:[[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
     ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường đến chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống đến khi có cuốn sổ".',LAM],
       ['Vy','Vậy là Lâm còn sống! Đường lên đó phải qua bờ tây. Chúng giữ bãi cát, cập bờ dọn sạch đi!',LAM],
