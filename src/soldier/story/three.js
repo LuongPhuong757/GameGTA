@@ -142,7 +142,7 @@ export const three = {
       ['Vy','Kền? Anh biết hắn à?'],
       ['Cắt','Người của tổ tôi. Ăn chung mâm tám năm. Tôi tưởng anh ấy chết rồi.'],
       ['Kền','Họ bảo tôi là cậu chết rồi. Người về báo nói chắc lắm.'],
-      ['Kền','Đông đủ thế này, y như bữa cơm hồi trước.',{many:'yes'}],
+      ['Kền','Ưng, Én, Cú, Sếu, còn đứa nào là theo cậu hết à? Đông như bữa cơm ngày trước.',{many:'yes'}],
       ['Cắt','Tránh ra, Kền. Tên sĩ quan ở sau lưng anh, tôi cần giấy tờ của hắn.'],
       ['Kền','Không được. Hoàn Cầu trả nợ cho tôi, nuôi cả vợ con lính chết đêm lụt. Tôi hứa giữ cầu.'],
       ['Kền','Đừng bắt tôi bắn cậu.']]},

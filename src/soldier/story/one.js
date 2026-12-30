@@ -33,7 +33,8 @@ export const one = {
   friend:{place:'family',yaw:.4,seed:52}, friends:[{place:'family',yaw:-.6,seed:29,dx:1.4,dz:.3},{place:'family',yaw:1,seed:64,dx:-1.3,dz:.5}],
   beats:[
     {kind:'talk',lines:[
-      [HER,'Có ai nghe không? Tám triệu người đi hết rồi, mà tôi vẫn thấy anh đứng đó.'],
+      [HER,'Có ai nghe không? Tám triệu người đi hết rồi, mà tôi vẫn thấy anh đứng đó.',{many:null}],
+      [HER,'Có ai nghe không? Tám triệu người đi hết rồi, mà tôi vẫn thấy mấy anh đứng đó.',{many:'yes'}],
       ['Cắt','Ai đấy? Sao cô thấy tôi?'],
       [HER,'Camera đường phố. Tôi làm ở đài, vẫn còn xem được.'],
       ['Cắt','Giọng này... Chính cô đọc tin khí độc, bảo cả thành phố phải đi.'],
@@ -41,10 +42,11 @@ export const one = {
       ['Cắt','Xe tôi vừa bị phục kích thì cô gọi. Trùng hợp quá.'],
       [HER,'Vậy đừng tin tôi. Gần anh có trạm đo khí của Hoàn Cầu, tự tới mà xem.']]},
     {kind:'go',save:true,patrol:1,goal:'Xem số đo của trạm không khí',place:'meter',prop:'meter',far:[54,72],lines:[
-      ['Cắt','Có một phát súng, tôi ngã. Tỉnh dậy, mũ thủng một lỗ mà đầu không sao.'],
+      ['Cắt','Có một phát súng, tôi ngã. Tỉnh dậy, mũ thủng một lỗ mà đầu không sao.',{many:null}],
+      ['Cắt','Có mấy phát súng, cả tổ ngã. Tỉnh dậy, mũ ai cũng thủng một lỗ mà đầu không sao.',{many:'yes'}],
       ['Cắt','Chúng lấy hết đồ, chừa mỗi khẩu súng lục. Cô thấy ai làm không?'],
       [HER,'Không. Cướp sạch mà chừa lại khẩu súng, lạ thật. Họ vẫn quanh đây.']],
-      at:[[.45,['Cắt','Tổ tôi còn Kền, Vạc, Nhạn. Đi chuyến xe trước, gọi mãi không ai trả lời.']]]},
+      at:[[.45,['Cắt','Tổ tôi còn thiếu ba người: Kền, Vạc, Nhạn. Đi chuyến xe trước, gọi mãi không ai trả lời.']]]},
     {kind:'use',timed:true,goal:'Xem số đo của trạm không khí',place:'meter',time:3,lines:[['Cắt','Số không. Không khí sạch hoàn toàn.'],[HER,'Vậy là tôi đã đuổi tám triệu người khỏi nhà, vì một tin giả.'],['Cắt','...Tôi là Cắt.'],['Vy','Tôi tên Vy.']]},
     {kind:'clear',save:true,timed:true,patrol:2,captors:2,goal:'Giành tủ lưu số đo trước chúng',place:'store',prop:'safe',far:[58,74],lines:[
       ['Vy','Một máy có thể hỏng. Số đo cả tháng nằm trong tủ ở phố bên, lính Hoàn Cầu sắp tới dọn đi!']]},

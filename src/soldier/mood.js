@@ -15,7 +15,7 @@ const FOES = /^(Khôi|Giọng lạ|Lính)/, GONE = /^(dead|lost)$/, WELL = /^(sa
 // the beat, or its goal. A beat may say so itself too: `mood`.
 export const APART = [
   [1,/ba người dân sắp bị chở/,'tense'],
-  [2,/Một mình thoát khỏi Venice/,'sorrow'],
+  [2,/Thoát khỏi Venice/,'sorrow'],
   [2,/Tới Bến du thuyền đi/,'sorrow'],
   [3,/Không ai gọi\. \.\.\.Nghe đây|còn hai cốc cà phê/,'sorrow'],
   // The one with the rifle turns out to be somebody's brother.

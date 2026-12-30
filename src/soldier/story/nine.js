@@ -29,14 +29,14 @@ const WHO = {
   brother:{id:'brother',title:'Em trai Vy và hai lính bỏ hàng ngũ',text:'Ba tay súng. Cậu ấy mở được cổng tây từ bên trong.'},
   boatmen:{id:'boatmen',title:'Hai người lái thuyền',text:'Hai tay súng, thêm đạn. Họ biết đường cống vào sân trong.'},
   folk:{id:'folk',title:'Bảy người trên xe buýt',text:'Không cầm súng. Họ tiếp đồ, rồi kéo lính sân ngoài ra xa.'},
-  alone:{id:'alone',title:'Đi một mình',text:'Không ai phải chết vì mình. Tự phá cổng tây bằng TNT.'}}
+  alone:{id:'alone',title:'Không gọi ai',text:'Không ai phải chết vì mình. Tự phá cổng tây bằng TNT.'}}
 const KINDS = ['brother','boatmen','folk']
 const POSTS = ['Cắt','Giấy trong két ghi cả lính gác ở đây. Chỗ nào có người, bản đồ có chấm.',{safe:'open'}]
 // One vote for every company there can be, and none where there is no one.
 const votes = Array.from({length:8},(_,n) => KINDS.filter((_,k) => n >> k&1)).map(some => {
   const when = Object.fromEntries(KINDS.map(k => [k,(some.includes(k) ? THERE : NOT)[k]]))
   return some.length ? {kind:'choose',id:'ally',save:true,when,goal:'Chọn người đi cùng vào Tổng hành dinh',options:[...some,'alone'].map(k => WHO[k])}
-    : {kind:'talk',when,facts:{ally:'alone'},lines:[['Cắt','Lần này không còn ai để gọi. Đi một mình, thì phải đi khéo.']]}
+    : {kind:'talk',when,facts:{ally:'alone'},lines:[['Cắt','Lần này không còn ai để gọi. Đi một mình, thì phải đi khéo.',{many:null}],['Cắt','Lần này không còn ai để gọi. Chỉ có tổ mình, thì phải đi khéo.',{many:'yes'}]]}
 })
 const SILENT = n => [null,'',null,{for:n}]
 // They have been followed to where they meet.
@@ -106,7 +106,7 @@ export const nine = {
       ['Cắt','Không ai được lại gần chỗ có súng.'],
       ['Cô Thảo','Vậy phần súng để anh. Bảy người, tôi đếm rồi, lát về tôi đếm lại.']],{prop:'cargo'}),
     {kind:'go',save:true,when:{ally:'alone'},patrol:2,goal:'Đi một vòng dò quanh khu Tổng hành dinh',place:'look',on:MEET.boatmen,within:5,lines:[
-      ['Cắt','Chúng đi tuần từng tốp. Đi một mình thì im lặng là bạn: đi khom, nấp cho chúng qua.']]},
+      ['Cắt','Không có ai yểm trợ thì đừng gây tiếng động. Thấy tốp tuần thì nằm im, chờ chúng qua.']]},
     gather('alone','Đi một vòng dò quanh khu Tổng hành dinh','tnt',[
       ['Cắt','Kho xăng ở phía này. Doanh trại phía bên kia, qua đó nhìn nốt.']],{patrol:2,meet:false,timed:true,wake:undefined}),
 

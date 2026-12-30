@@ -148,7 +148,7 @@ const beats = [
     ['Vy','Ông ta lên tháp canh! Thấy tia đỏ thì nấp, rồi vòng qua phía khuất mà bắn lên!']],
     at:WHY(.36)},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:['free',null]},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k3'},lines:[
-    ['Khôi','Chỉ còn thầy với trò.'],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']]},
+    ['Khôi','Chỉ còn thầy với trò.',{many:null}],['Khôi','Chỉ còn thầy với mấy trò.',{many:'yes'}],['Vy','Ông ta biến vào khói rồi hiện ra sau lưng đấy! Vòng đỏ là lựu đạn, chạy ngay!']]},
   {kind:'boss',phase:3,save:true,timed:true,cut:true,up:LEVEL.two,when:{khoi:'hurt'},goal:'Đấu tay đôi với Khôi',gift:{kind:'grenade',id:'six-k4'},lines:[
     ['Khôi','Viên đạn của cậu ở lâu đài... vẫn còn trong chân tôi.'],['Vy','Ông ta đi khập khiễng, không chạy xa được! Vòng đỏ là lựu đạn, tránh ra!']],
     at:WHY(.6)},

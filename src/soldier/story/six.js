@@ -29,7 +29,7 @@ const HELD = [
   {when:HA,place:'ha',name:'Hà',him:'cô ấy',fact:'ha',untie:[
     ['Khôi','Lâm thì cậu bắn giúp tôi rồi. Giờ tôi chỉ cần cô gái đọc tin. Cậu ở đây càng lâu càng tốt.'],
     ['Cắt','Vy, ra khỏi phòng thu ngay!'],['Vy','Tôi khóa cửa rồi. Đưa Hà ra đã.'],
-    ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.'],
+    ['Hà','Anh là người bắn Lâm. Đừng đụng vào tôi.',{many:null}],['Hà','Các anh là người bắn Lâm. Đừng đụng vào tôi.',{many:'yes'}],
     ['Hà','Thôi, cởi nhanh lên. Trên tường thành có người đang ngắm xuống đây!']],
   dying:['Số lẻ thứ ba... không phải ba...','Là...'],
   bind:[['Hà','Anh để ông ta thoát... vì tôi à?'],['Cắt','Tôi đã để một người chết ở Venice. Không có người thứ hai. Nằm yên.']]}]

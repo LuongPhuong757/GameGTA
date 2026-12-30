@@ -133,21 +133,21 @@ export const two = {
       ['Lâm','Sáu giờ... anh gọi Vy giúp tôi. Cô ấy... hay quên ăn sáng.'],
       [null,'',null,{for:4}],
       ['Vy','Lâm? ...Lâm!'],
-      ['Vy','Là đạn của anh, Cắt.'],
+      ['Vy','Là đạn của anh, Cắt.',{many:null}],['Vy','Là đạn của tổ anh, Cắt.',{many:'yes'}],
       [null,'',null,{for:6}]]}),
     lost({kind:'talk',cut:true,hush:true,loud:'lam-mute',facts:{lam:'dead',held:'ha'},lines:[
       ['Vy','Lâm? ...Lâm!'],
-      ['Vy','Là đạn của anh, Cắt.'],
+      ['Vy','Là đạn của anh, Cắt.',{many:null}],['Vy','Là đạn của tổ anh, Cắt.',{many:'yes'}],
       [null,'',null,{for:4}],
       ['Cắt','Trong túi anh ấy có mảnh giấy. "Sổ đo thật: khu Kyoto. Sáu giờ: gọi Vy."'],
       [null,'',null,{for:6}]]}),
     lost({kind:'fight',save:true,goal:'Phá vòng vây',gift:{kind:'rocket',id:'two-d'},force:{waves:2,shooters:2,skill:.82,roles:['captain','rush','medic']},lines:[
       ['Vy','Chúng đang vây anh. Ra khỏi đó đi.']]}),
-    lost({kind:'go',save:true,limit:[170,200],least:60,wake:LAST,goal:'Một mình thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
+    lost({kind:'go',save:true,limit:[170,200],least:60,wake:LAST,goal:'Thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
       ['Vy','Ra lại cây cầu lúc nãy. Chúng sắp khoá cả khu.']]}),
     lost({kind:'talk',cut:true,lines:[
-      ['Cắt','Tôi ra rồi.'],
-      ['Vy','Một mình.'],
+      ['Cắt','Tôi ra rồi.',{many:null}],['Cắt','Cả tổ ra rồi.',{many:'yes'}],
+      ['Vy','Một mình.',{many:null}],['Vy','Không có Lâm.',{many:'yes'}],
       [null,'',null,{for:3}],
       ['Vy','Tới Bến du thuyền đi. Anh nợ Lâm cuốn sổ đó.']]})
   ]
