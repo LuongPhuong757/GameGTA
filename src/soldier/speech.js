@@ -5,7 +5,7 @@
 // (speech-table.js), so that every machine knows it, whether it plays them
 // or not, and before any of it has been fetched.
 //
-// const speech = createSpeech({ctx:() => audio context or null})
+// const speech = createSpeech({ctx:() => audio context or null, film: number})
 // speech.say(who, text, {radio, low}) → the seconds it takes; 0 if no one has
 //   spoken it, or it is switched off: then there is only the text to read.
 //   It cuts off whoever is speaking. `radio`: false for one who stands there;
@@ -14,6 +14,8 @@
 // speech.stop(); speech.hold(on): a pause, and on from the same word after it.
 // speech.ready(lines) → Promise: the packs of these [who, text] are here, or
 //   are not to be had; it never fails. speech.fetch(names): the same by name.
+// The voices of the films go to the page a chapter to a file (scripts/films.mjs):
+// `film` says which is this one's, and what is not in it is in the whole.
 // speech.on, speech.volume (0 to 1.5): switch(on) and louder(volume), kept.
 // speech.soft: a player is talking, so the characters are quieter.
 // speech.under(bell, out): where the noise of the fight goes in place of
@@ -60,6 +62,7 @@ export function readPack(buffer) {
   const size = new DataView(buffer).getUint32(0,true)
   return {base:4+size,buffer,list:JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)))}
 }
+export const filmFile = (file, n) => file.replace(/\.bin$/,'-'+n+'.bin')
 const home = name => new URL('voices/'+name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
 // A coded clip begins with up to a seventh of a second of nothing: where it
 // begins to sound, less a breath.
@@ -71,7 +74,13 @@ function lead(buffer) {
 }
 const safe = act => { try { return act() } catch { return null } }
 
-export function createSpeech({ctx, get = url => again(url,{priority:'low'}), url = home, env = globalThis}) {
+// The voices of the film a page is going to begin with, asked for while the city
+// loads; createSpeech asks for the same file later on and has it from the browser.
+export function filmAhead(n, {get = (...a) => again(...a), env = globalThis} = {}) {
+  if (safe(() => env.localStorage.getItem('speech')) === 'off') return null
+  return get(home(filmFile(PACKS.film.file,n)),{priority:'low'}).catch(() => {})
+}
+export function createSpeech({ctx, film = 0, get = url => again(url,{priority:'low'}), url = home, env = globalThis}) {
   const kept = safe(() => env.localStorage), loud = Number(safe(() => kept.getItem('speech-volume')) ?? 1)
   const packs = new Map(), arrived = new Map()
   let turn = 0, now = null, held = false, desk = null, hush = null, last = null, shut = 0
@@ -84,10 +93,12 @@ export function createSpeech({ctx, get = url => again(url,{priority:'low'}), url
     get due() { return now?.source ? Math.max(0,now.began+now.from-now.bell.currentTime) : Infinity },last:null}
 
   // ---- the packs ------------------------------------------------------------
+  const WHOLE = 'films', fileOf = name => name === WHOLE ? PACKS.film.file : name === 'film' && film ? filmFile(PACKS.film.file,film) : PACKS[name].file
   function pack(name) {
-    if (!packs.has(name)) packs.set(name,get(url(PACKS[name].file)).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() }).then(b => { const p = readPack(b); arrived.set(name,p); return p },
-      // Asked for again by whoever wants it next.
-      () => { packs.delete(name); return null }))
+    if (!packs.has(name)) packs.set(name,get(url(fileOf(name))).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() }).then(b => { const p = readPack(b); arrived.set(name,p); return p },
+      // The film's own file is not to be had: then the whole. Else it is asked for
+      // again by whoever wants it next.
+      async () => { const all = name === 'film' && film ? await pack(WHOLE) : null; if (!all) packs.delete(name); return all }))
     return packs.get(name)
   }
   function bring(names) { return Promise.all(names.filter(n => PACKS[n]).map(pack)).then(() => {}) }
@@ -142,6 +153,7 @@ export function createSpeech({ctx, get = url => again(url,{priority:'low'}), url
   function decode(line, p) {
     const bell = ctx(), at = p.list[line.key]
     if (line !== now) return
+    if (!at && line.name === 'film' && film) { line.name = WHOLE; pack(WHOLE).then(p => p ? decode(line,p) : over(line)); return }
     if (!at || env.performance.now()-line.asked > LATE*1000) return over(line)
     // The sound is only just being let on, by the first tap.
     if (!bell || bell.state !== 'running') { setTimeout(decode,80,line,p); return }

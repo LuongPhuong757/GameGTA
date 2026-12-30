@@ -108,7 +108,7 @@ test('while a room plays all files share one allowance, the nearly done first; s
   assert.ok(line.rate>START*2)
 })
 test('what the game needs goes first, then the voices, the music, and what is laid in ahead',()=>{
-  assert.deepEqual([rankOf('/street/a.webp'),rankOf('/voices/c7-1.bin'),rankOf('/music/a-0.bin'),rankOf('/street/cast-vac.webp'),rankOf('/voices/c8-1.bin',{[AHEAD]:'1'})],[0,1,2,2,3])
+  assert.deepEqual([rankOf('/voices/film-a-1.bin'),rankOf('/street/a.webp'),rankOf('/voices/c7-1.bin'),rankOf('/music/a-0.bin'),rankOf('/street/cast-vac.webp'),rankOf('/voices/c8-1.bin',{[AHEAD]:'1'})],[0,0,1,2,2,3])
   const c=clock(),line=createLine({playing:()=>true,now:c.now,later:c.later}),all=[4e5,3e5,2e5,1e5].map(size=>({out:new Out(),size})),ended=[]
   for(const [k,{out,size}] of [...all.entries()].reverse())line.send(out,Buffer.alloc(size),true,k)
   for(let t=0;t<4000;t+=50){c.run(50);for(const [k,{out}] of all.entries())if(out.ended&&!ended.includes(k))ended.push(k)}

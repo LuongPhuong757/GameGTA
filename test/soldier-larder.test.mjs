@@ -11,14 +11,15 @@ const tick = () => new Promise(done => setImmediate(done))
 test('the voices first, then the beginnings of the music, each file once', () => {
   for (const {number} of chapters) {
     const all = stock(number,{film:'walk'})
-    assert.match(all[0],new RegExp('^voices/c'+number+'-'))
+    assert.match(all[0],new RegExp('^voices/film-\\w+-'+number+'\\.bin$'))
+    assert.match(all[1],new RegExp('^voices/c'+number+'-'))
     assert.equal(new Set(all).size,all.length)
     const at = (mood,k) => all.findIndex(p => p.startsWith('music/'+pieceOf(mood,number)) && p.endsWith('-'+k+'.bin'))
     for (const mood of ['walk','tense','fight']) { assert.ok(at(mood,0) > 0 && at(mood,1) > at(mood,0),mood) }
     // No more than two half minutes of any piece.
     assert.ok(all.every(p => p.startsWith('voices/') || /-[01]\.bin$/.test(p)))
   }
-  assert.ok(stock(1,{film:'film'})[2].includes(PLAYS.film[0]))
+  assert.ok(stock(1,{film:'film'})[3].includes(PLAYS.film[0]))
   assert.ok(stock(2,{voices:false}).every(p => p.startsWith('music/')))
   assert.deepEqual(stock(2,{voices:false,music:false}),[])
 })

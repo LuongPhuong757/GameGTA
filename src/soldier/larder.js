@@ -14,6 +14,7 @@ import {again} from '../again.js'
 import {PIECES} from './score-table.js'
 import {PACKS} from './speech-table.js'
 import {pieceFile,pieceOf} from './score.js'
+import {filmFile} from './speech.js'
 
 // Which moods' music, and which half minute of it, in the order it is needed.
 const FIRST = ['walk','tense','fight'], THEN = ['fight','tense','walk'], LAST = ['tender','riddle','sorrow']
@@ -21,7 +22,7 @@ export function stock(chapter, {film = null, voices = true, music = true} = {}) 
   const tune = (mood, k) => { const name = pieceOf(mood,chapter); return name && 'music/'+pieceFile(PIECES[name].file,k) }
   const voice = name => PACKS[name] && 'voices/'+PACKS[name].file
   return [...new Set([
-    ...voices ? [voice('c'+chapter),voice('all')] : [],
+    ...voices ? ['voices/'+filmFile(PACKS.film.file,chapter),voice('c'+chapter),voice('all')] : [],
     ...music ? [film && tune(film,0),...FIRST.map(m => tune(m,0)),film && tune(film,1),...THEN.map(m => tune(m,1)),...LAST.map(m => tune(m,0))] : []
   ].filter(Boolean))]
 }

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {ALIAS,OPEN,createSpeech,hereOf,keyOf,lengthOf,readPack} from '../src/soldier/speech.js'
+import {films,linesOf} from '../scripts/films.mjs'
+import {ALIAS,OPEN,createSpeech,filmFile,hereOf,keyOf,lengthOf,readPack} from '../src/soldier/speech.js'
 import {PACKS} from '../src/soldier/speech-table.js'
 import {lasts,span} from '../src/soldier/story/director.js'
 import {collect} from '../tools/voices/lines.mjs'
@@ -87,7 +88,7 @@ function stage() {
   const kept = new Map(), asked = []
   const env = {performance:{now:() => bell.currentTime*1000},localStorage:{getItem:k => kept.get(k) ?? null,setItem:(k,v) => kept.set(k,String(v)),removeItem:k => kept.delete(k)}}
   const get = async file => { asked.push(file); const b = readFileSync(new URL(file,data)); return {ok:true,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} }
-  return {bell,kept,asked,env,make:() => createSpeech({ctx:() => bell,get,url:f => f,env})}
+  return {bell,kept,asked,env,make:more => createSpeech({ctx:() => bell,get,url:f => f,env,...more})}
 }
 const settle = () => new Promise(done => setTimeout(done,20))
 const some = lines.filter(l => lengthOf(l.who,l.text) && l.chapters[0] === 1)
@@ -125,4 +126,33 @@ test('A pause holds it, and it goes on from there; off is kept, and says nothing
 })
 test('Who stands there is not heard by radio',{skip:!some.length},() => {
   for (const l of lines) if (lengthOf(l.who,l.text)) assert.equal(hereOf(l.who,l.text),!!l.there,l.who+': '+l.text)
+})
+test('The films\' voices go to the page a chapter to a file: every line of its film, the same bytes, and a small part of the whole',() => {
+  const {file,lines:all} = PACKS.film, whole = readFileSync(new URL(file,data)), {base,list} = readPack(whole.buffer.slice(whole.byteOffset,whole.byteOffset+whole.length)), left = new Set(Object.keys(all))
+  for (const [k,[name,b]] of films(file,whole).entries()) {
+    const n = k+1, p = readPack(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))
+    assert.equal(name,filmFile(file,n))
+    for (const [who,text] of linesOf(n)) { const key = keyOf(who,text); if (!all[key]) continue
+      const [from,long] = p.list[key], [first,same] = list[key]
+      assert.equal(long,same)
+      assert.ok(b.subarray(p.base+from,p.base+from+long).equals(whole.subarray(base+first,base+first+long)),text)
+      left.delete(key) }
+    assert.ok(b.length < 2e5,name+' '+b.length)
+  }
+  assert.equal(left.size,0)
+})
+test('What is not among this chapter\'s own is had from the whole',async () => {
+  const {bell,make} = stage(), {file} = PACKS.film, asked = [], [[who,text]] = linesOf(3), small = new Map(films(file,readFileSync(new URL(file,data))))
+  const speech = make({film:1,get:async f => { asked.push(f); const b = small.get(f) ?? readFileSync(new URL(f,data)); return {ok:true,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} }})
+  const [mine,his] = linesOf(1)[0]
+  assert.ok(speech.say(mine,his) > OPEN); await settle()
+  assert.deepEqual(asked,[filmFile(file,1)]); assert.equal(bell.started.length,1)
+  assert.ok(speech.say(who,text) > OPEN); await settle()
+  assert.deepEqual(asked,[filmFile(file,1),file]); assert.equal(bell.started.length,2)
+})
+test('A film whose own file is not there, as with the dev server, is not mute: the whole is fetched',async () => {
+  const {bell,make} = stage(), {file} = PACKS.film, asked = [], [who,text] = linesOf(1)[0]
+  const speech = make({film:1,get:async f => { asked.push(f); if (f !== file) return {ok:false}; const b = readFileSync(new URL(f,data)); return {ok:true,arrayBuffer:async () => b.buffer.slice(b.byteOffset,b.byteOffset+b.length)} }})
+  assert.ok(speech.say(who,text) > OPEN); await settle()
+  assert.deepEqual(asked,[filmFile(file,1),file]); assert.equal(bell.started.length,1)
 })

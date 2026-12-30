@@ -75,6 +75,7 @@ import {createLessons,createMoment} from './lessons.js'
 import {HILLS} from './story/places.js'
 
 export {soldierKit} from './asset.js'
+export {filmAhead} from './speech.js'
 
 // Where he starts: on a pavement by the old start, with a wall at his side
 // and the longest street ahead. `near`: {position, yaw}.
@@ -117,14 +118,14 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const arms = newArms()
   // Set once the page has its sound (main.js): (play) => sound.effect(play).
   // `bell`: the audio context, while there is sound to be heard.
-  const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null})
+  const voice = {play:null,bell:null}, speech = voice.speech = createSpeech({ctx:() => voice.bell?.() ?? null,film:endless ? 0 : chapter.number})
   const score = voice.score = createScore({ctx:() => voice.bell?.() ?? null,wanted:() => voice.tunes?.() ?? true,chapter:endless ? 1 : chapter.number})
   // What will be heard is laid in from the waiting room on (larder.js); `filmed`: the music of its film.
   const larder = createLarder({busy:() => ['fight','boss'].includes(score.mood)}), heard = () => ({voices:!endless && speech.on,music:voice.tunes?.() ?? true})
   speech.load = async () => {
     const {voices,music} = heard(), n = endless ? 1 : chapter.number
     // Those of the film first: it is the first that is heard.
-    if (voices) await speech.fetch([...film ? ['film'] : [],'c'+n,'all'])
+    if (voices) for (const name of [...film ? ['film'] : [],'c'+n,'all']) await speech.fetch([name])
     return larder.lay(stock(n,{film:filmed,voices:false,music}))
   }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
@@ -402,6 +403,11 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const leave = c => { if (c.owner === 'foe') Object.assign(c,{owner:'mine',men:0,guards:0,teams:0,team:-1,few:0,share:1,alert:false,bare:true,held:false,card:null,chief:-1}) }
   if (story && chapter.passage) last = createLast({ctx,motor,lens,crew,squad,speech,clear() { if (squad.following) return; camps?.list.forEach(leave); for (const m of foes.men) if (m.on && !m.dead) foes.dismiss(m) },ready() { if (drive.on) drive.leave(); if (player.down) battle.rise() },over() { squad.past() }})
   if (story) coda = createClosing({chapter:chapter.number,squad,crew,speech,play:act => voice.play?.(act),mouse:on => voice.mouse?.(on)})
+  // A film that is about to be shown is not to be a mute one. Its voices are asked
+  // for at once, beside the last of the loading, and that is not over without
+  // them (main.js), but for `most` seconds. Not for one who comes into the middle.
+  const voiced = film?.on && speech.on && !(hall?.begun && hall.newcomer) ? speech.fetch(['film']) : null
+  speech.first = most => voiced && Promise.race([voiced,new Promise(done => setTimeout(done,most*1000))])
   // The devices and sheets of the riddles; made with the read-outs (status).
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.

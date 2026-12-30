@@ -77,14 +77,18 @@ const proof=__CAPTURE__&&params.has('proof')
 const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.has('soldier'))
 // The page is the soldier's (index.html); the swinger's cities have their own name.
 if(!fighting)document.title=document.getElementById('dawn-title').textContent='swingverse'
-const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>({m,kit:await m.soldierKit()})).catch(error=>{
+const chapterNo=Math.ceil(Number(params.get('chapter')??1)),chapter=chapterNo>=1&&chapterNo<=10?chapterNo:1
+const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>{
+  // A page that begins with a film has its voices come with the city.
+  if(!proof&&!params.has('endless')&&params.get('phim')!=='0')m.filmAhead(chapter)
+  return {m,kit:await m.soldierKit()}
+}).catch(error=>{
   console.warn('The soldier could not be loaded',error)
   return null
 }):null
 // The room of those who play together is there with the page: whoever comes by
 // its link waits, sees the others and is told what has happened while the city
 // loads (squad/lobby.js).
-const chapterNo=Math.ceil(Number(params.get('chapter')??1)),chapter=chapterNo>=1&&chapterNo<=10?chapterNo:1
 const hall=fighting&&!proof?createHall({mode:modeOf({endless:params.has('endless'),chapter,trial:trial.on})}):null
 const lobby=hall&&createLobby(hall,{number:chapter,endless:params.has('endless')})
 if(hall?.asked.length===4)hall.join(hall.asked)
@@ -1266,6 +1270,9 @@ async function start(){
   perf.span('first frames',mark)
   perf.span('ready')
   report?.stage('frame')
+  // What is said in the film that comes now, if it is not here yet.
+  if(!proof)await game.soldier?.speech.first(20)
+  if(lost)return
   stage('')
   progress(1)
   await later()

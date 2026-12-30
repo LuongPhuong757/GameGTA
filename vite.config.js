@@ -11,6 +11,8 @@ import { headersFile, uploadable } from './worker/files.js'
 import { squeeze } from './scripts/shelf.mjs'
 import { folded, walkers } from './scripts/fold.mjs'
 import { pieces } from './scripts/pieces.mjs'
+import { films } from './scripts/films.mjs'
+import { PACKS } from './src/soldier/speech-table.js'
 import { PIECES } from './src/soldier/score-table.js'
 
 // How links to the game look when shared. Crawlers read only the static
@@ -353,6 +355,8 @@ export default defineConfig(({command,mode})=>{
         if(existsSync('data/coda'))cpSync('data/coda',out+'/coda',{recursive:true,filter:src=>!src.endsWith('.md')})
         // What the characters say (tools/voices).
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
+        // Those of the films, a chapter to a file (scripts/films.mjs).
+        if(existsSync('data/voices/'+PACKS.film.file))for(const [file,part] of films(PACKS.film.file,readFileSync('data/voices/'+PACKS.film.file)))writeFileSync(out+'/voices/'+file,part)
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
         // Saigon's, made by tools/saigon from OpenStreetMap.
         if(existsSync('data/saigon/index.json'))cpSync('data/saigon',out+'/saigon',{recursive:true,filter:src=>!/(centreline|shore)\.json$/.test(src)})

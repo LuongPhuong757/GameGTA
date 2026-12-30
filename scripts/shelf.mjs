@@ -108,7 +108,8 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 // Only what is made use of grows: a line on which nothing went says nothing of how
 // much it bears, and after REST ms of that the next files begin at START again, not
 // all at once in the middle of a fight.
-// By rank (rankOf): what the game cannot go on without; the voices of the chapter
+// By rank (rankOf): what the game cannot go on without, and the voices of the
+// film it begins with; the voices of the chapter
 // that runs, for their line may be the next; the music that is due and what
 // is only prettier (people, the pictures of an end); and last what a page lays in ahead
 // (src/soldier/larder.js says so of it). Whoever waits rises by a rank every
@@ -120,7 +121,7 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 // that it does not bear that: three quarters of where the words came late.
 export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80,REST=5000,SOON=12,NEED=4e5
 export const AHEAD='x-ahead',RISE=3000,HIGHEST=[0,-1,-.5,2],VOICE=1,DRY=8000,SIP=4096
-export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\//.test(path)?VOICE:/^\/(?:music|coda)\/|^\/street\/cast-/.test(path)?2:0
+export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\/(?!film)/.test(path)?VOICE:/^\/(?:music|coda)\/|^\/street\/cast-/.test(path)?2:0
 export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
   let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false,tight=false,used=-Infinity
   const waiting=new Set()
