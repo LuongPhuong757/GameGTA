@@ -30,6 +30,7 @@ const out = (k, khoi, hounds, sides, lines) => ({kind:'go',save:true,roll:['out'
   ['Cắt','Đường chỉ còn lác đác vài chiếc xe. Lại gần một chiếc, bấm F.'],
   ['Cắt','Một tay cầm lái, một tay cầm súng: giữ chuột phải để ngắm, chuột trái để bắn.'],...lines],
   at:[[.22,['Cắt','Đêm lụt năm đó, đèn ngoài bến tắt. Tắt đèn là về đủ, nên tôi cho thuyền đi.']],[.24,['Cắt','Chín ngày sau Nhạn mới về tới nhà. Nó bảo không sao. Tôi không hỏi thêm.']],
+    [.26,['Cắt','Thầy đứng trên đê tới sáng. Tôi hỏi, thầy bảo không sao.']],
     [.62,['Lâm','Ba giờ chiều rồi. Ăn gì chưa? ...Tôi hỏi thật đấy.',{...LAM,lam:'alive'}]],[.62,['Cắt','Ba giờ chiều. Tôi chưa ăn gì, Lâm.',{...LAM,lam:'dead'}]],
     [.62,['Hà','Chốt chặn còn bốn trăm mét. Bốn trăm mười hai, nói cho đúng.',{ha:'alive'}]],[.62,['Cắt','Chắc còn bốn trăm mét nữa. ...Không ai cãi cả.',{...HA,ha:'dead'}]]]})
 // While the boat is coming in.

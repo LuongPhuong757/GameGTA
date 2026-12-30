@@ -288,7 +288,7 @@ test('the man of the measurements: named and heard before the bombs; lost, he ho
   const all = five.beats, solve = all.findIndex(b => b.kind === 'solve'), who = b => [...b.lines ?? [],...b.fail?.lines ?? []].filter(l => l[0] === 'Bác Mẫn').map(l => l[1])
   assert.match(who(all[solve-1]).join(' '),/Mẫn.*bút chì/)
   const clear = all.slice(solve+1).filter(b => met(b.when,{bombs:'clear'})), lost = all.slice(solve+1).filter(b => met(b.when,{bombs:'lost'}))
-  assert.equal(clear.flatMap(who).length,1)
+  assert.equal(clear.flatMap(who).length,2)
   assert.equal(all[solve].fail.lines.at(-1)[0],'Bác Mẫn')
   assert.equal(lost.flatMap(who).length,0)
   // After the fight for the others; some seconds with neither men nor an order.

@@ -61,7 +61,7 @@ export const recipeOf = (who, mood) => ({...MOODS[mood],...LESS[personOf(who)]?.
 // by rule (moodOf). [who, the beginning, mood]
 export const MOOD = [
   // Chapter 1
-  ['Vy','Có ai nghe không? Tám','startled'],['Vy','Bản tin bảo cả thành phố','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
+  ['Vy','Có ai nghe không? Tám','startled'],['Cắt','Cô là ai','startled'],['Vy','Tên tôi là Vy','soft'],['Vy','Tôi đọc bản tin trên','soft'],['Vy','Hai gạch?','startled'],['Vy','Câu cuối luôn là','soft'],
   ['Vy','Có người vừa gọi cầu cứu','startled'],['Lâm','...số đo là giả','fear'],['Vy','Đó là bằng chứng đầu tiên','sad'],['Cắt','Câu đó của','startled'],['Cắt','Hôm khiêng thầy','sad'],['Vy','Gõ ba tiếng','soft'],
   // Lâm lost, or alive
   ['Lâm','Tôi... vẫn đi được','weak'],['Lâm','Suỵt!','fear'],['Lâm','Sáng nay tôi không','fear'],['Lâm','Cổng kênh, chạy','fear'],['Lâm','Chúng tới kìa','fear'],['Lâm','Kẹt cứng','fear'],['Lâm','Nghe này, lỡ','fear'],['Cắt','Chưa. Đi đã','brisk'],['Vy','Cắt, anh bắn trúng Lâm','startled'],['Lâm','Cuốn sổ... khu','weak'],['Lâm','Sáu giờ... anh gọi','weak'],
@@ -97,6 +97,7 @@ export const MOOD = [
   // The doors
   ['Lính Khôi','Cửa có vạch','calm'],['Cắt','Vòng phấn đó','sad'],['Cắt','Xóa hết','brisk'],['Cắt','Đừng mở. Đừng','soft'],['Cắt','Cửa số hai mươi','sad'],['Cắt','Vạch này tôi','sad'],['Cô Thảo','Xe tới tận','sad'],['Khôi','Danh sách của cậu','cold'],['Khôi','Cậu ghi xong','cold'],
   ['Vy','Hôm đó tôi ngồi','soft'],['Cắt','Tôi có nghe','soft'],['Vy','Chưa ai đứng','soft'],['Cắt','Nhà nào từng','soft'],
+  ['Cắt','Bốn mươi cái mũ','sad'],['Cắt','Đêm lụt, bên','sad'],['Cắt','Thầy đứng trên','sad'],['Bác Mẫn','Đêm lụt tôi','sad'],['Khôi','Điện chỉ đủ','cold'],
   // Headquarters
   ['Cắt','...Để tôi tự tìm','sad'],['Cắt','Không ai cãi nhau','sad'],['Cắt','Lâm, Hà. Khóa','sad'],['Cắt','Không thêm ai','sad'],['Cắt','Vậy là Vy còn','glad'],['Bà con','Bấm còi','urgent'],
   // The tower

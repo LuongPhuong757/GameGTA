@@ -55,7 +55,8 @@ const heard = (reach, when, lines) => ({kind:'talk',cut:true,when,facts:{reach},
 const last = (end, when, lines) => ({kind:'talk',cut:true,save:true,when,facts:{end},lines})
 
 // The lamp on the pier, the night Nhạn was left behind.
-const LAMP = [[.4,['Khôi','Đèn bến là tôi cho tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}]],[.4,['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]]]
+const LAMP = [[.4,['Khôi','Đèn bến là tôi cho tắt. Nhưng người không đếm lại là cậu, Cắt.',{nhan:'home'}]],[.4,['Khôi','Nhạn chờ cậu hai lần. Cả hai lần đều tối.',{nhan:'lost'}]],
+  [.4,['Khôi','Điện chỉ đủ một nơi. Tôi tắt một ngọn đèn vì bốn mươi người. Mất cả.']]]
 // And of Vạc. What he is told then he stands still at (`missed`, boss.js).
 const WHY = share => [[share,['Khôi','Hai mươi năm Vạc mới hỏi tôi "tại sao". Hỏi đúng một lần.',{vac:'asked'}]],[share,['Khôi','Vạc bắn đúng lệnh tới phát cuối cùng. Cậu thì chưa bao giờ.',{vac:'obeyed'}]],
   [share,['Cắt','Đêm chặn xe, Vạc bắn trượt.',{vac:['asked','obeyed']},{sets:'missed'}]],

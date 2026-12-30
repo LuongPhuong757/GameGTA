@@ -169,6 +169,8 @@ export const nine = {
     {kind:'talk',when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
     {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
+    // On the wall of the tent beside it.
+    {kind:'talk',lines:[['Cắt','Bốn mươi cái mũ, treo thành hàng. Cái nào cũng còn bùn.'],SILENT(2.5),['Cắt','Đêm lụt, bên kia đê có bốn mươi người. Không báo nào đăng.'],SILENT(2)]},
     // Where she is: on the wall of the tent, or in the pocket of who runs off with it.
     {kind:'talk',roll:['end',0],lines:[['Cắt','Trên vách lều còn ghim một tờ, lửa chưa bén tới.']]},
     {kind:'chase',save:true,cut:true,roll:['end',1],sets:'side',goal:'Đuổi theo tên tham mưu giữ tờ lệnh',quarry:{who:'lam',seed:45,way:[[-742,852],[-742,905],[-738,924],[-706,928],[-668,934],[-664,950],[-664,1004]],far:72},

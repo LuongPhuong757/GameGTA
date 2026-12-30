@@ -51,6 +51,8 @@ export const HQ = lay({id:'h',letter:'H',name:'Tổng hành dinh',x:X,z:Z,front:
 export const PATROL = [[-672,708],[-748,708]]
 // The table in the general's tent with his orders on it, and their key (nine.js).
 export const DESK = hq(-2.6,8.2), KEYS = hq(15.5,-2)
+// The side of the tent towards it: what hangs there (nine-scene.js), so many in a row.
+export const WALL = {x:X,y:FLOOR,z:Z+13.4-2.5,rows:4,row:10}
 // The drain that comes up inside the inner yard, behind the general's tent;
 // where those who come along wait, by who they are; where all gather before
 // the north gate; the street west of it, by the side gate; and the avenue where
