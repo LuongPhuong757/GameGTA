@@ -28,8 +28,8 @@ const BLIND = ['Vy','Tôi không nghe được sóng của chúng nữa. Cẩn t
 // On the drive, while no one is after him.
 const DRIVE = [
   // First what the rest of the story stands on, while the street is still empty.
-  [.02,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
-  [.04,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']],
+  [.005,['Vy','Hôm sơ tán có người gõ cửa ba tiếng, rồi gạch một vạch phấn. Của anh, đúng không?']],
+  [.02,['Cắt','Tổ tôi gõ từng nhà. Vạch là nhà trống, vòng tròn là còn người, xe sẽ quay lại đón.']],
   [.1,['Cắt','Cả thành phố đi rồi, sao cô còn ở lại?']],
   [.12,['Vy','Sáng hôm đó Lâm đọc cho tôi toàn số không. Chiều họ đưa tờ tin, tôi chưa hỏi lại đã đọc.']],
   [.14,['Vy','Đọc xong tôi không đi nổi. Với lại sáu giờ máy còn reo, tôi đi thì ai bắt máy?']],
@@ -48,9 +48,13 @@ const LAST = {goal:'Phá chốt chúng vừa dựng ở đầu cầu',force:{wav
 // All that is about Lâm is over once he is lost.
 const lam = b => ({...b,without:'lam-down'}), lost = b => ({loud:'lam-down',...b})
 
+// Two doors in the front beside the start, for the rule he tells on the way (DRIVE)
+// to be seen with one's own eyes: nothing is to be done at them.
+const FRONT = [['stroke',18.7],['ring',20.9]].map(([mark,z]) => ({x:30.2,y:-19.1,z,yaw:Math.PI/2,mark}))
+
 export const two = {
   title:'Nước đứng', number:2, temper:overheard, left:'Còn 60 giờ', next:'Chương 3: Bến du thuyền', post:'a', knows:['grenade','rocket'],
-  works:WORKS,
+  works:WORKS, chalk:FRONT,
   // The house is shut from the start (locks.js); a team is done with before its
   // time if the squad went straight there.
   locks:[{id:'held',place:'held',look:'wood',key:'held 1',hint:'Toán trưởng canh cửa giữ chìa'}],
