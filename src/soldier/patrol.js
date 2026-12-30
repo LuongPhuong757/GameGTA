@@ -54,8 +54,9 @@ const PLAIN = 30, FAIR = 52, PATIENT = 4, LONGER = 12, FIELD = 112, ASIDE = 44, 
 
 // From door to door: how far beyond one of them they are by; from how far
 // off they turn back at the sound of a door; how far from anyone they are put
-// there; and how long nobody at all may be about.
-const BY = 10, CREAK = 18, OFF = 34, NOBODY = 12
+// there; how long nobody at all may be about; and how long it takes them by an
+// open door at the very most.
+const BY = 10, CREAK = 18, OFF = 34, NOBODY = 12, PAST = 40
 
 export function createPatrols({foes, ground, motor, camera = null, crew = createCrew({motor,player:{down:false},ground}), battle, camps = null, say, wrecks = null, skill = .8, rooms = []}) {
   const teams = [], spent = new Set(), cleared = new Set()
@@ -208,7 +209,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     if (!men.length) return
     if (t.leg !== leg?.id) Object.assign(t,{leg:leg?.id,going:false,past:null})
     if (leg && !t.going && beat?.kind === 'hide') t.going = now.door ? men.every(m => far(m) < -CREAK) : Math.abs(at(men[0])-leg.from) < 3 && crew.off(...leg.on) < leg.near
-    if (leg && t.going && men.every(m => far(m) > BY)) t.past = leg.id
+    if (!t.going || !now.door) t.went = clock
+    // One of them caught on something must not keep anybody in there for ever.
+    if (leg && t.going && (men.every(m => far(m) > BY) || clock-t.went > PAST)) t.past = leg.id
     const x = leg ? v.ends[0][0] : v.away[0], z = leg ? t.going ? leg.on[1]+leg.way*(BY+8) : leg.from : v.away[1]
     if (t.aim !== z) { t.aim = z; for (const m of men) m.way = null }
     for (const [k,m] of men.entries()) {

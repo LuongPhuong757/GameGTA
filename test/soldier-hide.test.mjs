@@ -16,6 +16,8 @@ import {flareAt} from '../src/soldier/blackout.js'
 import {createPatrols} from '../src/soldier/patrol.js'
 import {SITES,solids} from '../src/soldier/posts.js'
 import {gap} from '../src/soldier/slots.js'
+import {lastOf} from '../src/soldier/story/traps.js'
+import {ZONES} from '../src/soldier/story/trap-zones.js'
 
 const hides = eight.beats.filter(b => b.kind === 'hide'), of = (k, cham = false) => hides.find(b => b.roll[1] === k && !!b.loud === cham && [b.when.book].flat().includes(null))
 const DT = .1, STEP = .4
@@ -81,6 +83,18 @@ test('he need never wait long for them: each time they are by within half a minu
   let open = 0, most = 0
   for (let t = 0; t < 200 && s.d.beat.kind === 'hide'; t += DT) { s.list.forEach(s.sneak); s.step(); open = s.d.now.door ? open+DT : 0; most = Math.max(most,open) }
   assert.ok(most > 4 && most < 24,most.toFixed(1))
+})
+test('one of them who is caught on something keeps nobody in there for ever', () => {
+  const s = street(of(0))
+  let shut = 0, most = 0
+  for (let t = 0; t < 150 && s.d.beat.kind === 'hide' && !s.d.now.broken['tron-vong-2']; t += DT) {
+    s.list.forEach(s.sneak)
+    // Whatever he does, the last of them gets no further than the second door.
+    const m = s.live().at(-1)
+    if (m && s.d.now.broken['tron-vong-1'] && m.march.position.z < -80) m.march.position.z = -80
+    s.step(); shut = s.d.now.door ? shut+DT : 0; most = Math.max(most,shut)
+  }
+  assert.ok(s.d.now.broken['tron-vong-2'] && most > 20 && most < 45,most.toFixed(0))
 })
 test('who stands in the open street as they come is seen; the doors shut; shaken off he may knock again', () => {
   const s = street(of(0),{at:{x:-185.1,z:-131}})
@@ -201,6 +215,11 @@ test('what Khôi has kept: a task of its own with nobody about, three things in 
   const all = nine.beats.flatMap(b => [...b.lines ?? [],...(b.spots ?? []).flatMap(s => s.lines ?? [])]).map(l => l[1] ?? '')
   for (const want of [/bốn mươi lính của tôi không về/,/Tôi tắt đèn bến/,/Có ai hỏi đâu/]) assert.equal(all.filter(l => want.test(l)).length,1)
   assert.ok(!all.some(l => /chỉ Hoàn Cầu nuôi/.test(l)))
+})
+test('nothing is laid any more in the street where he hides', () => {
+  const spots = eight.beats.filter(b => b.kind === 'hide').flatMap(b => b.spots), first = eight.beats.findIndex(b => b.kind === 'hide')
+  for (const zone of ZONES[8]) if (lastOf(eight.beats,zone.till) >= first) for (const t of [...zone.spots,...zone.more]) for (const s of spots) assert.ok(Math.hypot(t.x-s.on[0],t.z-s.on[1]) > 20,zone.name)
+  assert.ok(lastOf(eight.beats,ZONES[8].find(z => z.name === 'doors').till) < first)
 })
 test('the three things stand free in the inner yard, some way from each other', () => {
   const own = solids([HQ])
