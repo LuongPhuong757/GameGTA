@@ -40,8 +40,7 @@ export const OPENING = [
 export const BRIDGES = {
   2:[
     ['Cắt','Có người gọi nhờ cột phát: số đo là giả. Anh ấy tên Lâm.'],
-    ['Cắt','Nhà ba người đi được rồi. Bà mẹ để lại cho tôi nắm cơm.',{family:'saved'}],
-    ['Cắt','Trong căn nhà kia còn lại ba cái ghế trống.',{family:'lost'}],
+    ['Cắt','Nắm cơm của bà mẹ còn ấm trong túi áo tôi.',{family:'saved'}],
     ['Cắt','Sáu giờ sáng mai máy của Vy phải reo. Cô ấy đã ngồi chờ rồi.']],
   3:[
     ['Cắt','Nước kênh chảy lại, thuyền chở Lâm và Vy xuôi về phía nam.',{...LAM,route:['river',null]}],
@@ -64,21 +63,14 @@ export const BRIDGES = {
   6:[
     ['Cắt','Số đo của bác Mẫn sáng nay vẫn đủ từng giờ.',{bombs:'clear'}],
     ['Cắt','Đảo im rồi. Cây bút chì của bác Mẫn còn trong túi tôi.',{bombs:'lost'}],
-    ['Cắt','Thuyền có hai chỗ. Kỹ sư Hà ngồi một chỗ, chỗ kia để trống.',{engineer:'radio',...LAM}],
-    ['Cắt','Thuyền có hai chỗ. Kỹ sư Nguyệt ngồi một chỗ, chỗ kia để trống.',{engineer:'radio',...HA}],
-    ['Cắt','Thuyền có hai chỗ. Kỹ sư Tín ngồi một chỗ, chỗ kia để trống.',{engineer:'power'}],
     ['Cắt','Giờ tới người trên núi.']],
   7:[
-    ['Cắt','Lâm lên thuyền rồi. Trước khi đi anh ấy còn hỏi mấy giờ.',{lam:'alive'}],
-    ['Cắt','Hà lên thuyền rồi. Cô ấy không quay lại nhìn tôi.',{ha:'alive'}],
-    ['Cắt','Lâm nằm lại trong sân lâu đài. Tôi đặt máy gọi vào tay anh ấy.',{...LAM,lam:'dead'}],
-    ['Cắt','Hà nằm lại trong sân lâu đài. Bảng số tôi để dưới tay cô ấy.',{ha:'dead'}],
+    ['Cắt','Tôi đã đặt máy gọi vào tay Lâm.',{...LAM,lam:'dead'}],
+    ['Cắt','Tôi đã đặt bảng số dưới tay Hà.',{ha:'dead'}],
     ['Cắt','Thầy tôi còn sống. Cỗ quan tài hôm đó rỗng.'],
     ['Cắt','Suốt đường xuống núi, máy tôi không kêu tiếng nào.']],
   8:[
-    ['Cắt','Cô Thảo đếm bảy người xuống xe buýt, đủ rồi mới chịu ngồi.',{folk:'saved'}],
     ['Cắt','Ba người không kịp xuống xe buýt. Trong đó có cô Thảo, người vẫn đếm.',{bus:'stay',folk:'lost'}],
-    ['Cắt','Tôi đã chạy qua chiếc xe buýt có bảy người. Khói theo trong gương rất lâu.',{bus:'on'}],
     ['Cắt','Cuộn băng của Vy nằm trong túi áo, chỗ tôi từng để đạn.',{tape:'kept'}],
     ['Cắt','Cuộn băng của Vy không còn tiếng nào. Tôi vẫn cầm theo.',{tape:'lost',bus:['on',null]}],
     ['Cắt','Trong túi áo tôi còn một mẩu băng cháy.',{tape:'lost',bus:'stay'}],

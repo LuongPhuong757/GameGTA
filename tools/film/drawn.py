@@ -59,3 +59,51 @@ for c in range(4):
         if c in (1,2) and k < 18: continue
         s.line([(x,y),(x+r.uniform(150,205),y)],(70,70,70),4,.2)
 m = Image.new('L',(1000,1300)); ImageDraw.Draw(m).rectangle((284,325,712,672),fill=200); s.lay(m,(85,85,88),.8,.5); s.save('to-bao')
+# ---- chapters 3 to 7
+def tick(s, x, y, size, color, wide=7): s.line([(x-size*.5,y),(x-size*.1,y+size*.42),(x+size*.6,y-size*.55)],color,wide,1.5)
+INK, RED = (35,50,120), (170,40,30)
+# The family of chapter 1 before their own door, an old photograph: not sharp, as such pictures are.
+def photograph(name):
+    w, h = 420, 600; g = np.linspace(0,1,h)[:,None]; m = Image.fromarray(np.clip(168-40*g+np.zeros((h,w)),0,255).astype('u1')); d = ImageDraw.Draw(m); d.rectangle((120,120,300,460),fill=96); d.rectangle((134,134,286,460),fill=70); d.rectangle((0,455,w,h),fill=118); d.rectangle((330,190,410,330),fill=84)
+    def one(x, foot, tall, top, skirt=False, hair=34):
+        r = tall*.082; y = foot-tall; d.ellipse((x-r*1.12,y-r*.25,x+r*1.12,y+r*(3.0 if skirt else 1.6)),fill=hair); d.ellipse((x-r*.84,y+r*.22,x+r*.84,y+r*2.2),fill=205); d.rectangle((x-r*.38,y+r*1.9,x+r*.38,y+r*2.7),fill=190); a, b = y+r*2.4, foot-tall*.45; d.polygon([(x-r*1.9,a+r*.5),(x-r*.6,a),(x+r*.6,a),(x+r*1.9,a+r*.5),(x+r*1.5,b),(x-r*1.5,b)],fill=top); d.polygon([(x-r*1.9,a+r*.5),(x-r*2.3,b+r*.6),(x-r*1.6,b+r*.7),(x-r*1.3,a+r*1.2)],fill=top-12); d.polygon([(x+r*1.9,a+r*.5),(x+r*2.3,b+r*.6),(x+r*1.6,b+r*.7),(x+r*1.3,a+r*1.2)],fill=top-12)
+        if skirt: d.polygon([(x-r*1.4,b-2),(x+r*1.4,b-2),(x+r*2.1,foot-tall*.13),(x-r*2.1,foot-tall*.13)],fill=top-26); L = [(k*r*.7,foot-tall*.14) for k in (-1,1)]
+        else: L = [(k*r*.75,b-3) for k in (-1,1)]
+        for q,t in L: d.rectangle((x+q-r*.55,t,x+q+r*.55,foot),fill=60 if not skirt else 185)
+        for k in (-1,1): d.ellipse((x+k*r*.34-2.4,y+r*1.05,x+k*r*.34+2.4,y+r*1.05+4),fill=50)
+        d.arc((x-r*.42,y+r*1.12,x+r*.42,y+r*1.8),25,155,fill=90,width=3)
+    one(140,520,372,150); one(272,522,344,214,True); one(204,532,214,232); a = np.asarray(m.filter(ImageFilter.GaussianBlur(2.6)),'f4')/255; a = a*(1+.05*(grain(h,w,5)-.5)); y, x = np.mgrid[0:h,0:w]; a *= 1-.35*(((x-w/2)/(w*.62))**2+((y-h/2)/(h*.62))**2)**1.5; c = a[...,None]**np.array([.86,1.,1.24])*np.array([246,228,196]); b = np.ones((h+60,w+60,3))*np.array([232,224,204]); b[30:-30,30:-30] = c; Image.fromarray(np.clip(b,0,255).astype('u1')).save(f'{OUT}/{name}.png'); print(name)
+photograph('ca-nha')
+# Tín's plan of the city's grid: three switches, each with the name of one of his daughter's cats.
+s = Sheet(1400,990,(232,232,222),11); r = random.Random(9)
+for k in range(1,28): s.line([(k*50,0),(k*50,990)],(170,190,200),1.6,.1)
+for k in range(1,20): s.line([(0,k*50),(1400,k*50)],(170,190,200),1.6,.1)
+s.write('LƯỚI ĐIỆN',250,90,96,INK,wax=.2)
+for k,(x,n) in enumerate(((300,'MƯỚP'),(700,'MUN'),(1100,'VÀNG'))):
+    s.line([(x-110,420),(x+110,420),(x+110,600),(x-110,600)],INK,7,1.,True); s.line([(x-50,560),(x+36,462)],INK,9,1.); s.ring(x-50,560,11,11,INK,6); s.ring(x+50,560,11,11,INK,6); s.write(n,x,665,92,RED,wax=.15); s.line([(x,420),(x,250+30*k)],INK,6,.6); s.line([(x-10,725),(x-10,860),(x+120,860)],INK,5,.8)
+    for q in (0,1,2): s.ring(x+150,810+45*q,16,16,INK,5)
+    e = [(x+80,366),(x+92,330),(x+106,350),(x+124,350),(x+138,330),(x+150,366)]; s.line(e,RED,5,.6); s.ring(x+115,384,38,32,RED,5); s.line([(x+100,380),(x+101,386)],RED,7); s.line([(x+130,380),(x+131,386)],RED,7)   # a cat's face over each
+s.line([(200,250),(1200,250),(1200,310)],INK,7,1.); s.save('luoi-dien')
+s = Sheet(620,300,(244,236,206),12); s.write('Xin lỗi mày',310,140,118,INK,wax=.12,turn=-2); s.save('xin-loi-may')
+# Hà's slate: the hours and what she measured. Chalk on black.
+s = Sheet(1000,760,(236,236,236),13); W = (24,24,24)   # drawn dark on light, and turned about at the end
+for k,(h_,v) in enumerate((('5:00','6,41'),('5:10','6,44'),('5:20','6,48'),('5:30','6,53'),('5:40','6,62'),('5:50','6,85'))): s.write(h_,190,110+k*96,86,W,wax=.62); s.write(v,470,110+k*96,86,W,wax=.62)
+s.line([(320,50),(320,700)],W,6); s.write('6:00',190,110+6*96-6,86,W,wax=.62); s.write('HÀ',800,120,110,W,wax=.62); s.a = (255-s.a)*np.array([.93,.95,.92])+np.array([12,17,17]); s.save('bang-so')
+# The register of those on the bus: seven, each ticked.
+def register(name, burnt=False):
+    s = Sheet(900,1200,(236,230,210),14)
+    for k in range(3,24): s.line([(60,k*50),(840,k*50)],(150,170,190),2,.2)
+    s.line([(150,120),(150,1160)],(190,90,90),3,.3); s.write('ĐIỂM DANH',450,85,96,INK,wax=.15)
+    for k,n in enumerate(('Thảo','Hòa','Liên','Bình','Tâm','Sửu','Nga')): s.write(str(k+1),105,222+k*122,84,INK,wax=.15); s.write(n,200,222+k*122,96,INK,wax=.15,mid=False); tick(s,690,216+k*122,70,RED,11)
+    if burnt:
+        n = Image.fromarray((np.random.default_rng(4).random((14,11))*255).astype('u1')).resize((900,1200),Image.BICUBIC); q = np.asarray(n,'f4')/255; y, x = np.mgrid[0:1200,0:900]; e = np.minimum(np.minimum(x,900-x),np.minimum(y,1200-y))/150.; k = np.clip((e+q*.8-.20)/.30,0,1)[...,None]; s.a = s.a*k+np.array([22,17,14])*(1-k)
+    s.save(name)
+register('diem-danh'); register('diem-danh-chay',True)
+# By the telephone in the studio: who rang at six, day by day; the last one has no tick.
+s = Sheet(800,1040,(240,234,216),15); s.write('SÁU GIỜ SÁNG',400,90,92,INK,wax=.15)
+for k,n in enumerate(('Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy','Chủ nhật')):
+    y = 220+k*112; s.write(n,70,y,82,INK,wax=.15,mid=False); s.line([(60,y+52),(740,y+52)],(150,170,190),3,.3)
+    if k < 6: s.write('Lâm',480,y,86,INK,wax=.15); tick(s,670,y,64,RED,10)
+s.save('sau-gio')
+s = Sheet(1000,520,(236,230,212),16); s.write('ĐÓN NGƯỜI',500,165,190,(30,30,34),wax=.12); s.write('CÒN Ở LẠI',500,365,190,(30,30,34),wax=.12); s.save('don-nguoi')
+for k in range(1,13): s = Sheet(420,130,(230,222,200),20+k); s.write(f'THÁNG {k}',210,62,86,INK,wax=.12); s.save(f'thang-{k}')

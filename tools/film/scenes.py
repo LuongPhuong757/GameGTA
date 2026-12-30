@@ -66,7 +66,14 @@ def pinned(name, img, where, size, turn=0., curl=.004, pin=None):
 def framed(w, h, where, img, wood, turn=0.):
     x, y, z = where
     for a,b in (((w,.022,.025),(0,0,-h/2)),((w,.022,.025),(0,0,h/2-.025)),((.025,.022,h),(-w/2+.0125,0,-h/2)),((.025,.022,h),(w/2-.0125,0,-h/2))): slab(a,(x+b[0],y,z+b[2]),wood,.004)
-    n = Net('picture'); n.tell(color=img,rough=.12,coat=.5); slab((w-.04,.006,h-.04),(x,y+.004,z-h/2+.02),n.m)
+    n = Net('picture'); t = n.add('TexImage',image=img); n.tell(color=t.outputs[0],rough=.12,coat=.5); u, v = w/2-.02, h/2-.02; mesh('photograph',[(x-u,y,z-v),(x+u,y,z-v),(x+u,y,z+v),(x-u,y,z+v)],[(0,1,2),(0,2,3)],uv=[(0,0),(1,0),(1,1),(0,1)],mat=n.m)
+
+def turned(make, where, turn):
+    """What `make` puts about the origin, turned as one and set down elsewhere."""
+    had = set(bpy.data.objects); make(); e = link(bpy.data.objects.new('turned',None))
+    for o in set(bpy.data.objects)-had-{e}:
+        if not o.parent: o.parent = e
+    e.location = where; e.rotation_euler = (0,0,math.radians(turn)); return e
 
 # ---- a meal --------------------------------------------------------------------------
 def china(name='china', tint=(.74,.74,.70,1), band=(.05,.10,.30,1)):
@@ -176,7 +183,7 @@ def chairs():
     thing('painted_wooden_chair_02',(-1.42,-.34,0),-112,tall=.90); thing('painted_wooden_chair_02',(-.72,.78,0),-8,tall=.90); c = thing('painted_wooden_chair_02',(1.60,.80,.15),0,tall=.66); c.rotation_mode = 'ZYX'; c.rotation_euler = (0,math.radians(90),math.radians(120)); c.location = (1.62,.66,.168)
     thing('rubber_duck_toy',(1.50,.22,.0),225,tall=.10); shoes((1.02,1.50,0),160,.150,stuff('felt','knitted_fleece',.10,(.36,.05,.04,1),bump=.002,keep=.1,rough=.9),hard('sole',(.05,.04,.035,1),.7),.26,(.12,70))
     # On the wall: what the child has drawn, and a calendar.
-    tape = hard('sticky',(.62,.56,.40,1),.35,.2); pinned('ba',said('ve-ba-nguoi'),(-.22,2.090,1.30),(.60,.43),-1.5,.004,tape); thing('wall_clock',(-1.04,2.075,1.25),0,tall=.27); thing('potted_plant_02',(2.22,1.66,0),20,tall=.95); bulb((T[0],T[1],1.72),0.); thing('hanging_picture_frame_02',(2.50,.95,1.03),-90,tall=.40); pot((T[0]+.50,T[1]+.24,top),turn=25)
+    tape = hard('sticky',(.62,.56,.40,1),.35,.2); pinned('ba',said('ve-ba-nguoi'),(-.22,2.090,1.30),(.60,.43),-1.5,.004,tape); thing('wall_clock',(-1.04,2.075,1.25),0,tall=.27); thing('potted_plant_02',(2.22,1.66,0),20,tall=.95); bulb((T[0],T[1],1.72),0.); turned(lambda: framed(.30,.40,(0,0,0),said('ca-nha'),stuff('frame','wood_table_worn',.8,(.30,.20,.11,1),keep=.3)),(2.505,.95,1.05),-90); pot((T[0]+.50,T[1]+.24,top),turn=25)
     dusty((-2.8,-1.9,.01),(2.5,9.,2.7),.0048)
     # Night: the street's blue through the door, a little of it back from the walls.
     sky('qwantani_night_puresky',bright=.02,tint=(.7,.85,1.2)); lamp((1.2,3.9,2.7),150,1.6,(.42,.60,1.),to=(.3,.4,.2),spread=120); lamp((5.5,9,5.2),260,.5,(1.,.60,.28),to=(2,12,0)); lamp((-2.2,-2.2,2.3),26,2.0,(.40,.56,.95),to=(-.3,.6,.7)); lamp((1.9,-1.6,2.2),11.0,1.5,(.45,.60,.95),to=(-.2,.6,1.2))
@@ -217,7 +224,7 @@ def supper():
     # What is kept for him, in its leaf, with a word on it.
     leafy('leaf',.27,.20,(.175,-.30,top),12,1.,3); leafy('leaf under',.30,.15,(.185,-.285,top-.001),-24,.35,5); g = grains((.175,-.30,top+.010),.047,.062,3600,seed=31); g.scale = (1.15,1.,1.); bpy.data.objects['mound.003' if 'mound.003' in bpy.data.objects else 'mound'].scale = (1.15,1.,1.)
     s = hard('straw',(.42,.30,.12,1),.7); tube('string',[(.27,-.40,top+.004),(.31,-.42,top+.004),(.36,-.40,top+.004),(.34,-.37,top+.006),(.29,-.385,top+.004),(.33,-.43,top+.004)],.0016,s)
-    n = paper('note',said('phan-anh-cat'),(-.055,-.385,top+.024),(.170,.083),7,.004,tilt=(math.radians(34),0))
+    n = paper('note',said('phan-anh-cat'),(-.085,-.300,top+.024),(.170,.083),7,.004,tilt=(math.radians(34),0))
     tape = hard('sticky',(.62,.56,.40,1),.35,.2); pinned('bon',said('ve-bon-nguoi'),(.20,1.040,1.055),(.40,.29),1.5,.004,tape)
     sky('qwantani_night_puresky',bright=.01); lamp((-1.4,-1.6,2.2),5.,1.6,(.45,.56,.9),to=(0,.1,.8)); lamp((1.3,-1.3,1.7),6.5,1.2,(1.,.66,.36),to=(0,0,.85))
     flame(base,45.); lamp(base+Vector((0,0,.02)),11.,.018,(1.,.60,.26),kind='POINT'); lamp((.05,-.75,1.75),5.5,.7,(1.,.66,.34),to=(.15,-.25,.75))
@@ -274,6 +281,7 @@ def door():
     return dict(second=second,look=dict(ev=1.05,bloom=.16,vignette=.40,sat=1.05))
 
 if __name__ == '__main__':
+    sys.modules['scenes'] = sys.modules['__main__']; import places   # those of the later chapters
     a = sys.argv[sys.argv.index('--')+1:]; name, out, lights = a[:3]; share = float(a[3]) if len(a) > 3 else 1.; samples = int(a[4]) if len(a) > 4 else 96; os.makedirs(out,exist_ok=True); t = time.time(); s = begin(); s.render.use_motion_blur = False; s.cycles.max_bounces = 8; s.cycles.transmission_bounces = 8; s.cycles.adaptive_threshold = .01; told = SCENES[name](); print('BUILT',name,'%.1f s'%(time.time()-t),flush=True); json.dump(told['look'],open(f'{out}/{name}.json','w'))
     if lights == 'both': told['second']()
     else: shoot(os.path.abspath(f'{out}/{name}-base.exr'),samples=samples,share=share)

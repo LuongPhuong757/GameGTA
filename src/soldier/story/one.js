@@ -97,7 +97,7 @@ export const one = {
       ['Vy','Chúng gọi thêm người, nhiều tên giữ xe hơn. Thay lốp xong là chúng chạy, nhanh lên!']]},
     {kind:'use',save:true,when:{first:'truck'},goal:'Lấy giấy tờ trong thùng',place:'truck',time:4,within:4,facts:{proof:'+1',family:'lost'},lines:[
       ['Cắt','Thùng rỗng. Phiếu ghi: "Đặt quanh trạm đo, đợi lệnh". Khí độc là chúng tự dựng lên.']]},
-    {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... xe đã chở họ đi rồi.'],...UT]},
+    {kind:'talk',when:{first:'truck'},lines:[['Vy','Đó là bằng chứng đầu tiên. Còn ba người kia... tôi đang gọi, chưa ai trả lời.'],...UT]},
 
     {kind:'fight',save:true,goal:'Hạ toán trưởng, cả toán sẽ rối loạn',gift:{kind:'grenade',id:'ring'},force:{waves:1,size:5,shooters:2,skill:.75,roles:['captain','rush']},lines:[
       ['Vy','Lại một toán nữa! Tên mũ xanh dương là toán trưởng. Hạ hắn trước thì bọn còn lại hoảng loạn.']]},

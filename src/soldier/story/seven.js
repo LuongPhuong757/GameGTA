@@ -57,7 +57,7 @@ const again = (k, khoi) => ({kind:'go',save:true,roll:['cross',k],when:{khoi},li
     ['Khôi','Tôi đang ngồi trong một thứ rất to, Cắt. Ngay giữa đại lộ. Lại đây chào nhau.'],
     ['Cắt','Xe tăng! Đừng lao thẳng vào nó. '+CROSS[k]]],
   // Somebody's own car, by the kerb there (traces.js): his men had their orders.
-  at:[[.93,['Cắt','Đèn xe còn sáng. Ghế sau xếp năm cái chăn.',{khoi:'free'}]]]})
+  at:[[.93,['Cắt','Xe của bác tài đây. ...Năm cái chăn, chưa ai kịp đắp.',{khoi:'free'}]]]})
 
 // The tank, in its lane or on the plaza; led by the colonel, or alone.
 const LANE = [['Cắt','Tia đỏ là nó đang ngắm. Hai giây: nấp sau tường đất, hoặc chạy ra khỏi vòng.'],['Cắt','Ba quả tên lửa. Bắn xong là đổi chỗ nấp.']]

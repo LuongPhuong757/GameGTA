@@ -5,17 +5,19 @@
 //
 // Every choice had two sides, and whichever was left cost somebody something.
 // How heavily that weighs hangs on the choice and on what came after; only
-// what weighs EARNS has a picture of its own, or someone who asks. All else is
-// on the wall and nowhere else, and what ten.js has told already as well.
+// what weighs EARNS has someone who asks. Most were shown at the end of the
+// chapter they were made in (coda.js) and are not shown again; of two of them,
+// SHOWN, the picture comes back once more. All else is on the wall and nowhere
+// else, and what ten.js has told already as well.
 import {met} from './director.js'
 import {HA,LAM} from './saga.js'
 
-// So much, and no more than so many pictures.
-export const EARNS = 7, PICTURES = 3
+// So much; and the pictures there are.
+export const EARNS = 7, SHOWN = ['car','shelf'], PICTURES = SHOWN.length
 // Seconds: the way in and out, a picture, the black round them, one who asks
 // and the silence after, a hand more, the walk by how full the wall is, and
 // the least of it all.
-export const TIMES = {edge:2,picture:6,black:2.5,asks:9,hand:3,walk:{bare:26,half:34,full:43},least:35}
+export const TIMES = {edge:2,picture:3,black:1.6,asks:9,hand:3,walk:{bare:26,half:34,full:43},least:35}
 // Who is there and what hangs there of people one has never met, by the
 // ending: how many stand there, how many pictures, how many of them are taken
 // down by now, and whether others than those he brought are there at all.
@@ -90,9 +92,9 @@ export function wall(f) {
 export function passage(f) {
   const night = NIGHT[f.end] ?? NIGHT.silence, all = costs(f).filter(c => c.weight >= EARNS)
   const heavy = (a, b) => b.weight-a.weight
-  // Of two as heavy the later is asked for and the earlier is shown.
+  // Of two as heavy the later is asked for.
   const ask = all.filter(c => c.asks).sort((a,b) => heavy(a,b) || b.chapter-a.chapter)[0] ?? null
-  const pictures = all.filter(c => c !== ask && !c.only).sort((a,b) => heavy(a,b) || a.chapter-b.chapter).slice(0,PICTURES).sort((a,b) => a.chapter-b.chapter).map(c => c.id)
+  const pictures = all.filter(c => c !== ask && SHOWN.includes(c.id)).sort((a,b) => heavy(a,b) || a.chapter-b.chapter).slice(0,PICTURES).sort((a,b) => a.chapter-b.chapter).map(c => c.id)
   const on = wall(f), home = id => on.some(p => p.id === id && !p.up)
   const strangers = {n:night.strangers,up:night.strangers-night.home}
   const n = on.reduce((s,p) => s+p.n,strangers.n), bare = 1-on.reduce((s,p) => s+p.up,strangers.up)/n

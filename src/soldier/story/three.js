@@ -43,7 +43,7 @@ const GONE = ['Vy','Tôi vừa nghe chúng gọi một tốp tuần ở lối v�
 const LAUGHS = [[.2,['Vy','Tôi vừa bắt được sóng của chúng. Có đứa đang cười.']],[.25,['Giọng cười','Ai còn bánh mì không? Bẻ đôi, tôi lấy nửa nhỏ thôi!']],[.3,['Vy','...Cắt? Anh còn đó không?']],[.35,['Cắt','Còn. Đi tiếp.']]]
 // Where they set out, if the lorry of chapter 1 got away: what it carried, on
 // the pavement by the eating house at the corner, and the door beside it (traces.js).
-const DRUMS = [[.04,['Cắt','Trước tiệm ăn góc phố: thùng của Hoàn Cầu. Rỗng cả.',{family:'saved'}]],[.08,['Cắt','Cửa nhà bên cạnh dán kín. ...Dán từ bên trong.',{family:'saved'}]]]
+const DRUMS = [[.04,['Cắt','Thùng của Hoàn Cầu, trước tiệm ăn góc phố. Tôi mở ra xem: rỗng.',{family:'saved'}]],[.08,['Cắt','Cửa dán kín từ bên trong. ...Nhà của hai ông bà.',{family:'saved'}]]]
 export const TRACES = [{kind:'drums',x:69.6,z:-1853.4,yaw:-1.2,when:{family:'saved'}},{kind:'sealed',x:73.35,z:-1847.4,yaw:-Math.PI/2,when:{family:'saved'}}]
 // The bang is heard by all of them.
 const HEARD = {goal:'Hạ toán lính chạy tới chỗ nổ',force:{waves:1,shooters:2,skill:.82,roles:['rush']},lines:[['Vy','Cả bến nghe thấy rồi! Một toán đang chạy tới, nấp sau thùng hàng mà đánh!']]}
