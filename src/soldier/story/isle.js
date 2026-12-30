@@ -70,6 +70,11 @@ export const GATE = inHouse(HOUSES[0],0,15), CELL = inHouse(HOUSES[0],-10.6,-5.6
 // The one of them who holds the door for the rest: where he sits with them, and
 // beside that door, on the side of the measuring station; and where the others run to.
 export const MAN = [CAPTIVES[0]+1.3,CAPTIVES[1]+.5,CAPTIVES[2]], DOORWAY = inHouse(HOUSES[0],-17.4,4.2), BEACH = isle(3,28)
+// The flood sirens, each on its post with a crank: on the beach by the landing,
+// to the west past the measuring station, and behind the prison. All three are
+// heard from the prison; RUNOFF is where who believes them runs to: the jetty.
+export const SIRENS = [['coi-1',38,28,-20.82],['coi-2',-48,30,-20.7],['coi-3',9,-42,-20.85]].map(([id,u,v,y]) => ({id,on:isle(u,v,y)}))
+export const RUNOFF = [isle(17,33,-20.94),isle(23,33,-21)]
 // Before the front door of either guardhouse, where their guards stand.
 export const PORCH = {w:inHouse(HOUSES[1],-6.4,12.6),e:inHouse(HOUSES[2],6.4,12.6)}
 export const HELD = {w:inHouse(HOUSES[1],7.4,-5.6),e:inHouse(HOUSES[2],-7.4,-5.6)}

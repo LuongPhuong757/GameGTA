@@ -158,6 +158,27 @@ export const sounds = {
   },
   idle(bell, out, near = 1, side = 0) { const to = beside(bell,out,side), level = .16*near*near; tone(bell,to,{type:'sawtooth',from:38,to:36,length:.8,level:level*.4}); burst(bell,to,{from:130,to:90,length:.8,level,attack:.15}) },
   horn(bell, out, near = 1, side = 0) { const to = beside(bell,out,side); for (const f of [311,392]) tone(bell,to,{type:'sawtooth',from:f,to:f*.985,length:.7+.3*Math.random(),level:.03+.06*near,attack:.03}) },
+  // A flood siren cranked by hand: up it goes, and slowly down again.
+  siren(bell, out, near = 1, side = 0) {
+    const at = bell.currentTime, gain = bell.createGain(), filter = bell.createBiquadFilter()
+    filter.frequency.setValueAtTime(700+900*near,at)
+    gain.gain.setValueAtTime(.0001,at)
+    gain.gain.exponentialRampToValueAtTime(.018+.06*near,at+1)
+    gain.gain.setValueAtTime(.018+.06*near,at+3.4)
+    gain.gain.exponentialRampToValueAtTime(.0001,at+6)
+    filter.connect(gain).connect(beside(bell,out,side))
+    for (const f of [1,1.007]) {
+      const voice = bell.createOscillator()
+      voice.type = 'sawtooth'
+      voice.frequency.setValueAtTime(150*f,at)
+      voice.frequency.exponentialRampToValueAtTime(440*f,at+2.4)
+      voice.frequency.setValueAtTime(440*f,at+3.4)
+      voice.frequency.exponentialRampToValueAtTime(210*f,at+6)
+      voice.connect(filter)
+      voice.start(at)
+      voice.stop(at+6.05)
+    }
+  },
   lock(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:880,length:.07,level:.035+.05*near}) },
   locked(bell, out, near = 1, side = 0) { tone(bell,beside(bell,out,side),{type:'square',from:1480,length:.06,level:.045+.06*near}) },
   clang(bell, out, near = 1, side = 0) {

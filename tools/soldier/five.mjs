@@ -48,7 +48,7 @@ export const FIGHTS = {
   boxes:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.kind === 'boss' && b.phase === 2,at:[78,-19,-1958],wait:6},
   barge:{chapter:3,rolls:{},facts:{},find:b => b.kind === 'go' && b.folk === 'aboard',at:[61,-19,-1976],wait:16},
   pier:{chapter:3,rolls:{},facts:{barge:'saved'},find:b => b.officer === 'runs',at:[78,-19,-1984],wait:4},
-  prison:{chapter:5,rolls:{},facts:{},find:b => b.kind === 'break' && b.unless === 'prison-clear',at:[GATE[0],GATE[2]+.1,GATE[1]],wait:16},
+  prison:{chapter:5,rolls:{},facts:{},find:b => b.kind === 'wipe',at:[GATE[0],GATE[2]+.1,GATE[1]],wait:16},
   gate:{chapter:4,rolls:{out:1},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 1,at:[-509,-19.1,-1052],wait:34},
   hill:{chapter:4,rolls:{out:0},facts:{brother:'bound',kyoto:'loud',below:8},find:b => b.kind === 'clear' && b.top === 0,at:[-416,4.9,-944],wait:34},
   lane:{chapter:6,rolls:{},facts:{brother:'dead'},find:b => b.kind === 'boss' && b.phase === 1,at:[4109.5,-19,-262],wait:8},

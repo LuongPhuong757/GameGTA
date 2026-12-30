@@ -133,7 +133,7 @@ test('the key lies where its bearer fell though his body is another man’s in t
 
 test('with the key and one door open the nearest is still the way in, and is said to be shut if it is', () => {
   const w = world(five,{me:[HOUSES[0].x,HOUSES[0].z]})
-  w.at(five.beats.findIndex(b => b.kind === 'use' && b.place === 'captives')); w.step()
+  w.at(five.beats.findIndex(b => b.kind === 'go' && b.place === 'captives')); w.step()
   const l = w.lock('prison'), beat = w.story.beat, [near,other] = l.doors
   w.now.broken[other.id] = 1; w.now.broken['prison-open'] = 1
   w.go(...ahead(near,6),near.y); w.step()

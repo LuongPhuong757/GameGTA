@@ -38,8 +38,9 @@ export function grazes(from, to, p) {
    on their own ground (isle.js); `held(now)`: where those are who must not be
    hit, [{x, y, z}]; `rush(id)`: whether one there comes at him with a shotgun;
    `left(now, house)`: whether they have gone from there. Otherwise they are in
-   it whatever the story is at. */
-export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, left = () => false, skill = .92}) {
+   it whatever the story is at. `flees(now, house)`: the places [x, z] they all
+   run to, their rifles down, if they have been given a fright, else null. */
+export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, motor}, {houses, held = () => [], rush = () => false, left = () => false, flees = () => null, skill = .92}) {
   const rooms = houses.flatMap(h => h.rooms.map(box => {
     const [id,a,b,c,d] = box, mid = out(h,(a+c)/2,(b+d)/2)
     const room = {id,box,house:h,at:mid,n:0,down:new Set(),awake:false,seen:0,clock:0,next:0,on:false}
@@ -110,6 +111,17 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
     r.seen = men.some(m => m.seen && m.away < SEES) ? r.seen+dt : 0
     if (r.seen > (alert ? FAST : SLOW)) wake(r)
   }
+  // Out of there and away, one behind the other; they fight no one, and are gone
+  // once nobody looks.
+  function run(r, ends) {
+    r.awake = r.home.chase = false
+    for (const m of here(r)) {
+      const p = m.march.position, [x,z] = ends[m.post%ends.length], off = Math.hypot(x-p.x,z-p.z)
+      if (!m.led) Object.assign(m,{led:true,calm:true,hurry:true,trot:true,aim:false,halt:false,turn:null,gaze:null,way:null,wait:.5*m.post+Math.random()})
+      if (off < 6 && !plain(r.house,p)) foes.dismiss(m)
+      else if (off > 3 && !m.way && !(m.wait > 0)) { m.way = m.prey?.ground?.route(p.x,p.z,x,z,9000) ?? null; if (!m.way) { m.wait = 1; if (!plain(r.house,p)) foes.dismiss(m) } }
+    }
+  }
   function done(r) {
     now.broken[r.id] = 1
     const more = rooms.filter(o => o.house === r.house && !now.broken[o.id]).length
@@ -156,6 +168,8 @@ export function createQuarters({ctx, foes, crew, battle, say, marks, wrecks, mot
       shots = all; bangs = wrecks?.bangs
       let busy = 0
       for (const r of [...rooms].sort((a,b) => crew.off(a.at.x,a.at.z)-crew.off(b.at.x,b.at.z))) {
+        const ends = flees(state,r.house)
+        if (ends) { r.on = false; run(r,ends); continue }
         // Too far off to matter, or gone from there: but no one sees them go.
         const is = !state.broken[r.id] && !left(state,r.house), men = here(r)
         if (men.length && !men.some(m => m.seen) && (far(r.house) > OFF || !is && !men.some(m => plain(r.house,m.march.position)))) stop(r)

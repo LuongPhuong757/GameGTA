@@ -1,5 +1,7 @@
 // Chapter 5, "Đảo San Hô": over the river to the coral island, a landing the
-// dice choose, and then room by room: the prison, two bombs in two places
+// dice choose, and the prison, which is not stormed but emptied: three flood
+// sirens, and those in it, who remember the night of the flood, run (whoever
+// would rather go from room to room may, `prison-clear`). Then two bombs in two places
 // under one clock (`twin`, director.js), and the time to get one of the two
 // engineers out, not both. Which guardhouse has whom, and the way off the
 // island, are the dice's too. Where Hà is held in the castle (`held`, saga.js)
@@ -7,7 +9,7 @@
 // those held in the prison is the man who kept the measurements: if the bombs go up
 // he dies at the door he holds open for the others. See one.js and director.js for how a chapter is
 // written; isle.js for the ground, quarters.js for the rooms.
-import {ADRIFT,BOATMAN,BOATS,BREAKS,BEACH,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,MAN,PIER,PORCH,PRISON_ROOMS,RUNS,SEA,START,STATION,WATCH,WEST,WORKS} from './isle.js'
+import {ADRIFT,BOATMAN,BOATS,BREAKS,BEACH,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,MAN,PIER,PORCH,PRISON_ROOMS,RUNOFF,RUNS,SEA,SIRENS,START,STATION,WATCH,WEST,WORKS} from './isle.js'
 import {Vector3} from 'three'
 import {HA,LAM} from './saga.js'
 import {createQuarters} from './quarters.js'
@@ -31,7 +33,9 @@ const TIN = {id:'power',when:{},name:'kỹ sư điện',says:'Kỹ sư điện',
 const VOICE = [['Vy',{brother:['friend','bound',null]}],['Cắt',{brother:'dead'}]]
 const OF_THEM = VOICE.flatMap(([who,when]) => [
   [.12,[who,'Hà mà thấy ai làm tròn một số lẻ là cãi đến cùng. Lần nào cũng đúng.',{...when,...LAM}]],
-  [.12,[who,'Cô kỹ sư sóng từng trèo lên nóc đài giữa bão, buộc lại mỗi một sợi dây.',{...when,...HA}]]])
+  [.12,[who,'Cô kỹ sư sóng từng trèo lên nóc đài giữa bão, buộc lại mỗi một sợi dây.',{...when,...HA}]],
+  // Why they matter now.
+  [.32,[who,'Có sổ mà không còn ai từng đo, chúng sẽ bảo sổ là ta tự viết.',when]]])
 // Someone on the enemy's wave, whom he knows by how he speaks.
 const DEEP = [[.5,['Giọng trầm','Gió đông, ba mét. Biển lặng. Chưa thấy ai.']],[.52,['Vy','Sóng của chúng đấy. Anh quen giọng này à?',VOICE[0][1]]],[.54,['Cắt','...Lo lái thuyền đã.',VOICE[0][1]]],[.54,['Cắt','...Đọc gió bằng miệng.',VOICE[1][1]]]]
 const WHO = [HAS,NGUYET,TIN], here = (p, facts) => met(p.when,facts)
@@ -74,6 +78,9 @@ const HEARD = {goal:'Đánh lui toán chạy lên từ bờ',force:{waves:1,size
   ['Vy','Chúng nghe tiếng súng rồi, một toán đang chạy lên từ bờ! Hạ chúng đã rồi hãy vào nhà giam!']]}
 const TRACED = {goal:'Giữ ca nô, hạ toán đuổi theo',force:{waves:1,size:4,shooters:2,skill:.9,roles:['rush','bomber']},lines:[
   ['Cắt','Toán trong trại bám tới nơi rồi. Hạ chúng, không thì chúng bắn thủng ca nô.']]}
+// The sirens are heard by all: most run, a few come to see whose hand it was.
+const DOUBT = {goal:'Hạ tốp đi tìm người quay còi',force:{waves:1,size:4,shooters:2,skill:.86,roles:['captain','rush']},lines:[
+  ['Vy','Chúng vứt cả dân mà chạy ra cầu tàu kìa! Còn một tốp không tin, đang đi tìm anh.']]}
 // Off the island: through those who shut the way to the shore, and then to a
 // boat hidden behind the bar, which they have found; or, with the same clock
 // running, to the jetty.
@@ -89,7 +96,7 @@ const flight = (k, loose) => k === 0 ? {kind:'clear',save:true,roll:['off',0],wh
 
 export const five = {
   title:'Đảo San Hô', number:5, left:'Còn 35 giờ', next:'Chương 6: Đường lên núi', post:'b', held:true, start:START, boats:BOATS, knows:['grenade','rocket'],
-  works:WORKS, traces:[{kind:'boat',...ADRIFT,when:{arms:'loose'}}], breaks:BREAKS, scene:env => isleScene(env),
+  works:WORKS, traces:[{kind:'boat',...ADRIFT,when:{arms:'loose'}},...SIRENS.map(({on:[x,z,y]}) => ({kind:'siren',x,z,y,yaw:HEAD.yaw}))], breaks:BREAKS, scene:env => isleScene(env),
   // The prison and both guardhouses are shut, and manned from the landing on
   // (locks.js, quarters.js).
   locks:[{id:'prison',house:HOUSES[0],look:'iron',key:'gate',step:'gate',team:{place:'gate',on:GATE,captors:4,shields:1},rooms:PRISON_ROOMS,places:['captives'],hint:'Toán trưởng trước cửa chính giữ chìa'},either('w'),either('e')],
@@ -108,7 +115,7 @@ export const five = {
       ['Em trai Vy','Có một tí. Anh Cắt, em cho tốp thứ hai nghỉ rồi, trên bờ còn một tốp thôi.']]},
     // Why she still speaks to the man who shot him: once, and in plain words.
     {kind:'talk',when:{brother:'dead'},lines:[
-      ['Cắt','Hôm nay cô không hát.'],[null,'',null,{for:3}],['Vy','Tôi chỉ đường là vì những người trên đảo, không vì anh. Hai tốp canh trên bờ. Hết.']]},
+      ['Cắt','Hôm nay cô không hát.'],[null,'',null,{for:3}],['Vy','Vì mấy người trên đảo thôi. Hai tốp canh trên bờ. Hết.']]},
     {kind:'talk',when:{brother:'bound'},lines:[
       ['Vy','Tôi gọi Út ba lần, lần nào nó cũng tắt máy. Hai tốp canh trên bờ, tự anh lo.']]},
     // The six of chapter 3: gone, there is no one on the river to say who comes.
@@ -120,10 +127,17 @@ export const five = {
       ['Ông cụ lái đò','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
     // The hours of the watch lay in the ledger: whole, half burnt, or never found.
     ...HOURS.map(([book,patrol,...lines]) => ({kind:'clear',save:true,watch:true,captors:4,shields:1,patrol,when:{book},goal:'Mở đường vào nhà giam, hạ toán gác cửa',wake:HEARD,place:'gate',on:GATE,gift:{kind:'grenade',id:'isle-'+(book ?? 'none')},lines:[...lines]})),
-    {kind:'break',save:true,unless:'prison-clear',what:PRISON_ROOMS,part:'Còn phòng',goal:'Vào nhà giam cứu người, dọn từng phòng',gift:{kind:'flash',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
-      ['Vy','Sáu phòng, thông nhau. Trong thùng có lựu đạn choáng: ném vào phòng trước, rồi mới vào.'],
-      ['Vy','Phòng góc tây có dân bị nhốt, đừng bắn trúng họ. Và canh sau lưng, toán ngoài bãi tới đấy!']]},
-    {kind:'use',save:true,goal:'Cởi trói cho dân đảo',place:'captives',on:CAPTIVES,time:3,within:3.4,lines:[
+    {kind:'wipe',save:true,quiet:'prison-clear',goal:'Quay ba còi báo lụt, lùa lính khỏi nhà giam',place:'coi',on:SIRENS[0].on,of:'còi',spots:SIRENS,time:7,sets:'sirens',wake:DOUBT,gift:{kind:'smoke',id:'isle-r'},force:{waves:1,size:4,shooters:2,skill:.86,roles:['rush','medic']},lines:[
+      ['Vy','Khoan xông vào! Chúng nghe súng rồi, đang dí súng vào dân mà chờ anh.'],
+      ['Vy','Quanh đảo có ba còi báo lụt, quay tay. Lính nào qua đêm lụt cũng sợ tiếng đó.'],
+      ['Vy','Chúng đuổi cả thành phố bằng báo động giả. Giờ đến lượt chúng nghe.']],
+      last:['Cắt','Cái cuối. Chạy đi, nước lên đấy.']},
+    {kind:'go',save:true,goal:'Vào nhà giam gặp dân đảo',place:'captives',on:CAPTIVES,within:3.4,lines:[
+      ['Vy','Trong đó hết lính rồi. Dân ở phòng góc phía tây.']]},
+    {kind:'talk',loud:'sirens',lines:[
+      ['Bác ghi sổ','Biển lặng mà còi hú. Tôi ghi rồi: báo động giả.'],
+      ['Cắt','Ghi thêm: lần này chúng chạy.']]},
+    {kind:'talk',lines:[
       ['Người đánh cá','Bom! Chúng đặt hai quả: một ngay phòng này, một ngoài trạm đo!'],
       ['Người đánh cá','Hai kỹ sư thì chúng nhốt riêng, mỗi người một nhà ở hai đầu đảo.'],
       ['Bác ghi sổ','Tôi ghi số đo ở đây mười một năm, chưa sót một giờ nào.'],
@@ -191,9 +205,12 @@ for (const f of [five.friend,...five.friends]) {
   if (['captives','man'].includes(f.place)) Object.assign(f,{hide:beats.map((b,k) => k).filter(k => k <= freed || beats[k].force),gone:loosed+1})
   else if (f.place !== 'boatman') f.hide = bound
   // Till they are cut loose, a round at them is paid for (houses.js).
-  if (f.place !== 'boatman') f.bound = f.place === 'man' ? freed : beats.findLastIndex(b => b.kind === 'use' && b.place === f.place)
+  if (f.place !== 'boatman') f.bound = ['captives','man'].includes(f.place) ? freed : beats.findLastIndex(b => b.kind === 'use' && b.place === f.place)
 }
 
+// How long from one wail of a siren to the next, and how far off it is still
+// loud.
+const WAIL = 5.6, CARRY = 60
 // Seconds from the word that a bomb goes up till it does, and a little more
 // for whoever is still beside it.
 const FUSE = 5, GRACE = 4
@@ -204,16 +221,35 @@ const FAR = 60
 /* The watch on the beach, one landing's alone; the rooms; who is where, for
    those who are to be seen there; and what follows on a bomb not done. */
 export function isleScene(env) {
-  const {crew,battle,wrecks,foes,say,motor,drive} = env
+  const {crew,battle,wrecks,foes,say,motor,drive,far = () => {}} = env
   const watch = createStealth(env,{teams:WATCH,spares:null})
-  const rooms = createQuarters(env,{houses:HOUSES,held,left:(now,h) => h.id !== 'prison' && !still(h.id)(now),rush:id => ['r6','r3','w2','e2'].includes(id)})
+  const rooms = createQuarters(env,{houses:HOUSES,held,left:(now,h) => h.id !== 'prison' && !still(h.id)(now),flees:(now,h) => h.id === 'prison' && now.broken.fright ? RUNOFF : null,rush:id => ['r6','r3','w2','e2'].includes(id)})
   battle.guards = {get engaged() { return watch.engaged || rooms.engaged }}
   let fuse = -1, look = 0
+  const wail = SIRENS.map(() => 0)
   const spot = ([x,z,y]) => ({x,y,z})
   // Bound and in the way of a stray round: the captives, then the engineers.
   function held(now) {
     const {captives,man} = now.places
     return [now.at <= freed && captives,now.at <= freed && man,...WHO.map(p => now.at <= loosed && now.places[p.place])].filter(Boolean)
+  }
+  // Each siren from the first hand on it till the squad is in the prison. Once
+  // all three are heard its doors fly open, and whoever is in there runs.
+  function sirens(dt, now) {
+    if (now.at > freed) return
+    for (const [k,{id,on:[x,z,y]}] of SIRENS.entries()) {
+      if (!now.broken[id] && !now.hands?.[id] || (wail[k] -= dt) > 0) continue
+      wail[k] = WAIL+.35*k
+      far('siren',a.set(x,y+1.5,z),Math.hypot(x-motor.position.x,z-motor.position.z)*95/(CARRY+95))
+    }
+  }
+  function fright(now) {
+    if (now.at < freed-1 || now.at > freed) { if (now.broken.fright && !now.broken['prison-clear']) for (const id of [...PRISON_ROOMS,'prison-clear']) now.broken[id] = 1; return }
+    if (now.broken.fright || now.broken['prison-clear'] || !SIRENS.every(s => now.broken[s.id])) return
+    now.broken.fright = now.broken['prison-open'] = now.broken['prison-key'] = 1
+    for (const k of HOUSES[0].ways.keys()) now.broken['prison-'+k] ??= 2
+    battle.news = {head:'Lính bỏ nhà giam chạy!',line:'Cửa mở toang, dân còn ở trong',time:4}
+    battle.told?.({news:{...battle.news},cue:'rest'}); say('rest')
   }
   // Nobody of the squad has a point of the island in sight.
   const a = new Vector3(), c = new Vector3()
@@ -272,6 +308,8 @@ export function isleScene(env) {
       roster(now)
       people(now)
       folk(dt,now)
+      fright(now)
+      sirens(dt,now)
       watch.step(dt,now,story)
       rooms.step(dt,now,story)
       story.toward = rooms.toward(now,story.beat) ?? null
@@ -279,5 +317,5 @@ export function isleScene(env) {
     },
     reset(now) { watch.reset(now); rooms.reset(now); fuse = -1 },
     pack:() => watch.pack(),
-    watch(dt, told, now, story) { watch.watch(dt,told); story.toward = rooms.toward(now,story.beat) ?? null }}
+    watch(dt, told, now, story) { watch.watch(dt,told); sirens(dt,now); story.toward = rooms.toward(now,story.beat) ?? null }}
 }
