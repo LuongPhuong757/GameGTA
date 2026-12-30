@@ -11,18 +11,18 @@ VOICE, UNDER, BEDS = -16., 12., 5.   # voices in LUFS; music at least so far bel
 SOONER, FALL, STAYS, RISE = .10, .20, .25, .8   # music is down this long before a word, goes down and comes back in these
 WHOLE, MOST, TOP = -16., 1., -1.5    # the film in LUFS, but never raised more than MOST dB; its true peak
 
-# file: out/voice/<file>.mp3; `meanwhile`: an older one that stands in until it is made; `slot`: as long as it may be. how: near (he who tells), booth, room, phone, horns (loudspeakers of a city), dark. `alone`: where it goes in a cut without its shot.
+# file: out/voice/<file>.flac, .wav or .mp3; `meanwhile`: an older one that stands in until it is made; `slot`: as long as it may be, the tool says when it is longer. how: near (he who tells), booth, room, phone, horns (loudspeakers of a city), dark. `alone`: where it goes in a cut without its shot.
 VOICES = [
     dict(at='1+1.2',file='01-san',how='near',text='Chim Cắt là tên tổ chúng tôi. Một ông thầy, mấy đứa học trò.'),
     dict(at='3+.7',file='02-san',how='near',text='Việc của tổ là đưa người ta về nhà.'),
     dict(at='5+1.2',file='03-tang',how='near',text='Thầy mất rồi. Bài học thì còn.'),
-    dict(at='7+.55',file='07-chao',how='booth',slot=2.5,text='(lời chào sáu giờ của Vy, nhiều nhất 2,5 giây)'),
+    dict(at='7+.55',file='07-chao',how='booth',slot=2.5,text='Sáu giờ sáng. Đây là Vy, chào cả thành phố.'),
     # Her name is said here for the first time: it comes after the cut to him, and from 8+.6 to 8+2.4 nothing strikes and no music is heard.
     dict(at='8-1.2',file='06b-lam',meanwhile='06-thu',slot=2.8,how='phone',then=('8+0','room'),text='Số đo hôm nay đây… Ăn sáng chưa, Vy?'),
-    dict(at='10+.45',file='07-thu',how='booth',alone=('8+1.5','phone'),text='Chưa. Để tôi đọc tin xong đã.'),
-    dict(at='11+.75',file='08-tin',how='booth',text='Đây là bản tin khẩn. Khí độc đã lan ra toàn thành phố.'),
-    dict(at='12a+2.1',file='09-tin',how='horns',text='Tám triệu người phải rời đi trước khi trời tối.'),
-    dict(at='12b+1.7',file='10-vang',how='horns',text='Đừng mang theo đồ nặng. Đừng quay lại.'),
+    dict(at='10+.35',file='07-thu',how='booth',slot=1.75,alone=('8+2.1','phone'),text='Chưa. Để tôi đọc tin xong đã.'),
+    dict(at='11+.5',file='08-tin',how='booth',slot=3.35,text='Đây là bản tin khẩn. Khí độc đã lan ra toàn thành phố.'),
+    dict(at='12a+2.1',file='09-tin',how='horns',slot=2.7,text='Tám triệu người phải rời đi trước khi trời tối.'),
+    dict(at='12b+1.7',file='10-vang',how='horns',slot=2.5,text='Đừng mang theo đồ nặng. Đừng quay lại.'),
     dict(at='12c+1.6',file='11-cong',how='horns',lufs=-17.,text='Sau bảy mươi hai giờ không còn ai ở lại, thành phố sẽ được giao cho Tập đoàn Hoàn Cầu trông giữ.'),
     dict(at='14$-2.0',file='12-cua',how='near',alone=('15a-1.2','near'),text='Họ thuê tôi đi sau cùng. Gõ từng cánh cửa, xem còn ai không.'),
     dict(at='16a+.9',file='13-don',how='near',text='Rồi tới lượt chiếc xe đón tôi.'),

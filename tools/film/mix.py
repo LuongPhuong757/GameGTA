@@ -6,7 +6,7 @@ usage: PYTHON tools/film/mix.py opening [--shots 1,7,8] [--seconds 13=5] [--shee
   --seconds  try another length for a shot without writing it down
   --sheet    only print the sheet, in seconds of the film
   --still    make no sound files, only measure
-Out: ca-phim.wav, ca-phim.m4a, and by themselves nhac.wav, loi.wav, tieng.wav (their sum is the film before the last limiter).
+Out: ca-phim.wav, ca-phim.mp3 (AAC is not heard in the editor's player), and by themselves nhac.wav, loi.wav, tieng.wav (their sum is the film before the last limiter).
 PYTHON has numpy and scipy; ffmpeg reads and writes. One core, under a minute."""
 import sys, re, argparse, importlib, subprocess
 from pathlib import Path
@@ -95,12 +95,13 @@ class Mix:
             for d,g,x in ((0,1.,0.),(.093,.34,-.8),(.171,.26,.85),(.287,.14,-.4)): i = frames(d); p[i:i+len(b)] += np.outer(cut(b,0,3600-6500*d),[g*(1-max(0,x)),g*(1+min(0,x))])
             return with_room(p,'town',.30)
         return two(cut(a,75))
+    def voice(self, name): return next((q for q in (Path(self.a.voices)/(name+e) for e in ('.flac','.wav','.mp3')) if q.exists()),None)
     def speak(self, c, bus):
-        s, how = self.span(c), c.get('how','near'); path = Path(self.a.voices)/(c['file']+'.mp3'); old = not path.exists() and 'meanwhile' in c; path = Path(self.a.voices)/(c['meanwhile']+'.mp3') if old else path
+        s, how = self.span(c), c.get('how','near'); path = self.voice(c['file']); old = not path and 'meanwhile' in c; path = self.voice(c['meanwhile']) if old else path
         if not s and 'alone' in c and self.reel.here(c['alone'][0]): s, how = (self.reel.at(c['alone'][0]),None), c['alone'][1]
         if not s: return
         at = s[0]
-        if not path.exists(): self.told.append((at,at+c.get('slot',2.),'loi','THIẾU GIỌNG: '+c['text'],0,0,c)); return
+        if not path: self.told.append((at,at+c.get('slot',2.),'loi','THIẾU GIỌNG: '+c['text'],0,0,c)); return
         a = one(load(path)); k = np.flatnonzero(np.abs(a) > np.abs(a).max()*.03); a = fade(a[max(0,k[0]-480):k[-1]+2400],.004,.03); dry = len(a); want = c.get('lufs',self.sheet.VOICE); level = lambda b: b*gain(want-loudness(b[:dry]))
         b = level(self.through(a,how))
         if 'then' in c and self.reel.here(c['then'][0]) and 'alone' not in c:  # on the cut to him we are in the room with him
@@ -155,6 +156,9 @@ def measure(m, say, noise, music, film):
     for a,b,c in m.words:
         rest = noise+music; q = lambda x: 10*np.log10((cut(x[frames(a):frames(b)],1000,4000)**2).mean()+1e-12)
         out.append('  %s  lời %.1f  nhạc %+.1f  tiếng %+.1f  | 1-4 kHz %+.1f   "%s"'%(stamp(a),ph(a,b,say),ph(a,b,music)-ph(a,b,say),ph(a,b,noise)-ph(a,b,say),q(rest)-q(say),c['text'][:44]))
+    row = sorted(m.words,key=lambda q: q[0]); over = ['%s dài %.2f s, chỗ chỉ có %.2f'%(c['file'],b-a,c['slot']) for a,b,c in row if 'slot' in c and b-a > c['slot']]
+    over += ['%s còn đang nói khi %s bắt đầu (%.2f s)'%(p[2]['file'],q[2]['file'],p[1]-q[0]) for p,q in zip(row,row[1:]) if p[1] > q[0]]
+    out.append('lời, giây: '+'  '.join('%s %.2f%s'%(c['file'],b-a,'/%.2f'%c['slot'] if 'slot' in c else '') for a,b,c in row)); out.append('lời quá dài: '+('; '.join(over) or 'không'))
     out.append('chỗ nhạc đổi: mạnh lên bao nhiêu trong 0,3 s quanh chỗ hình đổi, và lệch bao nhiêu')
     for piece,on,what in m.found:
         i = frames(on)
@@ -185,5 +189,5 @@ def main():
     if a.still: return
     o = Path(a.out); o.mkdir(parents=True,exist_ok=True)
     for name,x in (('nhac',music),('loi',say),('tieng',noise)): dsp.save(o/(name+'.wav'),x*up)
-    dsp.save(o/'ca-phim.wav',film); dsp.save(o/'ca-phim.m4a',film,['-c:a','aac','-b:a','256k']); print('->',o)
+    dsp.save(o/'ca-phim.wav',film); dsp.save(o/'ca-phim.mp3',film,['-c:a','libmp3lame','-b:a','320k']); print('->',o)
 if __name__ == '__main__': main()
