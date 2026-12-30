@@ -12,14 +12,14 @@ import {WARN} from '../src/soldier/hunt.js'
 import {lengths} from '../tools/soldier/lengths.mjs'
 
 // A fight without a city, against one who fells every man the moment he comes.
-function slaughter(force, players = 1, slow = 0, out = () => false) {
+function slaughter(force, players = 1, slow = 0) {
   const men = [], sides = [], most = {n:0}, position = new Vector3()
   let turn = 0, spot = null, t = 0
   const up = () => men.filter(m => !m.dead).length
   const foes = {men,clear() { men.length = 0 },strayed:() => 0,get hunters() { return up() },gate:() => { const a = turn++*.7; return spot = {x:60*Math.cos(a),z:60*Math.sin(a)} },
     enlist(at) { const m = {on:true,dead:false,since:t,bearing:0,range:10,floor:0,march:{position:new Vector3(at.x,0,at.z)}}; men.push(m); sides.push([t,at.x,at.z]); return m },step() {}}
   const ground = {ready:true,reset() {},step() {},settle:(x,z) => [Math.floor(x),Math.floor(z)],open:() => false,height:() => 0}
-  const crew = {list:Array.from({length:players},(_,k) => ({position,get out() { return k === 1 && out(t) }})),up() { return this.list },off:(x,z) => Math.hypot(x,z),nearest() { return this.list[0] }}
+  const crew = {list:Array.from({length:players},(_,k) => ({position,out:k === 1})),up() { return this.list },off:(x,z) => Math.hypot(x,z),nearest() { return this.list[0] }}
   const battle = createBattle({ctx:{camera:{}},motor:{position},lens:{kick() {}},foes,ground,kits:{list:[],add() {},clear() {},step:() => false},player:{down:false},crew,say() {},story:true})
   battle.call(force)
   for (; t < 900 && battle.state !== 'calm'; t += .05) {
@@ -46,21 +46,16 @@ test('however good he is, a fight lasts its two minutes, and one that is older e
   assert.equal(slaughter({waves:1,team:4,shooters:2,skill:1}).men,4)
 })
 
-test('who fights well is done after a minute: the teams the chapter calls for, and no more to fill the time', () => {
+test('a plain fight is over after a minute, one of them past help or not: the teams the chapter calls for, and no more to fill the time', () => {
   for (const players of [1,3,5]) for (const seed of [1,2,3]) {
-    const f = slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:LEAST,well:SOON},players)
+    const f = slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:SOON},players)
     assert.ok(f.time >= SOON-WARN-1 && f.time < SOON+2*WARN,`${f.time.toFixed(0)} s`)
     // Never more at once than without it.
     assert.ok(f.most <= slaughter({waves:1,team:players > 1 ? 8 : 4,shooters:2,skill:1,seed,least:LEAST},players).most)
   }
   // Three waves of the chapter's own all come, however well he does.
-  const three = slaughter({waves:3,team:4,shooters:2,skill:1,seed:1,least:LEAST,well:0})
+  const three = slaughter({waves:3,team:4,shooters:2,skill:1,seed:1,least:SOON},1,30)
   assert.deepEqual([three.men,three.battle.extra],[12,0])
-  // With one of them past help it goes on as long as ever; once he is back, not.
-  const force = {waves:1,team:8,shooters:2,skill:1,seed:2,least:LEAST,well:SOON}
-  assert.ok(slaughter(force,3,0,t => t > 20).time >= LEAST-WARN-1)
-  const back = slaughter(force,3,0,t => t > 20 && t < 65).time
-  assert.ok(back >= 60 && back < 65+3*WARN,back.toFixed(0))
 })
 
 test('those who come besides are the same for the same fight', () => {
@@ -152,40 +147,40 @@ test('told that there is nothing left to come for, no team sets out any more', (
 
 test('beats under one clock are one task: how long the first took counts for the next', () => {
   const s = stage([{kind:'go',save:true,limit:200,place:'a',at0:50,goal:'a'},{kind:'fight',save:true,timed:true,goal:'b',force:{waves:1,shooters:1,skill:1}},{kind:'fight',goal:'c',force:{waves:1,shooters:1,skill:1}}])
-  s.run(60)
+  s.run(20)
   s.squad[0].x = 50
   s.run(1)
-  assert.ok(Math.abs(s.calls[0].least-(LEAST-60)) < 1)
+  assert.ok(Math.abs(s.calls[0].least-(SOON-20)) < 1)
   assert.equal(s.d.now.save.at,0,'no start of its own')
   s.state.fighting = false
   s.run(1)
-  assert.equal(s.calls[1].least,LEAST)
+  assert.equal(s.calls[1].least,SOON)
 })
 
 test('nobody sets out so late that the time could not be kept; and a beat may ask for less, or none', () => {
-  const s = stage([{kind:'fight',limit:100,goal:'a',force:{waves:1,shooters:1,skill:1}}])
+  const s = stage([{kind:'fight',limit:72,goal:'a',force:{waves:1,shooters:1,skill:1}}])
   s.run(1)
-  assert.equal(s.calls[0].least,125-ROOM)
+  assert.equal(s.calls[0].least,90-ROOM)
   const force = {waves:1,shooters:1,skill:1}
-  assert.deepEqual([{kind:'fight',force},{kind:'fight',force,least:0},{kind:'go',force},{kind:'go',force,least:60},{kind:'break',force},{kind:'solve',force}].map(b => leastOf(b)),[LEAST,0,0,60,LEAST,40])
+  assert.deepEqual([{kind:'fight',force},{kind:'fight',force,least:0},{kind:'go',force},{kind:'go',force,least:60},{kind:'break',force},{kind:'solve',force}].map(b => leastOf(b)),[SOON,0,0,60,LEAST,40])
 })
 
 test('the sooner end is for a plain fight alone, and what went before under one clock counts', () => {
   const force = {waves:1,shooters:1,skill:1}, s = stage([{kind:'fight',goal:'a',force},{kind:'break',what:'p',goal:'b',force},{kind:'fight',goal:'c',force,least:90},{kind:'clear',place:'a',goal:'d',wake:{goal:'e',force}},
     {kind:'go',place:'far',at0:50,goal:'f'},{kind:'fight',timed:true,goal:'g',force}]), {d,state,calls} = s
   s.run(1)
-  assert.deepEqual([calls[0].least,calls[0].well].map(Math.round),[LEAST,SOON])
+  assert.equal(Math.round(calls[0].least),SOON)
   state.fighting = false; s.run(.2)
-  assert.deepEqual([calls[1].least,calls[1].well],[LEAST,undefined])
+  assert.equal(calls[1].least,LEAST)
   d.now.broken.p = 1; state.fighting = false; s.run(.2)
-  assert.deepEqual([calls[2].least,calls[2].well],[90,undefined])
+  assert.equal(calls[2].least,90)
   state.fighting = false; state.clear = true; s.run(.3)
   assert.equal(d.beat.goal,'e')
-  assert.equal(calls[3].well,undefined)
+  assert.ok(calls[3].least > LEAST-5,'those who come to win it back keep the old rule')
   state.fighting = false; s.run(20)
   s.squad[0].x = 50; s.run(.2)
   assert.equal(d.beat.goal,'g')
-  assert.ok(Math.abs(calls[4].well-(SOON-20)) < 1.5 && Math.abs(calls[4].least-(LEAST-20)) < 1.5,JSON.stringify(calls[4]))
+  assert.ok(Math.abs(calls[4].least-(SOON-20)) < 1.5,JSON.stringify(calls[4]))
   assert.deepEqual([{kind:'fight'},{kind:'fight',least:0},{kind:'hold'},{kind:'solve'}].map(plain),[true,false,false,false])
 })
 

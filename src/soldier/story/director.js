@@ -63,10 +63,10 @@
 //
 // No task is over in a moment (LEAST): a fight lasts so many seconds however
 // quickly its men fall, by further teams that come while it is younger
-// (../battle.js), and ends once it is older and the last of them is down. For
-// a squad that does well a plain fight is over sooner (SOON, `plain`): the
-// teams the chapter itself calls for all come, those that are to fill the time
-// do not.
+// (../battle.js), and ends once it is older and the last of them is down. A
+// plain fight need last only half as long (SOON, `plain`): the teams the
+// chapter itself calls for all come, but after that nobody more to fill the
+// time, whoever of the squad may be past help just then.
 // `least`: another number of seconds, 0 for none; in a beat of another kind it
 // is how long the men of its `force` keep coming, on a flight for instance.
 // Never so many that the `limit` could not be kept (ROOM). For a thing to be
@@ -143,16 +143,16 @@ export const met = (want, facts) => Object.entries(want ?? {}).every(([k,v]) => 
 // Of some lines those that are said, as things stand.
 export const spoken = (lines, facts) => (lines ?? []).filter(l => met(l[2],facts)).map(([who,text,,how]) => how ? [who,text,how] : [who,text])
 
-// The least a task takes, in seconds; the least a plain fight takes a squad
-// that does well (nobody past help, all who came put down); how long before the time is up the last
-// men set out at the latest; and how near the least it is let be.
+// The least a task takes, in seconds; the least a plain fight takes; how
+// long before the time is up the last men set out at the latest; and how near
+// the least it is let be.
 export const LEAST = 120, SOON = 60, ROOM = 45, NEARLY = 5
 // How long the men of a beat keep coming. A riddle goes on beside them, or,
 // for one who is alone, after them.
 // A fight that is nothing else, and asks for no other number: not one that is to
 // fill the time of a thing done too soon (`wake`).
-export const plain = b => b.kind === 'fight' && b.least === undefined
-export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (b.kind === 'fight' || b.wake || b.kind === 'break' && b.force && !b.free ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
+export const plain = b => b.kind === 'fight' && b.least === undefined && !b.wake
+export const leastOf = (b, squad = 1) => b.kind === 'solve' && b.force && squad > 1 ? LEAST-10 : b.least ?? (plain(b) ? SOON : b.kind === 'fight' || b.wake || b.kind === 'break' && b.force && !b.free ? LEAST : b.kind === 'solve' && b.force ? 40 : 0)
 
 export const NEAR = 2.6
 // Of a squad half of those on their feet have to have come where a beat of kind
@@ -240,7 +240,7 @@ export function createDirector(chapter, world, random = Math.random) {
   const beat = () => {
     const b = beats[now.at] ?? null
     if (!now.woke || !b?.wake) return b
-    if (!woken.has(b)) woken.set(b,{...b,kind:'fight',place:null,post:null,what:null,patrol:0,captors:0,sides:null,bar:null,hounds:null,quarry:null,open:null,near:null,at:null,gift:null,...b.wake})
+    if (!woken.has(b)) woken.set(b,{least:LEAST,...b,kind:'fight',place:null,post:null,what:null,patrol:0,captors:0,sides:null,bar:null,hounds:null,quarry:null,open:null,near:null,at:null,gift:null,...b.wake})
     return woken.get(b)
   }
   const place = () => now.places[beat()?.place] ?? null
@@ -315,8 +315,8 @@ export function createDirector(chapter, world, random = Math.random) {
   }
   // The men of a beat, and for how long there are more of them.
   function send(b, squad) {
-    const least = Math.min(leastOf(b,squad)-now.clock,now.limit > 0 ? now.limit-ROOM : Infinity), well = !now.woke && plain(b) ? Math.max(0,SOON-now.clock) : Infinity
-    world.fight({...forceFor(chapter.temper?.(b.force,now,b) ?? b.force,squad),seed:Math.floor(lot(now.woke ? 7 : 3)*1e9),...least > 0 && {least,...well < least && {well}}},b.post ?? null,now.beaten)
+    const least = Math.min(leastOf(b,squad)-now.clock,now.limit > 0 ? now.limit-ROOM : Infinity)
+    world.fight({...forceFor(chapter.temper?.(b.force,now,b) ?? b.force,squad),seed:Math.floor(lot(now.woke ? 7 : 3)*1e9),...least > 0 && {least}},b.post ?? null,now.beaten)
   }
   // Done too soon: they come to win it back, and this is where to begin again.
   function wake(b, squad) {

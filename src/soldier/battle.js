@@ -100,8 +100,6 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
   // `from`: the post they set out from, if any (its id). `force.least`: till it
   // has gone on for so many seconds another team comes as soon as the last is
   // all but down, a few men, from another side, with no pause between.
-  // `force.well`: the same number for a squad that does well, all of whom are
-  // on their feet or being helped to them: no more is needed to fill the time.
   // `force.early`: so many seconds more from the word that a team comes to the
   // team itself, their calls being overheard.
   function call(force, from = null, done = 0) {
@@ -115,7 +113,7 @@ export function createBattle({ctx, motor, lens, foes, ground, kits, player, say,
     battle.more = soon()
     muster(before)
   }
-  const soon = () => wave.least ? Math.max(0,(crew.list.some(c => c.out) ? wave.least : wave.well ?? wave.least)-WARN-age) : 0
+  const soon = () => wave.least ? Math.max(0,wave.least-WARN-age) : 0
   // The next of them: some three in four of the usual team, the same whenever
   // it is fought, and never more about at once than there are bodies for.
   const thin = () => battle.more > 0 && battle.part >= battle.parts && !coming && battle.left <= Math.max(1,wave.team >> 2)

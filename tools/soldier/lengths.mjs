@@ -1,6 +1,6 @@
 // How long each task of the ten chapters takes a good player who is alone, at
 // the least: for the rule that none is under two minutes, or, where it is a
-// plain fight fought well, under one (../../src/soldier/story/director.js,
+// plain fight, under one (../../src/soldier/story/director.js,
 // LEAST and SOON).
 //
 //   node tools/soldier/lengths.mjs [chapter ...] [--short]
@@ -102,7 +102,7 @@ export function lengths(number) {
       else if (!b.timed) left = Infinity
       const small = (b.kind === 'use' && work < 25 || b.kind === 'go' && !b.force && work < 12) && !b.limit, was = b.timed ? task?.clock ?? 0 : 0
       // For as long as the men of it keep coming; and then those who come to win it back.
-      const till = Math.min(plain(b) ? SOON : leastOf(b),was+left-ROOM)
+      const till = Math.min(leastOf(b),was+left-ROOM)
       let clock = was+work
       if (b.kind === 'solve' && f) clock = Math.max(clock,till+work-travel-fight)
       // A thing blown up is a task over, but for the men who are there (director.js).
