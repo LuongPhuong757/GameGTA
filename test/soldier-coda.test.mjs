@@ -71,7 +71,7 @@ test('it says of each of them what became of him', () => {
 })
 test('every picture is there, small enough, and whatever is drawn or heard of it is known', page, () => {
   for (const s of Object.values(SCENES).flat()) {
-    for (const name of picturesOf([s])) { const file = new URL(`../data/street/coda-${name}.webp`,import.meta.url); assert.ok(existsSync(file),name); assert.ok(statSync(file).size < 250e3,name) }
+    for (const name of picturesOf([s])) { const file = new URL(`../data/coda/coda-${name}.webp`,import.meta.url); assert.ok(existsSync(file),name); assert.ok(statSync(file).size < 250e3,name) }
     assert.ok(cues[s.sound],s.id)
     assert.equal(!!s.b,!!s.light,s.id)
     if (s.light) for (let t = 0; t <= 11; t += .1) { const v = closing.LIGHTS[s.light](t,11); assert.ok(v >= 0 && v <= 1,s.light+t) }
