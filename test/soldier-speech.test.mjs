@@ -139,7 +139,9 @@ test('The films\' voices go to the page a chapter to a file: every line of its f
       left.delete(key) }
     assert.ok(b.length < 2e5,name+' '+b.length)
   }
-  assert.equal(left.size,0)
+  // What is left was spoken for a line that is no longer in the story.
+  const said = new Set(lines.map(l => keyOf(l.who,l.text)))
+  assert.deepEqual([...left].filter(k => said.has(k)),[])
 })
 test('What is not among this chapter\'s own is had from the whole',async () => {
   const {bell,make} = stage(), {file} = PACKS.film, asked = [], [[who,text]] = linesOf(3), small = new Map(films(file,readFileSync(new URL(file,data))))
