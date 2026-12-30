@@ -34,9 +34,9 @@ test('one number says how many: seats, names, voices; the fifth is somebody of h
   for (const what of ['name','who','hue','head']) assert.equal(new Set(all.map(l => l[what])).size,5,what)
   for (const l of all) for (const slot of Object.keys(WEARS)) assert.ok(WEARS[slot][l[slot]] !== undefined,slot+' '+l[slot])
   assert.equal(new Set(settle([1,2,3,4,5].map(id => ({id,colour:2}))).values()).size,5,'all ask for one colour')
-  const html = card({code:'ABCD',me:all[0],others:all.slice(1),lead:true,bases:['http://x/'],link:'x'})
+  const html = card({code:'ABCD',me:all[0],others:all.slice(1),lead:true,where:{urls:['http://x/']},link:'x'})
   for (const l of all) assert.ok(html.includes(l.name))
-  assert.match(card({code:null,me:all[0],others:[],bases:[]}),/2 đến 5 người/)
+  assert.match(card({code:null,me:all[0],others:[],where:{urls:[]}}),/2 đến 5 người/)
   assert.equal(seats('sedan',[1.9,1.4,4.6]).length,5)
 })
 

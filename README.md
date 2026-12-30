@@ -85,7 +85,7 @@ npm ci
 npm run dev     # build rồi mở server
 ```
 
-Mở <http://127.0.0.1:4173/>. Chơi cùng wifi: `npm run build` rồi `npm run lan` (cổng 4180).
+Mở <http://127.0.0.1:4173/>. Chơi cùng wifi: `npm run build` rồi `npm run lan` (cổng 4180). Chơi với bạn ở xa: `npm run online` (cần `brew install cloudflared` một lần); nó mở đường qua Cloudflare, mất khoảng 5 phút, rồi phòng chờ tự hiện link để gửi.
 
 ## Build it yourself
 

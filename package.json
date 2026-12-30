@@ -15,6 +15,7 @@
     "dev": "npm run build && npm run preview --",
     "preview": "node scripts/serve.mjs",
     "lan": "node scripts/serve.mjs --lan --port 4180",
+    "online": "node scripts/online.mjs",
     "test": "npm run test:activity && vite build --mode test && node test/browser.mjs --local",
     "test:activity": "node --test \"test/*.test.mjs\"",
     "test:context": "vite build --mode test && node test/context.mjs",

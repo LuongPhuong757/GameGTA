@@ -186,10 +186,10 @@ test('name and look are kept on the machine; without a name it is the seat’s',
 
 test('the page writes a name as text', () => {
   const evil = {id:2,name:'<img src=x>&"',hue:'#1fd9c4'}, me = {id:1,name:'Én',hue:'#e8249c'}
-  const html = card({code:'ABCD',me,others:[evil],lead:true,note:'',bases:[],link:'http://x/?a=1&b=2',said:'',from:'menu'})
+  const html = card({code:'ABCD',me,others:[evil],lead:true,note:'',where:{urls:[]},link:'http://x/?a=1&b=2',said:'',from:'menu'})
   assert.ok(!html.includes('<img'),html)
   assert.ok(html.includes('&#60;img src=x&#62;&#38;&#34;'))
-  assert.match(card({code:null,me,others:[],bases:null}),/class="dress"/)
+  assert.match(card({code:null,me,others:[]}),/class="dress"/)
 })
 
 test('on the maps those near by stand beside each other, and names never run together', () => {

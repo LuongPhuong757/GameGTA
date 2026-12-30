@@ -17,6 +17,7 @@ import {voiceSection} from './voice-ui.js'
 import {inkOn} from './looks.js'
 import {MOST} from './crew.js'
 import {inviteOf} from './hall.js'
+import {createWhere} from './where.js'
 import {createMirror} from './mirror.js'
 import {TITLES,nameOf,wordsFor} from './lobby-words.js'
 import {recall,running} from '../soldier/story/saga.js'
@@ -42,7 +43,7 @@ export function createLobby(hall, {number, endless = false, root = document.body
   node.innerHTML = `<div class="squad-card"><header><div><h1 id="hall-title"> </h1><p class="what"> </p></div><button type="button" data-act="leave">Rời phòng</button></header>
     <div class="cols"><div class="room">
       <section class="tale"><ol></ol><p class="load"><u><s></s></u><span> </span></p></section>
-      <section class="invite"><p>Gửi link này cho bạn bè, hoặc đọc mã phòng <strong> </strong></p><div><input class="link" readonly aria-label="Link vào phòng"><button type="button" class="go" data-act="copy">Sao chép</button></div><p class="near" hidden>Máy chủ này chỉ mở cho riêng máy bạn. Để người khác vào được, chạy: npm run lan</p></section>
+      <section class="invite"><p>Gửi link này cho bạn bè, hoặc đọc mã phòng <strong> </strong></p><div><input class="link" readonly aria-label="Link vào phòng"><button type="button" class="go" data-act="copy">Sao chép</button></div><p class="near" hidden> </p></section>
       <section class="seats"><h2>Tổ Chim Cắt <span> </span></h2><ul>${ROW.repeat(MOST)}</ul></section>
       <section class="chapter"><label for="hall-chapter">Chương</label><select id="hall-chapter">${TITLES.map((_,k) => `<option value="${k+1}">${nameOf(k+1,reached(k+1) || k+1 === number)}</option>`).join('')}</select></section>
       <section class="from" hidden><span>Bắt đầu từ</span><div role="group" aria-label="Bắt đầu từ đâu"><button type="button" data-from="on">Chỗ đang dở</button><button type="button" data-from="anew">Đầu chương</button></div></section>
@@ -60,7 +61,7 @@ export function createLobby(hall, {number, endless = false, root = document.body
   const me = {looks:hall.looks,mirror:null}, dress = createDress(me), talk = voiceSection(hall.voice,() => Object.fromEntries(hall.here.filter(id => id !== hall.id).map(id => [id,hall.nameOf(id)])))
   get('[data-dress]').replaceWith(dress.node)
   get('[data-talk]').replaceWith(talk.node)
-  let squad = null, open = null, timer = 0, asked = false, said = '', bases = null, anew = true, typed = -1e9, shut = 0, since = 0
+  let squad = null, open = null, timer = 0, asked = false, said = '', anew = true, typed = -1e9, shut = 0, since = 0
   const lobby = {node,card,city,paint,get open() { return open },changed:null}
 
   // ---- what stands on it ----------------------------------------------------
@@ -84,7 +85,9 @@ export function createLobby(hall, {number, endless = false, root = document.body
     text(get('.invite strong'),hall.code)
     const link = get('.link'), url = address()
     if (link.value !== url) link.value = url
-    hide(get('.near'),!bases || bases.length > 0)
+    hide(get('.near'),!where.line)
+    text(get('.near'),where.line || ' ')
+    get('.near').classList.toggle('well',where.online?.state === 'open')
     seats()
     for (const b of node.querySelectorAll('[data-from]')) b.setAttribute('aria-pressed',String((b.dataset.from === 'anew') === anew))
     const w = late ? {line:hall.ready ? 'Vào trận…' : 'Tải xong là bạn vào ngay, đứng cạnh đồng đội.',button:null} : wordsFor({on:hall.on,lead,leader:hall.nameOf(hall.host),mine:hall.percent,slow:hall.slow.map(hall.nameOf),many:hall.here.length,asked,note:hall.note})
@@ -144,10 +147,8 @@ export function createLobby(hall, {number, endless = false, root = document.body
     get('.load s').style.transform = `scaleX(${hall.percent/100})`
     text(get('.load span'),hall.ready ? 'Đã tải xong' : 'Đang tải thành phố '+hall.percent+'%')
   }
-  const address = () => {
-    const own = /^(localhost|127\.)/.test(location.hostname) && bases?.[0] ? new URL(location.pathname+location.search,bases[0]).href : location.href
-    return hall.code ? inviteOf(own,hall.mode,hall.code) : ''
-  }
+  const where = createWhere({changed:() => paint()})
+  const address = () => hall.code ? inviteOf(where.base,hall.mode,hall.code) : ''
   function turn(now) {
     const was = open
     open = now
@@ -159,14 +160,10 @@ export function createLobby(hall, {number, endless = false, root = document.body
     if (now) {
       timer = setInterval(paint,400)
       since = performance.now()
-      if (!was) { anew = !squad?.under; pick.value = number; document.exitPointerLock?.(); if (bases === null) where() }
+      if (!was) { anew = !squad?.under; pick.value = number; document.exitPointerLock?.(); where.ask() }
       get('.squad-card').scrollTop = 0
     } else { dress.name(); if (node.contains(document.activeElement)) document.activeElement.blur(); queue.length = 0; mirror?.rest?.(); for (const r of rows) r.dataset.look = '' }
     lobby.changed?.(!!now)
-  }
-  async function where() {
-    try { const r = await fetch('/squad/where',{cache:'no-store'}); bases = r.ok ? (await r.json()).urls : [location.href] } catch { bases = [location.href] }
-    paint()
   }
   // The same lines, small, in play.
   function tell(lines) {
