@@ -10,7 +10,7 @@ import {createLooks,settle,WEARS} from '../src/squad/looks.js'
 import {createLink} from '../src/squad/link.js'
 import {createDelta,FRESH,WHOLE} from '../src/squad/delta.js'
 import {card} from '../src/squad/panel.js'
-import {beside} from '../src/squad/index.js'
+import {awaited,beside} from '../src/squad/index.js'
 import {verdict} from '../src/soldier/story/director.js'
 import {appoint,part} from '../src/soldier/riddle/roles.js'
 import {seats} from '../src/soldier/drive.js'
@@ -167,4 +167,14 @@ test('of the story only what has changed is told, all of it now and then, and fo
   assert.ok(whole >= 4 && whole <= 5+1/WHOLE)
   d.renew()
   for (let t = .2; t < FRESH; t += .2) assert.equal(Object.keys(d.tell(now,.2)).length,4)
+})
+
+test('the lead takes nobody away from the end while it can last, and waits for no one who is gone or done', () => {
+  const mates = [2,3,4,5].map(id => ({id,known:true,away:false})), all = new Set([2,3,4,5])
+  assert.equal(awaited(40,mates,new Set()),true)
+  assert.equal(awaited(40,mates,new Set([2,3,4])),true)
+  assert.equal(awaited(40,mates,all),false)
+  assert.equal(awaited(0,mates,new Set()),false)
+  assert.equal(awaited(40,mates.map(m => ({...m,away:true})),new Set()),false)
+  assert.equal(awaited(40,[],new Set()),false)
 })
