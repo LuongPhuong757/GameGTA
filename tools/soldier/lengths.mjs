@@ -1,6 +1,7 @@
 // How long each task of the ten chapters takes a good player who is alone, at
-// the least: for the rule that none is under two minutes (../../src/soldier/
-// story/director.js, LEAST).
+// the least: for the rule that none is under two minutes, or, where it is a
+// plain fight, under one (../../src/soldier/story/director.js,
+// LEAST and SOON).
 //
 //   node tools/soldier/lengths.mjs [chapter ...] [--short]
 //
@@ -10,11 +11,11 @@
 // together with what goes on under its clock (`timed`) and with the small acts
 // after it (to cut someone loose: a few seconds). It is an estimate from the
 // plain data, by the figures below; what the fights really take is for play.mjs
-// and for whoever plays. `--short`: only what is under two minutes. In the
+// and for whoever plays. `--short`: only what is under that. In the
 // table: `work` what there is to do, `task` how long it lasts with the men who
 // come as long as it is younger, `limit` what one player has for it.
 import {parseArgs} from 'node:util'
-import {ALONE,LEAST,NEARLY,ROOM,leastOf,met,seeded} from '../../src/soldier/story/director.js'
+import {ALONE,LEAST,NEARLY,ROOM,SOON,leastOf,met,plain,seeded} from '../../src/soldier/story/director.js'
 import {TEAM,LULL,hardyOf} from '../../src/soldier/growth.js'
 import {WARN} from '../../src/soldier/hunt.js'
 import {chapterOf} from '../../src/soldier/story/chapters.js'
@@ -109,7 +110,8 @@ export function lengths(number) {
       if (b.wake && clock < leastOf(b)-NEARLY) clock = Math.max(clock+WARN+COME+team(number,b.wake.force.size ?? TEAM,b.wake.force.shields),Math.min(b.wake.least ?? LEAST,was+left-ROOM))
       left -= clock-was
       if (!task && small) { left = Infinity; continue }
-      if (!task || !(small || b.timed)) { close(); task = {k,b,work:0,task:0,parts:0,tight:Infinity} }
+      if (!task || !(small || b.timed)) { close(); task = {k,b,work:0,task:0,parts:0,tight:Infinity,least:LEAST} }
+      if (plain(b)) task.least = SOON
       task.work += work; task.task += clock-was; task.parts++; task.clock = b.timed ? clock : clock-was
       if (b.limit) task.limit ??= [b.limit].flat().map(s => Math.round(s*(b.alone ?? ALONE[b.kind] ?? ALONE.other))).join('-')
       if (left < Infinity) task.tight = Math.min(task.tight,left)
@@ -127,7 +129,7 @@ if (import.meta.main) {
   for (const n of positionals.length ? positionals.map(Number) : [1,2,3,4,5,6,7,8,9,10]) {
     console.log('\nChapter '+n+' · '+chapterOf(n).title)
     for (const r of lengths(n)) {
-      const {b} = r, short = r.task < LEAST*.95, note = [b.when && Object.entries(b.when).map(([k,v]) => k+'='+[v].flat().map(x => x ?? '-').join('|')).join(' '),b.roll?.join(':')].filter(Boolean).join(' ')
+      const {b} = r, short = r.task < r.least*.95, note = [b.when && Object.entries(b.when).map(([k,v]) => k+'='+[v].flat().map(x => x ?? '-').join('|')).join(' '),b.roll?.join(':')].filter(Boolean).join(' ')
       all++
       if (short) low++
       if (values.short && !short) continue
@@ -135,5 +137,5 @@ if (import.meta.main) {
       console.log([short ? '<' : ' ',String(r.k).padStart(3),b.kind.padEnd(6),(b.goal ?? '').slice(0,44).padEnd(44),men.padEnd(5),'work '+String(Math.round(r.work)).padStart(3),'task '+String(Math.round(r.task)).padStart(3),(r.limit ? 'limit '+r.limit : '').padEnd(14),r.parts > 1 ? r.parts+' parts' : '       ',note].join('  '))
     }
   }
-  console.log('\n'+low+' of '+all+' tasks under '+LEAST+' s')
+  console.log('\n'+low+' of '+all+' tasks under '+LEAST+' s, or '+SOON+' for a plain fight')
 }

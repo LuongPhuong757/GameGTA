@@ -235,7 +235,7 @@ export function createRoutes(ctx, own = chosen) {
       return
     }
     trail ??= marks()
-    panel ??= hud(ground,north,ctx.low)
+    panel ??= hud(ground,north,ctx.low,!!ctx.deserted)
     trail.draw(camera,run)
     ctx.goal?.draw(run.t,run.motor?.position,false)
     // A player's start orb, in gold, from outside it (courses/start.js),

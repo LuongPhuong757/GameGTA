@@ -3,7 +3,7 @@
 // aims and falls as the soldier does. Fetched when first chosen, once for all.
 // The vest and the helmet are still the soldier's: of him nothing else is drawn.
 import * as T from 'three'
-import {streetFile} from '../render/kit.js'
+import {packed} from '../render/kit.js'
 import {readCast,sheet} from './asset.js'
 import {soldierDepth,soldierPaint} from './paint.js'
 
@@ -14,7 +14,7 @@ const had = new Map()
 // `sheets`: whose sheets he has, if not his own.
 export function castKit(id, sheets = id) {
   if (!had.has(id)) {
-    const all = (async () => Promise.all([fetch(streetFile('cast-'+id+'.bin')).then(r => { if (!r.ok) throw Error('cast-'+id); return r.arrayBuffer() }),sheet('cast-'+sheets+'.webp'),sheet('cast-'+sheets+'-n.webp')]))()
+    const all = (async () => Promise.all([packed('cast-'+id+'.bin'),sheet('cast-'+sheets+'.webp'),sheet('cast-'+sheets+'-n.webp')]))()
       .then(([buffer,colour,detail]) => ({body:readCast(buffer),colour,detail}))
     // Not to be had now: asked for again the next time.
     all.catch(() => had.delete(id))

@@ -1,6 +1,7 @@
 // The island's workers: count of them, of which start begin at once (grow()
 // starts the rest), and the queue of jobs they take, the most pressing
 // (lowest priority) first. make: a new worker (tests hand in their own).
+import {WAITS} from '../again.js'
 import {city,classic} from './city.js'
 export function pool(count,start = count,make = () => new Worker(new URL('./worker.js',import.meta.url),{type:'module',name:classic ? 'classic' : city})) {
   const workers = [], queue = [], waiting = new Map()
@@ -35,7 +36,10 @@ export function pool(count,start = count,make = () => new Worker(new URL('./work
   // page asks for the same message (run()) and takes them over.
   const early = new Map()
   let serial = 0
-  function add() {
+  // `k`: the place of one whose script did not come (a line that failed, not a
+  // fault in it: such an event says nothing), started again after a while.
+  let lame = 0
+  function add(k = workers.length) {
     const worker = make()
     worker.busy = null
     worker.onmessage = ({data}) => {
@@ -67,12 +71,19 @@ export function pool(count,start = count,make = () => new Worker(new URL('./work
     worker.onerror = event => {
       event.preventDefault?.()
       const job = worker.busy
+      if (!worker.ready && event.message === undefined && workers[k] === worker && lame < WAITS.length*3) {
+        if (job) { waiting.delete(job.message.id); if (job.gate) settle(job); queue.push(job) }
+        worker.busy = {message:{}}
+        worker.onmessage = worker.onerror = null
+        setTimeout(() => { if (workers[k] === worker) { worker.terminate?.(); add(k); deal() } },WAITS[Math.min(WAITS.length-1,Math.floor(lame++/3))])
+        return
+      }
       if (job) { waiting.delete(job.message.id); job.reject(new Error(event.message || 'island worker failed')) }
       worker.busy = null
       if (job?.gate) settle(job)
       deal()
     }
-    workers.push(worker)
+    workers[k] = worker
   }
   for (let k = 0; k < start; k++) add()
   function deal() {

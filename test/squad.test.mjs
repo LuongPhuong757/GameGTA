@@ -6,9 +6,9 @@ import {Vector3} from 'three'
 import {createRooms,pack,unpack,codeOf,tidy,GRACE,RATE,ROOM} from '../src/squad/room.js'
 import {createCrew} from '../src/squad/crew.js'
 import {createClock,createTrack,LATE,LATEST} from '../src/squad/track.js'
-import {addressOf,modeOf} from '../src/squad/index.js'
+import {addressOf,lee,modeOf} from '../src/squad/index.js'
 import {addresses,where} from '../scripts/squad.mjs'
-import {createBattle,BLEED} from '../src/soldier/battle.js'
+import {createBattle,awayFor,BLEED,SPARE} from '../src/soldier/battle.js'
 import {verdict} from '../src/soldier/story/director.js'
 
 const page = () => { const got = []; return {got,shut:null,send(b) { got.push(unpack(b)) },close(code,why) { this.shut = why },last() { return got.at(-1) }} }
@@ -146,6 +146,46 @@ test('one who is down can be helped up for half a minute, and is out of it after
   run(8)
   assert.equal(back,1)
   assert.ok(!player.down && !battle.out)
+})
+
+test('not helped, he comes back by himself in the midst of any fight, the later the oftener', () => {
+  const {battle,player,mate,run,fall} = pair()
+  let back = 0
+  battle.back = () => { back++; assert.ok(!player.down,'on his feet as he is put there') }
+  // The fight goes on all the while; so it does in a house, and with who duels them.
+  battle.duel = battle.indoors = true
+  for (const [n,after] of [45,60,75,90,90].entries()) {
+    assert.equal(awayFor(n+1),after)
+    fall()
+    run(BLEED+.5)
+    assert.ok(battle.out && Math.abs(battle.due-(after-BLEED-.5)) < .3,'he is told how long: '+battle.due)
+    run(after-BLEED-2)
+    assert.ok(player.down && back === n)
+    run(2.5)
+    assert.ok(!player.down && !battle.out && back === n+1 && battle.state === 'fight')
+    assert.equal(battle.health,SPARE)
+  }
+  // The next task begins with a clean sheet (soldier/index.js).
+  battle.falls = 0
+  fall()
+  run(46)
+  assert.ok(!player.down)
+  // With nobody up to come back to he waits, and it is not his time that saves them.
+  fall()
+  run(BLEED+5)
+  mate.away = true
+  run(1)
+  assert.equal(battle.state,'lost')
+  run(60)
+  assert.ok(player.down)
+})
+
+test('he is put by the other where nobody sees him, with nothing between the two', () => {
+  const wall = 1.5, motor = {feet:{below:(x,y,z) => ({y:0}),clear:() => true},geo:{cast:(a,b) => { const d = a.distanceTo(b); return a.x < wall && b.x > wall ? 0 : d }}}
+  const at = lee(motor,[0,0,0],2,p => p.z > 1)
+  assert.ok(at && at[2] > 1 && at[0] < wall && Math.hypot(at[0],at[2]) < 5)
+  assert.equal(lee(motor,[0,0,0],2,() => false),null)
+  assert.equal(lee({...motor,feet:{...motor.feet,clear:() => false}},[0,0,0],2,() => true),null)
 })
 
 test('only when all are down is the fight lost', () => {

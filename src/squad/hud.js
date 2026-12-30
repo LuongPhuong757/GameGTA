@@ -40,8 +40,8 @@ export function createSquadHud(squad, battle, motor, camera) {
       if (!m) return
       dyed(row,m)
       text(row.querySelector('b'),m.name)
-      fill(row.querySelector('u'),m.down ? m.bleed/30 : m.share)
-      text(row.querySelector('span'),m.out ? 'đã gục' : m.down ? 'cần cứu' : m.away ? 'tạm vắng' : '')
+      fill(row.querySelector('u'),m.out ? 0 : m.down ? m.bleed/30 : m.share)
+      text(row.querySelector('span'),m.out ? 'trở lại: '+m.bleed+' giây' : m.down ? 'cần cứu' : m.away ? 'tạm vắng' : '')
       row.classList.toggle('down',m.down)
     })
     const taken = []
@@ -76,9 +76,9 @@ export function createSquadHud(squad, battle, motor, camera) {
     if (down) {
       const by = mates.find(m => m.help === squad.id)
       text(fallen.children[0],by ? by.name+' đang cứu bạn' : battle.out ? 'Bạn đã gục' : 'Bạn bị bắn gục')
-      text(fallen.children[1],by ? ' ' : battle.out ? 'Bạn trở lại khi trận này xong' : 'Đồng đội còn '+Math.ceil(battle.bleed)+' giây để cứu bạn')
-      fill(fallen.querySelector('u'),by ? by.aid : battle.bleed/30)
-      fallen.classList.toggle('saved',!!by)
+      text(fallen.children[1],by ? ' ' : battle.out ? 'Bạn trở lại cạnh đồng đội sau '+Math.max(1,Math.ceil(battle.due))+' giây' : 'Đồng đội còn '+Math.ceil(battle.bleed)+' giây để cứu bạn')
+      fill(fallen.querySelector('u'),by ? by.aid : battle.out ? 1-battle.due/battle.long : battle.bleed/30)
+      fallen.classList.toggle('saved',!!by || battle.out)
     }
     hide(get('.note'),!squad.note)
     if (squad.note) text(get('.note'),squad.note)

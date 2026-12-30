@@ -4,6 +4,7 @@
 // sixteen kinds: old stained plaster, pavement tiles, cracked asphalt and
 // corrugated iron. Made by tools/street/surfaces.mjs from Poly Haven (CC0).
 import {streetFile} from './kit.js'
+import {again} from '../again.js'
 
 export const PLANE = 512, ACROSS = 8
 // layer: its place in the weave. size: metres across. even: tools/street.
@@ -46,7 +47,7 @@ export function lay(plates,width,grey,across) {
 // old browser) the painted plates stay.
 export async function photographs(map) {
   try {
-    const answer = await fetch(streetFile('surfaces.webp'))
+    const answer = await again(streetFile('surfaces.webp'))
     if (!answer.ok) return false
     const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none'})
     const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(image.width,image.height) :

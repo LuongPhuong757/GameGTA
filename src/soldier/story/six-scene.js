@@ -1,16 +1,14 @@
 // What chapter 6 has besides its fights: the marksmen who have to be beaten
 // one by one (snipers.js; a beat's `duel` {at, men, after}), Vạc in the village
-// (vac.js, rival.js), what is laid on
-// the way (traps.js), Khôi on his balcony, and the shot that Lâm, or Hà, steps
+// (vac.js, rival.js), Khôi on his balcony, and the shot that Lâm, or Hà, steps
 // into; who fires it, and who comes by boat for the one that is hurt: court.js.
 import * as T from 'three'
 import {createKhoi} from './khoi.js'
 import {createGlints,createSnipers} from './snipers.js'
-import {createTraps} from './traps.js'
 import {createRival} from './rival.js'
 import {vacSpec} from './vac.js'
 import {createCourt,muzzle} from './court.js'
-import {BALCONY,BRIDGE,OVER,PASS,TRAPS,VAC,VILLAGE,WALLS,YARD,castle} from './castle.js'
+import {BALCONY,BRIDGE,OVER,PASS,VAC,VILLAGE,WALLS,YARD,castle} from './castle.js'
 
 const PERCHES = {village:VILLAGE,bridge:BRIDGE,north:WALLS.north,south:WALLS.south}
 // How many there are for so many players: one more for every two besides.
@@ -21,13 +19,8 @@ export function scene(env) {
   const khoi = createKhoi(ctx,kit,BALCONY), eye = new T.Vector3(), way = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let beat = -1, now = null
   const snipers = createSnipers({foes,crew,say,tell:line => now?.queue.push(['Vy',line])}), glint = createGlints(ctx,foes)
-  // Behind him what he has come through is no longer minded.
-  let gates = {}
-  const traps = createTraps(ctx,{zones:TRAPS,crew,marks,wrecks,battle,say,on:zone => zone.name === 'main' ? now.run.rolls.way === 1 && now.at <= gates.court : zone.name === 'bridge' ? now.at <= gates.gate : now.at <= gates.shore})
   const count = n => n ? 'Còn '+n+' tên bắn tỉa' : ''
   function enter(b, story) {
-    const {beats} = story.chapter, last = f => beats.findLastIndex(f)
-    gates = {shore:last(b => b.place === 'shore'),gate:last(b => b.place === 'gate'),court:last(b => b.place === 'court')}
     if (!foes.following) {
       const d = b?.duel
       now.note = ''
@@ -65,14 +58,13 @@ export function scene(env) {
     say('distant',.9,0)
     say('hurt')
   }
-  return {khoi,snipers,traps,boss:vac.boss,rival:vac,
+  return {khoi,snipers,boss:vac.boss,rival:vac,
     step(dt, state, story) {
       now = state
       if (!foes.following) { court.step(dt,now,story); vac.show(dt) }
       court.row(dt,now)
       if (now.at !== beat) { beat = now.at; enter(story.beat,story) }
       if (!foes.following) snipers.step(dt)
-      traps.step(dt,now,!foes.following)
       glint(dt)
       // He does not wait to be shot at.
       if (khoi.state === 'here' && arms.kick > .8) {
@@ -90,7 +82,6 @@ export function scene(env) {
       now = state ?? now
       snipers.reset()
       snipers.end()
-      traps.reset()
       khoi.leave(true)
       court.reset()
       vac.reset()

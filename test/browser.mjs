@@ -152,7 +152,7 @@ function observe(){
 
 async function checkDelivery(page,main,responses){
   const html=await main.text()
-  assert.match(html,/<title>swingverse<\/title>/)
+  assert.match(html,/<title>Chim Cắt<\/title>/)
   assert.doesNotMatch(html,/\/scene\/|\.(?:glb|gltf|bin|fbx)\b/i)
   assert.equal(main.headers()['x-content-type-options'],'nosniff')
   const downloaded=responses.filter(res=>blocks.includes(pathOf(res)))
@@ -437,7 +437,7 @@ async function checkShare(){
       const html=await response.text(),tags={}
       for(const [,key,content] of html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/g))tags[key]=content
       tags.canonical=html.match(/<link rel="canonical" href="([^"]+)">/)?.[1]
-      assert.match(html,/<title>swingverse<\/title>/,path)
+      assert.match(html,/<title>Chim Cắt<\/title>/,path)
       return tags
     }
     const tags=await metas('/')
@@ -445,7 +445,7 @@ async function checkShare(){
     assert.match(origin,/^https:\/\/[^/]+$/,'Share origin '+origin)
     for(const key of ['description','og:title','og:description','og:type','og:image:alt','twitter:title',
       'twitter:description','twitter:image:alt'])assert(tags[key],key)
-    assert.equal(tags['og:title'],'swingverse')
+    assert.equal(tags['og:title'],'Chim Cắt')
     assert.equal(tags['og:type'],'website')
     assert.equal(tags['og:image:width'],'1200')
     assert.equal(tags['og:image:height'],'630')
@@ -467,7 +467,7 @@ async function checkShare(){
     while(at<bytes.length&&![0xc0,0xc1,0xc2].includes(bytes[at+1]))at+=2+bytes.readUInt16BE(at+2)
     assert.deepEqual([bytes.readUInt16BE(at+7),bytes.readUInt16BE(at+5)],[1200,630])
     const manifest=await (await page.request.get(new URL('/manifest.webmanifest',root).href)).json()
-    assert.deepEqual([manifest.name,manifest.short_name],['swingverse','swingverse'])
+    assert.deepEqual([manifest.name,manifest.short_name],['Chim Cắt','Chim Cắt'])
     // Every icon is an opaque PNG of its stated size; favicon.ico holds 16, 32 and 48 px.
     const png=async path=>{
       const bytes=await (await page.request.get(new URL(path,root).href)).body()

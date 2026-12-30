@@ -342,18 +342,21 @@ function note(run) {
 }
 
 // Where a point is, for the line under the map: the river it is over, or
-// the district whose name stands nearest.
+// the district whose name stands nearest, if it is within its reach.
 export function district(places,x,z,wet=false) {
   let best = 2600, name = ''
-  for (const [label,px,pz,kind] of places) {
+  for (const [label,px,pz,kind,,reach = Infinity] of places) {
     if (kind !== (wet ? 'water' : 'area')) continue
     const d = Math.hypot(px-x,pz-z)
+    if (d > reach) continue
     if (d < best || wet && !name) { best = d; name = label }
   }
   return name
 }
 
-export function hud(ground,north,low=false) {
+// `told`: the soldier's story is told here (ground.js): the place he is in, if it
+// has a name there, and no street's.
+export function hud(ground,north,low=false,told=false) {
   const root = document.createElement('aside')
   let controls = null
   root.className='ink-route'
@@ -374,14 +377,15 @@ export function hud(ground,north,low=false) {
   // The street and the district under the map, looked up twice a second.
   const here = get('.here'), street = get('.here b'), quarter = get('.here span')
   let places = [], looked = -1
-  placesOf(mapName).then(list=>{
-    places = list.places
-    for (const [name,x,z,kind] of places) if (kind === 'sight') sights.push({name,x,z})
+  placesOf(mapName,told).then(list=>{
+    places = list.around ?? list.places
+    for (const [name,x,z,kind] of list.places) if (kind === 'sight') sights.push({name,x,z})
   })
   function whereabouts(p,t) {
     if (!p || t-looked < .5 && t >= looked) return
     looked = t
     const wet = !!map.ground?.water?.(p.x,p.z)
+    if (told) return text(street,district(places,p.x,p.z,wet))
     text(street,wet ? '' : map.ground?.street(p.x,p.z,street.textContent) ?? '')
     text(quarter,district(places,p.x,p.z,wet))
   }

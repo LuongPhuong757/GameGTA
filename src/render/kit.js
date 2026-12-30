@@ -3,6 +3,8 @@
 // place of the city's own light ones. Made by tools/street (pack.py tells
 // the format); where each comes from is in data/street/CREDITS.md.
 import {BufferAttribute,BufferGeometry,DynamicDrawUsage,FrontSide,InstancedBufferAttribute,InstancedMesh,LinearMipmapLinearFilter,Texture} from 'three'
+import {again} from '../again.js'
+import {unfold} from './fold.js'
 
 export const STAMP = typeof __STREET__ === 'undefined' ? '' : '?v='+__STREET__
 export const streetFile = name => new URL('street/'+name+STAMP,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))
@@ -25,7 +27,7 @@ export function readKit(buffer) {
 }
 
 export async function sheet(name,low) {
-  const answer = await fetch(streetFile(name))
+  const answer = await again(streetFile(name))
   if (!answer.ok) throw Error(name)
   const image = await createImageBitmap(await answer.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
   const map = new Texture(image)
@@ -35,11 +37,14 @@ export async function sheet(name,low) {
 }
 // Fetched beside the rest of the load. Null without it: the light models stay.
 // city: one with vehicles and street props of its own (tools/street/city.py),
-// drawn from its sheets in place of the shared vehicles'.
-export const packed = name => fetch(streetFile(name)).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() })
+// drawn from its sheets in place of the shared vehicles'. Of the shared models
+// it has the people on foot alone (scripts/fold.mjs, walkers), not the bikes,
+// which only Saigon has, nor their riders.
+// A model's file, as tools/ made it (it comes folded: fold.js).
+export const packed = name => again(streetFile(name)).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer() }).then(b => unfold(b))
 export async function streetKit(city) {
   try {
-    const [buffer,vehicles,people,own,props] = await Promise.all([packed('kit.bin'),sheet((city ?? 'kit')+'.webp'),sheet('people.webp'),
+    const [buffer,vehicles,people,own,props] = await Promise.all([packed(city ? 'walkers.bin' : 'kit.bin'),sheet((city ?? 'kit')+'.webp'),sheet('people.webp'),
       city ? packed(city+'.bin') : null,city ? sheet(city+'-props.webp') : null])
     const kit = readKit(buffer)
     if (own) { const mine = readKit(own); kit.white = mine.white; Object.assign(kit.meshes,mine.meshes) }

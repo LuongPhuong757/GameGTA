@@ -54,7 +54,7 @@ const looks = {
 // itself, once confirmed; `mark(x, z, name)`, marking it to swing to;
 // `marked()`, the spot marked now, or null, and `unmark()`. `routes()`, the course
 // raced now, when it is not the city's own.
-export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null }) {
+export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, told=false }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
   let frame = 0, again = 0, size = [0,0,1], drawn = 0, list = [], ways = [], picked = ''
@@ -96,7 +96,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       </aside>
       </div>
       <p class="how"></p>`
-    host.querySelector('h2').textContent = cityName()
+    host.querySelector('h2').textContent = told ? 'Bản đồ' : cityName()
     sheet = host.querySelector('.sheet')
     canvas = sheet.querySelector('canvas')
     how = host.querySelector('.how')
@@ -111,7 +111,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   async function prepare() {
     const began = perf.now()
     const chart = race.chart()
-    const [names,ground] = await Promise.all([placesOf(mapName),chart.ground()])
+    const [names,ground] = await Promise.all([placesOf(mapName,told),chart.ground()])
     const waited = perf.now()
     list = named(names.places)
     ways = names.ways ?? []
@@ -431,6 +431,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     const fading = names(dt)
     for (const m of seen) if (m.kind === 'post') shield(m)
       else if (m.kind === 'foe' || m.kind === 'tank') dot(m)
+      else if (m.kind === 'trap') snare(m)
       else if (m.kind === 'raid') raid(m)
       else if (m.kind === 'shut') stick([m.x,m.z],m.weak ? '#ffb02e' : '#ff3b30',m.name,11)
     for (const m of quests) stick([m.x,m.z],quest,m.name+' · '+metres(Math.hypot(m.x-motor.position.x,m.z-motor.position.z)),13)
@@ -663,6 +664,18 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c.globalAlpha = 1
   }
 
+  // One of their traps, once someone has come by it.
+  function snare(m) {
+    const [x,y] = project(v,m.x,m.z)
+    c.beginPath()
+    c.moveTo(x,y-6); c.lineTo(x+6,y); c.lineTo(x,y+6); c.lineTo(x-6,y)
+    c.closePath()
+    c.lineWidth = 3
+    c.strokeStyle = ink
+    c.stroke()
+    c.fillStyle = quest
+    c.fill()
+  }
   // Those who play with him (minimap.js), kept in sight at the edge.
   function mates(all, quests) {
     if (!all.length) return

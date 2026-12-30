@@ -22,6 +22,8 @@
 //                   places (see the builder); zoneAt(plan, x, z) the one there,
 //                   or the city's own (every number 1, taxis -1). phone: the
 //                   share of its extra moving cars a phone keeps (1 = all).
+import {again} from '../again.js'
+
 export const PLAN_VERSION = 3
 
 const rows = (table,make) => table.rows.map((r,i) => make(r,i))
@@ -76,7 +78,7 @@ export function zoneAt(plan,x,z) {
 // A file the island cannot start without: a missing one fails by its name
 // and status, not as unreadable JSON.
 export async function needJSON(url) {
-  const r = await fetch(url)
+  const r = await again(url)
   if (!r.ok) throw new Error(`${String(url).split('/').pop()} ${r.status}`)
   return r.json()
 }

@@ -133,11 +133,12 @@ const cipher = {title:'Máy mật mã',well:'Đã giải mã',
   }}
 
 // The scheme: the canal's arms with their gates, A on the left, B on the right.
-function scheme(o, way = []) {
-  const x = n => 40+n%3*110, y = n => 28+Math.floor(n/3)*62, used = [...new Set(o.arms.flat())], top = Math.min(...used.map(y))-22
-  return `<svg class="scheme" viewBox="0 ${top} 300 ${Math.max(...used.map(y))+22-top}" role="img" aria-label="Sơ đồ kênh">${o.arms.map(([a,b],k) => `<path class="${way.includes(k) ? 'way' : ''}" d="M${x(a)} ${y(a)}L${x(b)} ${y(b)}"/>`).join('')}
+// `only`: these arms and no other, for one who has but a part of it.
+function scheme(o, way = [], only = null) {
+  const x = n => 40+n%3*110, y = n => 28+Math.floor(n/3)*62, shown = o.arms.map((arm,k) => [arm,k]).filter(([,k]) => !only || only.includes(k)), used = [...new Set(shown.flatMap(([arm]) => arm))], top = Math.min(...used.map(y))-22
+  return `<svg class="scheme" viewBox="0 ${top} 300 ${Math.max(...used.map(y))+22-top}" role="img" aria-label="Sơ đồ kênh">${shown.map(([[a,b],k]) => `<path class="${way.includes(k) ? 'way' : ''}" d="M${x(a)} ${y(a)}L${x(b)} ${y(b)}"/>`).join('')}
     ${used.map(n => `<circle class="turn" cx="${x(n)}" cy="${y(n)}" r="6"/>`).join('')}
-    ${o.arms.map(([a,b],k) => `<g class="gate${way.includes(k) ? ' way' : ''}" transform="translate(${(x(a)+x(b))/2} ${(y(a)+y(b))/2})"><circle r="13"/><text y="6">${k+1}</text></g>`).join('')}
+    ${shown.map(([[a,b],k]) => `<g class="gate${way.includes(k) ? ' way' : ''}" transform="translate(${(x(a)+x(b))/2} ${(y(a)+y(b))/2})"><circle r="13"/><text y="6">${k+1}</text></g>`).join('')}
     ${[['A',o.a],['B',o.b]].map(([c,n]) => `<g class="end" transform="translate(${x(n)+(c === 'A' ? -18 : 18)} ${y(n)})"><rect x="-13" y="-14" width="26" height="28"/><text y="7">${c}</text></g>`).join('')}</svg>`
 }
 const board = (r, s) => r.boards[Math.min(s.step,r.boards.length-1)]
@@ -225,5 +226,18 @@ const grid = {title:'Tủ điện thành phố',well:'Đã nối lưới điện
   sheet:(r, s, pick) => lead(step(s.step,r.boards.length)+' Xoay dây cho điện chạy từ <b>TRẠM</b> tới <b>một trong hai đường ra</b> của khu đang cần. Mọi đoạn dây đi qua phải chịu được <b>mức tải</b>.')
     +r.list.map((q,k) => row(k,pick,`<span class="quarter"><strong>${q.name}</strong><span>ra <b>${q.outs.map(n => n+1).join(' / ')}</b></span><span>tải <b>${q.load}</b></span></span>`)).join('')
     +(r.extra ? row(r.list.length,pick,`<span><b>${lamps(r)}</b></span>`) : '')}
+
+/* A sheet that is cut (split.js): `list`, his own pieces; `rest`, who has the
+   others, as HTML; `own`: the device is his too. */
+const ASK = {bomb:'Dòng <b>đúng đầu tiên</b>, tính từ dòng 1, cho biết cắt dây nào. Dây đã cắt không tính.',radio:'Hỏi <b>tên ghi trên máy</b>, đọc phần của tên đó.',cipher:'Hỏi <b>dấu</b> và mật mã trên máy, đọc phần khớp.',
+  locks:'Nước chạy từ <b>A</b> tới <b>B</b> theo một đường <b>không có cửa hỏng</b>. Hỏi cửa nào hỏng rồi đọc.',grid:'Hỏi <b>khu nào cần điện</b>, đọc phần của khu đó.',safe:'Hỏi ổ khóa đó có <b>hình gì</b>, đọc hai số của hình.'}
+export function cut(kind, r, s, list, pick, rest, own = false) {
+  const way = kind === 'locks' ? list[pick]?.way ?? list.find(p => p.way)?.way : null, ways = list.flatMap(p => p.way ?? [])
+  const text = kind === 'radio' && s.tuned ? 'Ba số nghe được <b>chưa phải mã</b>. Đọc cách điền từng ô.' : ASK[kind]
+  const more = kind === 'cipher' ? r.kind === 'shift' ? `<p class="lead">Lùi 1 chữ: D thành C. Tiến 1 chữ: D thành E.</p>` : r.kind === 'square' ? '<p class="lead">Trong một hàng, chữ đầu là cột 1, chữ cuối là cột 5.</p>' : '' : ''
+  return lead((own ? '' : 'Bạn giữ một phần bảng, <b>đọc cho đồng đội</b>. ')+text)+(way ? scheme(board(r,s),way,ways) : '')
+    +list.map((p,k) => row(k,pick,kind === 'bomb' ? `<b>${p.head}</b><span>${p.text}<strong>→ ${p.then}</strong></span>` : `${p.sign ? `<span class="sign">${glyph(p.sign)}<small>${p.sign}</small></span>` : ''}${p.head ? `<b class="tag">${p.head}</b>` : ''}<span class="big">${p.text}</span>`)).join('')
+    +more+(rest ? `<p class="lead rest">Phần còn lại: ${rest}</p>` : '')
+}
 
 export const FACES = {bomb,radio,cipher,locks,safe,grid}

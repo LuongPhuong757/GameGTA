@@ -1,11 +1,17 @@
 import { defineConfig } from 'vite'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import sharp from 'sharp'
 import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/card.js'
 import { count as phrases } from './src/sound/phrases.js'
 import { headersFile, uploadable } from './worker/files.js'
+import { squeeze } from './scripts/shelf.mjs'
+import { folded, walkers } from './scripts/fold.mjs'
+import { pieces } from './scripts/pieces.mjs'
+import { PIECES } from './src/soldier/score-table.js'
 
 // How links to the game look when shared. Crawlers read only the static
 // HTML and need absolute URLs, so the page head is written for one address:
@@ -13,7 +19,10 @@ import { headersFile, uploadable } from './worker/files.js'
 const site={
   origin:'https://swingverse.app',
   title:'swingverse',
-  description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
+  // What the page itself is called, in its tab, its link previews and as an app:
+  // the soldier's game, which is what it opens with.
+  name:'Chim Cắt',
+  description:'Game bắn súng góc nhìn thứ ba theo cốt truyện, chơi một mình hoặc cùng đồng đội, ngay trong trình duyệt.',
   image:'share/card.jpg',
   imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
   // share/icon-16.png, -32.png, -48.png and -512.jpg
@@ -43,8 +52,8 @@ function head(version){
   const tags=[
     ['name','description',site.description],
     ['property','og:type','website'],
-    ['property','og:site_name',site.title],
-    ['property','og:title',site.title],
+    ['property','og:site_name',site.name],
+    ['property','og:title',site.name],
     ['property','og:description',site.description],
     ['property','og:url',url],
     ['property','og:image',image],
@@ -54,7 +63,7 @@ function head(version){
     ['property','og:image:alt',site.imageAlt],
     ['name','twitter:card',player?'player':'summary_large_image'],
     ...site.handle?[['name','twitter:site',site.handle],['name','twitter:creator',site.handle]]:[],
-    ['name','twitter:title',site.title],
+    ['name','twitter:title',site.name],
     ['name','twitter:description',site.description],
     ['name','twitter:image',image],
     ['name','twitter:image:alt',site.imageAlt],
@@ -95,7 +104,7 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'swingverse',start_url:'/',display:'standalone',
+    name:site.name,short_name:site.name,start_url:'/',display:'standalone',
     background_color:site.color,theme_color:site.color,
     icons:[
       {src:'/icon-192.png',sizes:'192x192',type:'image/png'},
@@ -180,10 +189,19 @@ function bootstrap(html,version){
 </style>
 </head>`).replace('</body>',`<script>
 {
-  const start=()=>{
-    const game=document.createElement('script')
+  // It is asked for again if it did not come (src/again.js), and at last, once,
+  // the whole page.
+  const start=(tried=0)=>{
+    const game=document.createElement('script'),wait=[700,2500,7000][tried]
     game.type='module'
     game.src=${JSON.stringify(src)}
+    game.onerror=()=>{
+      game.remove()
+      if(wait)return void setTimeout(start,wait,tried+1)
+      try{if(sessionStorage.getItem('swing-again'))return;sessionStorage.setItem('swing-again','1')}catch{return}
+      location.reload()
+    }
+    game.onload=()=>{try{sessionStorage.removeItem('swing-again')}catch{}}
     document.head.append(game)
   }
   if(!(${framed})())start()
@@ -246,14 +264,16 @@ export default defineConfig(({command,mode})=>{
     .filter(f=>f.endsWith('.bin')).sort().map(f=>[f.slice(0,-4),split(readFileSync('out/people/'+f))]))
   const card=readFileSync(site.image)
   const version=hash(card).slice(0,10)
+  let written=null
   return {
     base:'./',
     envDir:false,
     publicDir:false,
     define:{
       __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
-      // The streets' surfaces and models keep their names: this is what changes.
-      __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat(readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f)))).slice(0,10):''),
+      // The streets' surfaces and models keep their names: this is what changes,
+      // with them or with how they are folded.
+      __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat([Buffer.from('folded 1'),...readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f))])).slice(0,10):''),
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
@@ -276,7 +296,7 @@ export default defineConfig(({command,mode})=>{
     plugins:[{
       name:'share',
       transformIndexHtml:html=>html.replace(/<title>[^<]*<\/title>/,
-        `<title>${escape(site.title)}</title>\n${head(version)}`),
+        `<title>${escape(site.name)}</title>\n${head(version)}`),
       async writeBundle({dir:out}){
         writeFileSync(out+'/share.jpg',card)
         writeFileSync(out+'/index.html',bootstrap(readFileSync(out+'/index.html','utf8'),version))
@@ -287,9 +307,27 @@ export default defineConfig(({command,mode})=>{
       name:'island',
       writeBundle({dir:out}){
         // The streets' photographed surfaces and detailed models (tools/street).
-        if(existsSync('data/street'))cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
+        // The models go folded, smaller to squeeze (scripts/fold.mjs), and those
+        // on foot a second time by themselves.
+        if(existsSync('data/street')){
+          cpSync('data/street',out+'/street',{recursive:true,filter:src=>!src.endsWith('.md')})
+          const kit=out+'/street/kit.bin'
+          if(existsSync(kit))writeFileSync(out+'/street/walkers.bin',walkers(readFileSync(kit)))
+          for(const name of readdirSync(out+'/street'))if(name.endsWith('.bin')){
+            const file=out+'/street/'+name
+            writeFileSync(file,folded(name,readFileSync(file)))
+          }
+        }
+        // The music, half a minute to a file (scripts/pieces.mjs).
+        if(existsSync('data/music')){
+          const cut=new Set(Object.values(PIECES).map(p=>p.file))
+          mkdirSync(out+'/music',{recursive:true})
+          for(const name of readdirSync('data/music'))if(!name.endsWith('.md')){
+            const bytes=readFileSync('data/music/'+name)
+            for(const [file,part] of cut.has(name)?pieces(name,bytes):[[name,bytes]])writeFileSync(out+'/music/'+file,part)
+          }
+        }
         // What the characters say (tools/voices).
-        if(existsSync('data/music'))cpSync('data/music',out+'/music',{recursive:true,filter:src=>!src.endsWith('.md')})
         if(existsSync('data/voices'))cpSync('data/voices',out+'/voices',{recursive:true,filter:src=>!src.endsWith('.json')})
         if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
         // Saigon's, made by tools/saigon from OpenStreetMap.
@@ -312,6 +350,7 @@ export default defineConfig(({command,mode})=>{
       // one it may send so, or one kept behind the Worker.
       name:'headers',
       writeBundle({dir:out}){
+        written=out
         writeFileSync(out+'/_headers',headersFile())
       },
       closeBundle(){
@@ -322,6 +361,18 @@ export default defineConfig(({command,mode})=>{
         }}
         walk('')
         if(stray.length)throw Error('Not served, or not served as the Worker would: '+stray.slice(0,5).join(', '))
+      }
+    },{
+      // What one's own server sends, squeezed beforehand (scripts/shelf.mjs):
+      // friends load the game over the room maker's home line. The asset host
+      // squeezes by itself. SQUEEZE=0 leaves it out, for a quicker build.
+      name:'squeeze',
+      async closeBundle(){
+        if(!['build','trial'].includes(target)||process.env.SQUEEZE==='0'||!written)return
+        const files=readdirSync(written,{recursive:true,withFileTypes:true}).filter(f=>f.isFile())
+          .map(f=>[f.name,readFileSync(f.parentPath+'/'+f.name)])
+        const [before,after]=await squeeze(files,pathToFileURL(resolve(written)+'/'))
+        console.log(`squeezed ${(before/1e6).toFixed(1)} MB to ${(after/1e6).toFixed(1)}`)
       }
     }]
   }

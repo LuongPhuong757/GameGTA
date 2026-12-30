@@ -11,6 +11,19 @@
 // that whoever has his hands on one sees both, and two players can do one
 // each. Those with free hands go to the nearest device no one is at; once
 // both are taken they see the sheet of the nearer one.
+//
+// With three and more the sheet is cut (split.js): `deal`, who holds each piece
+// of it, in their hands wherever they go; where there is a `panel` once one of
+// them has been to it (`found`). `band`: who was there as it began, the ones it
+// is dealt to; whoever comes later has a piece only if none of them can. It
+// stays cut to its end, whoever leaves. Of two at once each sheet is dealt to
+// the one at that device and to every other one of those with free hands.
+import {MORE,SPLIT,deal,page,pieces} from './split.js'
+import {RIDDLES} from './index.js'
+
+// What was last settled of a riddle, on this machine: nothing is dealt, nor made
+// again, while all stands as it did.
+const last = new WeakMap()
 export const REACH = 2.8, PANEL = 4
 const TWO = ['safe']
 export const twofold = kind => TWO.includes(kind)
@@ -19,7 +32,43 @@ const reach = beat => beat.within ?? REACH
 
 // On the one machine that runs the story: whose hands are on it. He keeps
 // his place while he is there; it is sent to the others with the riddle.
-export function appoint({now, beat}, squad) {
+export function appoint(story, squad) {
+  const {now, beat} = story
+  if (!now.riddle) return
+  hands(story,squad)
+  const both = [now.riddle,now.twin].filter(Boolean)
+  if (!now.riddle.band) {
+    // Who came during the task before this one is told apart till the next look
+    // (soldier/index.js), and is one of them then.
+    if (squad.some(p => p.fresh) && !last.has(now.riddle)) { last.set(now.riddle,{}); return }
+    const band = squad.filter(p => !p.fresh).map(p => p.id), split = band.length >= SPLIT
+    for (const r of both) Object.assign(r,{band,split,found:!beat.panel || twofold(r.kind),deal:null,page:null})
+    if (split && now.limit > 0) now.limit += MORE
+  }
+  if (now.riddle.split) both.forEach((r,k) => share(r,k,both,now.places[beat.panel],squad))
+}
+// Who has which piece of the sheet of `r`, the k-th of `both`.
+function share(r, k, both, panel, squad) {
+  if (r.done || r.wait) return
+  const up = squad.filter(p => !p.down), at = [...both.filter(o => !o.done).map(o => o.hand),r.mate].filter(id => id != null)
+  const free = up.filter(p => !at.includes(p.id)), old = free.filter(p => r.band.includes(p.id)), left = both.filter(o => !o.done)
+  if (!r.found && !(r.found = old.some(p => off(p,panel) < PANEL))) return
+  let ids = (old.length ? old : free).map(p => p.id)
+  if (left.length > 1) ids = ids.filter((_,n) => n%2 === k)
+  // He who is at one of two has its sheet in the lid before him; and at a safe
+  // each reads for the other lock, when there is but one more to read.
+  const here = [r.hand,r.mate].filter(id => up.some(p => p.id === id))
+  if (both.length > 1 || twofold(r.kind) && ids.length < 2) ids = both.length > 1 ? [...here,...ids] : [...ids,...here]
+  if (!ids.length) { if (r.deal) r.deal = null; return }
+  const one = page(r.kind,r.state), sign = [one,r.hand,r.mate,...ids].join(), was = last.get(r) ?? {}
+  if (r.deal && was.sign === sign) return
+  const made = was.made ?? RIDDLES[r.kind].make(r.seed,r.level), list = pieces(r.kind,made,r.state)
+  last.set(r,{sign,made})
+  const own = deal(list,ids,r.page === one ? r.deal : null,(id,p) => p.lock !== undefined && id === (p.lock ? r.mate : r.hand))
+  r.page = one
+  if (own.join() !== r.deal?.join()) r.deal = own
+}
+function hands({now, beat}, squad) {
   if (now.twin) { lay(now.riddle,now.places[beat.place],beat,squad); return lay(now.twin,now.places[beat.twin.place],beat,squad) }
   const r = now.riddle
   if (!r) return
@@ -35,7 +84,20 @@ function lay(r, at, beat, squad, as = 'hand', not = undefined) {
 // he has to go to see the sheet, with how far that is; `side`: which of two
 // places is his, null for both. Of two at once also `at`, which of them he is
 // concerned with, 0 or 1, and `toward`, its place.
-export function part({now, beat}, squad, id) {
+// Of a sheet that is cut also `mine`, his pieces by their number, and `others`,
+// the ids of who has the rest; `idle`: he has none.
+export function part(story, squad, id) {
+  const {now} = story, is = whole(story,squad,id), r = now.riddle
+  if (!r?.split || is.alone) return is
+  const both = [r,now.twin].filter(Boolean), holds = o => !!o && !o.done && !!o.deal?.includes(id)
+  // Whichever he has his hands on; else the one he reads for.
+  const at = is.hand || !now.twin ? is.at ?? 0 : Math.max(0,both.findIndex(holds)), o = both[at], mine = holds(o) ? o.deal.flatMap((who,k) => who === id ? [k] : []) : []
+  const me = squad.find(p => p.id === id), up = !!me && !me.down, places = [story.beat.place,story.beat.twin?.place]
+  // Sent to a device no one is at he goes there, whatever he holds meanwhile.
+  return {...is,...now.twin && !is.hand && mine.length && {at,...is.sheet && {toward:now.places[places[at]],away:off(me,now.places[places[at]])}},sheet:mine.length > 0,mine,others:[...new Set(o?.deal ?? [])].filter(who => who !== id && who !== null),
+    idle:up && !is.hand && !!o?.deal && !mine.length,...o?.found && !is.hand && !twofold(o.kind) && {seek:null}}
+}
+function whole({now, beat}, squad, id) {
   if (now.twin) return half({now,beat},squad,id)
   const r = now.riddle, me = squad.find(p => p.id === id)
   if (!r || !me || me.down) return {hand:false,sheet:false,alone:false,seek:null,away:0,side:null}

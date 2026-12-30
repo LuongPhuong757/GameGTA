@@ -15,7 +15,8 @@
 // him, by a fact of the story's (`fate`).
 import {Vector3} from 'three'
 import {FIELD} from '../foes.js'
-import {createCrew} from '../../squad/crew.js'
+import {berths} from '../few.js'
+import {createCrew,strength} from '../../squad/crew.js'
 import {met} from './director.js'
 import {createDeed} from './deed.js'
 
@@ -223,6 +224,8 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
     if (!here(g)) {
       g.man = null
       // One who is sought is there even if the player comes upon his place.
+      // Of those far off no more than may be about (growth.js).
+      if (d > 50 && berths(foes,strength(crew),'house') < 1) return
       if (g.down || !fits(g) || d > REAL || d < (g.name && g.name === place ? 2 : 8)) return
       g.man = foes.enlist({x:g.x,z:g.z},.9,{home:g.home,plate:!!g.plate})
       if (!g.man) return
@@ -386,6 +389,15 @@ export function createStealth(env, {teams, spares, calls = () => CALL}) {
       if (call) shown.push({name:call.g.man.name,at:call.g.man.march.position,share:Math.max(0,call.t/calls(now.facts ?? {})),sure:true,calls:true})
       if (watch) for (const g of list) if (here(g) && g !== call?.g && (g.sure > 0 || g.doubt > .06 && !awake.has(g.team)) )
         shown.push({name:g.man.name,at:g.man.march.position,share:awake.has(g.team) ? 1 : g.doubt,sure:g.sure > 0})
+    },
+    // Something of theirs rang at (x, z) (traps.js): the teams within `r` of it
+    // look about there, as where they have lost someone.
+    stir(x, z, r) {
+      for (const g of list) {
+        if (!here(g) || awake.has(g.team) || Math.hypot(g.x-x,g.z-z) > r) continue
+        hunt.set(g.team,{t:0,x,z})
+        for (const o of g.all) if (here(o)) { o.going = o.looked = 0; o.doubt = Math.min(o.doubt,.3); Object.assign(o.man,{way:null,halt:false,turn:null,wait:0}); o.off = true }
+      }
     },
     // What his hands do without him (../index.js).
     hands:input => deed.hands(input),

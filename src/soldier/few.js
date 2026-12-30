@@ -5,7 +5,7 @@
 // perches (story/snipers.js), a team on a hill (story/summit.js). Guards are
 // there already; of those who know of the squad the ones too many are `spare`:
 // they hold a corner with their rifles up, and take the place of who falls.
-import {aboutOf} from './growth.js'
+import {aboutOf,forSquad} from './growth.js'
 
 // After so long out of touch a guard is no more in the fight; and who holds a
 // place in it keeps it so long without having the squad in sight.
@@ -17,6 +17,10 @@ const worth = list => list.reduce((n,m) => n+(m.worth ?? 1),0)
 export const engaged = foes => worth((foes.men ?? []).filter(about))
 // How many are to be there at a time as things stand.
 export const most = (foes, players) => aboutOf(players,foes.fewer ?? 0)
+// How many stand anywhere, whether they know of the squad or not; and how many
+// more of those who do not may (growth.js, `stands`, `house`).
+export const standing = foes => foes.men.reduce((n,m) => n+(m.on && !m.dead),0)
+export const berths = (foes, players, what = 'stands') => forSquad(what,players)-standing(foes)
 // How many more may come now. While a marksman waits for his turn near by
 // (`foes.perched`) one place is his.
 export function room(foes, players) {

@@ -34,6 +34,8 @@ import {createLast} from './story/last.js'
 import {createClosing} from './story/closing.js'
 import {createChalk} from './story/chalk.js'
 import {createTraces} from './story/traces.js'
+import {createTraps} from './story/traps.js'
+import {ZONES} from './story/trap-zones.js'
 import {createLastShot} from './story/last-shot.js'
 import {brought,remember,recall,run,running} from './story/saga.js'
 import {appoint} from './riddle/roles.js'
@@ -61,12 +63,13 @@ import {createEase} from './ease.js'
 import {trial} from './trial.js'
 import {createFilm} from './film/index.js'
 import {BRIDGES} from './film/script.js'
-import {createCrew} from '../squad/crew.js'
+import {createCrew,strength} from '../squad/crew.js'
 import {createSpeech,hereOf,lengthOf} from './speech.js'
 import {SOONER,createScore} from './score.js'
 import {bridgeTone,createKeeper,createWatch,moodOf} from './mood.js'
 import {createSquad,modeOf} from '../squad/index.js'
 import {createSquadHud} from '../squad/hud.js'
+import {createLessons,createMoment} from './lessons.js'
 
 import {HILLS} from './story/places.js'
 
@@ -215,6 +218,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   const anew = list => { const rest = list.filter(h => !locks?.knows(h)); return rest.length ? rest : list }
   if (locks) drums.keep((x,z) => !locks.before(x,z))
   const scene = !endless && chapter.scene ? chapter.scene({chapter,ctx,kit,drive,motor,lens,arms,player,ground,foes,battle,camps,marks,props,say,far,wrecks,blaze,rifle,crew,spoil,tanks,loot,loud,fired,figure:() => figure,gear:() => gear,last:chapter.lastShot ? createLastShot({voice,lens}) : null}) : null
+  // What the enemy has laid on the way there (story/traps.js, trap-zones.js).
+  const traps = !endless && ZONES[chapter.number]?.length ? createTraps(ctx,{zones:ZONES[chapter.number],beats:chapter.beats,crew,marks,wrecks,battle,foes,say,gear:() => gear}) : null
   const tally = {kills:0,heads:0}
   let start = null, spoken = 0, beat = -1, film = null, last = null, coda = null
   const begun = !endless && !!running(chapter.number)
@@ -224,7 +229,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
     quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
-  const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,
+  const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,among:() => strength(crew),
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})
   const patrols = battle.prowl = createPatrols({foes,ground:streets,motor,camera:ctx.camera,crew,battle,camps,say,wrecks,rooms:houses,skill:.7+.035*chapter.number})
   locks?.link({patrols,rooms:scene?.rooms})
@@ -241,7 +246,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // Who is to be brought out, and may be lost by the squad's own fire.
   const ward = story && chapter.ward ? createWard(ctx,chapter.ward,{motor,crew,foes,battle,marks,wrecks,fired,geo:motor.geo,say}) : null
   const guide = createGuide({geo:motor.geo,feet:motor.feet,hills:HILLS,motor,story,battle,arms,ctx,tanks,quarry,seen:() => scene?.seen?.(story.now) ?? []})
-  radar.read = () => [...breaks.marks(motor.position),...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...ward?.marks() ?? [],...tanks.marks(),...camps?.marks() ?? [],...battle.marks()]
+  radar.read = () => [...breaks.marks(motor.position),...squad.marks(),...scene?.marks?.() ?? [],...guide.marks(),...guests.marks(),...ward?.marks() ?? [],...tanks.marks(),...camps?.marks() ?? [],...traps?.marks() ?? [],...battle.marks()]
   radar.key = 'M'
   // He is given more with every chapter, or every post taken (growth.js).
   function grow() {
@@ -249,6 +254,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     // Five posts are worth about as much as ten chapters.
     const {health,rounds,grenade,rocket,fire,smoke,flash,medkit,tnt,cover} = gradeOf(endless ? 1+(n-1)*1.8 : n)
     battle.tough = trial.tough*health/100
+    foes.whole = trial.tough*health
     foes.hardy = gear.rack.hardy = hardyOf(endless ? 1+(n-1)*1.8 : n)
     battle.shots = n > 5 || endless && n > 3 ? 4 : 3
     if (gear.rack.size !== rounds) {
@@ -302,11 +308,11 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     const {now} = story
     start ??= ctx.summit
     // One machine runs the story; the others are told of it.
-    battle.duel = story.beat?.kind === 'boss' || !!story.beat?.rival
+    battle.duel = foes.duel = story.beat?.kind === 'boss' || !!story.beat?.rival
     const us = crew.list.map(c => ({id:c.id,x:c.position.x,y:c.position.y,z:c.position.z,down:c.down || c.away,fresh:c.fresh}))
     if (!squad.following && !crew.idle && (!film?.on || film.alone && crew.list.length > 1)) { story.step(dt,us); appoint(story,us) }
     const from = now.save?.at ?? null
-    if (from !== task && !now.done) { task = from; if (from !== null) gear.remember() }
+    if (from !== task && !now.done) { task = from; battle.falls = 0; if (from !== null) gear.remember() }
     // Where the next start is: the last beat kept, or the first street.
     ctx.summit = now.done ? start : now.save?.spot ?? start
     if (now.said !== spoken) { spoken = now.said; speak(now.line) } else if (!now.line && speech.busy && !film?.on && !coda?.on && !last?.on) speech.stop()
@@ -334,6 +340,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     blackout?.step(dt,now,story.beat)
     if (squad.following) scene?.watch?.(dt,squad.scene(),now,story)
     else scene?.step(dt,now,story)
+    traps?.step(dt,now,!squad.following)
     bolt(now)
     if (barricades.length) barricades[0].time.value += dt
   }
@@ -392,6 +399,11 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     score.step(dt,{mood:keeper(dt,moodOf(feel(dt))),talk:!!story?.now.line || speech.busy || said,said,quiet:voice.radio?.()})
   }
   const dipped = [true,true]
+  // The keys, each when it is first of use. `wanted`: only one who plays with
+  // them is told (main.js).
+  const lessons = createLessons()
+  lessons.moment = createMoment({motor,arms,battle,gear,foes,squad,drive,ctx,crew,story,power:!!blackout,goal:() => guide.goal,input:() => input})
+  lessons.busy = () => !!film?.on || !!last?.on || squad.waiting
   let input = {}, pressed = false, landed = 0, sink = 0, height = null
   const pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0}
 
@@ -508,7 +520,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     if (player.down || battle.state === 'won' || drive.on) return
     if (stance.ask(what,lens.yaw)) { if (arms.low.stance) say('rustle') } else if (what === 'prone' && motor.action.mode === 'ground') battle.news = {head:'Không đủ chỗ để nằm',line:'',time:1.2}
   }
-  return {breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && !coda?.on && battle.clock > 1 },get covered() { return !!coda?.covered },get coda() { return coda },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
+  return {lessons,breath:ease.frame,get film() { return film },hush(on) { speech.hold(on); score.hold(on) },get over() { return (battle.state === 'lost' || battle.state === 'won' || !!story?.now.done) && !last?.on && !coda?.on && battle.clock > 1 },get covered() { return !!coda?.covered },get coda() { return coda },lower,opening,actor,player,motor,lens,arms,rifle,voice,figure,battle,foes,ground,kits,wrecks,drums,drive,speech,camps,open,guests,patrols,breaks,locks,covers,tanks,quarry,ward,traps,marks,story,scene,tally,gear,guide,pack:camera => createGearHud(gear,motor,camera,{low:arms.low,lower},foes.men),dash:() => createDash(drive),squad,crew,status:(camera,again) => { squad.restart = again; const status = createStatus(battle,foes,kits,motor,lens,camera,again,story,tally,gear.rack.size,scene?.boss,guide,squad,tanks,lessons); if (story) riddles = createRiddles({story,squad,crew,battle,motor,lens,drive,say,voice},status); return status },
     mates:camera => createSquadHud(squad,battle,motor,camera),
     // What the player asks this tick, before the motor moves.
     read(next) {
@@ -562,6 +574,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
       if (done && chapter.number === 1 && !squad.following) gear.strip()
       if (!again) task = null
       gear.reset(won,down && !won,again)
+      traps?.reset()
       up = true
       squad.reset()
       film?.reset(!!done)

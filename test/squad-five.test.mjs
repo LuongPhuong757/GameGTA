@@ -70,16 +70,17 @@ test('five vote, and who has helped most up settles it', () => {
   assert.equal(verdict({1:'a',2:'b',3:'b',4:'a',5:'c'},{3:2,1:1}),'b')
 })
 
-test('a riddle has one at the device, however many they are; the other four see the sheet', () => {
-  const now = {places:{dev:{x:0,z:0}},riddle:{kind:'wires',hand:null}}, beat = {place:'dev'}, story = {now,beat}
+test('a riddle has one at the device, however many they are; the other four have a piece of the sheet each', () => {
+  const bomb = () => ({kind:'bomb',seed:3,level:3,hand:null,state:{cut:[],of:0}}), now = {places:{dev:{x:0,z:0}},riddle:bomb()}, beat = {place:'dev'}, story = {now,beat}
   const squad = [1,2,3,4,5].map(id => ({id,x:id === 5 ? 1 : 10+id,z:0,down:false}))
   appoint(story,squad)
   assert.equal(now.riddle.hand,5)
   const parts = squad.map(p => part(story,squad,p.id))
   assert.deepEqual(parts.map(p => p.hand),[false,false,false,false,true])
   assert.deepEqual(parts.map(p => p.sheet),[true,true,true,true,false])
+  assert.deepEqual(parts.map(p => p.mine.length),[1,1,1,1,0])
   // Two devices at once: two are at them, the other three help.
-  Object.assign(now,{places:{a:{x:0,z:0},b:{x:30,z:0}},riddle:{kind:'wires',hand:null},twin:{kind:'wires',hand:null}})
+  Object.assign(now,{places:{a:{x:0,z:0},b:{x:30,z:0}},riddle:bomb(),twin:bomb()})
   const two = {now,beat:{place:'a',twin:{place:'b'}}}, five = [0,30,12,14,16].map((x,k) => ({id:k+1,x,z:0,down:false}))
   appoint(two,five)
   assert.deepEqual([now.riddle.hand,now.twin.hand],[1,2])
