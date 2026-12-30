@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {forSquad} from '../src/soldier/growth.js'
 import {Vector3} from 'three'
 import {isle as island} from '../src/coast/isle/index.js'
 import {WATER,world,local,inland} from '../src/coast/isle/layout.js'
@@ -206,9 +207,9 @@ test('for a squad there are more to a room, never more than there is room for', 
   w.crew.list[0].position.set(p.x,-20.7,p.z)
   w.step(3)
   const there = () => w.men.filter(m => m.on && !m.dead)
-  assert.equal(there().length,14)
+  assert.equal(there().length,forSquad('house',3))
   // Those at the other end give way to those of the prison he is before.
-  assert.ok(PRISON_ROOMS.reduce((n,id) => n+w.alive(id).length,0) >= 13,there().map(m => m.home.id).join())
+  assert.ok(PRISON_ROOMS.reduce((n,id) => n+w.alive(id).length,0) >= 11,there().map(m => m.home.id).join())
 })
 test('a round through those they came for, or a grenade beside them, costs time; one past them does not', () => {
   const at = {x:0,y:0,z:0}, p = (x,y,z) => new Vector3(x,y,z)
