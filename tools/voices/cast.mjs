@@ -105,7 +105,7 @@ export const MOOD = [
   // The tower
   ['Vy','Anh đưa họ sổ thật','sad'],['Vy','Tôi cứ nghĩ giọng','glad'],['Cắt','Vy...','sad'],['Vy','Xong việc đã','grave'],['Cắt','Lùi lại! Nằm','urgent'],['Vy','Tôi lên tới rồi. Khoan','startled'],['Vy','Cột phát gãy','sad'],
   ['Cắt','Hà ở trạm','sad'],['Cắt','Nguyệt ở trạm','sad'],['Vy','...Vậy thì còn','sad'],['Khôi','Viên đạn của cậu','weak'],['Khôi','Cậu vẫn nhìn','weak'],['Khôi','Chim...','weak'],['Khôi','Tòa à','weak'],['Khôi','Đưa máy cho tôi','weak'],['Khôi','Tôi là đại tá','weak'],
-  ['Cắt','Ông dạy tôi','cold'],['Cắt','Cái này là','cold'],['Cắt','Lâm chết vì tôi. Mọi','cold'],['Vy','Cả nước đang','glad'],['Vy','Cả nước nghe được','sad'],['Vy','Bằng chứng đủ cả','sad'],['Vy','Sóng yếu','sad'],['Vy','Nhìn xuống kìa','glad'],['Vy','Họ về rồi','glad'],
+  ['Cắt','Ông dạy tôi','cold'],['Cắt','Cái này là','cold'],['Cắt','Lâm chết vì tôi. Mọi','cold'],['Vy','Cả nước đang','glad'],['Vy','Cả nước nghe được','sad'],['Vy','Giấy tờ có đủ','sad'],['Vy','Sóng yếu','sad'],['Vy','Nhìn xuống kìa','glad'],['Vy','Họ về rồi','glad'],
   ['Vy','Tôi giữ trang cuối','sad'],['Vy','Không có ngọn đèn','sad'],['Cô Thảo','...tám trăm','glad'],['Em trai Vy','Chị! Em','glad'],['Vy','Bảy tầng thì','glad'],['Vy','Nghe không? Sai','startled'],['Cắt','Sai một nốt','sad'],['Vy','Nó toàn sai','grave'],
   ['Cắt','Phong bì lợp','sad'],['Lâm','Hôm nay tôi gọi','glad'],['Lâm','Vậy về đi','glad'],['Vy','Qua sáu giờ','sad'],['Cắt','...Ăn sáng chưa','sad'],['Cắt','Số đo hôm nay','sad'],['Vy','Chưa. Về thôi','sad'],['Hà','Đúng tới số lẻ','calm'],
   // The old squad

@@ -30,13 +30,21 @@ const from = (a, b) => Array.from({length:b-a+1},(_,k) => a+k)
 const FEW = [null,...from(0,ENOUGH-1)], MANY = from(ENOUGH,12)
 const brother = 'Em trai Vy', SILENT = n => [null,'',null,{for:n}]
 
-// What he has in his hands, said at once: one of these is played.
-const counted = [...FEW,...MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
+// What he has in his hands, by name; how many pieces it takes is for the last
+// card to say. Every way there is of having some of three things, one of which
+// is played: [name, when he has it, ...when he has not].
+const PAPERS = [['sổ đo của Lâm',{book:'read',deal:['fake','refused',null]},{book:['lost',null]},{book:'read',deal:'real'}],['lệnh trong két',{safe:'open'},{safe:['shut',null]}],['lệnh gài bom',{order:'got'},{order:['lost',null]}]]
+const PROOFS = [['nhật ký trạm điện',{grid:'lit'},{grid:['dark',null]}],['băng cô ghi',{tape:'kept'},{tape:['lost',null]}],['số bác Mẫn chép',{bombs:'clear'},{bombs:['lost',null]}]]
+const ways = things => things.reduce((all,[name,has,...not]) => all.flatMap(([names,when]) => [[[...names,name],{...when,...has}],...not.map(n => [names,{...when,...n}])]),[[[],{}]])
+const none = things => ways(things).filter(([names]) => !names.length).map(w => w[1])
+const named = things => ways(things).filter(([names]) => names.length).map(([names,when]) => ['Cắt','Có '+(names.length > 1 ? names.slice(0,-1).join(', ')+' và ' : '')+names.at(-1)+'.',when])
+const EMPTY = none(PAPERS).flatMap(a => none(PROOFS).map(b => ['Cắt','Chỉ có mấy tờ giấy chuyển người.',{...a,...b}]))
+const counted = [FEW,MANY].map(n => ({kind:'talk',when:{proof:n},lines:[
   ['Vy','Cắt, họ trói tôi trên tầng một của tháp. Khôi bắt tôi đọc bản tin cuối.'],
   ['Vy','Hết giờ, tôi phải đọc: thành phố này là của Hoàn Cầu. Không ai được về nữa.'],
-  ['Vy','Tôi giấu tai nghe của đài trong tóc. Sát cột phát thế này nó mới có sóng.'],
-  ['Cắt',n ? 'Tôi mang theo '+Math.min(n,MOST)+' trên '+MOST+' bằng chứng. Đủ không?' : 'Tôi tới đây tay không, chẳng có bằng chứng nào.'],
-  ['Vy',n >= ENOUGH ? 'Cần '+ENOUGH+' là không ai chối được. Đủ rồi, miễn là cột phát còn nguyên!' : 'Cần ít nhất '+ENOUGH+' mới làm cả nước tin. Thiếu... nhưng còn nhân chứng: chính Khôi.']]}))
+  ['Vy','Tôi giấu tai nghe của đài trong tóc, sát cột phát nó mới có sóng. Anh có gì trong tay?'],
+  ...named(PAPERS),...named(PROOFS),...EMPTY,
+  ['Vy',n === MANY ? 'Từng ấy thì chúng hết đường chối. Giờ chỉ cần cột phát còn đứng đó.' : 'Chừng ấy thì chúng sẽ bảo ta bịa. Nhưng còn một nhân chứng: chính Khôi.']]}))
 
 const lawn = {waves:1,size:6,shields:1,shooters:3,skill:1.05}
 const stormed = (when, roles) => ({kind:'fight',save:true,cut:true,roll:['lawn',0],timed:true,when,limit:[150,180],goal:'Phá tuyến gác trước khi trại đóng cổng',gift:{kind:'rocket',id:when.arms === 'loose' ? 'six-r2' : 'six-r'},force:{...lawn,roles},lines:[
@@ -161,10 +169,10 @@ const beats = [
   {kind:'talk',cut:true,when:{air:'hide'},lines:[['Cắt','Bỏ trang cuối đi.'],['Vy','Đây là Vy, từ đỉnh tháp. Không có khí độc nào cả. Hoàn Cầu đã nói dối.']]},
   {kind:'talk',cut:true,lines:[['Cắt','Nhà nào từng có vòng phấn thì mở cửa ra. Lần này xe tới đón thật.']]},
 
-  heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe! Đủ bằng chứng, không ai chối được nữa!']]),
-  heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Bằng chứng đủ cả, nhưng cột phát yếu quá. Chỉ vài khu phố nghe được thôi.']]),
-  heard('near',{proof:FEW,signal:'strong'},[['Vy','Cả nước nghe được... nhưng họ đòi bằng chứng, mà ta thiếu. Nhiều người tắt máy rồi.']]),
-  heard('near',{proof:FEW,signal:['weak',null]},[['Vy','Sóng yếu, bằng chứng thiếu. Tôi không biết có ai nghe không nữa.']]),
+  heard('far',{proof:MANY,signal:'strong'},[['Vy','Cả nước đang nghe, Cắt! Không ai chối được nữa!']]),
+  heard('near',{proof:MANY,signal:['weak',null]},[['Vy','Giấy tờ có đủ, mà sóng yếu quá. Chỉ mấy khu phố nghe được.']]),
+  heard('near',{proof:FEW,signal:'strong'},[['Vy','Cả nước nghe được... mà họ hỏi giấy tờ đâu. Nhiều người tắt máy rồi.']]),
+  heard('near',{proof:FEW,signal:['weak',null]},[['Vy','Sóng yếu, giấy tờ lại thiếu. Không biết có ai nghe không nữa.']]),
 
   // How it ends: seen from the grating, by who comes up the avenue.
   {kind:'go',save:true,goal:'Ra lưới sắt phía đông, xem ai đã nghe thấy',place:'rail',on:RAIL,within:1.7,aloft:true},
@@ -209,10 +217,10 @@ ten.friends[0].hide = beats.flatMap((b,k) => b.kind === 'solve' || b.kind === 'b
 
 // ---- the last card --------------------------------------------------------
 export const ENDINGS = {
-  truth:{n:1,title:'Sự thật trọn vẹn',text:'Cả nước tin. Người dân trở về nhà. Tổ Chim Cắt ra tòa và không chối một chữ nào.'},
-  heroes:{n:2,title:'Những người hùng',text:'Cả nước tin. Người dân trở về nhà và dựng tượng cho tổ Chim Cắt. Trang cuối nằm trong ngăn kéo của Vy.'},
-  witness:{n:3,title:'Nhân chứng cuối cùng',text:'Ít người nghe thấy, nhưng Khôi đã khai. Vụ án mở lại, thành phố còn phải chờ thêm một mùa đông.'},
-  silence:{n:4,title:'Thành phố bỏ hoang',text:'Không ai tin, không còn ai làm chứng. Thành phố thuộc về Hoàn Cầu. Cắt và Vy đi trong đêm.'}
+  truth:{n:1,title:'Sự thật trọn vẹn',text:'Cả nước tin. Người dân trở về nhà. Hoàn Cầu phải ra tòa. Tổ Chim Cắt cũng ra tòa, không chối một chữ.'},
+  heroes:{n:2,title:'Những người hùng',text:'Cả nước tin. Hoàn Cầu sụp đổ. Người dân trở về nhà, dựng tượng cho tổ Chim Cắt. Trang cuối nằm trong ngăn kéo của Vy.'},
+  witness:{n:3,title:'Nhân chứng cuối cùng',text:'Ít người nghe thấy, nhưng Khôi đã khai. Hoàn Cầu chưa được nhận thành phố. Người dân còn phải chờ một mùa đông.'},
+  silence:{n:4,title:'Thành phố bỏ hoang',text:'Không ai tin, không còn ai làm chứng. Thành phố thuộc về Hoàn Cầu. Cắt và Vy đi trong đêm, mang theo giấy tờ.'}
 }
 // What it comes to besides for one who shot Lâm himself (`held`: 'ha').
 export const GUILT = {

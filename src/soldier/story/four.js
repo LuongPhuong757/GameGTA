@@ -210,7 +210,7 @@ export const four = {
       ['Người mẹ','Gia đình anh cứu trong thành phố đây. Chúng tôi để sẵn cho anh ít đồ ở ngã tư.']]},
     {kind:'talk',cut:true,when:{book:'read'},lines:[
       ['Cắt','Cuốn sổ còn nguyên. Nhưng tổ tôi đã ký vào tờ báo cáo giả kẹp trong đó.'],
-      ['Vy','Chúng sẽ nói ta viết ra nó. Phải có người đo đứng ra làm chứng.',TALKS],
+      ['Vy','Một cuốn sổ thì chúng bảo ta bịa. Phải có thêm giấy tờ, và người đo làm chứng.',TALKS],
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
     {kind:'talk',cut:true,when:{book:'lost'},lines:[
       ['Cắt','Chỉ còn nửa trang giấy cháy.'],
