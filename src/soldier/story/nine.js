@@ -47,8 +47,8 @@ const gather = (ally, goal, gift, lines, more) => ({kind:'go',save:true,meet:tru
 
 // The quarters: what is done there, and what comes of it, told once it falls.
 const QUARTERS = {
-  fuel:{goal:'Cho nổ kho xăng để xe tăng nằm im',fell:[['Cắt','Kho xăng xong. Xe tăng hết đường chạy, súng phóng của chúng cũng hết đồ tiếp tế.']]},
-  radar:{goal:'Phá đài liên lạc để chúng hết gọi được quân',fell:[['Cắt','Đài tắt rồi. Chúng có gọi cũng không ai nghe, lính bắn tỉa cũng mất người chỉ điểm.']]},
+  fuel:{goal:'Cho nổ kho xăng để xe tăng nằm im',fell:COMPANY('Kho xăng xong rồi. Xe tăng nằm im, súng phóng của chúng cũng hết đạn.')},
+  radar:{goal:'Phá đài liên lạc để chúng hết gọi được quân',fell:COMPANY('Đài tắt rồi. Chúng có gọi cũng không ai nghe, lính bắn tỉa cũng thôi.')},
   barracks:{goal:'Cho nổ kho súng ở doanh trại',how:['Cắt','Doanh trại đông lính nhất. Gài thuốc nổ vào kho súng rồi chạy, mười giây thôi.'],
     fell:[['Cắt','Kho súng nổ rồi. Một phần ba bọn chúng giờ tay không, và hết khiên.'],['Khôi','Những người đó theo tôi mười năm, Cắt.']]}}
 const IDS = Object.keys(QUARTERS), rest = id => IDS.filter(k => k !== id)
@@ -56,9 +56,9 @@ const IDS = Object.keys(QUARTERS), rest = id => IDS.filter(k => k !== id)
 // nothing left of the ledger to bargain for.
 const HALF = ['Khôi','Nửa cuốn sổ thì chẳng ai mặc cả, Cắt. Gửi thêm một toán đến đó.',{book:'lost'}]
 const SENT = {
-  fuel:{goal:'Hạ toán lính chạy tới chữa cháy',force:{waves:1,size:5,shooters:3,skill:1,roles:['rush','medic']},sent:true,lines:[HALF,['Cắt','Cả một toán chạy tới chỗ cháy. Lửa sau lưng chúng, nhìn rõ từng đứa.']]},
-  radar:{goal:'Hạ toán lính tới xem đài',force:{waves:1,size:4,shooters:3,skill:1.02,shields:1,roles:['captain','rush']},sent:true,lines:[HALF,['Cắt','Đài im là có người tới hỏi ngay. Đón chúng ở cổng.']]},
-  barracks:{goal:'Hạ đám lính vừa thoát khỏi doanh trại',force:{waves:1,size:5,shooters:2,skill:.98,roles:['rush','rush']},sent:true,lines:[HALF,['Cắt','Còn một đám chạy thoát, đang quay lại tìm tôi. Tốt, đỡ phải đi tìm.']]}}
+  fuel:{goal:'Hạ toán lính chạy tới chữa cháy',force:{waves:1,size:5,shooters:3,skill:1,roles:['rush','medic']},sent:true,lines:[HALF,['Lính Khôi','Kho xăng cháy! Cả toán ra dập lửa, mau!']]},
+  radar:{goal:'Hạ toán lính tới xem đài',force:{waves:1,size:4,shooters:3,skill:1.02,shields:1,roles:['captain','rush']},sent:true,lines:[HALF,['Lính Khôi','Đài sao im thế? Một toán tới xem.']]},
+  barracks:{goal:'Hạ đám lính vừa thoát khỏi doanh trại',force:{waves:1,size:5,shooters:2,skill:.98,roles:['rush','rush']},sent:true,lines:[HALF,['Lính Khôi','Ai chạy thoát thì vòng lại! Nó còn quanh đây!']]}}
 const first = id => ({kind:'break',save:true,when:{wing:id},post:id,what:id,goal:QUARTERS[id].goal,wake:SENT[id],gift:{kind:'tnt',id:'nine-t-'+id},lines:[QUARTERS[id].how].filter(Boolean)})
 // The other two at once, against the clock.
 const LEFT = {fuel:'Phá đài liên lạc và doanh trại, trước khi viện binh tới',radar:'Cho nổ kho xăng và doanh trại, trước khi viện binh tới',barracks:'Phá kho xăng và đài liên lạc, trước khi viện binh tới'}

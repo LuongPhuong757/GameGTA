@@ -38,7 +38,7 @@ const SHUTTING = name => ({goal:'Giữ sân trong, đừng để chúng đưa '+
   ['Vy','Chúng cho một toán xuống dời '+name+' đi chỗ khác! Chặn chúng ngay trong sân!']]})
 const toCourt = (way, safe, {when, name, place:id}) => ({kind:'clear',save:true,roll:['way',way],when:{...when,safe},limit:[160,190],captors:5,shields:1,wake:SHUTTING(name),goal:'Vào sân trong, hạ bọn canh '+name,place:'court',on:castle(-1,14.4),bar:way ? YARD : PASS,gift:{kind:'tnt',id:'six-w-'+id+way+safe},lines:[
   ...safe === 'open' ? [['Cắt','Lệnh này ký ba tháng sau đám tang của thầy tôi. Đúng nét chữ của thầy.'],['Vy','Vậy người trong quan tài là ai?']] : [],
-  way ? ['Vy','Sân nhỏ phía tây có một toán chặn. Lối chính quanh tháp thì trống... trống quá. Cẩn thận có bẫy.']
+  way ? ['Vy','Sân nhỏ phía tây có một toán chặn. Lối chính thì trống... trống quá. Cẩn thận có bẫy.']
     : ['Vy','Lối chính quanh tháp có một toán chặn, có cả khiên. Sân nhỏ phía tây thì không ai canh.'],
   ['Cắt','Còn đoạn tường nứt ở sân tây, dấu vàng. Một gói TNT là qua.']]})
 

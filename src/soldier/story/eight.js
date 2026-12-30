@@ -25,7 +25,7 @@ const SILENT = n => [null,'',null,{for:n}]
 const WARM = {trust:['near',null]}, COLD = {trust:['wary','gone'],deal:['fake','refused',null]}, PAID = {trust:['wary','gone'],deal:'real'}
 const PARK = {goal:'Lẻn đến dãy nhà còn người, bên công viên',place:'goc-pho',on:CORNER,within:7}
 // Those who come once the park has gone quiet, or dark.
-const LATE = {goal:'Hạ toán lính tới xem xe phá sóng',force:{waves:1,size:4,shooters:3,skill:.94,roles:['rush','medic']},lines:[['Cắt','Xe tắt sóng là chúng biết ngay. Một toán soi đèn chạy vào công viên, nằm chờ chúng tới gần.']]}
+const LATE = {goal:'Hạ toán lính tới xem xe phá sóng',force:{waves:1,size:4,shooters:3,skill:.94,roles:['rush','medic']},lines:[['Lính Khôi','Xe phá sóng im rồi. Một toán mang đèn vào công viên xem.']]}
 const BLIND = {goal:'Hạ toán lính lùng trong công viên tối',force:{waves:1,size:5,shooters:2,skill:.94,roles:['rush']},lines:[['Cắt','Hết đèn pha, chúng phải tự vào tìm. Cứ thấy đốm đèn pin là bắn.']]}
 const TORCHES = ['Cắt','Trong tối, chúng chỉ thấy chỗ vệt đèn rọi tới. Tránh vệt sáng, đi khom, đừng chạy.']
 // Those from the bus in chapter 7 show the way: fewer of the enemy on it.
