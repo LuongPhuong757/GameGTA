@@ -54,10 +54,12 @@ export const DESK = hq(-2.6,8.2), KEYS = hq(15.5,-2)
 // The side of the tent towards it: what hangs there (nine-scene.js), so many in a row.
 export const WALL = {x:X,y:FLOOR,z:Z+13.4-2.5,rows:4,row:10}
 // What he has kept of that night: the names beside the caps, and by two tents
-// across the yard, on a little table each, the sheet about the lamp and the book of what is sent to
-// their widows. `on`: where one stands to look; `at` and `yaw`: the thing (traces.js).
+// across the yard, on a little table each, the sheet about the lamp and the
+// book of what is sent to their widows. All on the paving between the two lawns:
+// one does not walk up on those. `on`: where one stands to look; `at` and
+// `yaw`: the thing (traces.js).
 const kept = (id, kind, u, v, yaw, [du,dv]) => ({id,kind,at:hq(u,v),yaw,on:(p => [p[0],p[1],FLOOR])(hq(u+du,v+dv))})
-export const KEPSAKES = [kept('mu-ten','names',-4.9,10.6,0,[0,-1.3]),kept('mu-den','lamp',15.4,-29,Math.PI/2,[-1.3,0]),kept('mu-tien','book',-15,-23.5,-Math.PI/2,[1.3,0])]
+export const KEPSAKES = [kept('mu-ten','names',-4.9,10.6,0,[0,-1.3]),kept('mu-den','lamp',9.7,-29,Math.PI/2,[-1.3,0]),kept('mu-tien','book',-10,-11.5,-Math.PI/2,[1.3,0])]
 // By the corner of the tent, its face to the yard: what all they broadcast runs through (nine.js).
 export const MIC = hq(5.2,9.2)
 // The drain that comes up inside the inner yard, behind the general's tent;

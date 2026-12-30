@@ -83,7 +83,7 @@ test('he need never wait long for them: each time they are by within half a minu
   assert.ok(most > 4 && most < 24,most.toFixed(1))
 })
 test('who stands in the open street as they come is seen; the doors shut; shaken off he may knock again', () => {
-  const s = street(of(0),{at:{x:-187,z:-131}})
+  const s = street(of(0),{at:{x:-185.1,z:-131}})
   s.run(60,() => {})
   // He has stood there and done nothing: so near they find him, or he has knocked by it.
   assert.ok(s.patrols.engaged)
@@ -207,6 +207,8 @@ test('the three things stand free in the inner yard, some way from each other', 
   for (const [n,{at,on}] of KEPSAKES.entries()) {
     assert.ok(own.every(s => gap(s,on[0],on[1]) > .4) && own.every(s => gap(s,at[0],at[1]) > .25),n+'')
     assert.ok(Math.hypot(at[0]-on[0],at[1]-on[1]) < 1.5)
+    // The lawns to both sides have kerbs too high to walk up.
+    assert.ok(on[0] > -716.5 && on[0] < -695.5 && at[0] > -716.5 && at[0] < -695.5,n+' on the paving')
     for (const o of KEPSAKES.slice(n+1)) assert.ok(Math.hypot(o.on[0]-on[0],o.on[1]-on[1]) > 20)
   }
 })

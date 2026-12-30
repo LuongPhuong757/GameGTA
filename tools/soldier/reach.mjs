@@ -16,6 +16,8 @@ for (const n of chapters) {
   const list = await ev(() => {
     const s = __m.soldier, {chapter} = s.story, out = []
     for (const [k,b] of chapter.beats.entries()) if (b.on) out.push({what:`beat ${k} ${b.place}`,x:b.on[0],z:b.on[1],y:b.on[2] ?? -19.2,r:b.within ?? 2.6})
+    // The things of a search, and the doors he knocks at.
+    for (const [k,b] of chapter.beats.entries()) for (const o of b.kind === 'wipe' || b.kind === 'hide' ? b.spots : []) out.push({what:`beat ${k} ${o.id}`,x:o.on[0],z:o.on[1],y:o.on[2] ?? -19.2,r:b.within ?? 1.9})
     const turn = (c, u, v) => ({x:c.x+u*Math.cos(c.yaw ?? 0)+v*Math.sin(c.yaw ?? 0),z:c.z-u*Math.sin(c.yaw ?? 0)+v*Math.cos(c.yaw ?? 0)})
     const bases = [chapter.base ?? s.sites?.find?.(c => c.id === chapter.post),...chapter.outposts ?? []]
     for (const base of bases) if (base) {

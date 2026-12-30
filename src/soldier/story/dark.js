@@ -45,10 +45,11 @@ export const CORNER = [-186,-140]
 // to the south (eight.js, `hide`). The men who look for him there go down the
 // street and back up it, and so on, by one of the doors each time: where they
 // turn is far enough from both, or none of it could be done unseen. They set out
-// once someone is within `near` of the next: coming after him sooner than towards him.
-const LONG = 30, ON = 18, STREET_X = -193, AFTER = 22, TOWARDS = 5
+// once someone is within `near` of the next: coming after him sooner than towards
+// him, and the first time not before he is at the door.
+const LONG = 30, ON = 18, STREET_X = -193, AFTER = 22, TOWARDS = 5, FIRST = 2.5
 export const lane = ids => ({name:'toan-lung-pho',yaw:-Math.PI/2,ends:[[STREET_X,-161]],away:[STREET_X,-164],told:'Đã hạ toán lính lùng phố',
-  legs:ids.map((id,k) => { const [x,z] = RINGS.find(r => r.id === id).on, before = ids[k-1] && RINGS.find(r => r.id === ids[k-1]).on[1]; return {id:'tron-'+id,on:[x,z],way:k%2 ? -1 : 1,near:k && k%2 === 0 ? AFTER : TOWARDS,from:k%2 ? z+LONG : Math.min(z-LONG,(before ?? Infinity)-ON)} })})
+  legs:ids.map((id,k) => { const [x,z] = RINGS.find(r => r.id === id).on, before = ids[k-1] && RINGS.find(r => r.id === ids[k-1]).on[1]; return {id:'tron-'+id,on:[x,z],way:k%2 ? -1 : 1,near:!k ? FIRST : k%2 ? TOWARDS : AFTER,from:k%2 ? z+LONG : Math.min(z-LONG,(before ?? Infinity)-ON)} })})
 export const shelters = (ids, lines) => ids.map((id,k) => ({id:'tron-'+id,door:id,on:RINGS.find(r => r.id === id).on,lines:lines[k]}))
 // Where that street begins and where it ends.
 export const HEAD = [-196,-128], FOOT = [-197,62]
