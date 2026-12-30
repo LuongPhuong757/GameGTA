@@ -23,11 +23,12 @@ const SIZE = [.31,.39], LARGE = [.46,.36], SHEET = [.42,.52]
 export const place = (c, r) => { const s = SIDES[Math.floor(c/COLS)], u = c%COLS-(COLS-1)/2; return {x:s.x+.03,y:STREET+LOW+r*RISE,z:s.z-u*STEP} }
 
 // Whose picture is which: the order they hang in is that of the story. `face`:
-// a tile of faces.webp; without one it is the likeness of somebody not known.
+// a tile of faces.webp; `named`: a likeness with the name under it (NAMES);
+// without either it is the likeness of somebody not known.
 const KNOWN = {
-  couple:{large:true},family:{face:['me'],large:true},sau:{},boatmen:{face:['lai','dan']},barge:{face:['do']},ut:{face:['ut']},man:{},
-  tin:{face:['tin']},ha:{face:['ha']},nguyet:{face:['nguyet']},lam:{face:['lam']},driver:{},folk:{},uniform:{face:['linh']},vy:{sheet:'vy'}}
-const BLOCK = {1:[1,1],2:[2,1],6:[3,2],12:[4,3],23:[6,4]}
+  couple:{large:true},family:{face:['me'],large:true},sau:{named:['sau']},boatmen:{face:['lai','dan']},barge:{face:['do']},ut:{face:['ut']},man:{named:['man']},
+  tin:{face:['tin']},ha:{face:['ha']},nguyet:{face:['nguyet']},lam:{face:['lam']},driver:{named:['driver']},folk:{named:['thao']},uniform:{face:['linh']},vy:{sheet:'vy'}}
+const BLOCK = {1:[1,1],2:[2,1],6:[3,2],7:[4,2]}
 export const OF = {ut:'ut',mother:'family',thao:'folk',tu:'barge',man:'man',vy:'vy'}
 // Photographs of people nobody here knows, so many different ones.
 export const LIKENESS = 16
@@ -55,7 +56,7 @@ export function hang(p) {
     let best = null
     for (let c = 0; c <= wide-w; c++) for (let r = h > 1 ? 0 : 1; r <= ROWS-h; r++) if (fits(c,r,w,h)) { const off = Math.abs(c-want)+(h > 1 ? 0 : Math.abs(r-1)*1.5); if (!best || off < best.off) best = {c,r,off} }
     const {c,r} = best, known = KNOWN[o.id] ?? {}, mine = hand.has(o.id)
-    for (let k = 0; k < n; k++) put(o.id,k,c+k%w,r+Math.floor(k/w),o.id === 'bulletin' ? {sheet:'bulletin'} : known.sheet ? {sheet:known.sheet} : known.face?.[k] ? {face:known.face[k]} : {likeness:Math.floor(roll()*LIKENESS)},
+    for (let k = 0; k < n; k++) put(o.id,k,c+k%w,r+Math.floor(k/w),o.id === 'bulletin' ? {sheet:'bulletin'} : known.sheet ? {sheet:known.sheet} : known.face?.[k] ? {face:known.face[k]} : known.named?.[k] ? {named:known.named[k]} : {likeness:Math.floor(roll()*LIKENESS)},
       mine && !k ? 'hand' : known.large ? o.up ? 'up' : 'bare' : k < o.up ? 'up' : 'bare',{large:known.large,slip:k ? null : o.slip})
   }
   // All others, with a gap here and there.
@@ -79,7 +80,8 @@ export function stands(p, items) {
   const out = [], sides = Math.ceil((Math.max(...items.map(i => i.c))+1)/COLS), near = (x, z, r = .85) => out.some(o => Math.hypot(o.x-x,o.z-z) < r)
   const put = (id, seed, x, z, yaw, more) => out.push({id,seed,x,z,yaw,role:'wait',...more})
   // To the wall it is west.
-  for (const h of p.hands) { const k = items.findIndex(i => i.state === 'hand' && i.id === OF[h]), at = items[k]; put(h,SEEDS[h],at.x+DEPTH*.62,at.z,-Math.PI/2,{item:k}) }
+  // Two whose pictures hang one beside the other do not stand in one another.
+  for (const h of p.hands) { const k = items.findIndex(i => i.state === 'hand' && i.id === OF[h]), at = items[k]; put(h,SEEDS[h],at.x+DEPTH*.62+(near(at.x+DEPTH*.62,at.z,.75) ? .62 : 0),at.z,-Math.PI/2,{item:k}) }
   if (p.asker) {
     const first = p.first === 'asker' && p.asker.who !== 'wife' && ['sister','uncle'].includes(p.asker.who)
     let z = first ? SIDES[0].z+3.9 : SIDES[0].z-sides*6.06*.42
@@ -107,9 +109,13 @@ export const beyond = (x, z, items) => z < Math.min(...items.map(i => i.z))-7 ||
 
 // ---- what is drawn --------------------------------------------------------
 // One sheet for all: faces of those one knows, likenesses, what is written.
-const W = 128, H = 160, PER = 8, HIGH = 6
+const W = 128, H = 160, PER = 8, HIGH = 7
 const LOOKS = {vy:41,bulletin:42,lies:43,whole:44,torn:45,bare:46,back:47}
-const tileOf = look => look.face ? TILES.indexOf(look.face) : look.sheet ? LOOKS[look.sheet] : 24+look.likeness
+// What is written by hand under those one has met; and who of them has no
+// portrait, each with a tile of his own: [the tile, which likeness, the name].
+const NAMES = {ut:'Út',do:'Ông Tư',lai:'lái thuyền',dan:'lái thuyền',tin:'Tín',ha:'Hà',nguyet:'Nguyệt',lam:'Lâm',me:'cả nhà'}
+const DRAWN = {man:[48,5,'Bác Mẫn'],thao:[49,2,'Cô Thảo'],sau:[50,8,'Bà Sáu'],driver:[51,3,'chồng tôi']}
+const tileOf = look => look.face ? TILES.indexOf(look.face) : look.sheet ? LOOKS[look.sheet] : look.named ? DRAWN[look.named][0] : 24+look.likeness
 function paper() {
   const canvas = Object.assign(document.createElement('canvas'),{width:W*PER,height:H*HIGH}), g = canvas.getContext('2d'), map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
@@ -118,7 +124,7 @@ function paper() {
   const write = (lines, size, y, step = size*1.25) => { g.fillStyle = '#26231f'; g.textAlign = 'center'; g.font = `600 ${size}px "Patrick Hand",Barlow,sans-serif`; lines.forEach((l,k) => g.fillText(l,W/2,y+k*step,W-14)) }
   const sheet = (tone = '#ddd6c4') => { g.fillStyle = tone; g.fillRect(0,0,W,H) }
   // Head and shoulders against a pale wall, till there are portraits.
-  for (let k = 0; k < LIKENESS; k++) at(24+k,() => {
+  for (const [tile,k,name] of [...Array.from({length:LIKENESS},(_,k) => [24+k,k]),...Object.values(DRAWN)]) at(tile,() => {
     const roll = seeded(100+k), tone = v => `rgb(${Math.round(v*1.02)},${Math.round(v*.96)},${Math.round(v*.86)})`, old = roll() > .6, long = k%2 === 0
     sheet(tone(236)); g.fillStyle = tone(150+roll()*50); g.fillRect(8,8,W-16,H-24)
     g.fillStyle = tone(52+roll()*60); g.beginPath(); g.ellipse(64,146,44+roll()*8,42,0,0,7); g.fill()
@@ -129,6 +135,7 @@ function paper() {
     g.fillStyle = tone(168+roll()*22); g.beginPath(); g.ellipse(64,70,20+roll()*3,26,0,0,7); g.fill()
     g.fillStyle = hair; g.beginPath(); g.ellipse(64,49,23,11+roll()*6,0,Math.PI,0); g.fill()
     g.fillStyle = tone(92); g.fillRect(52,68,7,2.5); g.fillRect(69,68,7,2.5); g.fillRect(58,84,12,2)
+    if (name) { g.fillStyle = tone(236); g.fillRect(0,H-26,W,26); write([name],20,H-8) }
   })
   at(LOOKS.vy,() => { sheet('#e4dcc6'); write(['CÔ ĐỌC TIN'],24,58); write(['KHÔNG BIẾT MẶT'],18,96) })
   at(LOOKS.bulletin,() => { sheet('#d9d5cb'); write(['THÔNG BÁO'],20,30); g.fillStyle = '#6b675e'; for (let k = 0; k < 8; k++) g.fillRect(14,44+k*11,k%3 === 2 ? 66 : 100,3); write(['Kỹ sư Lâm'],15,146) })
@@ -141,7 +148,7 @@ function paper() {
   pic.crossOrigin = 'anonymous'
   pic.onload = () => {
     const s = pic.width/ACROSS
-    for (const k of TILES.keys()) at(k,() => { sheet('#e9e4d8'); g.filter = 'sepia(.35) saturate(.7)'; g.drawImage(pic,k%ACROSS*s+s*.1,Math.floor(k/ACROSS)*s,s*.8,s,7,7,W-14,H-20); g.filter = 'none' })
+    for (const k of TILES.keys()) at(k,() => { sheet('#e9e4d8'); g.filter = 'sepia(.35) saturate(.7)'; const name = NAMES[TILES[k]]; g.drawImage(pic,k%ACROSS*s+s*.1,Math.floor(k/ACROSS)*s,s*.8,s*(name ? .9 : 1),7,7,W-14,H-(name ? 34 : 20)); g.filter = 'none'; if (name) write([name],20,H-8) })
     map.needsUpdate = true
   }
   pic.src = facesFile()

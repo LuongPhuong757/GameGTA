@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as module from 'node:module'
-import {ASKS,TIMES,passage} from '../src/soldier/story/passage.js'
+import {ASKS,HANDS,TIMES,passage} from '../src/soldier/story/passage.js'
 import {COLS,OF,ROWS,SIDES,beyond,candles,comes,hang,stands} from '../src/soldier/story/wall.js'
 import {fates,ten} from '../src/soldier/story/ten.js'
 import {met,spoken} from '../src/soldier/story/director.js'
@@ -74,6 +74,7 @@ test('five of a squad do not stand in one another', () => {
 })
 test('whoever may speak there has a face and a short line, and every picture is there', () => {
   assert.equal(ten.asks,ASKS)
+  assert.deepEqual(Object.keys(HANDS).sort(),Object.keys(OF).sort())
   for (const [who,text] of Object.values(ASKS)) { assert.ok(TILES.includes(FACES[who]?.[0]),who); assert.ok(text.length <= 90,text) }
   for (const f of every) { const p = passage(f); for (const id of p.pictures) assert.ok(PLACES[id],id); if (p.asker) assert.ok(ASKS[p.asker.who]) }
 })
@@ -124,7 +125,10 @@ test('one who walks along it sees each picture and hears each question once, and
     const w = walker(f), t = w.go(300), why = JSON.stringify(f)
     assert.ok(!w.last.on && t < 120,why+t)
     assert.deepEqual(w.shown,w.p.pictures,why)
-    assert.deepEqual(w.said,w.p.asker ? [ASKS[w.p.asker.who][1]] : [],why)
+    const names = Object.values(HANDS).map(h => h[1]), told = w.said.filter(t => names.includes(t))
+    assert.deepEqual(w.said.filter(t => !names.includes(t)),w.p.asker ? [ASKS[w.p.asker.who][1]] : [],why)
+    // And it is written there who takes a picture down, of each once at the most.
+    assert.ok(told.length && new Set(told).size === told.length && told.every(t => w.p.hands.some(h => HANDS[h][1] === t)),why+told)
     assert.deepEqual([w.log.over,w.log.ready,w.log.walls,w.last.free,w.last.hush],[1,1,1,false,false],why)
     w.last.reset()
     assert.deepEqual([w.log.gone,w.last.left,w.log.over],[1,0,1])

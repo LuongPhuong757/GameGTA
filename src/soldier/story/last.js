@@ -12,7 +12,7 @@
 // no card; `last.free`: he may walk; `last.hush`: no music, else `last.mood`.
 import './last.css'
 import {createScreen} from '../film/screen.js'
-import {ASKS,TIMES,passage} from './passage.js'
+import {ASKS,HANDS,TIMES,passage} from './passage.js'
 import {beyond,comes,createWall} from './wall.js'
 import {still} from './stills.js'
 
@@ -21,6 +21,8 @@ import {still} from './stills.js'
 // latest, from the first moment on; how long who asks is waited for.
 export const HELD = .6, OFFER = 7, LIMIT = 90
 const FADE = .9, NEAR = 4.2, PAUSE = 4.2
+// How long, and from how near, it is written who takes a picture down.
+const NAMED = 4.5, BY = 4.6
 
 /* What comes one after another, for what passage() gives: [{kind: 'dark',
    'picture', 'ask' or 'walk', id, long}], together as long as it says. One who
@@ -41,7 +43,7 @@ export function sequence(p, {late = false} = {}) {
 export function createLast(env, {screenOf = createScreen,wallOf = createWall,picture = still} = {}) {
   const {ctx,motor,lens,crew,squad} = env, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const state = {on:false,free:false,hush:false,mood:'sorrow',begin,tick,read,reset,get step() { return list[k] ?? null },get wall() { return wall },get left() { return age < 0 ? 0 : Math.max(0,LIMIT-age) },facts:null}
-  let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0
+  let list = [], k = -1, t = 0, all = 0, held = 0, wall = null, p = null, screen = null, frame = null, shown = null, asked = 0, age = -1, down = false, press = false, sweep = 0, named = 0
   const push = e => { if (!state.on || e.code !== 'Enter') return; down = e.type === 'keydown'; e.preventDefault(); e.stopPropagation() }
   const touched = e => { e.stopPropagation(); press = e.type === 'pointerdown' }
 
@@ -59,7 +61,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     p = passage(facts)
     list = sequence(p,{late})
     Object.assign(state,{on:true,free:false,hush:true,facts})
-    k = 0; age = 0; t = all = held = asked = sweep = 0; down = press = false
+    k = 0; age = 0; t = all = held = asked = sweep = named = 0; down = press = false
     screen.show(true)
     screen.dark(0)
   }
@@ -121,6 +123,16 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     screen.say(asked < long ? {name:ASKS[who][0],text:ASKS[who][1]} : null)
     if (asked > TIMES.asks) { asked = -1; o.over = true }
   }
+  // One after another, and never over him who asks.
+  function name(dt) {
+    if (asked > 0) { named = 0; return }
+    if (named > 0) { if ((named -= dt) <= 0) { named = 0; screen.say(null) } return }
+    const o = wall.people.find(o => o.item !== undefined && HANDS[o.id] && !o.told && Math.hypot(o.x-motor.position.x,o.z-motor.position.z) < BY)
+    if (!o) return
+    o.told = true
+    named = NAMED
+    screen.say({name:HANDS[o.id][0],text:HANDS[o.id][1]})
+  }
   function tick(dt) {
     if (age >= 0) age += dt
     if (wall) wall.step(dt,motor.position)
@@ -138,6 +150,7 @@ export function createLast(env, {screenOf = createScreen,wallOf = createWall,pic
     if (s.kind === 'walk' || s.kind === 'ask') {
       screen.dark(1-t/1.4)
       ask(dt,s.id)
+      if (t > 1.4) name(dt)
       const talks = asked > 0, close = together && all > LIMIT-3
       screen.offer(!talks && all > OFFER && (s.kind === 'walk' && t > OFFER),held/HELD,touch ? 'Giữ để đi tiếp' : 'Giữ Enter để đi tiếp')
       if (s.kind === 'ask' ? asked < 0 : !talks && (beyond(motor.position.x,motor.position.z,wall.items) || close)) return next()

@@ -23,7 +23,7 @@ const NIGHT = {
   witness:{folk:5,strangers:28,home:7,come:true},
   silence:{folk:4,strangers:18,home:0,come:false}
 }
-export const FULL = .62, BARE = .4
+export const FULL = .56, BARE = .29
 
 // What became of him who was not got off the island, and who he is.
 function engineers(f) {
@@ -67,14 +67,14 @@ export function wall(f) {
   put('couple',1,f.family === 'saved' ? 1 : null)
   put('boatmen',2,of(f.boatmen,'lost','saved',2))
   put('sau',1,f.boatmen === 'saved' ? 1 : null)
-  put('barge',12,of(f.barge,'lost','saved',12))
+  put('barge',6,of(f.barge,'lost','saved',6))
   put('ut',1,of(f.brother,'dead',['friend','bound'],1))
   put('man',1,of(f.bombs,'lost','clear',1))
   put(got,1,got ? +!!f.fallen : null)
   put(other,1,other && ['clear','lost'].includes(f.bombs) ? 1 : null,taken ? slip : null)
   if (f.held === 'ha') { put('lam',1,1); put('ha',1,of(f.ha,'dead','alive',1)) } else put('lam',1,of(f.lam,'dead','alive',1))
   put('driver',1,f.khoi === 'free' ? 1 : null)
-  put('folk',23,of(f.folk,'lost','saved',f.bus === 'stay' ? 6 : 23))
+  put('folk',7,of(f.folk,'lost','saved',f.bus === 'stay' ? 3 : 7))
   // Those on the other side have mothers too.
   put('uniform',f.wing === 'barracks' ? 6 : 2,f.wing ? f.wing === 'barracks' ? 6 : 2 : null)
   return out
@@ -97,18 +97,28 @@ export function passage(f) {
   const full = bare >= FULL ? 'bare' : bare < BARE ? 'full' : 'half'
   // She who asks for her brother has her hands full with that.
   const own = [['ut','ut'],['family','mother'],['folk','thao'],['barge','tu'],['man','man']].filter(([p,who]) => home(p) && !(who === 'mother' && ask?.asks === 'sister'))
-  // Of the twenty-three some are home though she who counted them is not.
+  // Of the seven of the bus some are home though she who counted them is not.
   const hands = ['vy',...own.map(o => o[1]).slice(0,2)]
   const seconds = Math.max(TIMES.least,TIMES.edge+TIMES.walk[full]+(hands.length-1)*TIMES.hand+(pictures.length ? TIMES.black+pictures.length*TIMES.picture : 0)+(ask ? TIMES.asks : 0))
   return {end:f.end ?? null,first:ask && (ask.friend || !pictures.length) ? 'asker' : pictures.length ? 'pictures' : null,pictures,asker:ask && {id:ask.id,who:ask.asks},wall:on,strangers,bare,full,hands,folk:night.folk,police:f.end === 'truth',wipe:f.deal === 'real',seconds}
 }
 // What they ask, the name first. There is no answer to it.
 export const ASKS = {
-  list:['Người đàn ông','Anh từ phía bắc xuống à? Anh có thấy chiếc xe buýt nào không?'],
-  sister:['Người mẹ','Anh tôi chèo thuyền ở bến. Anh có gặp anh ấy không?'],
-  uncle:['Người lái thuyền','Bà ngoại ở phố ga hỏi tin nhà nó. Tôi nói sao bây giờ?'],
-  wife:['Người phụ nữ','Chồng tôi bảo chạy một chuyến nữa thôi. Anh có thấy xe anh ấy không?'],
+  list:['Người đàn ông','Vợ tôi trên chiếc xe buýt bảy người ở phố bắc. Anh có thấy chiếc xe đó không?'],
+  sister:['Người mẹ','Anh cứu cả nhà tôi. Còn anh trai tôi lái thuyền ở bến, anh có gặp không?'],
+  uncle:['Người lái thuyền','Nhà em gái tôi ở khu phố trống, không ai về cả. Tôi nói sao với bà ngoại đây?'],
+  wife:['Người phụ nữ','Chồng tôi lái xe đi đón người còn ở lại. Anh có thấy xe anh ấy không?'],
   daughter:['Cô gái','Bố tôi tên Tín. Ba con mèo vẫn đợi. Anh có gặp bố tôi không?'],
   thanks:['Ông cụ','Cảm ơn các anh. Mà ai ký tờ báo cáo đó, anh có biết không?']
+}
+// Who it is that takes a picture down, for him who comes near enough to see it:
+// read, not said.
+export const HANDS = {
+  vy:['Vy','(gỡ tờ giấy tìm "cô đọc tin" xuống)'],
+  ut:['Út, em trai Vy','(gỡ tấm ảnh của mình xuống)'],
+  mother:['Người mẹ ở khu phố trống','(gỡ tấm ảnh cả nhà mình xuống)'],
+  thao:['Cô Thảo','(gỡ ảnh bảy người trên xe buýt, đếm từng tấm)'],
+  tu:['Ông Tư lái đò','(gỡ ảnh sáu người trên sà lan, đếm hai lần)'],
+  man:['Bác Mẫn','(gỡ tấm ảnh của mình xuống, bỏ vào túi áo)']
 }
 export const shapeOf = p => p.pictures.length+(p.asker ? '+1 ' : '+0 ')+p.full
