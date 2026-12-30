@@ -6,6 +6,8 @@
 // so is what he finds.
 import {Vector3} from 'three'
 import {addressOf,createHall,modeOf} from './hall.js'
+import {heldFor} from './lobby-words.js'
+import {LEAD} from './room.js'
 import {createMates,F,MODES} from './mates.js'
 import {NADES} from '../ordnance/supply.js'
 import {createClock} from './track.js'
@@ -144,19 +146,21 @@ export function createSquad(env) {
     begin,word:heed}
   function rename(id) { drive.rename?.(id); drive.boats?.rename(id) }
   function welcome() {
-    const was = squad.on && squad.lead
+    const was = squad.on && squad.lead && !!self.id, before = self.id
     self.id = hall.id
     rename(self.id)
     host = hall.host
     Object.assign(squad,{on:true,note:'',lead:host === self.id})
     if (!squad.lead) { follow(true); told = null } else if (!was) follow(false)
     // One who came late reads on his card who is there (lobby.js).
-    if (hall.begun && !hall.recap?.length) tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
+    if (was && before === self.id && !squad.lead) tell(looks.nameOf(host)+' đã thay bạn làm chủ phòng')
+    else if (hall.begun && !hall.recap?.length) tell(squad.lead ? 'Phòng '+squad.code+' đã mở' : 'Đã vào phòng '+squad.code,'Bạn là '+squad.name)
     if (squad.lead && hall.begun) hall.tell(epoch)
   }
   function led() {
     const mine = hall.host === self.id
     host = hall.host
+    if (!mine && hall.begun && !squad.lead) { heard = now(); tell(looks.nameOf(host)+' là chủ phòng mới','Trở lại chỗ đã lưu') }
     if (!mine || squad.lead) return
     // Before the beginning there is nothing yet to take over but the word.
     if (hall.waiting) { squad.lead = true; squad.held = false; follow(false); return }
@@ -482,13 +486,18 @@ export function createSquad(env) {
     drive.boats?.seated(inside('boat'))
     // Not so while he only sees a film: his page plays on behind it.
     squad.held = squad.following && (t-heard > SILENT || !!mateOf(host)?.away && !mateOf(host).watching)
-    if (link.open) squad.note = squad.held ? 'Chủ phòng đang tạm dừng' : (hint -= dt) > 0 ? 'Đợi cả đội xem hết đã' : ''
+    if (link.open) squad.note = squad.held ? why() : (hint -= dt) > 0 ? 'Đợi cả đội xem hết đã' : ''
     assist(dt)
     // Where they were last left in peace, for one who comes late.
     if (squad.lead && (rest += dt) > HAVEN) {
       rest = 0
       if (battle.state === 'calm' && !foes.hunters && !drive.on && !player.down && !env.film()?.on && motor.action.mode === 'ground') haven = {position:motor.position.toArray(),yaw:lens.yaw,pitch:.04}
     }
+  }
+  // Why all stands still.
+  function why() {
+    const seat = hall.seats.get(host)
+    return heldFor({leader:looks.nameOf(host),gone:seat?.gone ? (now()*1000-seat.gone)/1000 : null,loads:seat && seat.p < 100 ? seat.p : null,paused:!!mateOf(host)?.away,long:LEAD/1000})
   }
   // Helping one who is down: held for HOLD seconds, standing still.
   function assist(dt) {

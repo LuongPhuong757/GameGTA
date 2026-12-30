@@ -17,3 +17,14 @@ export function wordsFor({on = true, lead, leader, mine, slow = [], many, asked 
   if (slow.length) return {line:'Còn đợi '+list(slow)+' tải xong.',button:'Bắt đầu'}
   return {line:many < 2 ? 'Mới có mình bạn. Gửi link cho bạn bè rồi hãy bắt đầu.' : 'Cả '+many+' người đã sẵn sàng.',button:'Bắt đầu'}
 }
+
+/* What those read who stand still for want of the lead's word. `leader`: his
+   name; `gone`: for how many seconds his line has been cut, or null; `loads`:
+   how much of his city is there, or null; `paused`: his page said that it
+   stands still; `long`: for so many seconds he is waited for (room.js, LEAD). */
+export function heldFor({leader, gone = null, loads = null, paused = false, long = 8}) {
+  const left = Math.ceil(long-gone)
+  if (gone !== null) return leader+' (chủ phòng) bị rớt mạng. '+(left > 0 ? 'Đợi '+left+' giây nữa.' : 'Đang chọn chủ phòng khác…')
+  if (loads !== null) return leader+' (chủ phòng) đang tải lại, '+loads+'%.'
+  return paused ? leader+' (chủ phòng) đang tạm vắng.' : 'Đang đợi mạng của '+leader+' (chủ phòng)…'
+}
