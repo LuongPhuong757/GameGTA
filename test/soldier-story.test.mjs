@@ -360,6 +360,13 @@ test('the squad votes: most win, and level it goes to who revived most', () => {
   assert.equal(slow.now.choice,'x')
 })
 
+test('every place a task names can be found by the game itself (index.js, pick)', () => {
+  for (const c of chapters) {
+    const known = new Set(c.beats.filter(b => b.on || b.spot || b.indoors || b.far || b.quarry).map(b => b.place))
+    for (const b of c.beats) if (b.place) assert.ok(known.has(b.place),c.number+' '+b.kind+' '+b.place)
+  }
+})
+
 test('the last chapter asks twice, and both answers are remembered to the end', () => {
   const last = chapterOf(10), asked = last.beats.filter(b => b.kind === 'choose')
   assert.deepEqual(asked.map(b => b.id),['colonel','air'])
