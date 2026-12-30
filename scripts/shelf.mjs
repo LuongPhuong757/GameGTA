@@ -113,7 +113,7 @@ export function createLine({playing=()=>false,now=()=>performance.now(),later=se
     // Where it was too much last time it goes on by small steps.
     late(ms){
       if(ms>SLOW){if(!full)top=rate;rate=Math.max(LEAST_RATE,rate*.6)}
-      else rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.03:1.12))
+      else rate=Math.min(MOST_RATE,rate*(rate>.75*top?1.05:1.12))
       full=ms>SLOW
     }}
   function turn(){

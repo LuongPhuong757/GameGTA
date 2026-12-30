@@ -22,7 +22,7 @@ export const ROLES = {
   medic:{name:'Cứu thương',range:[15,24],cap:[.92,.92,.90],vest:[.66,.66,.64],hue:'#ffffff',icon:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z'},
   captain:{name:'Toán trưởng',range:[18,28],cap:[.05,.21,.66],vest:[.06,.11,.26],hue:'#6db4ff',icon:'M4 2h3v2h13l-4 5 4 5H7v8H4V2z'},
   // One in each team against three of the squad and more (growth.js), never drawn by lot.
-  heavy:{name:'Giáp nặng',range:[10,17],cap:[.045,.05,.06],vest:[.04,.045,.055],hue:'#c8a6ff',icon:'M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z'}
+  heavy:{name:'Giáp nặng',range:[10,17],cap:[.60,.02,.03],vest:[.34,.02,.025],hue:'#ff5b5b',icon:'M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z'}
 }
 const ALL = Object.keys(ROLES)
 export const KINDS = ALL.filter(k => k !== 'heavy')
