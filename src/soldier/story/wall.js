@@ -7,9 +7,7 @@
 // are one mesh, all lights another; those who stand there are the city's own
 // people, and the story's own.
 import * as T from 'three'
-import {attire,bodies} from '../../world/sidewalk/bodies.js'
-import {company,paletteRow} from '../../world/sidewalk/company.js'
-import {createPerson} from './friend.js'
+import {createCrowd} from './crowd.js'
 import {facesFile,TILES,WIDE as ACROSS} from '../faces.js'
 import {seeded} from './director.js'
 import {WORKS} from './eiffel.js'
@@ -71,7 +69,7 @@ export function hang(p) {
 
 // Who they are (friend.js: an even seed is a woman's; 22 and 41 have bodies of
 // their own), and those one has not met.
-export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:87,man:95,uncle:33,sister:52,wife:64,daughter:36,list:63,thanks:115}
+export const SEEDS = {vy:22,ut:41,mother:52,thao:78,tu:13,man:95,uncle:33,sister:52,wife:88,daughter:36,list:73,thanks:115}
 const OTHERS = [44,29,70,53,86,47,98,61], POLICE = [67,75]
 const DEPTH = 1.05
 /* → [{id, seed, x, z, yaw, role, item: which picture he takes down, asks}].
@@ -201,34 +199,11 @@ function drawLights(ctx, spots) {
   ctx.scene.add(mesh)
   return {mesh,step(dt) { time.value += dt },dispose() { ctx.scene.remove(mesh); g.dispose(); mesh.material.dispose() }}
 }
-// Those who stand there: two with bodies of their own, all others in one go.
-function drawPeople(ctx, list) {
-  const own = list.filter(p => p.seed === SEEDS.vy || p.seed === SEEDS.ut), rest = list.filter(p => !own.includes(p)), n = Math.max(1,rest.length)
-  const actorOf = p => ({design:0,role:p.role,x:p.x,y:STREET,z:p.z,yaw:p.yaw,scale:1,side:1,phase:0,seed:p.seed/7919+1e-6,distance:0,coverage:1,aside:0,glance:0,notice:.35,lookSide:0,lookHeight:0,posture:0,phase0:0})
-  const persons = own.map(p => { const o = createPerson(ctx,p.seed,p.yaw); Object.assign(o.actor,{x:p.x,y:STREET,z:p.z,yaw:p.yaw}); return o }), actors = rest.map(actorOf)
-  const data = new Float32Array(256*n), sheet = new T.DataTexture(data,64,n,T.RGBAFormat,T.FloatType)
-  let real = null, plain = null, clock = 0
-  if (!ctx.kit) { for (const a of actors) attire(a,Math.floor(a.seed*7919)); plain = company({...ctx,crowdTiers:() => [n,0,0]}) }
-  ctx.kit?.then(kit => { if (kit && !gone) { real = bodies(ctx,kit,sheet,n); real.dress(actors,actors.length) } })
-  let gone = false
-  const actor = p => own.includes(p) ? persons[own.indexOf(p)].actor : actors[rest.indexOf(p)]
-  return {actor,step(dt, eye) {
-    clock += dt
-    for (const a of [...actors,...persons.map(o => o.actor)]) a.distance = (a.x-eye.x)**2+(a.z-eye.z)**2
-    for (const o of persons) if (o.ready) o.draw(clock)
-    if (plain) plain.update(clock,actors,() => {})
-    if (!real || !actors.length) return
-    for (const [k,a] of actors.entries()) paletteRow(a,k,data,clock)
-    sheet.needsUpdate = true
-    real.draw(actors,actors.length)
-  },dispose() { gone = true; for (const o of persons) o.hide(); real?.draw(actors,0); plain?.update(0,[],() => {}) }}
-}
-
 /* All of it put up, for `p` of passage(). step(dt, body): whoever walks into
    somebody is put beside him, and a hand that is due does its work. `at`: the
    seconds he has been there. */
 export function createWall(ctx, p) {
-  const items = hang(p), people = stands(p,items), pictures = drawPictures(ctx,items), folk = drawPeople(ctx,people)
+  const items = hang(p), people = stands(p,items), pictures = drawPictures(ctx,items), folk = createCrowd(ctx,people.map(o => ({...o,y:STREET})),{notice:.35})
   const spots = [...candles(p,items).map(c => [...c,.16]),...people.filter(o => o.lamp).map(o => [o.x+.3,STREET+1,o.z,.4]),
     // Where nobody else is they have a lamp each.
     ...p.end === 'silence' ? people.map(o => [o.x+.34,STREET+.9,o.z+.2,.36]) : []]
@@ -241,7 +216,7 @@ export function createWall(ctx, p) {
       clock += dt
       pictures.step(dt); lights.step(dt)
       for (const o of people) {
-        const a = folk.actor(o), dx = body.x-a.x, dz = body.z-a.z, l = Math.hypot(dx,dz)
+        const a = folk.actors[people.indexOf(o)], dx = body.x-a.x, dz = body.z-a.z, l = Math.hypot(dx,dz)
         if (l < .55 && Math.abs(body.y-STREET) < 1.5) { body.x = a.x+(l > .01 ? dx/l : 1)*.55; body.z = a.z+(l > .01 ? dz/l : 0)*.55 }
         // He who asks turns to him, and to the wall again.
         const to = o.asks ? o.over ? -Math.PI/2 : l < 7 ? Math.atan2(dx,dz) : o.yaw : o.yaw, d = Math.atan2(Math.sin(to-a.yaw),Math.cos(to-a.yaw))

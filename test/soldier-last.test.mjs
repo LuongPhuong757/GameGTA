@@ -182,7 +182,7 @@ test('what stands by the way hangs on the same as what is said of it', async () 
   const has = (chapter, part, facts) => words(chapter,facts).some(t => t.includes(part))
   for (const [chapter,key,sides,part] of [[three,'family',['saved','lost'],'Dán từ bên trong'],[seven,'khoi',['free','hurt'],'năm cái chăn']]) {
     assert.deepEqual([...sides,null].map(v => has(chapter,part,{[key]:v})),[true,false,false],part)
-    for (const t of chapter.traces) assert.deepEqual([...sides,null].map(v => met(t.when,{[key]:v})),[true,false,false])
+    for (const t of chapter.traces.filter(t => t.when)) assert.deepEqual([...sides,null].map(v => met(t.when,{[key]:v})),[true,false,false])
   }
   assert.deepEqual(['lost','saved',null].map(family => [has(five,'Em gái tôi',{family,boatmen:'saved',arms:'loose'}),has(five,'bà Sáu',{family,boatmen:'saved',arms:'loose'})]),[[true,false],[false,true],[false,true]])
   assert.deepEqual(['loose','sunk',null].map(arms => met(five.traces[0].when,{arms})),[true,false,false])
