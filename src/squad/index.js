@@ -27,6 +27,8 @@ const cue = {wave:1,rest:1,goal:1}
 // whom none of the enemy sees from nearer than SEEN metres; and so often it is
 // noted where the squad was last left in peace.
 export const GUARD = 5, SEEN = 110
+// Who comes back by himself after a fall is let be for so long, to find cover.
+const EASED = 3
 // So near an enemy, no place is a safe one, seen or not.
 const CLEAR = 12
 const HAVEN = 1
@@ -45,6 +47,18 @@ export function beside(motor, spot, k) {
     return {...spot,position:[u,floor+.03,v]}
   }
   return spot
+}
+
+// The same, a little farther off if need be: nobody sees him there (`hidden`),
+// and nothing stands between the two; null if there is no such place.
+export function lee(motor, [x,over,z], k, hidden) {
+  const y = motor.feet.below(x,over+.7,z,3)?.y ?? over
+  for (const r of [1.6,3,4.6]) for (let n = 0; n < 6; n++) {
+    const turn = (k*1.7+n)*1.047+r, u = x+Math.cos(turn)*r, v = z+Math.sin(turn)*r, floor = motor.feet.below(u,y+.7,v,1.6)?.y
+    if (floor === undefined || !motor.feet.clear(u,floor+.04,v) || motor.geo.cast(new Vector3(x,y+1,z),new Vector3(u,floor+1,v),.1,false) < r-.1) continue
+    if (hidden({x:u,y:floor,z:v})) return [u,floor+.03,v]
+  }
+  return null
 }
 
 // Where one can walk to from `about` and nobody sees him (`hidden`), as near as
@@ -231,10 +245,21 @@ export function createSquad(env) {
   gear.poured = o => all({poured:{kind:o.kind,p:o.p.map(cut)}})
   // Men burnt by what someone threw are his.
   gear.blame = (by, act) => { credit = by; act(); credit = 0 }
-  // To a teammate who is up, when he comes back by himself.
+  // To a teammate who is up, when he comes back by himself: to one nobody fires
+  // at, if there is one, and where he is not seen, if there is such a place; or
+  // into the car or boat the other is in.
   battle.back = () => {
-    const by = crew.list.filter(c => !c.me && !c.down && !c.away).sort((a,b) => a.position.distanceTo(self.position)-b.position.distanceTo(self.position))[0]
-    if (by) { const at = beside(motor,{position:by.position.toArray()},self.id || 1); motor.reset(at.position,motor.yaw,env.clock()) }
+    const far = c => c.position.distanceTo(self.position)+(foes.men.some(m => m.on && !m.dead && m.seen && m.prey === c) ? 1e4 : 0)+(c.velocity.y < -4 ? 1e5 : 0)
+    const by = crew.list.filter(c => !c.me && !c.down && !c.away).sort((a,b) => far(a)-far(b))[0]
+    if (!by) return
+    const at = by.position.toArray(), k = self.id || 1
+    squad.guard = Math.max(squad.guard,EASED)
+    if (by.seat) {
+      motor.reset(at,motor.yaw,env.clock())
+      drive.ride?.(by.seat[0])
+      if (drive.on) return
+    }
+    motor.reset(lee(motor,at,k,unseen) ?? beside(motor,{position:at},k).position,motor.yaw,env.clock())
   }
   const muzzle = new Vector3()
   env.fired.push(at => { if (squad.on && rounds.length < 12) rounds.push(at.toArray().map(cut)) })
@@ -249,7 +274,7 @@ export function createSquad(env) {
     if (arms.gun.id !== 'rifle') o.q = arms.gun.id
     if (arms.ready) o.o = arms.point.toArray().map(cut)
     if (rounds.length) o.r = rounds.splice(0)
-    if (player.down) o.b = Math.ceil(battle.bleed)
+    if (player.down) o.b = Math.ceil(battle.out ? battle.due : battle.bleed)
     if (squad.helping) o.a = [squad.helping.id,cut(squad.share)]
     if (arms.reload >= 0) o.l = cut(arms.reload)
     if (gear.weapon === 'rocket' && gear.load >= 0) o.l = cut(gear.load)

@@ -50,12 +50,15 @@
 .war .take b {display:block;font-size:26px;line-height:1.2}
 .war .take div {width:260px;height:10px;margin-top:6px;background:rgba(16,18,22,.6);box-shadow:0 0 0 1px rgba(244,243,238,.45)}
 .war .take u {display:block;height:100%;transform-origin:0 50%;background:var(--green)}
-.war .wave {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px));transform:translateX(-50%);text-align:center;white-space:nowrap}
+/* One under the other, so that none lies over another; the arrow keeps clear of
+   them all (top.js). */
+.war .top {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:94vw}
+.war .wave {text-align:center;white-space:nowrap}
 .war .wave b {display:block;font-size:30px;line-height:1.1;text-transform:uppercase}
 .war .wave span {font-size:15px}
 .war .wave.late b {color:#ff6a55}
 /* What hangs on the task (status.js, stakes). */
-.war .stake {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 58px);transform:translateX(-50%);display:grid;gap:2px;width:max-content;max-width:min(600px,64vw);padding:6px 14px 7px;background:rgba(16,18,22,.72);font-size:15px;line-height:1.3}
+.war .stake {display:grid;gap:2px;width:max-content;max-width:min(600px,64vw);padding:6px 14px 7px;background:rgba(16,18,22,.72);font-size:15px;line-height:1.3}
 .war .stake p {display:flex;gap:8px;margin:0}
 .war .stake i,.war .card li i {font-style:normal;font-weight:700}
 .war .stake .won i,.war .card .won i {color:#6fd39a}
@@ -72,10 +75,20 @@
 .war .life u {background:var(--pale)}
 .war .life.low u {background:var(--red)}
 .war .life.low strong {color:#ff6a5c}
-.war .banner {position:absolute;left:0;right:0;top:21%;text-align:center;animation:war-in .28s ease-out}
-.war .banner b {display:block;font-size:clamp(38px,5.4vw,70px);line-height:1.15;text-transform:uppercase}
-.war .banner span {font-size:18px}
+.war .banner {display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:.7em;box-sizing:border-box;max-width:min(640px,94vw);padding:4px 16px 6px;text-align:center;background:rgba(16,18,22,.66);animation:war-in .28s ease-out}
+.war .banner b {grid-column:2;font-size:clamp(24px,2.6vw,36px);line-height:1.12;text-transform:uppercase}
+.war .banner i[hidden]+b,.war .banner span {grid-column:1/-1}
+.war .banner span {font-size:15px;line-height:1.25}
+.war .banner i {width:clamp(24px,2.6vw,36px);height:clamp(24px,2.6vw,36px)}
+.war .banner svg {display:block;width:100%;height:100%;fill:#ff5a4d;stroke:#15161a;stroke-width:1.5}
 .war .banner.bad b {color:#ff5a4d}
+/* The key that is of use now (lessons.js). */
+.war .hint {display:flex;align-items:center;gap:10px;padding:6px 14px 7px;background:rgba(16,18,22,.72);font-size:17px;line-height:1.25;animation:war-in .28s ease-out}
+.war .hint i {display:flex;gap:5px;font-style:normal}
+.war .hint i:empty {display:none}
+.war .hint kbd {font:600 15px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:4px 8px;text-shadow:none;white-space:nowrap}
+.war .hint.well {color:#6fd39a}
+.war .hint.well kbd {background:#6fd39a}
 @keyframes war-in {from{transform:translateY(-14px);opacity:0}}
 .war .card {position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:min(440px,88vw);padding:26px 34px 28px;text-align:center;
   background:rgba(16,18,22,.86);border-top:3px solid var(--red);text-shadow:none;animation:war-card .3s ease-out}
@@ -89,13 +102,14 @@
 .war .card button:hover {background:#ea4a43}
 .war .card kbd {font:500 13px/1 Barlow,sans-serif;background:var(--pale);color:var(--dark);padding:3px 7px;margin-right:9px}
 .war .card small {display:block;margin-top:10px;font-size:13px;color:#b9b6ad}
-@media (max-width:700px) {.war .stake {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 176px);max-width:88vw;font-size:13px}}
-@media (max-height:500px) and (pointer:coarse) {.war .stake {top:calc(env(safe-area-inset-top,0px) + 116px);font-size:13px}}
+@media (max-width:700px),(max-height:500px) and (pointer:coarse) {.war .stake {max-width:88vw;font-size:13px}}
 @media (max-width:700px) {
-  .war .wave {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 118px)}
+  .war .top {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 118px)}
+  /* There who speaks stands under the task: the news under him. */
+  .war .banner {position:fixed;left:50%;top:44vh;transform:translateX(-50%);width:max-content;animation:none}
   .war .card dl {gap:18px}
 }
-@media (prefers-reduced-motion:reduce) {.war .banner,.war .card {animation:none}}
+@media (prefers-reduced-motion:reduce) {.war .banner,.war .card,.war .hint {animation:none}}
 
 /* The story: where to go, who speaks, and the chapter's name over black. */
 .war .aim {position:absolute;left:0;top:0;will-change:transform}
@@ -135,7 +149,7 @@
 @media (max-width:700px) {.war .line div {font-size:16px} .war .line {--face:72px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)}}
 
 /* The colonel's bar, and the squad's vote (story/six.js). */
-.war .boss {position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 66px);transform:translateX(-50%);width:min(520px,72vw);text-align:center}
+.war .boss {width:min(520px,72vw);text-align:center}
 .war .boss b {font-size:22px;line-height:1.2}
 .war .boss i {margin-left:10px;font-style:normal;font-size:14px;letter-spacing:2px;color:#ff6a5c}
 .war .boss small {display:block;font-size:14px;line-height:1.35;opacity:.9}
@@ -169,15 +183,14 @@ body:has(.war .vote:not([hidden])) :is(.gear,.ink-radio,.mates .tag) {visibility
   .war .card.end dd {font-size:26px}
   .war .card.end small {margin-top:6px}
 }
-@media (max-width:700px) {.war .boss {top:calc(env(safe-area-inset-top,0px) + var(--gy,16px) + 184px)} .war .vote {flex-direction:column}}
+@media (max-width:700px) {.war .vote {flex-direction:column}}
 /* A phone on its side has its buttons along the top: what to do is under them. */
 @media (max-height:500px) and (pointer:coarse) {
-  .war .wave {top:calc(env(safe-area-inset-top,0px) + 76px)}
+  .war .top {top:calc(env(safe-area-inset-top,0px) + 76px);gap:3px}
   .war .wave b {font-size:20px}
   .war .wave span {font-size:13px}
-  .war .banner {top:34%}
-  .war .banner b {font-size:32px}
-  .war .banner span {font-size:15px}
+  .war .banner b {font-size:22px}
+  .war .banner span {font-size:13px}
   .war .take b {font-size:20px}
   .war .take div {width:200px;height:8px;margin-top:3px}
 }

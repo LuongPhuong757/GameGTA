@@ -444,6 +444,7 @@ function realtime(ctx,game,wardrobe){
   // His health, the waves and where the enemies are.
   const war=soldier?soldier.status(ctx.camera,()=>actions.reset()):null
   const pack=soldier?.pack(ctx.camera)
+  if(soldier)soldier.lessons.wanted=()=>ui.device==='keyboard'
   const dash=soldier?.dash()
   const mates=soldier?.mates(ctx.camera)
   soldier?.squad.begin()

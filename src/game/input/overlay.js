@@ -10,21 +10,17 @@ const touch = (role, label) => `
     ${ring}${icon(role)}
   </button>`
 
-// What the soldier's keys do (src/soldier).
-const soldiering = [['WASD','Di chuyển'],['Shift','Giữ: chạy · Bấm: ngồi'],['Space','Nhảy'],['Z','Nằm'],['Q E','Nghiêng người'],['Chuột phải','Ngắm'],['Chuột trái','Bắn'],['R','Thay đạn'],['1 2 3','Đổi súng'],['4','Tên lửa'],['G T B V','Cầm lựu đạn nổ, lửa, khói, choáng'],['X','Dao'],['5 6','Băng bó'],['F','Lên xe, nhặt súng'],['M','Bản đồ']]
-  .map(([k,what]) => `<span>${key(k)} ${what}</span>`).join('')
-
 function markup(options) {
   return `
     <div class="play">
-      <div class="cue">
-        <div class="keys">${options.soldier ? soldiering : `
+      ${options.soldier ? '' : `<div class="cue">
+        <div class="keys">
           <span>${key('WASD')} Move</span>
           <span>${key('Shift')} Sprint</span>
           <span>${key('Click')} a building to swing</span>
           <span>${key('Space')} Jump</span>
           <span>${key('Q')} Dive</span>
-          <span class="roomy">${key('F')} Face checkpoint</span>`}
+          <span class="roomy">${key('F')} Face checkpoint</span>
           <span class="menu-key">${key('Esc')} Menu</span>
         </div>
         <div class="gamepad">
@@ -32,7 +28,7 @@ function markup(options) {
           <span>${key('RT')} Hold to swing</span>
           <span class="menu-key">${key('Menu')} <i>for</i> Restart</span>
         </div>
-      </div>
+      </div>`}
       <div class="pad">
         <div class="stick" aria-hidden="true">${ring}<i></i></div>
         ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
@@ -66,7 +62,9 @@ export function overlay(on, state, invoke, canPulse=false, soldier=false) {
   const initial = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'
   root.innerHTML = markup({soldier, signup:__SIGNUP__, state:looks(), device, mode:initial})
   const get = query => root.querySelector(query)
-  const menu = get('dialog'), pad = get('.pad'), cue = get('.cue')
+  // The soldier has no strip of keys: each is told when it is of use
+  // (soldier/lessons.js), and all are a page of the menu.
+  const menu = get('dialog'), pad = get('.pad'), cue = get('.cue') ?? document.createElement('div')
   // What the dialog holds over its backdrop while it is open, the radio's
   // tuner (keep.js). The rest of the HUD steps back while paused: every
   // page of the menu has the way to what it offered (controls.css).
