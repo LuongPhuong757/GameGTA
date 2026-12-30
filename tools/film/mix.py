@@ -161,6 +161,8 @@ def measure(m, say, noise, music, film):
         if not frames(.5) < i < len(music)-frames(.5): continue
         x = np.abs(one(music[i-frames(.5):i+frames(.5)])); e = uniform_filter1d(x**2,960)[::48]+1e-12; d = 10*np.log10(e[60:]/e[:-60]); w = d[350-60:650-0] if len(d) > 650 else d; j = int(np.argmax(d[300:640]))+300+30
         out.append('  %s  %+.0f dB, đỉnh dốc ở %+.0f ms  %s (%s)'%(stamp(on),d[max(300,min(j-30,len(d)-1))],j-500,piece,what))
+    late = ['%s +%.0f ms %s'%(stamp(at),on*1000,w) for at,to,k,w,on,_,c in sorted(m.told,key=lambda q: q[0]) if 'peak' in c and on > .05]
+    out.append('tiếng gõ, va, chạm: %d; chậm hơn chỗ ghi trên 50 ms (cần dời sớm lên nếu phải khớp hình): %s'%(sum('peak' in q[6] for q in m.told),'; '.join(late) or 'không'))
     mm = moments(film); tt = np.arange(len(mm))*.1+.2; low = mm < -52; runs = []; k = 0
     while k < len(low):
         if low[k]:
