@@ -206,7 +206,9 @@ const bells = now => Object.keys(now.broken).filter(k => k.startsWith('lam-'))
 const over = (d, task) => {
   assert.equal(d.now.at,task.at); assert.deepEqual(d.now.save,task)
   assert.deepEqual(bells(d.now),task.ward ?? []); assert.deepEqual(d.now.facts,task.facts)
-  assert.equal(d.now.log.length,task.log); assert.equal(d.now.line,null); assert.equal(d.now.queue.length,0)
+  assert.equal(d.now.log.length,task.log)
+  // Only a line that waited for a quiet moment outlives a fall.
+  assert.ok(!d.now.line || d.now.line.hush,d.now.line?.text); assert.deepEqual(d.now.queue.filter(l => !l[2]?.hush && !l[3]?.hush),[])
 }
 test('his task over again: he lives, nothing of his death is left, and it is no fall', () => {
   for (const mute of [false,true]) for (const route of ['river','road']) for (const at of about) {
