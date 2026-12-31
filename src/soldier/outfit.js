@@ -9,8 +9,9 @@ import {soldierPaint} from './paint.js'
 
 // The stuff of each part (paint.js, PLAIN and TEAM): 0 polymer, 3 bright
 // steel, 4 olive, 5 glass; 8 cloth of his own colour, 9 darker, 10 black
-// cloth, 11 checked, 12 the plate with his number.
-const OWN = 8, DARK = 9, BLACK = 10, CHECK = 11, PLATE = 12
+// cloth, 11 checked, 12 the plate with his number; 13 cloth of the uniform, 14 darker.
+// His own colour is a mark on it only: a band, a lid, a flap.
+const OWN = 8, DARK = 9, BLACK = 10, CHECK = 11, PLATE = 12, CLOTH = 13, SHADE = 14
 const box = (x, y, z, w, h, d) => new T.BoxGeometry(w,h,d).translate(x,y,z)
 // A box with round edges, as filled cloth has.
 function puff(x, y, z, w, h, d, r = .03) {
@@ -53,16 +54,16 @@ const ends = (y, z, stuff, long = .15) => [[puff(MID,y,z-.006,.045,.040,.034,.01
 
 const HEAD = [null,
   // A beret, drawn down over the right ear.
-  () => [[loft([[1.758,A+.003,B+.003,Z],[1.786,A+.002,B+.002,Z]]),BLACK],
-    [loft([[1.782,A,B,Z],[1.797,.108,.122,Z-.006],[1.815,.116,.128,Z-.012],[1.833,.106,.116,Z-.014],[1.845,.072,.080,Z-.014],[1.849,.001,.001,Z-.014]]).applyMatrix4(new T.Matrix4().makeTranslation(-.016,1.800,0).multiply(new T.Matrix4().makeRotationZ(.25)).multiply(new T.Matrix4().makeTranslation(0,-1.788,0))),OWN],
+  () => [[loft([[1.758,A+.003,B+.003,Z],[1.786,A+.002,B+.002,Z]]),OWN],
+    [loft([[1.782,A,B,Z],[1.797,.108,.122,Z-.006],[1.815,.116,.128,Z-.012],[1.833,.106,.116,Z-.014],[1.845,.072,.080,Z-.014],[1.849,.001,.001,Z-.014]]).applyMatrix4(new T.Matrix4().makeTranslation(-.016,1.800,0).multiply(new T.Matrix4().makeRotationZ(.25)).multiply(new T.Matrix4().makeTranslation(0,-1.788,0))),SHADE],
     [box(MID+.036,1.790,Z+B-.004,.026,.032,.010).rotateY(0),3]],
   // The soft hat with a brim all round, of the south's old fighters.
-  () => [[loft([[1.772,A+.004,B+.004,Z],[1.815,A+.002,B+.002,Z],[1.852,.086,.104,Z],[1.866,.070,.086,Z],[1.868,.001,.001,Z]]),OWN],
-    [loft([[1.774,A+.007,B+.007,Z],[1.796,A+.006,B+.006,Z]]),BLACK],
-    [loft([[1.778,A+.002,B+.002,Z],[1.770,.128,.148,Z],[1.752,.166,.186,Z]],30),OWN]],
+  () => [[loft([[1.772,A+.004,B+.004,Z],[1.815,A+.002,B+.002,Z],[1.852,.086,.104,Z],[1.866,.070,.086,Z],[1.868,.001,.001,Z]]),CLOTH],
+    [loft([[1.774,A+.007,B+.007,Z],[1.796,A+.006,B+.006,Z]]),OWN],
+    [loft([[1.778,A+.002,B+.002,Z],[1.770,.128,.148,Z],[1.752,.166,.186,Z]],30),CLOTH]],
   // A cap with a peak.
-  () => [[loft([[1.764,A+.003,B+.003,Z],[1.806,A,B,Z],[1.842,.076,.092,Z],[1.862,.044,.054,Z],[1.868,.001,.001,Z]]),OWN],
-    [new T.CylinderGeometry(.100,.106,.008,20,1,false,-1.12,2.24).scale(.86,1,1.10).rotateX(.20).translate(MID,1.762,Z+.075),DARK],
+  () => [[loft([[1.764,A+.003,B+.003,Z],[1.806,A,B,Z],[1.842,.076,.092,Z],[1.862,.044,.054,Z],[1.868,.001,.001,Z]]),CLOTH],
+    [new T.CylinderGeometry(.100,.106,.008,20,1,false,-1.12,2.24).scale(.86,1,1.10).rotateX(.20).translate(MID,1.762,Z+.075),OWN],
     [new T.SphereGeometry(.009,8,6).translate(MID,1.869,Z),DARK]],
   // A band tied behind.
   () => [[loft([[1.752,A+.003,B+.003,Z],[1.770,A+.007,B+.007,Z],[1.792,A+.002,B+.001,Z]]),OWN],...ends(1.768,Z-B-.004,OWN,.21)]]
@@ -79,8 +80,8 @@ const FACE = [null,
 // `z`: how much further back it sits, over a vest.
 const BACK = [null,
   // A pack: its bag, the lid, a pocket each side, and the roll under the lid.
-  z => [[puff(0,1.265,-.235-z,.310,.370,.180,.045),OWN],[puff(0,1.440,-.232-z,.316,.070,.200,.032),DARK],
-    ...[-1,1].map(s => [puff(s*.172,1.200,-.225-z,.060,.180,.120,.022),BLACK]),
+  z => [[puff(0,1.265,-.235-z,.310,.370,.180,.045),CLOTH],[puff(0,1.440,-.232-z,.316,.070,.200,.032),OWN],
+    ...[-1,1].map(s => [puff(s*.172,1.200,-.225-z,.060,.180,.120,.022),SHADE]),
     [new T.CylinderGeometry(.052,.052,.330,14).rotateZ(Math.PI/2).translate(0,1.525,-.200-z),4],...[-.10,.10].map(x => [new T.TorusGeometry(.054,.007,6,14).rotateY(Math.PI/2).translate(x,1.525,-.200-z),BLACK]),
     [box(0,1.262,-.327-z,.150,.180,.006),PLATE],...[-.10,.10].map(x => [box(x,1.385,-.326-z,.022,.120,.010),BLACK]),...straps(z)],
   // A radio, its case, the handset and a long aerial with a small flag.

@@ -72,6 +72,26 @@ float number(vec2 p,float n){
 }
 #endif
 uniform float night,mains,flash,drench;
+#if defined(SKINNED_MARKS) || defined(TEAM)
+// The cloth of the uniform, by suit: patches of three tones, and dust that has settled low on it.
+uniform float suit;
+float hash1(vec3 p){ p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float blot(vec3 x){ vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash1(i),hash1(i+vec3(1.,0.,0.)),f.x),mix(hash1(i+vec3(0.,1.,0.)),hash1(i+vec3(1.,1.,0.)),f.x),f.y),
+    mix(mix(hash1(i+vec3(0.,0.,1.)),hash1(i+vec3(1.,0.,1.)),f.x),mix(hash1(i+vec3(0.,1.,1.)),hash1(i+vec3(1.,1.,1.)),f.x),f.y),f.z); }
+vec3 clothOf(vec3 p){
+  vec3 a,b,c;
+  if(suit<.5){ a=vec3(.235,.270,.165);b=vec3(.160,.190,.115);c=vec3(.330,.320,.215); }
+  else if(suit<1.5){ a=vec3(.330,.345,.350);b=vec3(.215,.230,.245);c=vec3(.440,.450,.445); }
+  else { a=vec3(.150,.180,.235);b=vec3(.105,.125,.165);c=vec3(.205,.240,.300); }
+  float u=blot(p*vec3(9.,13.,9.))*.65+blot(p*vec3(21.,30.,21.))*.35,v=blot(p*vec3(11.,16.,11.)+7.)*.65+blot(p*vec3(25.,34.,25.)+3.)*.35;
+  vec3 t=mix(a,b,smoothstep(.53,.56,u));
+  t=mix(t,c,smoothstep(.60,.63,v));
+  float dust=blot(p*vec3(6.,8.,6.)+19.)*.5+blot(p*40.)*.5;
+  t*=.86+.28*dust;
+  return mix(t,vec3(.40,.35,.27),(1.-smoothstep(.10,.75,p.y))*.42*dust);
+}
+#endif
 #ifdef FOE
 uniform vec4 cap,vest;
 #endif
@@ -105,6 +125,7 @@ void main(){
     float weave=.90+.10*sin(rest_.x*900.)*sin(rest_.y*900.)+.06*(worn-.5);
     vec2 check=step(vec2(.5),fract(vec2(atan(rest_.x,rest_.z-.04)*3.2,rest_.y*34.)));
     float plain1=k==8?1.:k==9?.52:0.;
+    if(k>12)base=clothOf(rest_)*(k==14?.72:1.)*weave;else
     base=(k==10?vec3(.085,.088,.095):k==11?mix(team.rgb,vec3(.86,.84,.80),abs(check.x-check.y)*.85):team.rgb*plain1)*weave;
     if(k==12)base=team.a<.5?team.rgb*.72*weave:mix(vec3(.05),vec3(.90),number((rest_.xy-vec2(0.,1.262))*vec2(-1.,1.)/.034,team.a))*weave;
     mark=k==8||k==11?1.:k==9?.5:0.;
@@ -203,15 +224,17 @@ void main(){
   }
   #elif defined(SKINNED_MARKS)
   float light1=dot(base,vec3(.33)),ink1=0.;
+  #if !defined(CAST) && !defined(HERO)
+  if(k==0)base=clothOf(rest_)*(.50+2.6*light1);
+  #endif
   if(k==0){
     // Along the arm, from the shoulder to the elbow.
     vec3 q=vec3(abs(rest_.x),rest_.yz),s=vec3(.216,1.403,.005),e=vec3(.305,1.205,.022);
     float along=dot(q-s,e-s)/dot(e-s,e-s),arm=step(-.060,q.x-mix(s.x,e.x,along));
-    mark=max(arm*(1.-smoothstep(.90,.915,along)),smoothstep(1.330,1.334,rest_.y)*(1.-arm));
-    // A dark hem where it ends.
-    ink1=arm*smoothstep(.83,.845,along)*mark;
+    // A band round each upper arm.
+    mark=arm*smoothstep(.34,.350,along)*(1.-smoothstep(.62,.630,along));
+    ink1=1.-smoothstep(.0,.03,min(along-.34,.63-along));
   }
-  if(k==1)mark=smoothstep(1.352,1.356,rest_.y);
   if(k==3)mark=(1.-smoothstep(.030,.032,abs(rest_.x+.004)))*smoothstep(1.700,1.704,rest_.y);
   #ifdef CAST
   // Cloth only: not the bare arm below a short sleeve.
@@ -314,7 +337,7 @@ void main(){
 // `other`: the sheets of another character ({colour, detail}, cast.js);
 // `hero`: one of the story's own (heroes.js).
 export function soldierPaint(ctx, kit, body, foe = false, plain = false, other = null) {
-  const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
+  const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {suit:ctx.suit ??= {value:+new URLSearchParams(globalThis.location?.search ?? '').get('suit') || 0},team:{value:new T.Vector4(.12,.85,.77,0)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,
