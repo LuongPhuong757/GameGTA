@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {TEAM} from '../src/soldier/growth.js'
-import {createDirector,forceFor,spoken} from '../src/soldier/story/director.js'
+import {IDLE,createDirector,forceFor,lasts,spoken} from '../src/soldier/story/director.js'
 import {one} from '../src/soldier/story/one.js'
 import {two} from '../src/soldier/story/two.js'
 import {three} from '../src/soldier/story/three.js'
@@ -12,10 +12,11 @@ import {three} from '../src/soldier/story/three.js'
 const CHAPTERS = [one,two,three], ASKED = ['radio','locks','bomb']
 // One run through a chapter: what is played, said and sent. `dull`: the riddle
 // is got wrong; `down`: Lâm is shot at the riddle.
-function play(chapter, facts = {}, {rolls = {}, pick = 0, dull = false, down = false, quiet = () => true} = {}) {
+function play(chapter, facts = {}, {rolls = {}, pick = 0, dull = false, down = false, quiet = () => true, on = null} = {}) {
   // He hears out what is said before he does what is asked.
-  const said = [], played = [], sent = [], still = () => !d.now.line && !d.now.queue.length
+  const said = [], played = [], sent = [], still = () => !d.now.line && d.now.queue.every(l => l[2]?.hush)
   const d = createDirector(chapter,{pick:b => ({x:b.on?.[0] ?? 50*played.length,y:-19.2,z:b.on?.[1] ?? 0}),spot:() => ({position:[0,0,0],yaw:0}),fight:f => sent.push(f),won:still,cleared:still,progress:() => ({beaten:1,share:1}),quarry:() => ({share:1,caught:true}),quiet,saga:() => facts,run:() => ({seed:7,rolls})},() => .3)
+  on?.(d)
   for (let k = 0; k < 9000 && !d.now.done; k++) {
     const b = d.beat, p = d.place
     if (b && b !== played.at(-1)) played.push(b)
@@ -23,7 +24,7 @@ function play(chapter, facts = {}, {rolls = {}, pick = 0, dull = false, down = f
     if (b?.kind === 'break') d.now.broken[b.what] = 1
     if (b?.kind === 'solve') { if (down) d.now.broken['lam-down'] = 1; else if (dull) d.now.riddle.misses = 3; else d.act(0,d.hint(0)) }
     d.step(.25,[{x:(p?.x ?? 0)+(still() ? 0 : 900),z:p?.z ?? 0,y:p?.y,down:false}])
-    if (d.now.line && said.at(-1)?.id !== d.now.line.id) said.push({...d.now.line,at:d.now.at})
+    if (d.now.line && said.at(-1)?.id !== d.now.line.id) said.push({...d.now.line,at:d.now.at,beat:d.beat})
   }
   assert.ok(d.now.done,chapter.title+' stops at '+d.now.at)
   return {facts:d.now.facts,log:d.now.log,played,said,sent}
@@ -77,7 +78,53 @@ test('the canal\'s gates jammed, they stand in the way into the marina; else it 
 
 test('what is said on the way waits till no one is after them', () => {
   const calm = play(two,{},{rolls:{road:1,house:0}}), never = play(two,{},{rolls:{road:1,house:0},quiet:() => false}), told = run => run.said.filter(l => /cà phê anh ấy pha|Thầy Khôi túm/.test(l.text)).length
-  assert.equal(told(calm),2); assert.equal(told(never),0)
+  assert.equal(told(calm),2)
+  // Not on the way, then; but in the next beat of talk, and not lost.
+  const talks = k => two.beats[k].kind === 'talk', late = never.said.filter(l => /cà phê anh ấy pha|Thầy Khôi túm/.test(l.text))
+  assert.ok(late.length === 2 && late.every(l => talks(l.at)))
+})
+
+// What tells the story, whoever says it: a clue, a name, a day that is past.
+const STORY = /khí độc|tin giả|tờ tin|bản tin|cuốn sổ|số đo là|nhà nước|đêm lụt|sáu giờ|số bảy|tắt đèn|để đèn|chim về tổ|thủng một lỗ|khẩu súng lục|xấp giấy|thầy|bánh mì|Kền|Vạc|Nhạn|Khôi|thằng Út|em tôi|kỹ sư (Lâm|Hà)|đuổi tám triệu|Tổ tôi/i
+const about = b => !!b && b.kind !== 'talk' && b.kind !== 'boss' && !!(b.force || b.captors || b.groups || b.patrol || b.sides || b.bar || b.visit)
+test('chapters 1 to 3: while men are after the squad only what helps just then is said; the story waits for a quiet moment, and all of it is told', () => {
+  for (const [n,c] of CHAPTERS.entries()) for (const facts of [{},{held:'ha',lam:'dead'},{family:'saved',held:'lam',route:'road',canal:'open'}]) for (const rolls of ways[n+1]) for (const pick of [0,1]) for (const dull of [false,true]) {
+    let d = null
+    // They are after him from the first moment of every beat that has any of them.
+    const calm = play(c,facts,{rolls,pick,dull}), hunted = play(c,facts,{rolls,pick,dull,quiet:() => !about(d?.beat),on:it => { d = it }})
+    for (const l of hunted.said) if (about(l.beat)) assert.ok(!STORY.test(l.text) && l.text.length < 110,c.title+': '+l.text)
+    const words = run => [...new Set(run.said.map(l => l.text).filter(Boolean))].sort()
+    assert.deepEqual(words(hunted),words(calm))
+  }
+})
+test('a line that waits gives way to what helps now, keeps nothing up, survives a fall, and is told in the next talk at the latest', () => {
+  const tale = (who, text) => [who,text,null,{hush:true}], beats = [{kind:'go',save:true,place:'a',lines:[tale('Cắt','clue'),['Vy','left!']]},{kind:'fight',save:true,cut:true,force:{waves:1,shooters:1,skill:1},lines:[['Vy','down!']]},{kind:'talk',lines:[['Vy','well']]}]
+  const run = quiet => {
+    const said = [], d = createDirector({beats},{pick:() => ({x:9,y:0,z:0}),spot:() => ({}),fight() {},won:() => d.now.clock > 9,progress:() => ({beaten:0,share:0}),quiet:() => quiet(d)})
+    let fell = false
+    for (let k = 0; k < 900 && !d.now.done; k++) {
+      d.step(.1,[{x:d.now.clock > 5 ? 9 : 90,z:0}])
+      if (d.now.at === 1 && d.now.clock > 4 && !fell) { fell = true; d.back(1) }
+      if (d.now.line && said.at(-1)?.id !== d.now.line.id) said.push({...d.now.line,at:d.now.at,clock:d.now.clock})
+    }
+    return said
+  }
+  assert.deepEqual(run(() => true).map(l => l.at+l.text),['0left!','0clue','1down!','2well'])
+  assert.deepEqual(run(d => d.now.at !== 1 && d.now.clock > 3 && d.now.at > 0).map(l => l.at+l.text),['0left!','1down!','2well','2clue'])
+  const never = run(() => false)
+  assert.deepEqual(never.map(l => l.at+l.text),['0left!','1down!','2well','2clue'])
+  assert.ok(never.at(-1).clock >= IDLE && never.at(-1).clock < IDLE+1)
+})
+test('nobody listens for much more than twenty seconds before he can do something again', () => {
+  for (const [n,c] of CHAPTERS.entries()) for (const facts of [{},{held:'ha',lam:'dead'},{held:'lam',route:'road',canal:'open'}]) for (const rolls of ways[n+1]) for (const pick of [0,1]) for (const dull of [false,true]) {
+    let long = 0
+    for (const b of play(c,facts,{rolls,pick,dull}).played) {
+      if (b.kind !== 'talk') { long = 0; continue }
+      long += spoken(b.lines,facts).reduce((n,l) => n+lasts(...l),0)
+      // But for Kền on his knees, and Lâm dead: there nothing is to be done.
+      if (!b.rival && !/sorrow/.test(b.mood ?? '') && b.loud !== 'lam-down') assert.ok(long < 25,c.title+' '+long.toFixed(0)+' s: '+b.lines[0][1])
+    }
+  }
 })
 
 test('his last words wait till the shooting is over, but not for ever', () => {

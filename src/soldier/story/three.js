@@ -12,7 +12,7 @@
 // one can walk into that are this chapter's alone: here the boathouse, where
 // the boatmen are held (houses.js).
 import {HA,LAM} from './saga.js'
-import {overheard} from './one.js'
+import {overheard,tale} from './one.js'
 import {scene} from './three-scene.js'
 import {BOATHOUSE,BREAKS,PORT,RUNS,WORKS,quay} from './marina.js'
 
@@ -86,7 +86,7 @@ export const three = {
 
     // Her brother's tune, hummed as it should be. To the one who shot Lâm she
     // would not; he only hears it.
-    {kind:'talk',tune:'vy',lines:[
+    {kind:'talk',hush:true,tune:'vy',lines:[
       ['Vy','♪ ♪ ♪',null,{for:4.4}],
       ['Vy','Bài thằng Út em tôi hay huýt lúc sợ. Lần nào nó cũng sai một nốt.',LAM],
       // What the night of the flood was, in the quiet, before Kền names it.
@@ -98,21 +98,21 @@ export const three = {
 
     {kind:'go',save:true,limit:[190,220],alone:1.4,goal:SIX,place:'bomb',prop:'bomb',on:quay(63,-1977),folk:'aboard',within:3.4,lines:[
       ['Vy','Cắt! Sáu người không chịu đi, chúng bắt từng nhà, dồn lên sà lan. Cạnh đó có bom!'],
-      ['Vy','Hết bảy mươi hai giờ, đài báo không còn ai là nhà nước ký. Đất về tay họ, khỏi phải đền.'],
-      ['Vy','Trên đó có ông cụ lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ đi!']]},
+      ['Vy','Trên đó có ông cụ lái đò, đếm khách lúc nào cũng hai lần. Gỡ bom cứu họ đi!'],
+      tale('Vy','Hết bảy mươi hai giờ, đài báo không còn ai là nhà nước ký. Đất về tay họ, khỏi phải đền.')]},
     {kind:'solve',save:true,timed:110,riddle:'bomb',level:1,least:70,goal:SIX,place:'bomb',folk:'aboard',panel:'desk',panelProp:'panel',panelOn:quay(50,-1958),force:{waves:1,shooters:1,skill:.8,size:3},facts:{barge:'saved'},
       stake:{name:'Bom ở sà lan',won:'Sáu người trên sà lan sống, họ tiếp tế cho bạn về sau.',lost:'Sáu người trên sà lan chết, không còn ai tiếp tế, lính tuần đông hơn.',later:'chương 5, 6, 7'},
       lines:[
       ['Vy','Bảng hướng dẫn gỡ bom ở trạm điều khiển gần đó. Người ở bom tả, người ở bảng đọc.']],
       fail:{facts:{barge:'lost'},lines:[['Cắt','Lùi lại! Nằm xuống!',null,{sets:'barge'}]]}},
-    {kind:'talk',when:{barge:'lost'},lines:[
+    {kind:'talk',hush:true,when:{barge:'lost'},lines:[
       [null,'',null,{for:6}],
       ['Vy','Ông cụ đếm hai lần. Sáu người.'],
       [null,'',null,{for:4}]]},
     // They come off onto the quay to whoever is there, he counts them, and they go.
     {kind:'go',save:true,when:{barge:'saved'},folk:'ashore',goal:'Ra mép bến đón sáu người trên sà lan',place:'landing',on:quay(61,-1984),within:9,lines:[
       ['Vy','Bom tắt rồi! Họ đang lên bờ kìa, ra đón họ đi.']]},
-    {kind:'talk',when:{barge:'saved'},folk:'ashore',lines:[
+    {kind:'talk',hush:true,when:{barge:'saved'},folk:'ashore',lines:[
       [null,'',null,{for:3}],
       ['Ông cụ lái đò','Năm, sáu. Tôi đếm hai lần rồi, đủ cả!'],
       ['Ông cụ lái đò','Chúng đến đúng từng nhà, chẳng nhầm cửa nào. Bảo đưa chúng tôi về với gia đình.'],
@@ -127,13 +127,13 @@ export const three = {
       wake:{goal:'Chặn ca nô chở lính cập bến',force:{waves:1,shooters:2,skill:.84,roles:['rush','medic']},lines:[['Vy','Một ca nô chở lính vừa cập bến! Đừng cởi trói vội, chặn chúng ngoài cửa đã!']]},lines:[
       ['Vy','Họ ở nhà thuyền mái xanh, phía tây bến. Nhanh lên, mà ngắm kỹ, đừng bắn trúng họ!']]},
     {kind:'use',save:true,when:{port:'boatmen'},goal:'Cởi trói cho họ',place:'boatmen',time:3,within:3.2,facts:{boatmen:'saved',arms:'loose'},lines:[
-      ['Người lái thuyền','Bạn anh còn sống! Tên sĩ quan giữ giấy ghi chỗ chúng đưa anh ấy tới. Hắn sắp ra ca nô!',LAM],
-      ['Người lái thuyền','Chúng vừa chở cô kỹ sư Hà đi! Tên sĩ quan giữ giấy ghi chỗ tới. Hắn sắp ra ca nô!',HA]]},
-    {kind:'talk',when:{port:'boatmen',family:'saved'},gift:{kind:'rocket',id:'port-kin'},lines:[
+      tale('Người lái thuyền','Bạn anh còn sống! Tên sĩ quan giữ giấy ghi chỗ chúng đưa anh ấy tới. Hắn sắp ra ca nô!',LAM),
+      tale('Người lái thuyền','Chúng vừa chở cô kỹ sư Hà đi! Tên sĩ quan giữ giấy ghi chỗ tới. Hắn sắp ra ca nô!',HA)]},
+    {kind:'talk',hush:true,when:{port:'boatmen',family:'saved'},gift:{kind:'rocket',id:'port-kin'},lines:[
       ['Người lái thuyền','Em gái tôi kể rồi, anh cứu cả nhà nó. Cầm lấy thùng này, tôi giấu của chúng đấy.']]},
     {kind:'break',save:true,when:{port:'ship'},limit:[150,180],goal:'Đánh chìm tàu đạn',place:'ship',what:'ship',on:quay(38,-1990.4),gift:{kind:'tnt',id:'port-s'},force:{waves:1,shooters:2,skill:.84,roles:['rush','bomber']},facts:{boatmen:'lost',arms:'sunk'},lines:[
       ['Vy','Tàu nổ máy rồi! Đặt TNT ở mép bến, cạnh thân tàu, trước khi nó tách bến.']]},
-    {kind:'talk',when:{port:'ship'},lines:[
+    {kind:'talk',hush:true,when:{port:'ship'},lines:[
       ['Vy','Nó chìm rồi. Còn hai người lái thuyền... tôi mất tín hiệu của họ.'],
       ['Vy','Khoan, tên sĩ quan sắp ra ca nô. Hắn giữ giấy ghi chỗ chúng đưa Lâm tới!',LAM],
       ['Vy','Khoan, tên sĩ quan sắp ra ca nô. Hắn giữ giấy ghi chỗ chúng đưa kỹ sư Hà tới!',HA]]},
@@ -143,9 +143,9 @@ export const three = {
     {kind:'go',save:true,rival:'wait',mood:'tense',goal:'Ra cầu tàu, chặn tên sĩ quan giữ giấy tờ',place:'quayside',on:quay(78,-1958),within:9,lines:[
       ['Vy','Bến vắng hẳn. Trước cầu tàu chỉ còn một người, to như cái cửa.'],
       ['Giọng cười','Cắt! Biết ngay là cậu chưa chết mà. Đói không? Tôi còn nửa cái bánh mì.'],
-      ['Cắt','...Kền.']]},
+      ['Cắt','...Kền.'],
+      ['Cắt','Người của tổ tôi. Ăn chung mâm tám năm. Tôi tưởng anh ấy chết rồi.']]},
     {kind:'talk',rival:'wait',mood:'tense',lines:[
-      ['Cắt','Người của tổ tôi. Ăn chung mâm tám năm. Tôi tưởng anh ấy chết rồi.'],
       ['Kền','Họ bảo tôi là cậu chết rồi. Người về báo nói chắc lắm.'],
       ['Cắt','Tránh ra, Kền. Tên sĩ quan ở sau lưng anh, tôi cần giấy tờ của hắn.'],
       ['Kền','Không được. Vợ con lính chết đêm lụt, Hoàn Cầu nuôi cả. Tôi hứa rồi.'],
@@ -190,13 +190,15 @@ export const three = {
       ['Vy','Hắn đang nổ máy! Lên ca nô, bám theo cho máy hắn đuối, rồi đâm thẳng vào hắn!'],
       ['Vy','Giấy nằm trong cặp, có lớp chống nước. Thuyền hắn chìm thì cặp sẽ nổi lên.']],
       at:[[.75,['Vy','Đừng để hắn tới khúc quanh, bên kia là vùng của chúng!']]]})),
-    ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường đến chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
+    // What was in his case; whoever falls over it does not have to go after him again.
+    {kind:'talk',save:true,back:MOLE,hush:true,lines:[
       ['Cắt','Có giấy rồi: "Kỹ sư Lâm, chuyển lên lâu đài, giữ sống đến khi có cuốn sổ".',LAM],
       ['Vy','Vậy là biết Lâm ở đâu rồi! Đường lên đó phải qua bờ tây. Chúng giữ bãi cát, cập bờ dọn sạch đi!',LAM],
       ['Cắt','Có giấy rồi: "Kỹ sư Hà, chuyển lên lâu đài thay cho Lâm, giữ sống đến khi có cuốn sổ".',HA],
-      ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống! Đường đến đó qua bờ tây, dọn sạch bãi cát đi.',HA],
+      ['Vy','Hà, người cãi Lâm từng số lẻ. Còn sống! Đường đến đó qua bờ tây, dọn sạch bãi cát đi.',HA]]},
+    ...[[LAM,'Lâm'],[HA,'Hà']].flatMap(([whom,name]) => [[[null,'heard'],{patrol:1}],['lost',{patrol:2,inTurn:true}]].map(([radio,men]) => ({kind:'clear',save:true,back:MOLE,when:{...whom,radio},...men,captors:6,shields:1,goal:'Cập bờ phía tây, mở đường đến chỗ '+name,place:'beach',on:quay(-195,-1950),lines:[
       ['Vy','Chúng đổi sóng, tôi không nghe được gì. Hai tốp tuần trên bãi, xong tốp này là đến tốp kia.',{radio:'lost'}]]}))),
-    {kind:'talk',cut:true,lines:[
+    {kind:'talk',cut:true,hush:true,lines:[
       ['Vy','Muốn chúng giữ Lâm sống thì phải có cuốn sổ trước. Nó ở khu Kyoto, sau Chốt B.',LAM],
       ['Vy','Lấy cuốn sổ Lâm để lại trước, rồi mới cứu được Hà. Nó ở khu Kyoto, sau Chốt B.',HA],
       ['Cắt','Lâm thì tôi không đưa ra được. Hà thì phải được.',HA],

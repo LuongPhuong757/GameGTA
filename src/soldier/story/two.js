@@ -8,7 +8,7 @@
 // `post`: the enemy's post on the way (../posts.js), which is to be got past
 // and may be left alone. `on`: a place in the city, [x, z, y]. `works`: what
 // the enemy has put up about the city; `ward`: who is to be brought out.
-import {overheard} from './one.js'
+import {overheard,tale} from './one.js'
 import {AMBUSH,GATE,MARKET,WORKS,venice} from './venice.js'
 
 // Whom they hold where: the house (../rooms/plans.js), and what their own
@@ -83,7 +83,7 @@ export const two = {
       ['Vy','Tôi vừa nghe chúng gọi tốp tuần quanh đó đi chỗ khác. Còn mỗi tốp gác thôi.',{radio:'heard'}],
       ['Vy','Tôi không nghe được chúng nữa. Có hai tốp tuần quanh đó, xong tốp này là đến tốp kia.',{radio:'lost'}]]})),
     {kind:'use',unless:'held-clear',goal:'Xem bảng phân ca lính để lại trên miệng giếng',place:'well',time:3},
-    ...HOUSES.map(({told},k) => ({kind:'talk',cut:true,unless:'held-clear',roll:['house',k],lines:[
+    ...HOUSES.map(({told},k) => ({kind:'talk',cut:true,hush:true,unless:'held-clear',roll:['house',k],lines:[
       ['Cắt','Bảng phân ca của chúng: một tốp quanh chợ, một tốp giữ cửa, một tốp trong '+told+'.'],
       ['Vy','Ba tốp cho một người. Lâm ở đó! Cửa khoá, toán trưởng của tốp giữ cửa cầm chìa. Đừng bắn bừa trong nhà.']]})),
 
@@ -93,38 +93,40 @@ export const two = {
       ['Vy','Chúng cần Lâm sống nên sẽ không bắn anh ấy. Chỉ có đạn của anh là nguy hiểm thôi.']]})),
     lam({kind:'use',goal:'Cởi trói cho Lâm',place:'held',time:3,lines:[
       ['Cắt','Lâm? Vy bảo tôi đến. Ngồi yên, tôi cắt dây.'],
-      ['Lâm','Suỵt! Chúng đi lấy kìm, sắp quay lại đấy. Nhanh lên!'],
+      ['Lâm','Suỵt! Chúng đi lấy kìm, sắp quay lại đấy. Nhanh lên!']]}),
+    lam({kind:'talk',hush:true,lines:[
       ['Lâm','Sáng nay tôi không gọi được cho Vy. Cô ấy có sao không? ...Ăn sáng chưa?'],
       ['Cắt','Chưa. Đi đã.']]}),
 
     lam({kind:'clear',save:true,patrol:1,captors:4,bar:{name:'street',n:2,at:venice(356.5,200)},goal:'Đưa Lâm đến cổng kênh, dẹp tốp gác ở đó',place:'locks',prop:'valve',on:venice(360.5,232),gift:{kind:'rocket',id:'two-l'},lines:[
-      ['Lâm','Cổng kênh, chạy đi! Có nước thuyền mới vào được. Chúng chỉ hỏi một cuốn sổ... ra khỏi đây tôi nói.'],
-      ['Lâm','Tờ tin đó tôi viết, súng gí sau lưng. Tôi gọi cho Vy thì dây đã bị cắt rồi.'],
-      ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy đứng đâu rồi hãy bắn.']]}),
+      ['Lâm','Cổng kênh, chạy đi! Có nước thuyền mới vào được.'],
+      ['Vy','Lâm sẽ nấp sau lưng anh. Để ý anh ấy đứng đâu rồi hãy bắn.'],
+      tale('Lâm','Chúng chỉ hỏi một cuốn sổ... ra khỏi đây tôi nói.'),
+      tale('Lâm','Tờ tin đó tôi viết, súng gí sau lưng. Tôi gọi cho Vy thì dây đã bị cắt rồi.')]}),
     lam({kind:'solve',save:true,riddle:'locks',level:1,limit:[150,185],goal:'Mở cổng kênh theo sơ đồ',place:'locks',force:{waves:2,size:3,shooters:1,skill:.8},gift:{kind:'grenade',id:'two-s'},facts:{canal:'open'},
       stake:{name:'Cổng kênh',won:'Thuyền vào đón được Lâm, về sau có người chở đồ cho bạn.',lost:'Chỉ còn đường bộ, và lính ở Bến du thuyền chặn sẵn lối vào.',later:'chương 3, 4'},lines:[
-      ['Lâm','Chúng tới kìa! Sơ đồ đây, kỹ sư Hà vẽ, chưa sai bao giờ. Nhanh, tôi không quay lại đó đâu!']],
+      ['Lâm','Chúng tới kìa! Sơ đồ đây. Nhanh, tôi không quay lại đó đâu!'],
+      tale('Lâm','Sơ đồ này kỹ sư Hà vẽ, chưa sai bao giờ.')],
       fail:{facts:{canal:'shut',route:'road'},lines:[['Lâm','Kẹt cứng rồi! Không thuyền nào qua được nữa.'],['Vy','Vậy chỉ còn đường bộ. Đi ngay!']]}}),
     lam({kind:'choose',id:'route',when:{canal:'open'},save:true,goal:'Chọn đường đưa Lâm đi',options:[
       {id:'river',title:'Đường sông',text:'Đi êm: đến Bến du thuyền, chúng chưa biết bạn tới. Bạn ở lại trên bờ, bắn yểm trợ cho thuyền.'},
       {id:'road',title:'Đường bộ',text:'Bạn đi cùng Lâm, và trong xe có thùng tên lửa cho bạn. Nhưng cả bến phía trước sẽ nghe thấy.'}]}),
 
+    // She has not been out of doors since the day she read it; said before the shooting.
+    ...[['river','thuyền'],['road','xe']].map(([route,by]) => lam({kind:'talk',hush:true,comes:true,when:{route},lines:[['Vy','Tôi tự lái '+by+' ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.']]})),
     lam({kind:'fight',save:true,when:{route:'river'},goal:'Yểm trợ thuyền của Lâm',gift:{kind:'rocket',id:'two-r'},force:{waves:2,shooters:2,skill:.8,roles:['bomber','rush','medic']},lines:[
-      // She has not been out of doors since the day she read it.
-      ['Vy','Tôi tự lái thuyền ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
       ['Vy','Lâm lên thuyền rồi! Chúng dàn quân dọc bờ, giữ chân chúng giúp tôi!']]}),
     lam({kind:'go',save:true,when:{route:'road'},limit:[195,230],least:60,goal:'Đưa Lâm đến quảng trường San Marco',place:'mark',on:venice(359.5,384.4),within:8,bar:{name:'bridge',n:3,at:venice(367,335,-19.1)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-g'},lines:[
-      ['Vy','Tôi tự lái xe ra đón đây. Từ hôm đọc tin đó, giờ tôi mới dám ra đường.'],
       ['Vy','Xe tôi chờ ở phía nam quảng trường lớn. Chúng đang chặn từng cây cầu, đi ngay!']]}),
     lam({kind:'fight',timed:true,when:{route:'road'},goal:'Phá chốt trên quảng trường',gift:{kind:'rocket',id:'two-m'},force:{waves:2,shooters:2,skill:.82,roles:['captain','bomber','medic']},lines:[
       ['Vy','Chúng dựng chốt giữa quảng trường, có toán trưởng chỉ huy! Thùng đạn cạnh lều.']]}),
 
-    lam({kind:'talk',cut:true,when:{route:'river'},facts:{held:'lam'},lines:[
+    lam({kind:'talk',cut:true,hush:true,when:{route:'river'},facts:{held:'lam'},lines:[
       ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
       ['Lâm','Chỗ giấu tôi ghi bằng mã, trong máy ở đó. Đừng hỏi: ai biết là bị đánh, mà tôi thì nhát.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
       ['Vy','Đã bảo là dở lắm. Tôi với Lâm xuôi sông về phía nam, gặp nhau ở Bến du thuyền nhé, Cắt.']]}),
-    lam({kind:'talk',cut:true,when:{route:'road'},facts:{held:'lam'},lines:[
+    lam({kind:'talk',cut:true,hush:true,when:{route:'road'},facts:{held:'lam'},lines:[
       ['Lâm','Lỡ chúng bắt lại tôi: cuốn sổ gốc ở khu Kyoto. Chúng chỉ sợ mỗi thứ đó.'],
       ['Lâm','Chỗ giấu tôi ghi bằng mã, trong máy ở đó. Đừng hỏi: ai biết là bị đánh, mà tôi thì nhát.'],
       ['Lâm','Gặp lại, tôi pha cà phê cho anh.'],
@@ -153,7 +155,7 @@ export const two = {
       ['Vy','Chúng đang vây anh. Ra khỏi đó đi.']]}),
     lost({kind:'go',save:true,limit:[170,200],least:60,wake:LAST,goal:'Thoát khỏi Venice',place:'out',on:GATE,within:6,bar:{name:'out-bar',n:4,at:venice(430,41)},force:{waves:2,shooters:2,skill:.8,roles:['rush']},gift:{kind:'grenade',id:'two-e'},lines:[
       ['Vy','Ra lại cây cầu lúc nãy. Chúng sắp khoá cả khu.']]}),
-    lost({kind:'talk',cut:true,lines:[
+    lost({kind:'talk',cut:true,hush:true,lines:[
       ['Cắt','Tôi ra rồi.',{many:null}],['Cắt','Cả tổ ra rồi.',{many:'yes'}],
       ['Vy','Một mình.',{many:null}],['Vy','Không có Lâm.',{many:'yes'}],
       [null,'',null,{for:3}],
@@ -163,5 +165,5 @@ export const two = {
 // Bound till he is cut loose; by the lever while it is worked; not there once
 // he is in the boat; and past harm at the last word.
 const where = is => two.beats.flatMap((b,k) => is(b) ? [k] : [])
-Object.assign(two.ward,{free:where(b => b.kind === 'use' && b.place === 'held')[0],gone:where(b => b.when?.route === 'river'),safe:where(b => b.facts?.held === 'lam')})
+Object.assign(two.ward,{free:where(b => b.kind === 'use' && b.place === 'held')[0],gone:where(b => b.when?.route === 'river' && !b.comes),safe:where(b => b.facts?.held === 'lam')})
 two.ward.rest.at = where(b => !b.loud && (b.kind === 'solve' || b.kind === 'choose'))
