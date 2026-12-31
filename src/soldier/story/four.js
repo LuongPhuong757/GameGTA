@@ -96,12 +96,12 @@ export const four = {
       ['Cắt','Lại bài đó.',null,{for:4.2}]]},
 
     // By car, before the watch is changed; or past those who wait at the kerb.
-    {kind:'go',save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Đến Kyoto tìm cuốn sổ, trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
+    {kind:'go',hush:true,save:true,roll:['road',0],limit:[150,180],...GATE,goal:'Đến Kyoto tìm cuốn sổ, trước giờ đổi gác',facts:{shift:'in'},wake:RELIEF,at:UT,lines:[
       ['Vy','Sắp đến giờ đổi gác, cổng vắng được một lúc. Lấy một chiếc xe, chạy thẳng lên phía bắc!']]},
     {kind:'clear',save:true,roll:['road',1],sides:[[-572,-320]],captors:4,shields:1,goal:'Phá ổ phục kích trên đường đến Kyoto',place:'kerb',on:[-568,-566,-19.2],lines:[
       ['Vy','Lấy một chiếc xe mà đi. Chúng phục sẵn dọc đường: một tốp gần đây, ổ chính ở giữa phố.'],
       ['Vy','Không dọn ổ đó thì lúc về ta kẹt giữa hai đầu.']]},
-    {kind:'go',save:true,timed:true,roll:['road',1],sides:[[-568,-700]],...GATE,at:UT,lines:[
+    {kind:'go',hush:true,save:true,timed:true,roll:['road',1],sides:[[-568,-700]],...GATE,at:UT,lines:[
       ['Vy','Thông rồi. Kyoto ở cuối đường, cẩn thận, còn một tốp trước cổng.']]},
     {kind:'talk',when:{barge:'saved'},lines:[
       ['Ông cụ lái đò','Sáu người trên sà lan đây. Chúng tôi đốt pháo ngoài bờ sông, vài tên gác cổng chạy ra rồi.']]},
@@ -203,21 +203,21 @@ export const four = {
       ['Lính Hoàn Cầu','Hắn còn trong khu! Toán trưởng đâu, dẫn quân chặn hết các lối ra!']]},
     ...leave,
 
-    {kind:'talk',cut:true,roll:['out',1],when:{family:'saved'},gift:{kind:'grenade',id:'four-kin'},lines:[
+    {kind:'talk',hush:true,cut:true,roll:['out',1],when:{family:'saved'},gift:{kind:'grenade',id:'four-kin'},lines:[
       ['Người mẹ','Gia đình anh cứu trong thành phố đây. Chúng tôi để sẵn cho anh ít đồ ở ngã tư.']]},
-    {kind:'talk',cut:true,when:{book:'read'},lines:[
+    {kind:'talk',hush:true,cut:true,when:{book:'read'},lines:[
       ['Cắt','Kẹp cuối sổ còn tờ ca gác của một hòn đảo, chép tay từng giờ.']]},
-    {kind:'talk',when:{brother:'friend'},lines:[
+    {kind:'talk',hush:true,when:{brother:'friend'},lines:[
       // Why those two, and why now: with the ledger out they are the last who measured.
       ['Vy','Út nhắn: chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.'],
       ['Cắt','Cậu ấy còn ở trong đó à?'],
       ['Vy','Nó nói ở lại thì giúp được nhiều hơn. ...Tôi có cản được nó bao giờ đâu.']]},
-    {kind:'talk',when:{brother:'bound'},tune:'ut',lines:[
+    {kind:'talk',hush:true,when:{brother:'bound'},tune:'ut',lines:[
       ['Cắt','Kênh của chúng có tiếng huýt sáo.',null,{for:4}],
       ['Vy','Chúng cởi trói, rồi đánh nó. ...Ít nhất nó còn sống.']]},
-    {kind:'talk',when:{brother:'bound'},lines:[
+    {kind:'talk',hush:true,when:{brother:'bound'},lines:[
       ['Vy','Chúng sắp bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.']]},
-    {kind:'talk',when:{brother:'dead'},lines:[
+    {kind:'talk',hush:true,when:{brother:'dead'},lines:[
       ['Cắt','Trong áo cậu ấy có phong bì tiền. Ngoài ghi: "Lợp mái".'],
       [null,'',null,{for:4}],
       ['Vy','Chúng sẽ bịt miệng hai kỹ sư đo cùng Lâm, ngoài Đảo San Hô. Họ biết lối vào lâu đài.'],

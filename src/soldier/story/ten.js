@@ -151,9 +151,9 @@ const beats = [
   ...bomb(0,2,[150,180],'phía nam'),...bomb(1,3,[190,220],'phía bắc'),
   // The engineer who makes it stronger still, or mends what is broken: in this
   // order, for what is mended is strong as well, and one of the two is said.
-  {kind:'talk',when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Sáng nay ngoài khơi cũng nghe được.',LAM],
+  {kind:'talk',hush:true,when:{engineer:'radio',signal:'strong'},lines:[['Kỹ sư Hà','Tôi nối thêm bộ khuếch đại rồi. Sáng nay ngoài khơi cũng nghe được.',LAM],
     ['Kỹ sư sóng','Tôi nối thêm bộ khuếch đại rồi. Sáng nay ngoài khơi cũng nghe được.',HA]]},
-  {kind:'talk',when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Bỏ cột đó đi. Tôi chuyển sang ăng-ten trạm bắc rồi. Nói đi, Vy.',LAM],
+  {kind:'talk',hush:true,when:{engineer:'radio',signal:'weak'},facts:{signal:'strong'},lines:[['Kỹ sư Hà','Bỏ cột đó đi. Tôi chuyển sang ăng-ten trạm bắc rồi. Nói đi, Vy.',LAM],
     ['Kỹ sư sóng','Bỏ cột đó đi. Tôi chuyển sang ăng-ten trạm bắc rồi. Nói đi, Vy.',HA]]},
   // Vy does not know: she was shut up already.
   ...[['ha','Gọi Hà đi, cô ấy sửa được!','Hà giữ cầu dao ở trạm bắc. Cô ấy không về.'],['nguyet','Gọi cô kỹ sư sóng đi, cô ấy sửa được!','Cô ấy giữ cầu dao ở trạm bắc. Cô ấy không về.']].map(([fallen,call,word]) => ({kind:'talk',when:{fallen,signal:'weak'},lines:[

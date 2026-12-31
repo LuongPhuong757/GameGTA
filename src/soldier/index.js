@@ -251,7 +251,8 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     again:() => { squad.redo = battle.again = true },
     boss:() => scene?.boss?.share ?? 1,passed:name => patrols.passed(name),hunted:() => battle.state !== 'calm' || !!camps?.engaged || patrols.engaged,cleared:place => patrols.cleared.has(place) || !!locks?.passed(place) || !!scene?.down?.(place),late:() => { battle.lose(); battle.news = null },fight:battle.call,ease:battle.ease,enough:battle.enough,waiting:() => !foes.hunters,stranded:() => battle.stranded,saga:() => brought(chapter.number),run:of => of ? run(chapter.number,of) : running(chapter.number),quarry:b => quarry?.state(b),progress:() => ({beaten:battle.beaten,share:battle.share}),
     held:post => camps.list.find(c => c.id === post).owner === 'mine',taken:post => camps.list.find(c => c.id === post).share,won:() => !['fight','gap','lost'].includes(battle.state),
-    quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down,
+    // Nor with a tank against them, or cars after them and those who got off.
+    quiet:() => battle.state === 'calm' && !camps?.engaged && !patrols.engaged && !player.down && !tanks.boss && !quarry?.cars?.some(h => !h.flees) && !quarry?.afoot?.length,
     spot:() => ({position:motor.position.toArray(),yaw:lens.yaw,pitch:.04})})
   const gear = createOrdnance({covers,breaks:{near:(x,z) => breaks.near(x,z) ?? locks?.near(x,z) ?? null},tanks,ctx,keep:trial.on || endless ? null : shelves(chapter.number === 1),later:!trial.on && !endless && chapter.number > 1,motor,lens,arms,rifle,figure,foes,wrecks,blaze,ground,battle,player,story,loot,material,plain,say,loud,among:() => strength(crew),
     crates:[...sites,...works].filter(w => w.stack !== false).map(s => ({...out(s,4.2,-1.7),y:-19.2+(s.y ?? 0)}))})

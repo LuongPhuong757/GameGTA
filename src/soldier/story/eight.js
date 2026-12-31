@@ -17,6 +17,7 @@
 // ledger read, Khôi has to bargain, or not; the bombs of chapter 5 cleared,
 // the island sends a box and a word about the board; the safe of chapter 6
 // open, his guards are on the maps (eight-scene.js).
+import {tale} from './one.js'
 import {HA,LAM} from './saga.js'
 import {BREAKS,CALLERS,CANDLES,CHAIR,CORNER,DEAL,DOORS,FOOT,FRONT,HEAD,HIDDEN,JAMMER,LAMPS,LEVERS,LIST,MANNED,MEET,RINGS,TENTS,WORKS,lane,shelters} from './dark.js'
 import {scene} from './eight-scene.js'
@@ -66,7 +67,7 @@ const grid = ({when,who,level,limit,reader,first,last}, bombs) => ({kind:'solve'
     ['Cắt','Xoay dây trong tủ cho điện tới từng khu. Danh sách các khu dán ở bảng cách đó một đoạn.']],
   fail:{facts:{grid:'dark',...who && {engineer:'dead',fallen:who}},lines:[]}})
 // The night falls again before anyone comes: no order is given over a dead man.
-const dark = ({who,last,after}) => ({kind:'talk',when:{grid:'dark',fallen:who ?? null},lines:who ? [last,SILENT(3.5),...after,SILENT(6)]
+const dark = ({who,last,after}) => ({kind:'talk',hush:true,when:{grid:'dark',fallen:who ?? null},lines:who ? [last,SILENT(3.5),...after,SILENT(6)]
   : [['Cắt','Cháy cả tủ rồi. Trạm hỏng, trại của Khôi cũng tắt theo.'],['Khôi','Tối cả đôi bên. Công bằng đấy, Cắt.']]})
 // The way to him goes by where it is hidden; his men have not been told of it.
 const HIDE = {real:'Lấy cuốn sổ giấu trong công viên',fake:'Lấy bìa cuốn sổ giấu trong công viên'}
@@ -116,20 +117,20 @@ export const eight = {
       ['Cắt','Đèn ăn chung máy phát với xe phá sóng. Vỡ cả ba đèn là nó câm theo, tôi nghe được Vy.']]},
 
     // Her brother's tune, for as long as she has one.
-    {kind:'talk',tune:'vy',when:{brother:['friend','bound']},lines:[
+    {kind:'talk',hush:true,tune:'vy',when:{brother:['friend','bound']},lines:[
       ['Vy','♪ ♪ ♪',null,{for:4.4}],
       ['Cắt','Vy? ...Đúng từng nốt. Vậy là cô còn sống.']]},
     {kind:'go',save:true,patrol:1,size:5,goal:'Đến trạm điện của thành phố',place:'tram',on:[-292,-106],within:8,lines:[
       ['Cắt','Vào trạm điện mà bị bắt thì mất luôn sổ. Tôi giấu nó dưới thùng đạn ở công viên.'],
-      ['Cắt','Vy. Nếu cô nghe thấy, gõ hai tiếng.',{brother:['dead',null]}],
-      ['Vy','(Cộc. Cộc.)',{brother:['dead',null]}],
-      ['Cắt','Còn sống.',{brother:['dead',null]}],
+      tale('Cắt','Vy. Nếu cô nghe thấy, gõ hai tiếng.',{brother:['dead',null]}),
+      tale('Vy','(Cộc. Cộc.)',{brother:['dead',null]}),
+      tale('Cắt','Còn sống.',{brother:['dead',null]}),
       ['Cắt','Có đèn thì cả phố thấy lính bắt người. Nối điện trước, rồi tôi đến chỗ cô.']]},
-    {kind:'talk',when:{bombs:'clear'},gift:{kind:'medkit',id:'eight-isle'},lines:[ISLE]},
-    {kind:'talk',when:{bombs:'lost'},lines:[HOLE]},
+    {kind:'talk',hush:true,when:{bombs:'clear'},gift:{kind:'medkit',id:'eight-isle'},lines:[ISLE]},
+    {kind:'talk',hush:true,when:{bombs:'lost'},lines:[HOLE]},
     ...HELP.flatMap(h => ['clear',['lost',null]].map(bombs => grid(h,bombs))),
     ...HELP.map(dark),
-    {kind:'talk',when:{grid:'lit'},lines:[...HELP.filter(h => h.well).map(h => [...h.well,h.when]),LOG,PIER,
+    {kind:'talk',hush:true,when:{grid:'lit'},lines:[...HELP.filter(h => h.well).map(h => [...h.well,h.when]),LOG,PIER,
       ['Người mẹ','Đèn sáng rồi! Cả phố đang mở cửa sổ. Họ thấy lính của ai đứng ngoài đường rồi.',{family:'saved'}]]},
     // Nhạn, the youngest, whom he taught (rival.js, nhan.js). She was left out one
     // night when the lamp on the pier went out, which meant that all were home.

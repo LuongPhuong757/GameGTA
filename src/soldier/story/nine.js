@@ -16,6 +16,7 @@
 // those who come along wait there; `shells`, seconds between two of the
 // enemy's shells about the squad; `burns`, a fire at its place, or
 // at these [x, z] from it.
+import {tale} from './one.js'
 import {BREAKS,DESK,DRAIN,HORNS,HQ,KEPSAKES,KEYS,MEET,MIC,OUTPOSTS,PATROL,WEST,hq} from './headquarters.js'
 import {HA,LAM} from './saga.js'
 import {scene} from './nine-scene.js'
@@ -99,8 +100,8 @@ export const nine = {
 
     gather('brother','Gặp em trai Vy','rocket',[
       [BROTHER,'Em đây. Hai anh này cũng bỏ súng của họ rồi, giờ cầm súng của ta.'],
-      ['Cắt','Mái nhà còn dột không?'],
-      [BROTHER,'Còn. Xong việc này em về lợp.']]),
+      tale('Cắt','Mái nhà còn dột không?'),
+      tale(BROTHER,'Còn. Xong việc này em về lợp.')]),
     gather('boatmen','Gặp hai người lái thuyền','grenade',[
       [BOAT,'Chúng tôi kéo xe đạn từ bến lên, đang đợi ở phố phía bắc.'],
       [BOAT,'Dưới phố này có đường cống cũ, nước rút rồi. Nó lên ngay trong sân của chúng.']],{prop:'cargo'}),
@@ -115,16 +116,16 @@ export const nine = {
 
     // Those who live, each with what they are like; for the others there is the
     // moment in which they would have spoken. And then where to strike.
-    {kind:'talk',lines:[
+    {kind:'talk',hush:true,lines:[
       ['Lâm','Khóa cổng ở đó ăn điện: tắt trạm điện là nó nhả.',{lam:'alive'}],['Hà','Khóa cổng ở đó ăn điện: tắt trạm điện là nó nhả.',{ha:'alive'}],
       ['Cắt','Lâm, khóa cổng ở đó ăn điện hay ăn chìa?',{...LAM,lam:'dead'}],[null,'',{...LAM,lam:'dead'},{for:3.5}],['Cắt','...Để tôi tự tìm.',{...LAM,lam:'dead'}],
       ['Cắt','Lâm, Hà. Khóa cổng ở đó ăn điện hay ăn chìa?',{...HA,ha:'dead'}],[null,'',{...HA,ha:'dead'},{for:3.5}],['Cắt','Không ai cãi nhau cả.',{...HA,ha:'dead'}],
       ['Kỹ sư điện','Tôi cắt giúp hai cầu dao trạm điện từ xa rồi. Kéo nốt cái cuối là chúng tối om.',{engineer:'power'}],
       ['Kỹ sư Hà','Tôi đang phá sóng của chúng. Chúng gọi mười, chưa đến năm người nghe thấy.',{engineer:'radio',...LAM}],
       ['Kỹ sư sóng','Tôi đang phá sóng của chúng. Chúng gọi mười, chưa đến năm người nghe thấy.',{engineer:'radio',...HA}]]},
-    {kind:'talk',when:{tape:'kept'},gift:{kind:'rocket',id:'nine-tape'},lines:[
+    {kind:'talk',hush:true,when:{tape:'kept'},gift:{kind:'rocket',id:'nine-tape'},lines:[
       ['Vy (băng ghi)','"Trên sóng chúng hay lo cho ba chỗ: kho xăng, đài liên lạc, doanh trại. Đánh vào đó trước."']]},
-    {kind:'talk',when:{tape:['lost',null]},lines:COMPANY('Quanh đó có kho xăng, đài liên lạc và doanh trại. Phá chúng trước, rồi mới vào trong.')},
+    {kind:'talk',hush:true,when:{tape:['lost',null]},lines:COMPANY('Quanh đó có kho xăng, đài liên lạc và doanh trại. Phá chúng trước, rồi mới vào trong.')},
     {kind:'choose',id:'wing',save:true,goal:'Chọn nơi đánh trước',options:[
       {id:'fuel',title:'Kho xăng',text:'Xe tăng nằm im. Chúng hết lựu đạn để ném.'},
       {id:'radar',title:'Đài liên lạc',text:'Không ai gọi được viện binh, tháp canh hết bắn tỉa.'},
@@ -133,10 +134,10 @@ export const nine = {
     both('fuel',{force:{waves:2,shooters:2,skill:1.02,shields:1,roles:['rush','medic']}}),
     both('radar',{}),
     both('barracks',{force:{waves:2,shooters:2,skill:1,roles:['rush','bomber']}}),
-    {kind:'talk',when:{book:'read',deal:['fake','refused',null]},gift:{kind:'rocket',id:'nine-k'},lines:[
+    {kind:'talk',hush:true,when:{book:'read',deal:['fake','refused',null]},gift:{kind:'rocket',id:'nine-k'},lines:[
       ['Khôi','Cuốn sổ đó vẫn đổi được cô ấy, Cắt. Lần cuối tôi hỏi.']]},
     // The way in, by who has come.
-    {kind:'talk',when:{bombs:'clear'},gift:{kind:'tnt',id:'nine-b'},lines:[['Cắt','Còn thuốc nổ tháo từ mấy quả bom của chúng. Giờ trả lại chủ.']]},
+    {kind:'talk',hush:true,when:{bombs:'clear'},gift:{kind:'tnt',id:'nine-b'},lines:[['Cắt','Còn thuốc nổ tháo từ mấy quả bom của chúng. Giờ trả lại chủ.']]},
     {kind:'go',save:true,when:{ally:'brother'},unless:'side',goal:'Vào Tổng hành dinh qua cổng tây',place:'west',on:WEST,within:3.4,patrol:2,sets:'side',lines:[
       [BROTHER,'Em báo mật khẩu cho lính gác cổng tây rồi. Tới sát cổng, nó sẽ mở.']]},
     {kind:'go',save:true,when:{ally:'boatmen'},goal:'Vào Tổng hành dinh qua đường cống',place:'hole',on:DRAIN.hole,within:1.8,patrol:2,sets:'drain',lines:[
@@ -158,8 +159,8 @@ export const nine = {
         ['Khôi','Đốt hết giấy tờ. Ngay.'],
         ['Cắt','Hộp lệnh của ông ta khóa bằng chữ, đang cháy. Bảng mã dựng ở phía đông sân.']],
       fail:{facts:{order:'lost'},lines:[['Cắt','Lửa trùm cả hộp rồi. Bỏ!']]}},
-    {kind:'talk',when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
-    {kind:'talk',when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
+    {kind:'talk',hush:true,when:{order:'got'},lines:[['Cắt','"Gài bom dưới cột phát." Vẽ đủ dây thật, dây giả, có chữ ký Khôi. Tờ này tôi giữ.']]},
+    {kind:'talk',hush:true,when:{order:'lost'},lines:[['Cắt','Còn mỗi góc giấy: "...bom dưới cột phát, dây..." Phần sau thành tro.'],
       ['Khôi','Cháy tờ giấy thôi, Cắt. Người của tôi vẫn nhớ lệnh, và tôi vừa gửi thêm người.']]},
     // On the wall of the tent beside it, and what he keeps about them: nobody is
     // left in the yard, and nobody comes. Three things to look at, in any order,
@@ -202,18 +203,18 @@ export const nine = {
     {kind:'go',cut:true,timed:true,roll:['end',0],goal:'Chạy khỏi vùng pháo, ra đường đến tháp',place:'road',on:[-667,1010,-19.2],within:9,shells:1.5,force:{waves:1,size:4,shooters:2,skill:1.08,roles:['rush']},lines:[
       ['Cắt','Cổng nổ rồi! Ra ngay, đừng đánh nhau dưới làn pháo!'],['Khôi','Pháo binh, đuổi theo cậu ta đến cuối phố.']]},
 
-    {kind:'talk',cut:true,lines:[['Cắt','Ra được rồi. Tôi thấy ngọn tháp, đèn trên đỉnh còn sáng.']]},
+    {kind:'talk',hush:true,cut:true,lines:[['Cắt','Ra được rồi. Tôi thấy ngọn tháp, đèn trên đỉnh còn sáng.']]},
     // What it cost that he was trusted in chapter 4: one of the two who had left
     // with him, here at his side or in his stead.
-    {kind:'talk',when:{ally:'brother'},mood:'sorrow',lines:[
+    {kind:'talk',hush:true,when:{ally:'brother'},mood:'sorrow',lines:[
       [BROTHER,'Anh... một anh bạn em nằm lại ở cổng tây rồi. Anh ấy mở cửa cho mình.'],SILENT(2.4),
       [BROTHER,'Em đến sau nhé. Ở tháp ai cũng biết mặt em.']]},
-    {kind:'talk',when:{brother:'friend',ally:['boatmen','folk','alone']},mood:'sorrow',lines:[
+    {kind:'talk',hush:true,when:{brother:'friend',ally:['boatmen','folk','alone']},mood:'sorrow',lines:[
       [BROTHER,'Anh Cắt, chúng tra ra ai mở cửa ở Kyoto rồi. Anh bạn em nhận thay em.'],SILENT(2.4),
       [BROTHER,'...Chúng bắn anh ấy rồi.']]},
-    {kind:'talk',when:{ally:'boatmen'},lines:[[BOAT,'Chúng tôi xuống giữ bến. Khi nào xong, anh cứ ra bờ sông, thuyền luôn ở đó.']]},
-    {kind:'talk',when:{ally:'folk'},lines:[[FOLK,'Chúng tôi đi gọi mọi người quay về. Khi cô ấy lên tiếng, sẽ có người nghe.']]},
-    {kind:'talk',when:{ally:'alone',brother:['bound','dead',null]},lines:[['Cắt','Đi một mình. Đỡ phải đếm.',{many:null}],['Cắt','Chỉ có tổ mình. Dễ đếm.',{many:'yes'}]]}
+    {kind:'talk',hush:true,when:{ally:'boatmen'},lines:[[BOAT,'Chúng tôi xuống giữ bến. Khi nào xong, anh cứ ra bờ sông, thuyền luôn ở đó.']]},
+    {kind:'talk',hush:true,when:{ally:'folk'},lines:[[FOLK,'Chúng tôi đi gọi mọi người quay về. Khi cô ấy lên tiếng, sẽ có người nghe.']]},
+    {kind:'talk',hush:true,when:{ally:'alone',brother:['bound','dead',null]},lines:[['Cắt','Đi một mình. Đỡ phải đếm.',{many:null}],['Cắt','Chỉ có tổ mình. Dễ đếm.',{many:'yes'}]]}
   ]
 }
 

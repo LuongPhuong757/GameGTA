@@ -37,7 +37,6 @@ const HELD = [
 const SHUTTING = name => ({goal:'Giữ sân trong, đừng để chúng đưa '+name+' đi',force:{waves:1,size:4,shooters:3,skill:.98,shields:1,roles:['captain','rush']},lines:[
   ['Vy','Chúng cho một toán xuống dời '+name+' đi chỗ khác! Chặn chúng ngay trong sân!']]})
 const toCourt = (way, safe, {when, name, place:id}) => ({kind:'clear',save:true,roll:['way',way],when:{...when,safe},limit:[160,190],captors:5,shields:1,wake:SHUTTING(name),goal:'Vào sân trong, hạ bọn canh '+name,place:'court',on:castle(-1,14.4),bar:way ? YARD : PASS,gift:{kind:'tnt',id:'six-w-'+id+way+safe},lines:[
-  ...safe === 'open' ? [['Cắt','Lệnh này đúng nét chữ thầy Khôi. Mà ngày ký là ba tháng sau đám tang.'],['Vy','Vậy người trong quan tài là ai?']] : [],
   way ? ['Vy','Sân nhỏ phía tây có một toán chặn. Lối chính thì trống... trống quá. Cẩn thận có bẫy.']
     : ['Vy','Lối chính quanh tháp có một toán chặn, có cả khiên. Sân nhỏ phía tây thì không ai canh.'],
   ['Cắt','Còn đoạn tường nứt ở sân tây. Một gói TNT là qua.']]})
@@ -76,7 +75,7 @@ export const six = {
       ['Vy','Chúng dựng chốt chặn đường lên núi, sắp có thêm quân! Lấy một chiếc xe, đến đó phá ngay!',WARM],
       ['Vy','Có chốt chặn đường lên núi. Lấy xe, đến đó phá.',COLD],
       ['Vy','Đường vòng qua ngọn núi nhọn, chốt ở ngay chân núi. Dọc đường có một toán phục sẵn.']]},
-    {kind:'go',save:true,timed:45,goal:'Chạy tiếp lên làng trước khi viện binh tới',place:'village',on:place(4110,-216),within:20,lines:[
+    {kind:'go',hush:true,save:true,timed:45,goal:'Chạy tiếp lên làng trước khi viện binh tới',place:'village',on:place(4110,-216),within:20,lines:[
       ['Vy','Đường thông rồi. Làng ở ngay phía bắc!']],
       at:[[.15,['Vy','Sắp sáng rồi. Lại một sáng nữa máy không reo.',LAM]],[.15,['Cắt','Năm giờ sáng, Vy. Gió hai mét, trời trong. Số tôi đoán thôi.',HA]],
         [.28,['Vy','Hà với Lâm cãi nhau từng số lẻ. Lâm kể, lần nào cô ấy cũng đúng.',HA]],[.45,['Vy','Có bác tài vừa gọi: bác ấy quay lại đại lộ, đón nốt người còn kẹt.']]]},
@@ -113,7 +112,7 @@ export const six = {
       ['Vy','Anh để ông ấy đi à?'],
       ['Cắt','Anh ấy dạy tôi thở.']]},
 
-    {kind:'talk',when:{barge:'saved'},gift:{kind:'medkit',id:'six-d'},lines:[
+    {kind:'talk',hush:true,when:{barge:'saved'},gift:{kind:'medkit',id:'six-d'},lines:[
       ['Ông cụ lái đò','Sáu người trên sà lan góp cho anh túi cứu thương này, để dưới hiên.']]},
     {kind:'go',save:true,when:{barge:'saved'},goal:'Đến cầu gỗ dẫn vào lâu đài',place:'shore',on:place(4276,-425),within:7,gift:{kind:'grenade',id:'six-v'},lines:[
       ['Vy','Sạch rồi. Sáu người trên sà lan vừa dụ hết tốp tuần tra sang bên kia hồ. Đi nhanh đi!']]},
@@ -134,10 +133,12 @@ export const six = {
       ['Vy','Trong két có giấy ghi chỗ chúng nhốt người. Chúng sắp chở nó đi, mở nhanh lên!'],
       ['Vy','Két có hai ổ khóa đặt xa nhau, số của ổ này ghi ở ổ kia.']],
       fail:{facts:{safe:'shut'},lines:[['Cắt','Két tự khóa cứng rồi.'],['Vy','Bỏ đi. Tìm Lâm trước đã.',LAM],['Vy','Bỏ đi. Tìm Hà trước đã.',HA]]}},
-    {kind:'talk',when:{safe:'open'},mood:'tense',lines:[
+    {kind:'talk',hush:true,when:{safe:'open'},mood:'tense',lines:[
       ['Cắt','Dưới đáy két còn một tờ: "Xong việc thì xóa hết." Tên Vạc đầu tiên.'],
       ['Cắt','Vạc, kênh cũ đây. Tôi chụp cho anh một tờ giấy. Đọc đi, một lần thôi.'],
-      [null,'',null,{for:2.4}]]},
+      [null,'',null,{for:2.4}],
+      ['Cắt','Lệnh này đúng nét chữ thầy Khôi. Mà ngày ký là ba tháng sau đám tang.'],
+      ['Vy','Vậy người trong quan tài là ai?']]},
     ...HELD.flatMap(who => [toCourt(0,'open',who),toCourt(0,'shut',who),toCourt(1,'open',who),toCourt(1,'shut',who)]),
 
     // He speaks while Lâm is cut loose; no one stands and listens.
@@ -219,7 +220,7 @@ export const six = {
       ['Cắt','Để tôi không ở chỗ cô. Vy, cô ra khỏi đó chưa?',{court:'stay'}],
       ['Cắt','Vy, cô ra khỏi đó chưa?',{court:'go'}]]},
 
-    {kind:'talk',cut:true,lines:[
+    {kind:'talk',hush:true,cut:true,lines:[
       ['Vy','Chưa. Tôi đang đọc nốt số đo vào băng, cả tên người ký. ...Khoan, có người ngoài cửa.',{court:'stay'}],
       // What it was good for that he went after him: she had the time, and in 7 they have changed no codes.
       ['Vy','Ông ta ngã, lính rối cả lên. Nhờ thế tôi đọc kịp hết tên người ký vào băng.',{court:'go'}],

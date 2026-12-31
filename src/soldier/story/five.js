@@ -9,6 +9,7 @@
 // those held in the prison is the man who kept the measurements: if the bombs go up
 // he dies at the door he holds open for the others. See one.js and director.js for how a chapter is
 // written; isle.js for the ground, quarters.js for the rooms.
+import {tale} from './one.js'
 import {ADRIFT,BOATMAN,BOATS,BREAKS,BEACH,CAPTIVES,CELL,DOORWAY,EAST,GATE,HEAD,HELD,HIDDEN,HOUSES,LANDINGS,MAN,PIER,PORCH,PRISON_ROOMS,RUNOFF,RUNS,SEA,SIRENS,START,STATION,WATCH,WEST,WORKS} from './isle.js'
 import {Vector3} from 'three'
 import {COLD,HA,LAM,WARM} from './saga.js'
@@ -46,9 +47,9 @@ const rescue = ({id,when,name,says,place}, k) => {
       ['Vy',(west ? 'Nhà phía tây, bốn phòng.' : 'Nhà phía đông, bốn phòng.')+' Chúng có lệnh bắn người trước khi rút, và một toán nữa đang chạy tới!'],
       ['Vy','Đừng bắn bừa. Người mình ở phòng trong cùng.']]},
     {kind:'use',save:true,when:{...when,engineer:id},roll:['held',k],goal:'Cởi trói cho '+name,place,on:HELD[side],time:3,within:3.2,lines:[
-      [says,'Lâm bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',LAM],
-      [says,'Hà bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',HA],
-      [says,'Sân nhỏ phía tây có đoạn tường nứt. Thuốc nổ là đổ.']]}]
+      tale(says,'Lâm bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',LAM),
+      tale(says,'Hà bị đưa lên lâu đài. Chúng tôi từng lắp máy đo ở đó.',HA),
+      tale(says,'Sân nhỏ phía tây có đoạn tường nứt. Thuốc nổ là đổ.')]}]
 }
 // Whom they hold at either end, and whether they still do: once the squad goes
 // for one of them, the other is taken away.
@@ -60,7 +61,7 @@ const either = side => ({id:side,house:HOUSES.find(h => h.id === side),look:'iro
   early:{bell:'engineer-early',before:now => !now.facts.engineer,facts:now => ({engineer:heldAt(side,now).id}),
     lines:now => [['Vy','Nhà bên kia nghe động rồi, chúng đang đưa người kia ra ca nô. Vậy là ta chọn '+heldAt(side,now).name+'.']]}})
 // What became of the one they could not go for.
-const left = ({id,when,says,word}, bombs) => ({kind:'talk',when:{...when,engineer:id,bombs},lines:[
+const left = ({id,when,says,word}, bombs) => ({kind:'talk',hush:true,when:{...when,engineer:id,bombs},lines:[
   [says,word],
   ...WHO.filter(o => o.id !== id).map(o => ['Vy',bombs === 'clear' ? 'Ca nô chở '+o.name+' vừa rời đảo. Ta không đuổi kịp.' : 'Còn '+o.name+'... tôi nghe thấy tiếng súng ở nhà bên kia. Muộn rồi.',o.when]),
   // Of one just shot there is nothing left to ask.
@@ -122,7 +123,7 @@ export const five = {
     {kind:'talk',when:{barge:'lost'},lines:[
       ['Vy','Không còn ai ngoài sông báo tin cho ta. Trên bờ còn một tốp nữa, tôi mới thấy.',WARM],
       ['Vy','Trên bờ thêm một tốp. Hết.',COLD]]},
-    ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:[...OF_THEM,...DEEP],lines:[line,...more]})),
+    ...WAYS.map(([goal,line,within,...more],k) => ({kind:'go',hush:true,save:true,watch:true,back:k ? ashore(LANDINGS[k]) : HEAD,roll:['land',k],goal,place:'shore',on:LANDINGS[k],within,at:[...OF_THEM,...DEEP],lines:[line,...more]})),
     {kind:'talk',when:{barge:'saved'},gift:{kind:'cover',id:'isle-barge'},lines:[
       ['Ông cụ lái đò','Sáu người trên sà lan giấu cho anh một thùng ngoài bãi. Tôi đếm hai lần.'],
       ['Ông cụ lái đò','Cái anh to con ở bến chèo giúp cả đêm. Ăn hết phần ba người.',{ken:'spared'}]]},
@@ -155,13 +156,13 @@ export const five = {
     {kind:'use',when:{bombs:'clear'},goal:'Trả cây bút chì cho bác ghi sổ',place:'man',on:DOORWAY,time:2,within:3,at:[
       [.1,['Bác ghi sổ','Bút chì của tôi đâu? Muộn bốn phút rồi, phải ghi bù.']],
       [.3,['Cắt','Đây. Còn nguyên.']],
-      [.5,['Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên lính. Có ông đại tá ngồi đọc từng tên.']]],lines:[
+      [.5,tale('Bác ghi sổ','Đêm lụt tôi ghi bốn mươi cái tên lính. Có ông đại tá ngồi đọc từng tên.')]],lines:[
       ['Vy','Cả hai im rồi. Số liệu thật ở trạm đo còn nguyên, tối nay tôi đọc hết vào băng.']]},
     {kind:'fight',save:true,when:{bombs:'lost'},limit:[155,180],goal:'Giữ dân đảo thoát ra bãi, hạ toán đuổi theo',gift:{kind:'grenade',id:'isle-l'},force:{waves:2,size:6,shooters:2,skill:.9,roles:['captain','rush','medic']},lines:[
       ['Vy','Dân chạy ra rồi, nhưng số liệu trong trạm đo mất hết. Chúng đang đuổi theo họ, chặn lại!']]},
     // Who is missing is seen once it is quiet; and then it stays so for a while.
     {kind:'go',cut:true,when:{bombs:'lost'},goal:'Đến chỗ dân đảo đang nấp ngoài bãi',place:'captives',on:BEACH,within:8},
-    {kind:'talk',cut:true,when:{bombs:'lost'},lines:[
+    {kind:'talk',hush:true,cut:true,when:{bombs:'lost'},lines:[
       [null,'',null,{for:2.5}],
       ['Người đánh cá','Ra được hết rồi. Chỉ có bác ghi sổ... cửa sập khi bác ấy còn giữ.'],
       [null,'',null,{for:3}],
@@ -182,20 +183,20 @@ export const five = {
       ['Vy','Tên đặt bom kìa! Hắn phóng ca nô đi báo tin cho lâu đài, chặn lại!']],
       at:[[.75,['Vy','Hắn ngoặt ra phía cửa sông rồi. Đâm vào mạn thuyền, kết thúc đi!']]]})),
     // One goes along in the boat, and is asked what Lâm used to ask.
-    ...WHO.map(p => ({kind:'talk',cut:true,when:{...p.when,engineer:p.id},lines:[
+    ...WHO.map(p => ({kind:'talk',hush:true,cut:true,when:{...p.when,engineer:p.id},lines:[
       ['Cắt','Ngồi thấp xuống. Ăn sáng chưa?'],[p.says,p.ate]]})),
     // On the way back, of the night they were stopped: one man, by himself.
-    {kind:'talk',cut:true,lines:[
+    {kind:'talk',hush:true,cut:true,lines:[
       [null,'',null,{for:2.5}],
       // The coffin, in the quiet, before the castle: his teacher's.
       ['Cắt','Đêm lụt, bốn mươi người lính không về. Rồi đến thầy Khôi. Tôi khiêng quan tài thầy.'],
       [null,'',null,{for:2}],
       ['Cắt','Trước khi lịm đi, tôi nghe một đôi giày tới gần. Đứng lâu lắm, rồi báo máy: "Xong."'],
       [null,'',null,{for:2}]]},
-    {kind:'talk',cut:true,lines:[
+    {kind:'talk',hush:true,cut:true,lines:[
       ['Vy','Lâm ở trong lâu đài trên núi. Đường lên đó phải qua Căn cứ C.',LAM],
       ['Vy','Hà ở trong lâu đài trên núi. Đường lên đó phải qua Căn cứ C.',HA]]},
-    {kind:'talk',when:{brother:'dead'},lines:[
+    {kind:'talk',hush:true,when:{brother:'dead'},lines:[
       [null,'',null,{for:3}],
       ['Vy','Phong bì tiền lợp mái đó... anh giữ giúp tôi.'],
       ['Cắt','Tôi giữ.']]}
