@@ -29,11 +29,12 @@ export function spies(man, him, had = false) {
 /* Of the guards of a place who have been roused, those who go out after him,
    `out`: half of them, those nearest to where he was seen last, `at`; the rest
    hold it. Once no more than two are left these go as well, but never one who
-   is `bound` to whom they hold, or who does not know that floor (`pinned`).
+   is `bound` to whom they hold, or who does not know that floor (`pinned`),
+   or whose post is `within` a house: he waits there for who comes in.
    Whoever is out stays so. Before they are roused nobody goes (patrol.js). */
 export const LAST = 2
 export function seekers(men, at, more = 0) {
-  const all = men.length+more, may = men.filter(m => !m.bound && !m.pinned && !m.high)
+  const all = men.length+more, may = men.filter(m => !m.bound && !m.within && !m.pinned && !m.high)
   const n = Math.min(may.length,all <= LAST ? all : Math.floor(all/2))
   const cost = m => (m.out ? -1000 : 0)+(m.plate > 0 || m.role === 'captain' ? 200 : 0)+Math.hypot(m.march.position.x-at.x,m.march.position.z-at.z)
   const out = new Set([...may].sort((a,b) => cost(a)-cost(b)).slice(0,n))

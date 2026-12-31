@@ -80,7 +80,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
   function post(t, k, p, role, at = p) {
     const man = foes.enlist(at,skill,{home:t.home,plate:k < (t.shields ?? 0) && !role,...role && {role},...p.patch && {patch:p.patch}})
     if (!man) return null
-    Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays})
+    Object.assign(man,{range:14,known:0,slot:k,wait:k*.2,yaw:p.yaw ?? man.yaw,...p.round && {round:p.round},bound:!!p.stays,within:!!t.box && p.x > t.box[0] && p.x < t.box[2] && p.z > t.box[1] && p.z < t.box[3]})
     t.men.push(man)
     return man
   }
@@ -268,7 +268,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       const all = posts(house,place.cell,n,ground)
       if (!all || all.length < Math.min(n,3) || plain(name,all)) return null
       yieldTo(all.length)
-      return raise(all,{place:name,shields})
+      return raise(all,{place:name,shields,box:house.box})
     }
     const places = []
     for (let k = 0; k < 60 && places.length < n; k++) {
@@ -315,7 +315,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       const at = g.round ? strollers(g.round,outer,ground) : !house ? null : last ? posts(house,place.cell,n,ground,true) : keepers(house,outer,ground)
       if (!at?.length || plain(name,at)) continue
       yieldTo(at.length)
-      const t = raise(at,{place:name,of,all,told:g.told,roams:!!g.round,...last && {shields},...groups.length > 1 && {share:Math.max(3,Math.floor(forSquad('stands',many())/groups.length))}})
+      const t = raise(at,{place:name,box:house?.box,of,all,told:g.told,roams:!!g.round,...last && {shields},...groups.length > 1 && {share:Math.max(3,Math.floor(forSquad('stands',many())/groups.length))}})
       // Those of one house hold it together; who goes about a square follows.
       if (t && !g.round) { guard(t,place); t.home.band = {x:place.x,z:place.z,r:8} }
     }

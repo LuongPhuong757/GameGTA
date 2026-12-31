@@ -97,6 +97,7 @@ test('who stands over people they hold never leaves them; the nearest to where h
   const two = [man(1,{bound:true}),man(9)]
   seekers(two,at)
   assert.equal(out(two),'01')
+  assert.deepEqual([...seekers([man(1,{within:true}),man(2,{within:true})],at)],[],'nor who keeps to a house')
   // More of them are still on their way: they are no last ones yet.
   const late = [man(1),man(9)]
   seekers(late,at,3)
