@@ -53,7 +53,7 @@ export const one = {
     // sees before a word is said of it. Nobody rings the bell of `quiet`: it is
     // for the hint how to keep low (../lessons.js).
     {kind:'clear',save:true,visit:PASS[1],size:3,captors:2,quiet:'pass-seen',goal:'Đến xem số đo của trạm không khí',place:'meter',prop:'meter',far:[58,74],lines:[
-      [HER,'Sau lưng anh có một tốp lính đi tới! Ngồi thấp xuống, nấp sau xe cho chúng qua.'],
+      [HER,'Sau lưng anh có một tốp lính đi tới! Ngồi thấp xuống, nép vào tường cho chúng qua.'],
       [HER,'Có lính đứng canh cái trạm đo đó. Canh một cái máy đo khí để làm gì?'],
       tale('Cắt','Có một phát súng, tôi ngã. Tỉnh dậy, mũ thủng một lỗ mà đầu không sao.',{many:null}),
       tale('Cắt','Có mấy phát súng, cả tổ ngã. Tỉnh dậy, mũ ai cũng thủng một lỗ mà đầu không sao.',{many:'yes'}),
