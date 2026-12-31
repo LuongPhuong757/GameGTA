@@ -13,7 +13,7 @@ function town() {
   const patrols = createPatrols({foes,ground,motor:me,crew,battle,say() {}}), live = () => men.filter(m => m.on && !m.dead)
   const run = (seconds, at, beat) => { for (let t = 0; t < seconds; t += .1) patrols.step(.1,{at},beat,{x:-60,y:0,z:0}) }
   const kill = m => { m.dead = true; m.home.killed(m) }
-  return {patrols,live,run,kill,me,foes}
+  return {patrols,live,run,kill,me,foes,battle}
 }
 const walk = {kind:'go',patrol:1}, stay = {kind:'solve'}
 test('a team half shot when he fell is met again, whole, though the story has gone on', () => {
@@ -105,4 +105,18 @@ test('who stands over people they hold never leaves them; the nearest to where h
   const few = [man(1),man(9),man(4)]
   seekers(few,at,1)
   assert.equal(few.filter(m => m.out).length,2)
+})
+// One team at a time; but none looks on while he walks by before its eyes.
+test('while others are after him a team holds off from afar, and not when he is right before it', () => {
+  for (const [far,mode] of [[14,'chase'],[40,'walk']]) {
+    const {patrols,live,run,me,battle} = town()
+    run(8,1,walk)
+    const m = live()[0], p = m.march.position
+    battle.state = 'fight'
+    for (const o of live()) Object.assign(o,{seen:true,yaw:0,aware:0})
+    me.position.set(p.x,0,p.z-far)
+    me.velocity.set(0,0,-4)
+    run(6,1,walk)
+    assert.equal(patrols.teams[0].mode,mode,far+' m')
+  }
 })

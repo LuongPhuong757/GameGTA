@@ -422,7 +422,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   let riddles = null
   // The music: what goes on, how that feels, and so what is played.
   const toneOf = n => bridgeTone((BRIDGES[n] ?? []).filter(l => met(l[2],recall(n-1)))), filmed = !story || chapter.number === 1 ? 'film' : toneOf(chapter.number)
-  const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : coda?.on || coda?.told ? 'sorrow' : last?.on && !last.hush ? last.mood : null,hush:() => !!last?.hush,open:() => riddles?.open}), keeper = createKeeper()
+  const feel = createWatch({battle,camps,patrols,guests,foes,story,chapter:chapter.number,film:() => film?.on ? filmed : coda?.on || coda?.told ? 'sorrow' : last?.on && !last.hush ? last.mood : null,hush:() => !!last?.hush || !!film?.reel,open:() => riddles?.open}), keeper = createKeeper()
   fired.push(score.shot)
   function play(dt) {
     const said = speech.due < SOONER || speech.soft

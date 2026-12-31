@@ -15,7 +15,7 @@ import {CHIEF,HP,aim,again,ask,begin,cardOf,chiefOf,doing,over,progress,struck,t
 const REAL = 118, GONE = 140, PACE = 4.9, FRESH = 12, FLOOR = -19.2
 // How near a team of its guards the player must come to have them on him; and
 // how near, to have them at once, with no breath taken since the last.
-const WAKE = 52, CLOSE = 6, PATCH = 6
+const WAKE = 52, CLOSE = 6, BESIDE = 12, PATCH = 6
 // How long after one team of them has him the others near by take up their
 // rifles too, from where they stand; and how near that is.
 const STIR = 3, HEARD = 46
@@ -288,6 +288,8 @@ export function createCamps(ctx, {motor, foes, ground, sites = SITES, ours = 0, 
     }
     const next = c.team < 0 ? far.reduce((a,d,k) => left(k) && (a < 0 || d < far[a]) ? k : a,-1) : c.team
     c.few = all.filter((w,n) => w.team === next && !c.down.includes(n)).length
+    // Another team, with him right before it, does not look on.
+    if (c.team >= 0 || camps.busy || foes.hunters) for (const m of here) if (m.calm && m.seen && !m.high && m.away < BESIDE) woken.add(c.id+team(m))
     for (const m of here) { m.calm = team(m) !== c.team && !woken.has(c.id+team(m)); m.stung = false }
     if (!c.alert && c.team >= 0 && here.some(m => !m.calm && m.aware > .5)) { c.alert = true; on('spotted',c) }
   }

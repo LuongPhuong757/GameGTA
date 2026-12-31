@@ -142,14 +142,23 @@ test('of the guards who know of him the ones too many hold back; who is hit answ
   assert.deepEqual(at(),[0,1,2,3,4],'they do not change about')
   men[8].flinch = .3; reserve(men,5)
   assert.deepEqual(at(),[0,1,2,3,8])
+  // Then the one right before him has it (FACING).
   men[8].flinch = 0; reserve(men,5)
-  assert.deepEqual(at(),[0,1,2,3,8])
+  assert.deepEqual(at(),[0,1,2,3,7])
   men[0].dead = true; reserve(men.filter(m => !m.dead),5)
-  assert.deepEqual(at(),[1,2,3,7,8])
+  assert.deepEqual(at(),[1,2,3,4,7],'14 m is nearer than 18')
   men.push({name:9,on:true,home:null,calm:false,away:40})
   reserve(men.filter(m => !m.dead),5)
   assert.equal(at().length,5)
   assert.ok(at().includes(9),'one sent after him has his place')
+})
+
+test('one right before him takes the place of one farther off: nobody looks on', () => {
+  const men = Array.from({length:4},(_,k) => ({name:k,on:true,home:{},calm:false,seen:true,lost:0,flinch:0,away:30+k,sally:0}))
+  reserve(men,3)
+  assert.ok(men[3].spare)
+  men[3].away = 8; reserve(men,3)
+  assert.deepEqual(men.map(m => !!m.spare),[false,false,true,false])
 })
 
 test('short of breath for some seconds: first the far ones, then fewer at a time, two at the most; and all is given back', () => {

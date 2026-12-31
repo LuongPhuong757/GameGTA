@@ -14,9 +14,16 @@ import {abroad,createLine,createShelf,rankOf,same} from './shelf.mjs'
 
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.woff2':'font/woff2','.woff':'font/woff','.mp3':'audio/mpeg','.ico':'image/x-icon','.png':'image/png',
-  '.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json'}
+  '.jpg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4','.webmanifest':'application/manifest+json'}
 
 const OWN='x-own-file'
+// 'bytes=a-b' of `long` bytes: [first, last], or null for all of it.
+export function partOf(asked,long){
+  const [,a,b]=/^bytes=(\d*)-(\d*)$/.exec(asked??'')??[]
+  if(!a&&!b)return null
+  const from=a?+a:Math.max(0,long-b),to=a&&b?Math.min(+b,long-1):long-1
+  return from<=to&&from<long?[from,to]:null
+}
 
 // `route(request, assets)`, if given, may answer a request before the Worker does,
 // with a Response, or leave it to the Worker with nothing.
@@ -70,6 +77,18 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
         if(file.way)told['Content-Encoding']=file.way
         body=file.bytes
         result.body?.cancel()
+        // A part of a film, for who goes to a place in it: Safari plays none without.
+        if(told['Content-Type']==='video/mp4'||told['content-type']==='video/mp4'){
+          told['Accept-Ranges']='bytes'
+          const part=partOf(req.headers.range,body.length)
+          if(part){
+            told['Content-Range']='bytes '+part[0]+'-'+part[1]+'/'+body.length
+            told['Content-Length']=part[1]-part[0]+1
+            res.writeHead(206,told)
+            if(req.method==='HEAD')return void res.end()
+            return void line.send(res,body.subarray(part[0],part[1]+1),abroad(req),rankOf(new URL(req.url,'http://x').pathname,req.headers))
+          }
+        }
       }else body=Buffer.from(await result.arrayBuffer())
       told['Content-Length']=body.length
       res.writeHead(result.status,told)

@@ -16,6 +16,9 @@
 // film.tick(dt) before all else in a tick; film.pose(pose) before he is drawn;
 // film.show(dt) once all has moved; film.read(input); film.reset(done).
 //
+// The first film is a file made beforehand (reel.js), `film.reel` while it is
+// on, with a sound of its own; the city's own (opening.js) is there in case.
+//
 // In a room (../../squad/): `film.squad` {n, names}, how many play and what
 // they are called, the lead first, settled as it begins; film.await(): the
 // lead's is about to begin; film.watch(): once more for the player alone, from
@@ -31,6 +34,7 @@ import {opening} from './opening.js'
 import {between,due,partAt,plan} from './plan.js'
 import {createTaken} from './taken.js'
 import {FORCE,HELD} from './keys.js'
+import {PATIENCE,createReel,reelScore} from './reel.js'
 
 export {FORCE,HELD}
 export const OFFER = 9
@@ -46,16 +50,21 @@ export function createFilm(env) {
   const {ctx, motor, lens, squad, crew, story, chapter, say} = env, n = chapter.number, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const first = n === 1, screen = createScreen({number:'Chương '+n,title:chapter.title,left:chapter.left},touch)
   let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, taken = null, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
+  const reel = first && !env.off && !env.plainly && globalThis.document?.createElement ? createReel(screen.root) : null
+  let rolls = false, jump = false, over = Infinity, awaits = 0
   const home = {x:0,y:0,z:0}, eye = [0,0,0], look = [0,0,0], keep = {position:ctx.camera.position.clone(),turn:ctx.camera.quaternion.clone(),fov:50}
   const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,past,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
-    get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
+    get reel() { return rolls && film.on },get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
     // For the tools: to a moment of it, all before it gone through in steps.
     seek(to) { if (to < t) { part = -1; stage?.clear(); taken?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
   const cue = (name, ...more) => env.play((bell, out) => cues[name](bell,out,...more))
   const sound = (name, ...more) => cues[name] ? cue(name,...more) : say(name,...more)
   // What is seen between the two pictures of a short one, if anything is.
   const middle = () => first ? null : BETWEEN[n]?.find(o => met(o.when,env.facts())) ?? null
+  // Whether the file is what is going to be shown.
+  const filed = () => !!reel && !reel.failed
   const make = () => {
+    if (first && filed()) return
     if (!first) { if (!taken && middle()) taken = createTaken(env); return }
     if (stage) return
     stage = createStage(env)
@@ -63,6 +72,7 @@ export function createFilm(env) {
   }
   function written() {
     const facts = env.facts()
+    if (rolls) return reelScore()
     if (first) return plan(OPENING,facts)
     const whole = plan([{id:'cau',...BRIDGE,lines:BRIDGES[n] ?? []}],facts)
     return between(whole,cutAt(whole),middle(),facts)
@@ -109,10 +119,15 @@ export function createFilm(env) {
   }
   function begin(from = 0) {
     if (gone && first && !stage) gone = false
+    rolls = filed() && (reel.ready || awaits < PATIENCE)
+    if (!rolls && reel) reel.failed = true
+    awaits = 0
+    jump = true
     make()
     score = written()
+    screen.root.classList.toggle('reeled',rolls)
     if (!score.lines.length && !first) return off()
-    env.speech()?.ready(score.lines.map(l => [l.who,l.text]))
+    if (!rolls) env.speech()?.ready(score.lines.map(l => [l.who,l.text]))
     if (squad.cast) film.squad = squad.cast()
     Object.assign(film,{on:true,frozen:false})
     sure = false
@@ -142,10 +157,11 @@ export function createFilm(env) {
     lent = env.mouse?.(true) || lent
   }
   function offer() { state = 'offer'; film.on = false; passed = held = 0; down.clear(); screen.show(false,true) }
-  function off() { state = 'off'; film.on = false; screen.show(false); down.clear(); if (stage && !gone) { stage.strike(); stage = null; gone = true } taken?.strike(); taken = null }
+  function off() { state = 'off'; film.on = false; if (rolls) reel.stop(); screen.show(false); down.clear(); if (stage && !gone) { stage.strike(); stage = null; gone = true } taken?.strike(); taken = null }
   // `cut`: left out by someone; else it has run to its end, in his own view.
   function finish(cut) {
     if (state !== 'play') return
+    over = cut ? Infinity : t
     if (squad.on && !squad.following && !film.alone) squad.film({end:1,cut:cut ? 1 : 0})
     env.speech()?.stop()
     letGo = down.size > 0 || cut
@@ -221,12 +237,26 @@ export function createFilm(env) {
       return
     }
     if (squad.held && squad.following && !film.alone) return
-    t += dt
+    if (!roll(dt)) return
     if (dumb) hear1()
     hold(dt)
     if (state !== 'play') return
     if (squad.on && !squad.following && !film.alone && (told -= dt) <= 0) { told = .3; squad.film({t:Math.round(t*100)/100,a:asks.size,of:others()}) }
     if (t >= score.long) finish(false)
+  }
+  // On by as much as goes by, or with the file as it runs; false: not yet. The
+  // others go by the lead's word (hear).
+  function roll(dt) {
+    if (!rolls) { t += dt; return true }
+    if (reel.failed || !reel.ready && t < .1 && awaits > PATIENCE) { rolls = false; reel.failed = true; const from = t; begin(Math.min(from,1)); return false }
+    const loud = ['running'].includes(env.sound()), led = squad.following && !film.alone
+    if (t < .1 && !reel.ready) { awaits += dt; screen.dark(1); screen.gate(awaits > 1 ? 'Đang mở phim…' : ''); reel.play(null,false); reel.film.pause(); hold(dt); return false }
+    if (awaits) { awaits = 0; screen.gate('') }
+    if (led) { t += dt; reel.play(t,loud) }
+    else { reel.play(jump ? t : null,loud); jump = false; if (!reel.film.seeking) t = reel.at }
+    if (reel.film.ended) t = score.long
+    screen.dark(0)
+    return true
   }
   const others = () => crew.list.filter(c => !c.away).length
   // The first tap has let the sound on.
@@ -235,7 +265,7 @@ export function createFilm(env) {
     if (now === 'off' || now === 'running') {
       dumb = false
       screen.gate('')
-      if (!squad.on && t < Math.min(20,score.long/2)) { stage?.clear(); taken?.clear(); t = 0; part = -1; line = null; fresh = true }
+      if (!squad.on && t < Math.min(20,score.long/2)) { stage?.clear(); taken?.clear(); t = 0; part = -1; line = null; fresh = jump = true }
     } else screen.gate(t > .8 ? touch ? 'Chạm để bật tiếng' : 'Bấm chuột hoặc một phím bất kỳ để bật tiếng' : '')
   }
   function hold(dt) {
@@ -253,7 +283,8 @@ export function createFilm(env) {
     if (!squad.following) { if (m.ask && state === 'play') asks.add(who); return }
     if (!lead) return
     if (m.end) { if (m.cut) finish(true); return }
-    if (!Number.isFinite(m.t)) return
+    // The lead's is a little longer than his own was.
+    if (!Number.isFinite(m.t) || state === 'off' && m.t >= over-2) return
     if (state !== 'play' && state !== 'close') begin(m.t)
     film.asked = Math.max(m.a || 0,mine ? 1 : 0)
     if (Math.abs(m.t-t) > .4) { t = m.t; if (score && t < (score.parts[part]?.at ?? 0)) part = -1 }
@@ -269,6 +300,7 @@ export function createFilm(env) {
   }
   function show(dt) {
     if (!film.on || !score || state !== 'play' && state !== 'close') return
+    if (rolls) { if (state === 'play') words(); return }
     if (film.frozen) return picture(0)
     picture(dt)
   }
@@ -286,7 +318,7 @@ export function createFilm(env) {
     if (now === line) return
     line = now
     screen.say(line)
-    if (line && t-line.at < .4) env.speech()?.say(line.who,line.text,{radio:line.radio})
+    if (line && !rolls && t-line.at < .4) env.speech()?.say(line.who,line.text,{radio:line.radio})
   }
   // How dark it is `at` seconds into a picture `long` seconds long.
   const FADES = {san:[1.6,.5],tang:[.6,.7],pho:[.5,0],tram:[0,.4],thu:[.5,.35],tin:[.35,.3],vang:[.3,.5],cong:[.4,.3],cua:[.4,0],don:[0,.25],den:[.25,0],day:[1.1,0]}

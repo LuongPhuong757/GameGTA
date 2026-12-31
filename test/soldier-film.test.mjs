@@ -108,3 +108,22 @@ test('what is stopped slows down and never goes back', () => {
     assert.ok(last < way.v*(4+way.glide)+1e-6)
   }
 })
+
+test('the opening film from a file: its words lie in it, one after another, and it gives way when it can not be had',async () => {
+  const {LONG,WORDS} = await import('../src/soldier/film/reel-lines.js'), {createReel,reelScore} = await import('../src/soldier/film/reel.js'), {partOf} = await import('../scripts/serve.mjs')
+  let was = 0
+  for (const [from,to,who,text] of WORDS) { assert.ok(from >= was && to > from && to < LONG && who && text,text); was = to }
+  assert.equal(reelScore().long,LONG)
+  const heard = {}, film = {paused:true,muted:false,readyState:4,currentTime:0,addEventListener:(n,f) => { heard[n] = f },play() { film.paused = false; return Promise.resolve() },pause() { film.paused = true }}
+  let now = 0, tick = null
+  const reel = createReel({prepend() {}},{make:() => film,url:'x',clock:() => now,every:f => { tick = f }})
+  reel.play(null,true)
+  assert.ok(!film.paused && !film.muted && reel.ready)
+  now = 1000; tick()
+  assert.ok(film.paused,'it stands still with the game')
+  reel.play(20,false)
+  assert.ok(film.currentTime === 20 && film.muted)
+  heard.error()
+  assert.ok(reel.failed && !reel.ready)
+  assert.deepEqual([partOf('bytes=0-',10),partOf('bytes=2-4',10),partOf('bytes=-3',10),partOf(undefined,10),partOf('bytes=12-',10)],[[0,9],[2,4],[7,9],null,null])
+})

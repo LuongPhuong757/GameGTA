@@ -2,6 +2,10 @@
 body.filming > :is(.ink-route,.ink-controls,.ink-radio,.rifle-aim,.rifle-rounds,.rifle-scope,.war,.gear,.gear-blind,.dash,.mates,.riddle,#made-with) {visibility:hidden!important}
 .film {--pale:#f4f3ee;position:fixed;inset:0;z-index:2;overflow:hidden;color:var(--pale);font:500 18px/1.4 Barlow,sans-serif;pointer-events:none;user-select:none;-webkit-user-select:none}
 .film[hidden] {display:none}
+/* The film from a file (reel.js) has its own bars. */
+.film .reel {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.film .reel[hidden] {display:none}
+.film.reeled .bar {display:none}
 .film .dark {position:absolute;inset:0;background:#000;opacity:0}
 .film .bar {position:absolute;left:0;right:0;top:0;height:11.5vh;background:#000;transform:translateY(-100%);transition:transform .7s ease}
 .film .bar.low {top:auto;bottom:0;transform:translateY(100%)}

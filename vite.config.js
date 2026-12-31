@@ -297,6 +297,7 @@ export default defineConfig(({command,mode})=>{
       __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat([Buffer.from('folded 1'),...readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f))])).slice(0,10):''),
       // So for the pictures at the ends of the chapters: by themselves, or a new one
       // among them would have everybody fetch the streets again.
+      __REEL__:JSON.stringify(existsSync('data/film/mo-dau.mp4')?hash(readFileSync('data/film/mo-dau.mp4')).slice(0,10):''),
       __CODA__:JSON.stringify(existsSync('data/coda')?hash(Buffer.concat(readdirSync('data/coda').sort().filter(f=>f.endsWith('.webp')).map(f=>readFileSync('data/coda/'+f)))).slice(0,10):''),
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
@@ -351,6 +352,8 @@ export default defineConfig(({command,mode})=>{
             for(const [file,part] of cut.has(name)?pieces(name,bytes):[[name,bytes]])writeFileSync(out+'/music/'+file,part)
           }
         }
+        // The opening film (branch phim-dep).
+        if(existsSync('data/film'))cpSync('data/film',out+'/film',{recursive:true,filter:src=>!src.endsWith('.md')})
         // What is shown at the end of a chapter (tools/film/scenes.py).
         if(existsSync('data/coda'))cpSync('data/coda',out+'/coda',{recursive:true,filter:src=>!src.endsWith('.md')})
         // What the characters say (tools/voices).

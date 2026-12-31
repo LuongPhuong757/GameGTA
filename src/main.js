@@ -911,7 +911,7 @@ function realtime(ctx,game,wardrobe){
       if(sound.enabled)sound.update(game.listen())
     }
     // The radio is still but on a quiet way; in a film the city is far off.
-    if(soldier){const {on}=soldier.voice.score;radio?.hush(on);sound.hush(on,!!soldier.film?.on||!!soldier.coda?.on)}
+    if(soldier){const {on}=soldier.voice.score;radio?.hush(on||!!soldier.film?.reel);sound.hush(on||!!soldier.film?.reel,!!soldier.film?.on||!!soldier.coda?.on)}
     const {frame}=perf
     frame.step=perf.now()-began
     // Count new game frames. Fast displays may call paint several times per tick.

@@ -45,6 +45,8 @@ export function fileOf(path){
   if(/^\/(?:island|saigon|bay)\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
   if(/^\/street\/[\w-]+\.webp$/.test(path))return {source:path,type:'image/webp',cache:kept}
   if(/^\/street\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  // The opening film.
+  if(/^\/film\/[\w-]+\.mp4$/.test(path))return {source:path,type:'video/mp4',cache:kept}
   // What is shown at the ends of the chapters.
   if(/^\/coda\/[\w-]+\.webp$/.test(path))return {source:path,type:'image/webp',cache:kept}
   // What the characters say, a pack for each chapter.
@@ -69,7 +71,7 @@ export function direct(){
   for(const [kind,type] of Object.entries(assetTypes))rules.push(['/assets/*.'+kind,type,kept])
   for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin','application/octet-stream',kept])
   // The photographed surfaces and the detailed models of the streets.
-  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept],['/coda/*.webp','image/webp',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
+  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept],['/coda/*.webp','image/webp',kept],['/film/*.mp4','video/mp4',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
   for(const path of islandFiles)rules.push([path,'application/json','no-cache'])
   for(const [path,[source,type,cache]] of Object.entries(fixed))if(source===path)rules.push([path,type,cache])
   return rules

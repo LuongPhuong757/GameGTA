@@ -134,7 +134,7 @@ export const same=(asked,mark)=>String(asked??'').split(',').some(m=>m.trim().re
 export const PIECE=32768,START=5e5,LEAST_RATE=12e4,MOST_RATE=3e6,SLOW=80,REST=5000,SOON=12,NEED=4e5
 export const AHEAD='x-ahead',RISE=3000,HIGHEST=[0,-1,-.5,2],VOICE=1,DRY=8000,SIP=4096
 export const ROOM=250,FAR=250,FEW=65536,SPAN=1000,KEPT=5000
-export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\/(?!film)/.test(path)?VOICE:/^\/(?:music|coda)\/|^\/street\/cast-/.test(path)?2:0
+export const rankOf=(path,heads={})=>heads[AHEAD]?3:/^\/voices\/(?!film)/.test(path)?VOICE:/^\/(?:music|coda|film)\/|^\/street\/cast-/.test(path)?2:0
 export function createLine({playing=()=>false,now=()=>performance.now(),later=setTimeout}={}){
   let rate=START,top=Infinity,full=false,had=0,at=now(),timed=false,was=false,tight=false,used=-Infinity
   let out=0,came=0,marked=0,told=false,asked=0,word=0,near=Infinity,bears=0,proven=0,held=-Infinity,marks=[],speeds=[]
