@@ -8,10 +8,11 @@
 import {aboutOf,forSquad} from './growth.js'
 
 // After so long out of touch a guard is no more in the fight; and who holds a
-// place in it keeps it so long without having the squad in sight.
+// place in it keeps it so long without having the squad in sight; one who is
+// `out` looking for them (hunt.js) has his all the while.
 const GONE = 8, KEEPS = 4
 const up = m => m.on !== false && !m.dead && !m.calm && !m.safe && !m.spare
-const about = m => up(m) && (!m.home || !!m.high || !!m.seen || (m.lost ?? 0) < GONE)
+const about = m => up(m) && (!m.home || !!m.high || !!m.seen || !!m.out || (m.lost ?? 0) < GONE)
 // One of the story's own may count for more than one (`worth`, story/rival.js).
 const worth = list => list.reduce((n,m) => n+(m.worth ?? 1),0)
 export const engaged = foes => worth((foes.men ?? []).filter(about))
@@ -46,7 +47,7 @@ export function reserve(alive, places) {
   if (!rest.length) return
   left = Math.max(1,left)
   if (rest.length <= left) { for (const m of rest) m.spare = false; return }
-  for (const m of rest) m.claim = (m.flinch > 0 ? -2000 : 0)+(!m.spare && (m.seen || m.lost < KEEPS) ? -1000 : 0)+(m.seen ? -100 : 0)+m.away
+  for (const m of rest) m.claim = (m.flinch > 0 ? -2000 : 0)+(!m.spare && (m.seen || m.out || m.lost < KEEPS) ? -1000 : 0)+(m.seen ? -100 : 0)+m.away
   rest.sort((a,b) => a.claim-b.claim)
   for (const [k,m] of rest.entries()) {
     if ((m.spare = k >= left) && m.sally > 0) Object.assign(m,{sally:0,side:null,way:null,spot:null,wait:0})

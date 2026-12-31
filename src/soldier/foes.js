@@ -46,6 +46,8 @@ export const FIELD = 140
 const AIDE = 9
 // How far off a man's limbs may move at half the rate.
 const AFAR = 55
+// From how near to where he was last they go at a walk, their eyes open.
+const NIGH = 12
 const SPACE = 4.4, STAND = 2.6, PACED = 2.4
 // And a guard whose post has lost its lights (home.dark).
 const DIM = 36
@@ -244,7 +246,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       flinch:0,daze:0,adrift:0,bide:0,patience:any(.8,2),side:null,seen:false,away:50,since:9,strafe:0,sunk:0,skill,bearing:Math.atan2(z-q.z,x-q.x)+any(-.8,.8),range:any(9,24),trail,home,post,camp,fresh,high,patch,calm:!!home,trot:false,stung:false,bound:false,
       // For one not alarmed yet (story/stealth.js): which way he is made to
       // look, or null; whether he halts, holds his rifle up, can be hurt.
-      turn:null,halt:false,aim:false,safe:false,mail:null,rests:false,worth:1,led:false,hurry:false,trot:false,mind:null,faces:null,sally:0,tied:0,stays:false,spare:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
+      turn:null,halt:false,aim:false,safe:false,mail:null,rests:false,worth:1,led:false,hurry:false,trot:false,mind:null,faces:null,sally:0,tied:0,stays:false,spare:false,out:false,...rounds.fresh(),aboard:null,trace:-1,sure:false,plate:plate && !high ? PLATE.hp : 0,low:0,duck:0,stay:0,change:0,mag:MAG,hid:false,mark:0,aimed:0,known:fresh > 0 ? 1 : 0})
     Object.assign(man,{pins:false,covers:false,blind:false,flank:null,balked:0,opened:null})
     if (role === 'heavy') man.mail = (part, way, at) => clang(man,part,way,at)
     // Behind a shield he comes closer.
@@ -431,6 +433,10 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     return false
   }
 
+  // Whether he goes by what he sees and hears himself: one sent after the
+  // squad, or one of a place who is out looking for him (hunt.js, seekers).
+  const loose = man => (!man.home || !!man.out && !man.spare && !man.calm) && !man.high && !man.sure
+
   // What he sees and means to do, one or two men a tick.
   function think(man) {
     pick(man)
@@ -439,15 +445,17 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     eye.copy(p).setY(p.y+EYE)
     // Out of sight beside his place he still knows what he would see from it.
     if (man.hid && man.spot) eye.set(man.spot.x,p.y+EYE,man.spot.z)
-    const gloom = foes.gloom(q.x,q.z), had = man.seen, hunts = !man.home && !man.high && !man.sure
+    const gloom = foes.gloom(q.x,q.z), had = man.seen, hunts = loose(man)
     // One sent after him has only his own eyes; a guard at his post is told.
     man.seen = !(man.daze > 0) && (hunts ? man.stung || spies({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,stance:man.prey.low?.stance ?? 0,speed:man.prey.velocity.length(),dark:gloom},had) : away*veiled({x:p.x,z:p.z,yaw:man.yaw},{x:q.x,z:q.z,dark:gloom}) < range(man,gloom)) && (clear(eye,playerChest(chest,man.prey)) || clear(eye,headAt(chest,q,man.prey.low)))
     man.away = away
     if (hunts && (man.seen || man.stung)) { traces.mark(man.prey,man.seen ? 0 : 4); man.trace = man.seen ? traces.of(man.prey).n : -1 }
     if (hunts) man.stung = false
+    // Who holds the place calls out to those who went where he is.
+    else if (man.seen && !man.calm && man.home?.sends) traces.mark(man.prey,0)
     // One of a post, or of a team on its round, who goes about him as well: at
     // a post with `rounds` those whose turn it is, seen or not.
-    const roams = !!man.home && !man.spare && !man.chief && !man.calm && !man.bound && (man.sally > 0 || man.seen && (man.home.chase || !man.home.rounds && man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING))
+    const roams = !!man.home && !hunts && !man.spare && !man.chief && !man.calm && !man.bound && (man.sally > 0 || man.seen && (man.home.chase || !man.home.rounds && man.name%2 === 1 && !!man.patch && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) < OUTING))
     if (roams) traces.mark(man.prey,0)
     if (man.high || man.calm || man.pinned || man.aboard || man.led) return
     // Whether what he is behind still does him any good.
@@ -472,9 +480,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
       }
     }
     // One who runs at him is held back by it too.
-    const held = man.role === 'rush' && !!man.home?.rounds && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) > leashOf(man)
+    const held = man.role === 'rush' && !!man.home?.rounds && !hunts && Math.hypot(man.patch.x-q.x,man.patch.z-q.z) > leashOf(man)
     if (!held && special.think(man)) return
-    if (man.home && !roams && !rounding(man)) {
+    if (man.home && !hunts && !roams && !rounding(man)) {
       if (!man.way && away < FIELD && (man.wait <= 0 || away < 40 && man.lost > 2.5)) { keep(man); man.lost = 0 }
       return
     }
@@ -515,7 +523,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (man.blind) { const at = traces.of(prey); chest.set(at.x,chest.y,at.z); d.subVectors(chest,a) }
     const flat = Math.hypot(d.x,d.z), sees = man.seen || man.blind, dash = rounding(man) && !!man.way && flat > 9
     // Without him in sight he looks and runs to where he believes him to be.
-    const hunts = !man.home && !man.high && !man.sure, trace = hunts && !man.seen ? traces.of(prey) : null, gap = trace ? Math.hypot(trace.x-p.x,trace.z-p.z) : flat
+    const hunts = loose(man), trace = hunts && !man.seen ? traces.of(prey) : null, gap = trace ? Math.hypot(trace.x-p.x,trace.z-p.z) : flat
     let x = 0, z = 0, haste = 1, road = false
     // Whether he rests: till it is his turn, after each burst, once he is hit,
     // and while he changes his magazine. Behind a corner then, or on the move.
@@ -531,7 +539,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if (man.way) {
       const slack = man.trail ? 1 : man.high ? .15 : .45
       while (man.way.length && Math.hypot(man.way[0]-p.x,man.way[1]-p.z) < slack) { man.way.splice(0,2); if (man.trail) { man.trail = man.way.length ? man.way.slice() : man.trail; man.held = false } }
-      if (!man.way.length) { man.way = null; man.wait = trace && trace.t > 2.2 ? any(1.2,2.8) : man.home?.rounds && !man.home.chase ? any(2,4)*(man.spot?.behind ? 1.4 : 1) : any(2.6,5.5)/(.8+.25*man.skill)*(man.spot?.behind ? 2.4 : 1) }
+      if (!man.way.length) { man.way = null; man.wait = trace && trace.t > 2.2 ? any(1.2,2.8) : man.home?.rounds && !man.home.chase && !hunts ? any(2,4)*(man.spot?.behind ? 1.4 : 1) : any(2.6,5.5)/(.8+.25*man.skill)*(man.spot?.behind ? 2.4 : 1) }
       else {
         const l = Math.hypot(man.way[0]-p.x,man.way[1]-p.z)
         x = (man.way[0]-p.x)/l; z = (man.way[1]-p.z)/l
@@ -582,8 +590,8 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const hidden = down && (!!behind || man.change > 0) || rush && man.change > 0
     const want = dazed ? man.yaw+Math.sin(clock*2.1+man.name)*.16 : man.face !== null ? man.face : man.turn !== null ? man.turn : man.gaze !== null && man.calm && !x && !z ? man.gaze+.2*Math.sin(clock*.5+man.name)
       // One of a post in a fight looks to where he was seen last.
-      : man.home?.rounds && !man.calm && !man.seen && !x && !z ? Math.atan2(p.x-traces.of(prey).x,p.z-traces.of(prey).z)+.5*Math.sin(clock*.9+man.name*2)
-      : man.home && (man.calm || !man.seen) && !x && !z ? man.home.yaw+Math.PI+.7*Math.sin(clock*.35+man.post*2)
+      : man.home?.rounds && !trace && !man.calm && !man.seen && !x && !z ? Math.atan2(p.x-traces.of(prey).x,p.z-traces.of(prey).z)+.5*Math.sin(clock*.9+man.name*2)
+      : man.home && !trace && (man.calm || !man.seen) && !x && !z ? man.home.yaw+Math.PI+.7*Math.sin(clock*.35+man.post*2)
       : trace && !x && !z ? (gap > 3 ? Math.atan2(p.x-trace.x,p.z-trace.z) : man.bearing)+1.5*Math.sin(clock*1.1+man.name*2)
       : ready || !x && !z ? Math.atan2(-d.x,-d.z) : Math.atan2(-x,-z)
     man.yaw += wrap(want-man.yaw)*(1-Math.exp(-(man.led && man.keen ? man.keen : man.plate > 0 ? 2.4 : man.role === 'heavy' ? HEAVY.turn : ready ? 7 : man.calm && man.gaze !== null && !x && !z && man.turn === null ? 3 : 9)*dt))
@@ -591,7 +599,7 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     const l = Math.hypot(x,z)
     if (l > 1) { x /= l; z /= l }
     // Out of sight and far he runs; hit, he falters.
-    const far = man.led ? !!man.hurry && !ready : !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || (man.home.chase || man.sally > 0) && !man.calm) && ((man.home ? flat : gap) > 26 || road || dash)
+    const far = man.led ? !!man.hurry && !ready : !ready && !(man.plate > 0) && (rush && man.seen || busy || !man.home || (hunts || man.home.chase || man.sally > 0) && !man.calm) && ((man.home && !hunts ? flat : gap) > (trace ? NIGH : 26) || road || dash)
     haste = man.led ? 1 : (man.flinch > 0 ? .3 : man.calm ? man.trot ? PACE.trot : 1 : ready ? rush ? .9 : PACE.ready : far ? PACE.run : PACE.walk)*(man.plate > 0 ? .78 : man.role === 'heavy' ? .85 : 1)
     const s = Math.sin(man.yaw), c = Math.cos(man.yaw)
     // In a boat he is where his seat is (chase.js).
@@ -936,7 +944,9 @@ void main(){ float a=power*pow(max(0.,1.-abs(across)),1.5)*smoothstep(.6,3.,far_
     if ((count -= dt) <= 0) { count = .25; reserve(alive,most(foes,strength(crew))) }
     sally(alive.filter(m => !m.spare),dt)
     rounds.step(dt,alive)
-    traces.step(dt,targets(),alive.filter(m => !m.home).map(m => m.march.position))
+    const after = alive.filter(m => !m.home || loose(m))
+    // The last of a place get word of him too, or they would be looked for.
+    traces.step(dt,targets(),after.map(m => m.march.position),after.some(m => !m.home || alive.every(o => o === m || o.home !== m.home || o.out || o.bound)))
     for (let k = 0; k < Math.min(1,alive.length); k++) think(alive[(thinker+k)%alive.length])
     thinker = (thinker+1)%Math.max(1,alive.length)
     special.step(dt,alive,many())

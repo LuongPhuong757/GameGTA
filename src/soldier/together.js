@@ -35,7 +35,7 @@ export function createTogether(random = Math.random) {
   let clock = 0
   const fit = m => m.on && !m.dead && !m.calm && !m.halt && !m.trail && !m.spare && !m.high && !m.lord && !m.led && !m.aboard && !(m.shaken > 0) && !(m.daze > 0) && m.away < 60
   // A plain rifleman who is free to leave his place.
-  const free = m => !m.role && !(m.plate > 0) && !m.chief && !m.pinned && !m.bound && (!m.home || m.home.chase) && !(m.sally > 0) && !(m.balked > clock)
+  const free = m => !m.role && !(m.plate > 0) && !m.chief && !m.pinned && !m.bound && (!m.home || m.home.chase || m.out) && !(m.sally > 0) && !(m.balked > clock)
   const drop = m => { m.flank = null; m.side = null }
   function step(dt, men, squad, players) {
     clock += dt

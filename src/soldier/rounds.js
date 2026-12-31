@@ -178,14 +178,15 @@ export function sally(men, dt, random = Math.random) {
   const back = m => { if (m.sally > 0) Object.assign(m,{sally:0,tied:any(...STAYS),way:null,spot:null,wait:0,side:null}) }
   for (const m of men) {
     if (!m.home?.rounds || !m.patch) continue
-    if (m.calm || m.pinned || m.high || m.chief || m.halt || m.dead || !m.on || m.home.chase) { m.sally = 0; m.stays = !!m.bound; continue }
+    if (m.calm || m.pinned || m.high || m.chief || m.halt || m.dead || !m.on || m.home.chase || m.out) { m.sally = 0; m.stays = !!m.bound; continue }
     // Those who have a room each still hold one house together.
     const held = m.home.band ?? m.patch
     if (bands.has(held)) bands.get(held).push(m); else bands.set(held,[m])
   }
   for (const [patch,all] of bands) {
     if (!all.some(m => m.stays)) all.reduce((a,b) => flat(a.march.position,patch) <= flat(b.march.position,patch) ? a : b).stays = true
-    const most = all.length < 2 ? 0 : all.length < 4 ? 1 : 2, leash = leashOf(all[0]), eyes = all.some(m => m.seen)
+    // Where half of them are out after him already the others hold it.
+    const most = all.length < 2 || all[0].home.sends ? 0 : all.length < 4 ? 1 : 2, leash = leashOf(all[0]), eyes = all.some(m => m.seen)
     for (const m of all) {
       m.tied = Math.max(0,(m.tied ?? 0)-dt)
       if (m.sally > 0 && ((m.sally -= dt) <= 0 || m.stays || !eyes && (m.blind = (m.blind ?? 0)+dt) > 2.5 || flat(m.prey.position,patch) > OUTING+4 || flat(m.march.position,patch) > leash+5)) { m.sally = .01; back(m) }

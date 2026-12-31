@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {createPatrols} from '../src/soldier/patrol.js'
+import {AVENGE,SEEK,createPatrols} from '../src/soldier/patrol.js'
+import {seekers} from '../src/soldier/hunt.js'
 
 function town() {
   const men = [], me = {position:new Vector3(),velocity:new Vector3(),shots:0}, battle = {state:'calm'}
@@ -12,7 +13,7 @@ function town() {
   const patrols = createPatrols({foes,ground,motor:me,crew,battle,say() {}}), live = () => men.filter(m => m.on && !m.dead)
   const run = (seconds, at, beat) => { for (let t = 0; t < seconds; t += .1) patrols.step(.1,{at},beat,{x:-60,y:0,z:0}) }
   const kill = m => { m.dead = true; m.home.killed(m) }
-  return {patrols,live,run,kill}
+  return {patrols,live,run,kill,me,foes}
 }
 const walk = {kind:'go',patrol:1}, stay = {kind:'solve'}
 test('a team half shot when he fell is met again, whole, though the story has gone on', () => {
@@ -53,4 +54,54 @@ test('the same beat sends its team once, not twice; one never met, or a fresh st
   patrols.reset(true,true)
   run(12,2,stay)
   assert.equal(live().length,0)
+})
+
+// Those who keep a place: nobody leaves it for one they know nothing of; once
+// shot at, half of them come for him, and of the last two both.
+test('half of those who keep a place go out after him, and only once they know of him', () => {
+  const {patrols,live,run,kill,me} = town(), hold = {kind:'clear',captors:5,place:'mast'}, out = () => live().filter(m => m.out).length
+  me.position.set(-20,0,0)
+  run(4,1,hold)
+  const n = live().length
+  assert.ok(n >= 4)
+  me.position.set(-10,0,90)
+  run(20,1,hold)
+  assert.equal(out(),0,'none before that')
+  me.position.set(-20,0,0)
+  live()[0].stung = true
+  run(.3,1,hold)
+  assert.equal(out(),n >> 1)
+  const first = live().filter(m => m.out)
+  run(5,1,hold)
+  assert.deepEqual(live().filter(m => m.out),first,'the same ones all the while')
+  // One falls out there: of the others another goes only for a whole half.
+  kill(first[0])
+  run(.3,1,hold)
+  assert.equal(out(),n-1 >> 1)
+  while (live().length > 2) kill(live()[0])
+  run(.3,1,hold)
+  assert.equal(out(),2,'the last two both')
+  // They look for him longer than a whole team does, but not for ever.
+  assert.ok(SEEK < AVENGE)
+  run(SEEK+5,1,hold)
+  assert.equal(out(),2)
+  run(AVENGE,1,hold)
+  assert.equal(out(),0)
+  assert.ok(live().every(m => m.calm))
+})
+test('who stands over people they hold never leaves them; the nearest to where he was go first', () => {
+  const man = (x, more) => ({march:{position:new Vector3(x,0,0)},...more}), at = {x:0,z:0}
+  const all = [man(1,{bound:true}),man(9),man(3),man(6),man(2,{plate:80})], out = men => men.map(m => m.out ? 1 : 0).join('')
+  seekers(all,at)
+  assert.equal(out(all),'00110')
+  const two = [man(1,{bound:true}),man(9)]
+  seekers(two,at)
+  assert.equal(out(two),'01')
+  // More of them are still on their way: they are no last ones yet.
+  const late = [man(1),man(9)]
+  seekers(late,at,3)
+  assert.equal(late.filter(m => m.out).length,2)
+  const few = [man(1),man(9),man(4)]
+  seekers(few,at,1)
+  assert.equal(few.filter(m => m.out).length,2)
 })

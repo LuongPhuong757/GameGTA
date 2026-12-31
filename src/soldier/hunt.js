@@ -13,7 +13,7 @@ export const WARN = 8, FROM = [55,76], CLOSE = 34, LEAST = 38, MOST = 92
 const SIGHT = [75,58,34], KEPT = 140, SLOW = .65, CONE = 1.2, TOUCH = 5
 // A shot is heard so far off. After so long without a trace they are told
 // about where he is, so that no fight goes on for ever.
-const SHOT = 90, WORD = 40, ROUGH = 12
+const SHOT = 90, WORD = 26, ROUGH = 12
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 
 // Whether one at `man` {x, z, yaw}, looking along (-sin yaw, -cos yaw), would
@@ -24,6 +24,21 @@ export function spies(man, him, had = false) {
   if (d >= (had && !him.dark ? KEPT : SIGHT[0])) return false
   if (had || near < TOUCH) return true
   return d < SIGHT[him.stance ?? 0]*(him.speed > 2.6 ? 1 : SLOW) && Math.abs(wrap(Math.atan2(-dx,-dz)-man.yaw)) < CONE
+}
+
+/* Of the guards of a place who have been roused, those who go out after him,
+   `out`: half of them, those nearest to where he was seen last, `at`; the rest
+   hold it. Once no more than two are left these go as well, but never one who
+   is `bound` to whom they hold, or who does not know that floor (`pinned`).
+   Whoever is out stays so. Before they are roused nobody goes (patrol.js). */
+export const LAST = 2
+export function seekers(men, at, more = 0) {
+  const all = men.length+more, may = men.filter(m => !m.bound && !m.pinned && !m.high)
+  const n = Math.min(may.length,all <= LAST ? all : Math.floor(all/2))
+  const cost = m => (m.out ? -1000 : 0)+(m.plate > 0 || m.role === 'captain' ? 200 : 0)+Math.hypot(m.march.position.x-at.x,m.march.position.z-at.z)
+  const out = new Set([...may].sort((a,b) => cost(a)-cost(b)).slice(0,n))
+  for (const m of men) if (!!m.out !== out.has(m)) Object.assign(m,{out:out.has(m),way:null,spot:null,wait:0,sally:0,side:null})
+  return out
 }
 
 // Which way something at `at` lies from `p`, for one who looks along `yaw`.
@@ -44,8 +59,9 @@ export function createTraces(random = Math.random) {
   }
   return {mark,
     of(c) { if (!all.has(c)) mark(c,ROUGH); return all.get(c) },
-    // `men`: where those are who are after someone, {x, z}.
-    step(dt, squad, men) {
+    // `men`: where those are who are after someone, {x, z}; `told`: whether
+    // there are any among them who get word of him by radio.
+    step(dt, squad, men, told = true) {
       for (const c of squad) {
         const trace = all.get(c)
         if (!trace) continue
@@ -57,7 +73,7 @@ export function createTraces(random = Math.random) {
         // What is heard far off is placed less well.
         if (fired && d < SHOT) { if (trace.t > .6) mark(c,1+d*.09) }
         else if (trace.t > 1.2 && d < heard(c.velocity?.length() ?? 0,!!c.car)) mark(c,2)
-        else if (trace.t > WORD) mark(c,ROUGH)
+        else if (told && trace.t > WORD) mark(c,ROUGH)
       }
     },
     clear() { all.clear() }}

@@ -16,7 +16,8 @@
 // with by itself, and what is done with stays so after a fall: [{told, round}],
 // from the outermost to the one beside those who are held. One with a `round`,
 // [[x, z], ...], goes about on that and comes after whom it finds; the last is
-// in the house; any other keeps its doors.
+// in the house; any other keeps its doors. Those who keep a place stay by it
+// till they know of him; then half of them go out after him (hunt.js, seekers).
 //
 // `visit`: {name, ends: [[x, z, share], ...], yaw, away: [x, z], told}: one
 // team that goes from house to house: they stand at the first of `ends`, facing
@@ -40,11 +41,15 @@ import {createCrew,strength} from '../squad/crew.js'
 import {notice} from './story/stealth.js'
 import {keepers,posts,strollers} from './story/houses.js'
 import {sheltered} from './story/refuge.js'
+import {LAST,seekers} from './hunt.js'
 
 // Seconds out of sight till they search, how long and how far about; how far
 // off they are dropped; how near captors are put there; how far a shot is
 // heard; and from which doubt one goes to look.
 export const LOSE = 4.5, SEARCH = 20, ROUND = 13
+// How long those of a place look for him who has got away before they go back
+// to it: the many of them, and the last one or two; and those who only hold it.
+export const SEEK = 45, AVENGE = 110, HOLD = 14
 const CLOSE = 12, GONE = 150, NEAR = 92, SHOT = 62, WONDER = .4, LOOK = 1.6, AFAR = 60
 // How near they are at last put in place though it is in sight, and how long
 // that is waited for while the squad is farther off than FAIR, or nearer; how far off one
@@ -326,6 +331,9 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     t.mode = 'chase'
     t.t = 0
     t.home.chase = !t.place || !!t.roams
+    t.home.sends = !!t.place && !t.roams
+    const him = crew.nearest(where.x,where.z)
+    if (t.home.sends && him) foes.traces?.mark(him,hit ? 3 : 0)
     // Lost again, they begin with that door anew.
     t.going = false
     t.aim = null
@@ -334,9 +342,10 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     if (!again) tell('Bị phát hiện',t.place ? 'Hạ bọn canh giữ' : 'Hạ cả tốp, hoặc chạy khỏi tầm mắt chúng','wave')
     return true
   }
-  function chase(t, dt) {
+  function chase(t, dt, loud) {
     const men = alive(t), eyes = men.filter(m => m.seen)
     if (!men.length && t.yet.length) return
+    if (t.home.sends) seekers(men,t.last ?? t.home,t.yet.length)
     if (eyes.length) {
       const p = (eyes[0].prey ?? crew.nearest(eyes[0].march.position.x,eyes[0].march.position.z)).position
       t.last = {x:p.x,z:p.z}
@@ -345,15 +354,17 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       return
     }
     t.t += dt
-    if (t.place) { if (t.t > 14) settle(t) } else if (t.t > LOSE) { t.mode = 'search'; t.t = 0; t.doubt.clear(); for (const m of men) Object.assign(m,{way:null,wait:Math.random()}); tell('Chúng mất dấu bạn','Chúng đang lục soát quanh đây, đừng để bị thấy lại',null) }
+    // He goes on firing: they know where to go.
+    if (loud && t.home.sends && men.some(m => crew.off(m.march.position.x,m.march.position.z) < SHOT)) t.t = 0
+    if (t.place) { if (t.t > (!men.some(m => m.out) ? HOLD : men.length+t.yet.length > LAST ? SEEK : AVENGE)) settle(t) } else if (t.t > LOSE) { t.mode = 'search'; t.t = 0; t.doubt.clear(); for (const m of men) Object.assign(m,{way:null,wait:Math.random()}); tell('Chúng mất dấu bạn','Chúng đang lục soát quanh đây, đừng để bị thấy lại',null) }
   }
   function settle(t) {
     t.mode = 'walk'
     t.t = 0
-    t.home.chase = false
+    t.home.chase = t.home.sends = false
     t.way = null
     t.doubt.clear()
-    for (const m of alive(t)) Object.assign(m,{calm:true,aim:false,halt:false,turn:null,way:null,stung:false})
+    for (const m of alive(t)) Object.assign(m,{calm:true,aim:false,halt:false,turn:null,way:null,stung:false,out:false})
   }
   function search(t, dt) {
     if ((t.t += dt) > SEARCH) return settle(t)
@@ -513,7 +524,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
         if (t.over) continue
         relieve(t,dt)
         if (t.side && t.mode === 'walk' && !t.met && t.beat === at && crew.up().length && crew.off(t.home.x,t.home.z) < HAIL) { const q = crew.nearest(t.home.x,t.home.z).position; t.met = rouse(t,{x:q.x,z:q.z}) }
-        if (t.mode === 'chase') chase(t,dt)
+        if (t.mode === 'chase') chase(t,dt,loud)
         else { watch(t,dt,loud,now,beat); if (t.mode === 'search') search(t,dt); else if (t.mode === 'walk') t.visit ? rounds(t,now,beat) : walk(t) }
         if (was !== 'chase' && t.mode === 'chase') t.since = clock
       }
