@@ -75,7 +75,9 @@ function tuned(on) {
 // Call start, toggle or set synchronously inside a user gesture. Before then
 // there is no AudioContext and no per-frame audio work. The city's sheet
 // alone may be there already: ahead() fetches and decodes it without one.
-export function createSound({act = null} = {}) {
+// `gate`: a promise the sheet waits for, tap or no tap; till it is there what is
+// made on the spot (effect) is heard without it.
+export function createSound({act = null,gate = null} = {}) {
   const cue = createScene()
   const playing = new Map()
   const heard = stored()
@@ -145,12 +147,12 @@ export function createSound({act = null} = {}) {
     if (loading) return
     const at = bench() ?? ctx
     if (!at) return
-    loading = load(at,early).then(data=>{
+    loading = (gate ? gate.then(()=>load(at,true)) : load(at,early)).then(data=>{
       bank = data
     }).catch(error=>{
       loading = null
       // A tap had started the sound: it waits for another.
-      if (enabled) {
+      if (enabled && !gate) {
         enabled = false
         ctx.suspend()
       }
@@ -277,6 +279,7 @@ export function createSound({act = null} = {}) {
       voice = scored(at,now,left)
       playing.set(id,voice)
     } else if (!voice) {
+      if (!bank) return
       const {pair} = mix[score.has(name)?'music':'effects']
       const {buffer,delay} = bank.city
       const start = starts[name]+delay
@@ -326,7 +329,7 @@ export function createSound({act = null} = {}) {
   }
 
   function update(state) {
-    if (!enabled || !bank) return
+    if (!enabled || !bank && !gate) return
     if (state.paused || document.hidden) { stop(); return }
     const now = ctx.currentTime
     if (audible && (state.t<last || state.t-last>.55)) stop()

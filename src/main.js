@@ -1032,7 +1032,11 @@ function realtime(ctx,game,wardrobe){
 
 // The sound, made with the page. Nothing of it plays before a key or tap.
 if(fighting)settle()
-const sound=createSound({act:name=>report?.act(name)})
+// The soldier's game is fetched by several over one home's line: there the
+// city's sounds, like its rarest cars, are fetched once the page is up.
+let enter=()=>{}
+const entered=fighting&&!proof?new Promise(done=>{enter=done}):null
+const sound=createSound({act:name=>report?.act(name),gate:entered})
 
 async function start(){
   progress(.018)
@@ -1115,6 +1119,7 @@ async function start(){
   ctx.budget=means
   // The streets are empty of people where the soldier fights.
   ctx.deserted=fighting
+  ctx.entered=entered
   // Counted at the first frame (vitals.js), with how far into the city the
   // budget reached by then.
   report?.budget(means,{apple:apple&&touch,reached:()=>ctx.island?.budget.reached})
@@ -1285,6 +1290,7 @@ async function start(){
     }
   }else{
     screen.classList.add('ready')
+    setTimeout(enter,1500)
     // "Made with RenderBoy" reads in full through loading, then folds to
     // its logo as the count of players does (game/live.js).
     setTimeout(()=>document.getElementById('made-with')?.classList.add('folded'),hold)

@@ -28,11 +28,15 @@ export const BAKED = ['g','nine','bull','saloon','grand']
 export async function refitRare(ctx, _, drawn, all) {
   if (!BAKED.length) return
   let kit
+  // Not before the page is up, if it is still to be: five of them are parked in
+  // all the city, and theirs is the largest file but one.
+  await ctx.entered
   try { const [bin,vehicles] = await Promise.all([packed('rare.bin'),sheet('rare.webp')]); kit = Object.assign(readKit(bin),{vehicles}) } catch { return }
   const paint = vehiclePaint(ctx,kit)
   // That corner of the city's own sheet is red glass; on this one it is a
   // car. And no lamp here is a sign on a roof, however high it stands.
   paint.vertexShader = paint.vertexShader.replace('uv.y>.5&&uv.x>.75&&!ahead','false').replace('if(position.y>1.3)','if(false)')
+  const fresh = []
   for (const type of BAKED) if (drawn[type] && kit.meshes[type]) for (const lod of [0,1]) {
     const old = drawn[type].meshes[lod], m = copies(ctx,type+' · detailed · '+lod,vehicleGeometry(kit,type,lod),paint,old.instanceMatrix.count,['coat','travel','movement'])
     drawn[type].meshes[lod] = m

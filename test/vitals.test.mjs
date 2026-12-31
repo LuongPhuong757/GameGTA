@@ -1254,7 +1254,7 @@ test('each heavy act is told where it begins',()=>{
   assert.match(city,/surplus\(spares,held-most\)\) \{\n      ctx\.act\?\.\('drop'\)\n/)
   // The audio clock, before it is made or started.
   assert.match(sound,/\n    act\?\.\('sound'\)\n    ctx \?\?= new AudioContext\(/)
-  assert.match(main,/\nconst sound=createSound\(\{act:name=>report\?\.act\(name\)\}\)\n/)
+  assert.match(main,/\nconst sound=createSound\(\{act:name=>report\?\.act\(name\),gate:entered\}\)\n/)
 })
 
 test('a page counts the corner its card reads a flat field at, once at its first frame',async()=>{

@@ -73,17 +73,13 @@ float number(vec2 p,float n){
 #endif
 uniform float night,mains,flash,drench;
 #if defined(SKINNED_MARKS) || defined(TEAM)
-// The cloth of the uniform, by suit: patches of three tones, and dust that has settled low on it.
-uniform float suit;
+// The cloth of the uniform, moss green: patches of three tones, and dust that has settled low on it.
 float hash1(vec3 p){ p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float blot(vec3 x){ vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hash1(i),hash1(i+vec3(1.,0.,0.)),f.x),mix(hash1(i+vec3(0.,1.,0.)),hash1(i+vec3(1.,1.,0.)),f.x),f.y),
     mix(mix(hash1(i+vec3(0.,0.,1.)),hash1(i+vec3(1.,0.,1.)),f.x),mix(hash1(i+vec3(0.,1.,1.)),hash1(i+vec3(1.,1.,1.)),f.x),f.y),f.z); }
 vec3 clothOf(vec3 p){
-  vec3 a,b,c;
-  if(suit<.5){ a=vec3(.235,.270,.165);b=vec3(.160,.190,.115);c=vec3(.330,.320,.215); }
-  else if(suit<1.5){ a=vec3(.330,.345,.350);b=vec3(.215,.230,.245);c=vec3(.440,.450,.445); }
-  else { a=vec3(.150,.180,.235);b=vec3(.105,.125,.165);c=vec3(.205,.240,.300); }
+  vec3 a=vec3(.235,.270,.165),b=vec3(.160,.190,.115),c=vec3(.330,.320,.215);
   float u=blot(p*vec3(9.,13.,9.))*.65+blot(p*vec3(21.,30.,21.))*.35,v=blot(p*vec3(11.,16.,11.)+7.)*.65+blot(p*vec3(25.,34.,25.)+3.)*.35;
   vec3 t=mix(a,b,smoothstep(.53,.56,u));
   t=mix(t,c,smoothstep(.60,.63,v));
@@ -337,7 +333,7 @@ void main(){
 // `other`: the sheets of another character ({colour, detail}, cast.js);
 // `hero`: one of the story's own (heroes.js).
 export function soldierPaint(ctx, kit, body, foe = false, plain = false, other = null) {
-  const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {suit:ctx.suit ??= {value:+new URLSearchParams(globalThis.location?.search ?? '').get('suit') || 0},team:{value:new T.Vector4(.12,.85,.77,0)}}}
+  const own = {colour:{value:(other ?? kit).colour},detail:{value:(other ?? kit).detail},...body && !foe && {bare:{value:0}},...other && {cover:{value:0}},beacon:ctx.beacon ??= {value:new T.Vector4()},flash:foe ? {value:0} : ctx.flash ??= {value:0},drench:foe ? {value:0} : ctx.drench ??= {value:0},...foe && {cap:{value:new T.Vector4()},vest:{value:new T.Vector4()}},...body && !foe && {worn:{value:new T.Vector2(3,3)}},...(body && !foe || plain === 'team') && {team:{value:new T.Vector4(.12,.85,.77,0)}}}
   const open = !!ctx.u.openAir, cast = !!ctx.u.solar_actor
   return new T.ShaderMaterial({
     name:(foe ? 'Foe ' : '')+(body ? 'Soldier' : plain ? 'Gun' : 'Rifle'),side:T.DoubleSide,

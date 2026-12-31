@@ -128,7 +128,12 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
     const {voices} = heard(), n = endless ? 1 : chapter.number
     // Those of the film first: it is the first that is heard.
     if (voices) for (const name of [...film ? ['film'] : [],'c'+n,'all']) await speech.fetch([name])
-    return larder.lay(stock(n,{...heard(),film:filmed,voices:false,end:!endless}))
+    // What the film itself needs, and once the page is up the rest: the music
+    // of the way and of the first fight, the pictures of the end.
+    const all = stock(n,{...heard(),film:filmed,voices:false,end:!endless}), soon = all.filter((f,k) => !k || f.includes('/cast-'))
+    larder.lay(soon)
+    await ctx.entered
+    return larder.lay(all)
   }
   const say = (name,...more) => voice.play?.((bell,out) => sounds[name](bell,out,...more))
   // Before the march: the drums are solids of the street's.

@@ -234,3 +234,25 @@ test('the page is told the audio clock is about to start, before it is made, and
     else assert.fail('The sound was not off')
   }finally{off.close()}
 })
+
+test('behind a gate the sheet waits for it, and what is made on the spot does not',async()=>{
+  const p=await page()
+  try{
+    let open
+    const sound=p.createSound({gate:new Promise(done=>{open=done})})
+    let heard=0
+    sound.ahead()
+    assert.equal(sound.start(),true)
+    await settle()
+    p.frame(sound)
+    sound.effect(()=>heard++)
+    assert.equal(heard,1)
+    assert.deepEqual(p.audio.fetched,[])
+    assert.equal(p.sounds().length,0)
+    open()
+    await settle()
+    p.frame(sound)
+    assert.deepEqual(p.audio.fetched,['crossings.mp3'])
+    assert(p.sounds().length>0,'The city stayed silent')
+  }finally{p.close()}
+})
