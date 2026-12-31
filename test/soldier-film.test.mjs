@@ -1,5 +1,6 @@
 // The films: that what is said holds whatever was settled before, that they
 // are as long as they are to be, and when one is seen of itself.
+import {registerHooks} from 'node:module'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -128,12 +129,14 @@ test('the opening film from a file: its words lie in it, one after another, and 
   assert.deepEqual([partOf('bytes=0-',10),partOf('bytes=2-4',10),partOf('bytes=-3',10),partOf(undefined,10),partOf('bytes=12-',10)],[[0,9],[2,4],[7,9],null,null])
 })
 test('the film asked for while the city loads: once, with its words, and left when he says so or at its end', async () => {
+  // The film's own screen comes with its stylesheet, which only the build reads.
+  registerHooks({load:(url, context, next) => url.endsWith('.css') ? {format:'module',source:'',shortCircuit:true} : next(url,context)})
   const {createEarly} = await import('../src/soldier/film/early.js'), {LONG} = await import('../src/soldier/film/reel-lines.js')
   const node = () => { const on = {}; return {on,classList:{add() {}},children:[],append(c) { this.children.push(c) },prepend() {},remove() { this.gone = true },addEventListener(k, f) { on[k] = f },contains:() => false} }
   const make = () => {
     const frames = [], keys = {}, said = [], shown = [], button = node(), screen = {root:node(),leave:node(),show:v => shown.push(v),say:l => said.push(l?.text ?? null),skip() {},gate:w => { screen.words = w }}
     const reel = {film:{ended:false,pause() {}},at:0,failed:false,stalled:false,plays:0,play() { reel.plays++ },stop() { reel.stopped = true }}
-    let now = 0
+    let now = 1000
     const page = {document:{hidden:false,createElement:() => button},addEventListener:(k, f) => { keys[k] = f },removeEventListener:k => { delete keys[k] }}
     const early = createEarly(node(),{screenOf:() => screen,reelOf:() => reel,frame:f => frames.push(f),clock:() => now,page})
     return {early,reel,button,screen,said,shown,keys,step(ms = 16) { now += ms; for (const f of frames.splice(0)) f() }}

@@ -11,6 +11,7 @@ import {trouble} from './trouble.js'
 import {crowd,rooms} from './crowd.js'
 import {assetTypes,fileOf,guarded} from './files.js'
 import {squad} from './squad.js'
+import {film} from './film.js'
 export {SquadRoom} from './squad.js'
 export {CrowdRoom} from './crowd.js'
 
@@ -60,6 +61,7 @@ async function serve(request,env,url,path){
   if(/^\/scene\/[0-9a-f]{16}-\d+$/.test(path))return scene(request,env,url)
   const file=fileOf(path)
   if(!(entry||file)||!['GET','HEAD'].includes(request.method))return new Response(null,{status:404})
+  if(file?.type==='video/mp4')return film(request,env,file)
   const source=await env.ASSETS.fetch(file&&file.source!==path?new Request(new URL(file.source,url),request):request)
   // A file not there is a plain 404, whatever the asset host's rules for
   // the name: never one a browser would keep.

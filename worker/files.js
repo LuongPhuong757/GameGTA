@@ -78,7 +78,7 @@ export function direct(){
   for(const [kind,type] of Object.entries(assetTypes))rules.push(['/assets/*.'+kind,type,kept])
   for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin',packed,kept])
   // The photographed surfaces and the detailed models of the streets.
-  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin',packed,kept],['/coda/*.webp','image/webp',kept],['/film/*.mp4','video/mp4',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
+  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin',packed,kept],['/coda/*.webp','image/webp',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
   for(const path of islandFiles)rules.push([path,'application/json','no-cache'])
   for(const [path,[source,type,cache]] of Object.entries(fixed))if(source===path)rules.push([path,type,cache])
   return rules
@@ -95,11 +95,11 @@ export function headersFile(){
 
 // The paths that must reach the Worker even though a file of the same name
 // is uploaded (the page, which gets its framing and the visitor's country;
-// the scene, sent only encrypted), and the Worker's own routes. As
+// the scene, sent only encrypted; the film, sent in parts, film.js), and the Worker's own routes. As
 // `assets.run_worker_first` in wrangler.jsonc: any other path is answered
 // by the asset host when it holds the file, and by the Worker when it does
 // not, so a missing file is still the Worker's plain 404.
-export const workerFirst=['/','/index*','/scene/*','/play*','/vitals','/race/*','/courses/*','/crowd','/crowd/*','/squad','/squad/*']
+export const workerFirst=['/','/index*','/scene/*','/play*','/vitals','/race/*','/courses/*','/crowd','/crowd/*','/squad','/squad/*','/film/*']
 
 // Whether a file the build writes may be uploaded: served as the rules
 // above say, or kept behind the Worker. Anything else would be sent by the
