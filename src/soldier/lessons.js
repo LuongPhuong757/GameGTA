@@ -28,7 +28,8 @@ export const LESSONS = [
   {id:'walk',keys:['W','A','S','D'],text:'Đi lại',when:e => e.foot && e.still > 2.5 && e.away > 5,done:e => e.foot && e.speed > 1},
   {id:'use',keys:[],text:'Đứng yên tại đây, việc này không cần phím',when:e => e.use && e.speed > .4,done:e => e.use && e.share > .3},
   {id:'run',keys:['Shift'],text:'Giữ để chạy',when:e => e.foot && !e.fight && !e.sneak && e.away > 45 && e.speed > 1 && !e.running,done:e => e.foot && e.running && e.speed > 1},
-  {id:'map',keys:['M'],text:'Mở bản đồ',when:e => !e.fight && !e.sneak && e.away > 120 && e.time > 20,done:e => e.map}
+  {id:'map',keys:['M'],text:'Mở bản đồ',when:e => !e.fight && !e.sneak && e.away > 120 && e.time > 20,done:e => e.map},
+  {id:'recall',keys:['N'],text:'Xem lại mấy câu vừa nghe',when:e => !e.fight && !e.sneak && e.told >= 4,done:e => e.recalled}
 ]
 
 /* `store`: {read(), write(text)}. `now`: what is shown, {id, keys, text, well},
@@ -109,7 +110,7 @@ export function createMoment(o) {
     const thrown = seen.filter(m => m.away > 10 && m.away < 42), q = m => m.march.position
     const away = goal ? Math.hypot(goal.x-p.x,goal.z-p.z) : 0, fired = arms.shots !== shots, swapped = slot >= 0 && rack.now !== slot && loading
     shots = arms.shots; slot = rack.now; loading = arms.reload >= 0
-    const e = {taken,talk,time,foot,speed,still,running:!!input.run,away:goal?.arrow ? away : 0,
+    const e = {told:o.recall?.()?.lines.length ?? 0,recalled:!!o.recall?.()?.used,taken,talk,time,foot,speed,still,running:!!input.run,away:goal?.arrow ? away : 0,
       fight:battle.state === 'fight' || !!camps?.engaged || !!battle.prowl?.engaged,hit:battle.arcs.length > 0,
       sneak:battle.state === 'calm' && !camps?.engaged && !battle.prowl?.engaged && !!beat?.quiet && guard,
       blade:gear.weapon === 'knife',armed:gear.weapon === 'rifle' && !!arms.slot && !drive.steering,rounds:arms.rounds,size:arms.size,left:arms.slot?.left ?? 0,loading:arms.reload >= 0,sights:arms.sights,fired,swapped,

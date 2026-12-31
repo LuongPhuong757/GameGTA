@@ -434,7 +434,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // The keys, each when it is first of use. `wanted`: only one who plays with
   // them is told (main.js).
   const lessons = createLessons()
-  lessons.moment = createMoment({motor,arms,battle,gear,foes,squad,drive,ctx,crew,story,power:!!blackout,goal:() => guide.goal,input:() => input})
+  lessons.moment = createMoment({motor,arms,battle,gear,foes,squad,drive,ctx,crew,story,power:!!blackout,recall:() => lessons.recall,goal:() => guide.goal,input:() => input})
   lessons.busy = () => !!film?.on || !!last?.on || squad.waiting
   let input = {}, pressed = false, landed = 0, sink = 0, height = null
   const pose = {speed:0,back:false,twist:0,mode:'ground',vy:0,yaw:0,pitch:0,ready:false,sights:false,kick:0,reload:-1,tuck:0,impact:0,push:0,point:null,glance:0}

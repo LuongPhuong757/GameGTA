@@ -13,6 +13,7 @@ import {SECOND,goalOf,mopping,unwiped} from './story/director.js'
 import {sheltered} from './story/refuge.js'
 import {afresh,evidence} from './story/saga.js'
 import {ROLES} from './roles.js'
+import {createRecallCard} from './recall.js'
 import './status.css'
 
 const KINDS = 6, ARCS = 4, BAGS = 4, SIGNS = 7, OPEN = 5
@@ -47,6 +48,8 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     <div class="veil" hidden><small> </small><h1> </h1><p> </p></div>
     <div class="card" hidden><h2>Đã gục ngã</h2><p> </p><ul hidden></ul><dl></dl><button><kbd>R</kbd>Chơi lại</button><button class="on" hidden><kbd>Enter</kbd>Chiếm khu</button><small>hoặc bấm chuột</small></div>`
   document.body.append(root)
+  const recall = story && createRecallCard(root)
+  if (lessons) lessons.recall = recall
   root.querySelector('.line u').style.backgroundSize = WIDE*100+'% '+TALL*100+'%'
   picture(new Image(),facesFile()).onload = () => { root.querySelector('.line u').style.backgroundImage = 'url('+facesFile()+')' }
   const get = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)]
@@ -405,7 +408,7 @@ export function createStatus(battle, foes, kits, motor, lens, camera, again, sto
     if (origin && !banner.hidden) turn()
     const {state,down} = battle
     led = arrow(down,dt)
-    if (story) tell(down)
+    if (story) { tell(down); recall.step(dt,story.now,down || story.now.done || !card.hidden) }
     else {
     hide(wave,state === 'calm' || down)
     const {camp,camps} = battle

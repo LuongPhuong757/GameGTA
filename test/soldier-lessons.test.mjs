@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
+import {createRecall} from '../src/soldier/recall.js'
 import {LESSONS,REST,SHOWN,createLessons} from '../src/soldier/lessons.js'
 
 const CALM = {taken:false,talk:false,time:0,foot:true,speed:0,still:0,running:false,away:0,fight:false,hit:false,sneak:false,armed:true,rounds:30,size:30,left:60,loading:false,sights:false,fired:false,swapped:false,
@@ -82,10 +83,10 @@ test('what he does unasked he needs no telling; nor who plays with no keys', () 
 
 test('each lesson has its moment, its words in few, and the key the game has', () => {
   const at = {reload:{rounds:4},bandage:{health:40},medkit:{health:30,bandage:0,medkit:1},help:{fallen:'Lan'},crouch:{hit:true},dagger:{sneak:true},aim:{fight:true,foes:1},swap:{fight:true,loading:true,close:1,spare:2},grenade:{fight:true,bunch:true},
-    lean:{fight:true,wall:true},torch:{dark:true},walk:{still:4,away:90},use:{use:true,speed:1},run:{speed:2,away:90},map:{away:300,time:40}}
+    lean:{fight:true,wall:true},torch:{dark:true},walk:{still:4,away:90},use:{use:true,speed:1},run:{speed:2,away:90},map:{away:300,time:40},recall:{told:5}}
   assert.deepEqual(Object.keys(at).sort(),LESSONS.map(l => l.id).sort())
-  const code = {R:'KeyR',5:'Digit5',6:'Digit6',C:'KeyC',M:'KeyM',X:'KeyX',3:'Digit3'}
-  const keys = readFileSync(new URL('../src/game/controls.js',import.meta.url),'utf8')+readFileSync(new URL('../src/soldier/torch.js',import.meta.url),'utf8')+readFileSync(new URL('../src/squad/index.js',import.meta.url),'utf8')
+  const code = {R:'KeyR',5:'Digit5',6:'Digit6',C:'KeyC',M:'KeyM',N:'KeyN',X:'KeyX',3:'Digit3'}
+  const keys = readFileSync(new URL('../src/game/controls.js',import.meta.url),'utf8')+readFileSync(new URL('../src/soldier/torch.js',import.meta.url),'utf8')+readFileSync(new URL('../src/soldier/recall.js',import.meta.url),'utf8')+readFileSync(new URL('../src/squad/index.js',import.meta.url),'utf8')
   for (const l of LESSONS) {
     const e = {...CALM,...at[l.id]}, text = typeof l.text === 'function' ? l.text(e) : l.text, list = typeof l.keys === 'function' ? l.keys(e) : l.keys
     assert.ok(l.when(e) && !l.done(e),l.id)
@@ -99,4 +100,12 @@ test('each lesson has its moment, its words in few, and the key the game has', (
 test('the strip of all the keys at once is gone for the soldier', () => {
   const js = readFileSync(new URL('../src/game/input/overlay.js',import.meta.url),'utf8')
   assert.match(js,/options\.soldier \? '' : `<div class="cue">/)
+})
+
+test('the last five lines can be read again, each once, and the silent ones not', () => {
+  const r = createRecall()
+  for (let id = 1; id <= 7; id++) for (let k = 0; k < 3; k++) r.hear({line:{who:'Vy',text:'câu '+id,id}})
+  r.hear({line:{who:null,text:'',id:8}})
+  r.hear({line:null})
+  assert.deepEqual(r.lines.map(l => l[1]),['câu 3','câu 4','câu 5','câu 6','câu 7'])
 })

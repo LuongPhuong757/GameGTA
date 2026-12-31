@@ -140,6 +140,12 @@
 .war .line b {display:block;font-size:18px;line-height:1.2;color:var(--who)}
 @keyframes war-face {from{translate:0 10px;opacity:0}to{translate:0 0;opacity:1}}
 @media (prefers-reduced-motion:reduce) {.war .line i {animation:none}}
+/* What was said last, asked for (recall.js): at the side, clear of the aim. */
+.war .recall {position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);top:34%;box-sizing:border-box;width:min(380px,38vw);padding:10px 16px 12px;border-left:3px solid #ffc83d;background:rgba(16,18,22,.84);text-shadow:none;font-size:17px;line-height:1.35;text-align:left}
+.war .recall[hidden] {display:none}
+.war .recall p {margin:0 0 6px;color:#c9c6bd}
+.war .recall p:last-child {margin:0;color:#fff}
+.war .recall b {color:#ffc83d}
 .war .veil {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07080a;text-align:center}
 .war .veil h1 {margin:4px 0 8px;font:italic 800 clamp(46px,8vw,104px)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
 .war .veil small {font-size:20px;color:#b9b6ad}
