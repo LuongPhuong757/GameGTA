@@ -14,10 +14,11 @@ const FOES = /^(Khôi|Giọng lạ|Lính)/, GONE = /^(dead|lost)$/, WELL = /^(sa
 // Where the rule below would be wrong, by chapter: something that is said in
 // the beat, or its goal. A beat may say so itself too: `mood`.
 export const APART = [
-  [1,/ba người dân sắp bị chở/,'tense'],
+  [1,/ba người dân sắp bị chở|gọi cầu cứu|Bản gốc tôi giấu/,'tense'],
   [2,/Thoát khỏi Venice/,'sorrow'],
   [2,/Đường tới chỗ cuốn sổ/,'sorrow'],
   [3,/Không ai gọi\. \.\.\.Nghe đây|Chúng bắt lại Lâm rồi/,'sorrow'],
+  [3,/Có giấy rồi/,'rise'],
   // The one with the rifle turns out to be somebody's brother.
   [4,/Đứng yên! Khoan\.\.\. là anh à/,'tender'],
   [4,/Có ai đang huýt sáo sau dãy nhà|Tôi thấy một người bên máy/,'tense'],
