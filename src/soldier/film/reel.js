@@ -15,7 +15,7 @@ const stamp = typeof __REEL__ === 'undefined' ? '' : '?v='+__REEL__
 export function createReel(root, {make = () => document.createElement('video'), url = new URL(FILE+stamp,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')).href, clock = () => performance.now(), every = setInterval} = {}) {
   const film = make()
   let called = -Infinity, starting = false
-  const reel = {film,failed:false,play,stop,
+  const reel = {film,failed:false,steady:false,play,stop,
     get ready() { return !reel.failed && film.readyState >= 3 },
     get at() { return film.currentTime },
     get stalled() { return film.readyState < 3 || film.seeking }}
@@ -23,7 +23,7 @@ export function createReel(root, {make = () => document.createElement('video'), 
   film.addEventListener('error',() => { reel.failed = true; film.hidden = true })
   film.src = url
   root.prepend(film)
-  every(() => { if (!film.paused && clock()-called > STALE) film.pause() },200)
+  every(() => { if (!reel.steady && !film.paused && clock()-called > STALE) film.pause() },200)
   // `t`: where it is to be, or null, to go by itself.
   function play(t, loud) {
     called = clock()

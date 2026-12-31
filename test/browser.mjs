@@ -164,7 +164,7 @@ async function checkDelivery(page,main,responses){
     assert.equal(req.postDataBuffer()?.length,65)
     assert.equal(headers['cross-origin-resource-policy'],'same-origin')
     assert.match(headers['cache-control'],/no-store/)
-    assert.match(headers['content-type'],/^application\/octet-stream/)
+    assert.match(headers['content-type'],/^application\/(octet-stream|wasm)/)
     // P-256 public point, IV and authentication tag add 65 + 12 + 16 bytes.
     assert.equal((await res.body()).length,sizes.get(pathOf(res))+93)
   }

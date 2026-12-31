@@ -292,7 +292,7 @@ export default defineConfig(({command,mode})=>{
     envDir:false,
     publicDir:false,
     define:{
-      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
+      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture&&!process.env.PLAIN,
       // The streets' surfaces and models keep their names: this is what changes,
       // with them or with how they are folded.
       __STREET__:JSON.stringify(existsSync('data/street')?hash(Buffer.concat([Buffer.from('folded 1'),...readdirSync('data/street').sort().filter(f=>!f.endsWith('.md')).map(f=>readFileSync('data/street/'+f))])).slice(0,10):''),
@@ -326,7 +326,10 @@ export default defineConfig(({command,mode})=>{
       async writeBundle({dir:out}){
         writeFileSync(out+'/share.jpg',card)
         writeFileSync(out+'/ghi-cong.html',credits())
-        writeFileSync(out+'/index.html',bootstrap(readFileSync(out+'/index.html','utf8'),version))
+        // PLAIN=1: for a host that only sends files, under a path of its own (the
+        // spare address): nothing is asked of a Worker, and nothing of its root.
+        const page=bootstrap(readFileSync(out+'/index.html','utf8'),version)
+        writeFileSync(out+'/index.html',process.env.PLAIN?page.replace(/(<link[^>]* href=")\//g,'$1./'):page)
         await icons(out)
       }
     },{

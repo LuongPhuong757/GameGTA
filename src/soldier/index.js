@@ -406,7 +406,7 @@ export function createSoldier(ctx, kit, {endless = false, chapter:number = 1, ha
   // What is shown before the chapter begins (film/); not where chapters are
   // tried out, unless the address asks for it.
   const asked1 = globalThis.document ? new URLSearchParams(location.search).get('phim') : '0'
-  if (story) film = createFilm({ctx,kit,plain,figure,wrecks,drive:cars,boats:drive.boats,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
+  if (story) film = createFilm({ctx,early:ctx.intro,kit,plain,figure,wrecks,drive:cars,boats:drive.boats,motor,lens,squad,crew,story,chapter,say,begun,asked:asked1,off:asked1 === '0' || trial.on && asked1 === null,
     play:act => voice.play?.(act),speech:() => voice.speech ?? null,sound:() => voice.sound?.() ?? 'off',mouse:on => voice.mouse?.(on),facts:() => recall(chapter.number-1),music:() => !!score.playing,look:() => squad.looks.look()})
   // Whoever comes there without having taken the camp under it (a run gone on
   // with, one tried out) has it empty as well.

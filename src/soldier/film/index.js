@@ -50,11 +50,11 @@ export function createFilm(env) {
   const {ctx, motor, lens, squad, crew, story, chapter, say} = env, n = chapter.number, touch = globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
   const first = n === 1, screen = createScreen({number:'Chương '+n,title:chapter.title,left:chapter.left},touch)
   let state = 'new', t = 0, waited = 0, score = null, stage = null, part = -1, line = null, held = 0, asks = new Set(), mine = false, dumb = false, lent = false, told = 0, fresh = false, cat = null, ended = 0, letGo = false, taken = null, tuned = 0, chord = 0, passed = 0, gone = false, sure = false, view = null
-  const reel = first && !env.off && !env.plainly && globalThis.document?.createElement ? createReel(screen.root) : null
+  const reel = first && !env.off && !env.plainly && globalThis.document?.createElement ? env.early?.reel ?? createReel(screen.root) : null
   let rolls = false, jump = false, over = Infinity, awaits = 0
   const home = {x:0,y:0,z:0}, eye = [0,0,0], look = [0,0,0], keep = {position:ctx.camera.position.clone(),turn:ctx.camera.quaternion.clone(),fov:50}
   const film = {on:true,tick,pose,show,read,reset,hear,play:() => { if (!env.off) begin() },leave:() => finish(true),await:expect,watch,apart,past,alone:false,intro:first,squad:squad.cast?.() ?? {n:1,names:['Cắt']},
-    get reel() { return rolls && film.on },get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
+    get reel() { return (rolls || state === 'early') && film.on },get state() { return state }, get t() { return t }, get score() { return score }, get part() { return part },
     // For the tools: to a moment of it, all before it gone through in steps.
     seek(to) { if (to < t) { part = -1; stage?.clear(); taken?.clear() } const from = Math.max(0,score.parts[partAt(score,to)].at); t = from; part = -1; fresh = true; for (; t < to; t += 1/30) picture(1/30); film.frozen = true }, frozen:false}
   const cue = (name, ...more) => env.play((bell, out) => cues[name](bell,out,...more))
@@ -113,6 +113,9 @@ export function createFilm(env) {
 
   // ---- from one to the next ----------------------------------------------------
   function decide() {
+    // He looks at it already, or has (early.js).
+    if (first && env.early?.on) { state = 'early'; screen.show(true); screen.dark(1); return }
+    if (first && env.early?.seen) { story.titled ||= env.early.whole; return off() }
     const what = wanted()
     if (what !== 'play') return what === 'offer' ? offer() : off()
     begin()
@@ -123,6 +126,7 @@ export function createFilm(env) {
     if (!rolls && reel) reel.failed = true
     awaits = 0
     jump = true
+    if (rolls && reel.film.parentNode !== screen.root) screen.root.prepend(reel.film)
     make()
     score = written()
     screen.root.classList.toggle('reeled',rolls)
@@ -217,6 +221,15 @@ export function createFilm(env) {
       if (squad.following) { if (!sure && (story.now.time > 0 || story.now.at > 0) || waited > (sure ? 12 : PATIENT+8)) off() }
       else if (late.length && waited < PATIENT) return
       else if (squad.leading || waited > 4) { screen.gate(''); decide() }
+      return
+    }
+    if (state === 'early') {
+      if (env.early.on) return
+      story.titled ||= env.early.whole
+      screen.show(true)
+      letGo = true
+      ended = 0
+      state = 'close'
       return
     }
     if (state === 'offer') {

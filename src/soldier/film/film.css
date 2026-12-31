@@ -30,3 +30,6 @@ body.filming > :is(.ink-route,.ink-controls,.ink-radio,.rifle-aim,.rifle-rounds,
 .film :is(.offer,.leave).on {pointer-events:auto;visibility:visible}
 .film .on {opacity:1}
 @media (max-height:480px) {.film :is(.bar) {height:8vh}.film .said {bottom:calc(8vh + 8px)}.film .name.plain {bottom:calc(8vh + 70px)}}
+/* While the city still loads (early.js): over the page's own first screen. */
+.film.early {z-index:8;pointer-events:auto;background:#000}
+.film.early .dark {display:none}

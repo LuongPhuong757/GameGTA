@@ -14,6 +14,7 @@
 <canvas id="scene" aria-label="Move with WASD, hold Shift to sprint, press Space to jump, hold E to swing, and press Escape for all controls."></canvas>
 <div id="dawn">
   <h1 id="dawn-title">Chim Cắt</h1>
+  <p id="dawn-by">Một game của <b>Lương Phương</b></p>
   <svg viewBox="0 0 256 112" id="dawn-progress" role="progressbar" aria-label="Loading the city"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <defs>
@@ -53,6 +54,7 @@
   // The old game keeps its name (src/main.js knows of the other cities too).
   let city;try{city=localStorage.getItem('swing-map')}catch{}
   if(/[?&]classic\b/.test(location.search)||city&&city!=='manhattan')document.title=document.getElementById('dawn-title').textContent='swingverse'
+  else document.getElementById('dawn').dataset.look='squad'
   const dawn=document.getElementById('dawn'),set=type=>{if(!dawn.dataset.type)dawn.dataset.type=type}
   if(!document.fonts)return set('plain')
   document.fonts.load("italic 800 1em 'Barlow Condensed'",'Chim Cắt swingverse 0123456789%').then(f=>set(f.length?'ready':'plain'),()=>set('plain'))

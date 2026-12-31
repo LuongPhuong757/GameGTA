@@ -48,6 +48,7 @@ import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
 import {ours} from './soldier/ours.js'
+import {createEarly} from './soldier/film/early.js'
 import {squadPanel} from './squad/panel.js'
 import {tries} from './again.js'
 import {settle} from './radio/aside.js'
@@ -80,6 +81,8 @@ const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.ha
 if(!fighting)document.title=document.getElementById('dawn-title').textContent='swingverse'
 else if(!proof)ours()
 const chapterNo=Math.ceil(Number(params.get('chapter')??1)),chapter=chapterNo>=1&&chapterNo<=10?chapterNo:1
+// The opening film, for whoever would rather see it than the percentage.
+const intro=fighting&&!proof&&chapter===1&&!['phong','thu','endless','phim'].some(k=>params.has(k))?createEarly(screen):null
 const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>{
   // A page that begins with a film has its voices come with the city.
   if(!proof&&!params.has('endless')&&params.get('phim')!=='0')m.filmAhead(chapter)
@@ -145,6 +148,7 @@ function progress(value){
   const v=Math.max(Number(dial.getAttribute('aria-valuenow')),Math.round(value*100))
   dial.setAttribute('aria-valuenow',v)
   dial.style.setProperty('--fraction',v/100)
+  intro?.stage(stageLine.textContent,v/100)
   percent.textContent=v+'%'
   hall?.load(value)
 }
@@ -1122,6 +1126,7 @@ async function start(){
   ctx.budget=means
   // The streets are empty of people where the soldier fights.
   ctx.deserted=fighting
+  ctx.intro=intro
   ctx.entered=entered
   // Counted at the first frame (vitals.js), with how far into the city the
   // budget reached by then.
@@ -1179,7 +1184,7 @@ async function start(){
   progress(built+downloaded)
   mark=perf.span('stage',mark)
   await checkpoint()
-  ctx.early=early
+  ctx.intro=intro
   report?.phase('city')
   const build=await builder
   await build(ctx,async n=>{
@@ -1293,6 +1298,7 @@ async function start(){
     }
   }else{
     screen.classList.add('ready')
+    intro?.loaded()
     setTimeout(enter,1500)
     // "Made with RenderBoy" reads in full through loading, then folds to
     // its logo as the count of players does (game/live.js).

@@ -63,7 +63,7 @@ test('all whose work is in the game are named on its page, and the menu leads th
   assert.match(page,/Copyright \(c\) 2026 Thompson Labs LLC/)
   assert.match(page,/OpenStreetMap/)
   assert.equal(html('a <b> [x](https://y.z/) and [here](data/q.md)'),'<p>a &lt;b&gt; <a href="https://y.z/">x</a> and here</p>')
-  assert.match(credit,/github\.com\/earthtojake\/swingverse[^]*href="\/ghi-cong"/)
+  assert.match(credit,/github\.com\/earthtojake\/swingverse[^]*href="\.\/ghi-cong"/)
 })
 test('the deployed entry hands out the Worker and classes alone: the runtime takes nothing else', async () => {
   const entry = await import('../worker/entry.js')

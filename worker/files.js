@@ -5,6 +5,10 @@
 // Worker. Both read the rules below, so the two never differ.
 
 // Hashed names never change.
+// Models and tiles go squeezed: the asset host squeezes only the types it knows,
+// and bytes of no type are not among them, which made a first visit a third
+// longer. This one is; the game reads them as bytes whatever it says.
+export const packed='application/wasm'
 export const kept='public,max-age=31536000,immutable'
 const day='public,max-age=86400'
 
@@ -45,9 +49,9 @@ export const guarded={
 export function fileOf(path){
   const kind=/^\/assets\/[\w-]+\.(\w+)$/.exec(path)?.[1]
   if(Object.hasOwn(assetTypes,kind??''))return {source:path,type:assetTypes[kind],cache:kept}
-  if(/^\/(?:island|saigon|bay)\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  if(/^\/(?:island|saigon|bay)\/[\w-]+\.bin$/.test(path))return {source:path,type:packed,cache:kept}
   if(/^\/street\/[\w-]+\.webp$/.test(path))return {source:path,type:'image/webp',cache:kept}
-  if(/^\/street\/[\w-]+\.bin$/.test(path))return {source:path,type:'application/octet-stream',cache:kept}
+  if(/^\/street\/[\w-]+\.bin$/.test(path))return {source:path,type:packed,cache:kept}
   // The opening film.
   if(/^\/film\/[\w-]+\.mp4$/.test(path))return {source:path,type:'video/mp4',cache:kept}
   // What is shown at the ends of the chapters.
@@ -72,9 +76,9 @@ export function fileOf(path){
 export function direct(){
   const rules=[]
   for(const [kind,type] of Object.entries(assetTypes))rules.push(['/assets/*.'+kind,type,kept])
-  for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin','application/octet-stream',kept])
+  for(const city of ['island','saigon','bay'])rules.push(['/'+city+'/*.bin',packed,kept])
   // The photographed surfaces and the detailed models of the streets.
-  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin','application/octet-stream',kept],['/coda/*.webp','image/webp',kept],['/film/*.mp4','video/mp4',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
+  rules.push(['/street/*.webp','image/webp',kept],['/street/*.bin',packed,kept],['/coda/*.webp','image/webp',kept],['/film/*.mp4','video/mp4',kept],['/voices/*.bin','application/octet-stream',kept],['/music/*.bin','application/octet-stream',kept])
   for(const path of islandFiles)rules.push([path,'application/json','no-cache'])
   for(const [path,[source,type,cache]] of Object.entries(fixed))if(source===path)rules.push([path,type,cache])
   return rules

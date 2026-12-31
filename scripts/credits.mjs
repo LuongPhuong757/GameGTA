@@ -50,7 +50,7 @@ a{color:#ffbd75}h1,h2,h3,h4{line-height:1.2;margin-top:2.2em}h1{margin-top:0}tab
 <body><h1>Nguồn và ghi công</h1>
 <p><b>Chim Cắt</b> được phát triển từ <a href="https://github.com/earthtojake/swingverse">swingverse</a>, một game mã nguồn mở theo giấy phép MIT. Nền thành phố, cách dựng hình và phần đu dây là của game gốc. Cốt truyện, phần bắn súng, lính, nhiệm vụ, chơi chung và phim mở đầu là phần làm thêm.</p>
 <p>Lời thoại do máy đọc. Nhạc, mô hình, bề mặt và âm thanh của những người dưới đây được dùng theo giấy phép của họ, có chỉnh sửa.</p>
-<p><a href="/">Vào game</a></p>
+<p><a href="./">Vào game</a></p>
 ${parts.map(html).join('\n')}
 <h2>swingverse</h2><pre>${escape(read('LICENSE'))}</pre>
 </body></html>

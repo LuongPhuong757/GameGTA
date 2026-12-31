@@ -127,3 +127,33 @@ test('the opening film from a file: its words lie in it, one after another, and 
   assert.ok(reel.failed && !reel.ready)
   assert.deepEqual([partOf('bytes=0-',10),partOf('bytes=2-4',10),partOf('bytes=-3',10),partOf(undefined,10),partOf('bytes=12-',10)],[[0,9],[2,4],[7,9],null,null])
 })
+test('the film asked for while the city loads: once, with its words, and left when he says so or at its end', async () => {
+  const {createEarly} = await import('../src/soldier/film/early.js'), {LONG} = await import('../src/soldier/film/reel-lines.js')
+  const node = () => { const on = {}; return {on,classList:{add() {}},children:[],append(c) { this.children.push(c) },prepend() {},remove() { this.gone = true },addEventListener(k, f) { on[k] = f },contains:() => false} }
+  const make = () => {
+    const frames = [], keys = {}, said = [], shown = [], button = node(), screen = {root:node(),leave:node(),show:v => shown.push(v),say:l => said.push(l?.text ?? null),skip() {},gate:w => { screen.words = w }}
+    const reel = {film:{ended:false,pause() {}},at:0,failed:false,stalled:false,plays:0,play() { reel.plays++ },stop() { reel.stopped = true }}
+    let now = 0
+    const page = {document:{hidden:false,createElement:() => button},addEventListener:(k, f) => { keys[k] = f },removeEventListener:k => { delete keys[k] }}
+    const early = createEarly(node(),{screenOf:() => screen,reelOf:() => reel,frame:f => frames.push(f),clock:() => now,page})
+    return {early,reel,button,screen,said,shown,keys,step(ms = 16) { now += ms; for (const f of frames.splice(0)) f() }}
+  }
+  const a = make()
+  assert.equal(a.early.on,false)
+  a.early.stage('Đang tải thành phố…',.5)
+  a.button.on.click()
+  assert.ok(a.early.on && a.button.gone && a.reel.steady)
+  a.reel.at = 2; a.step()
+  assert.match(a.said.at(-1),/^Chim Cắt/)
+  assert.equal(a.screen.words,'Đang tải thành phố · 50%')
+  a.reel.at = LONG; a.step()
+  assert.deepEqual([a.early.on,a.early.seen,a.early.whole,a.reel.stopped,a.shown.at(-1),Object.keys(a.keys).length],[false,true,true,true,false,0])
+  a.button.on.click()
+  assert.equal(a.early.on,false,'not a second time')
+  const b = make()
+  b.button.on.click()
+  b.keys.keydown({code:'Space',stopImmediatePropagation() {},preventDefault() {}})
+  b.step(300); assert.ok(b.early.on)
+  b.step(400)
+  assert.deepEqual([b.early.on,b.early.seen,b.early.whole],[false,true,false])
+})
