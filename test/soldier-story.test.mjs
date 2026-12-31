@@ -53,12 +53,14 @@ function stage(chapter = one, random = undefined) {
 }
 
 test('he trusts her only after he has seen the meter himself: until then she has no name, and he knows her voice', () => {
-  const meter = one.beats.findIndex(b => b.kind === 'use' && b.place === 'meter'), said = one.beats.slice(0,meter+1).flatMap(b => b.lines ?? [])
+  const meter = one.beats.findIndex(b => b.kind === 'use' && b.place === 'meter'), said = one.beats.slice(0,meter+2).flatMap(b => b.lines ?? [])
   const name = said.findIndex(([who,text]) => who === 'Vy' && /tên Vy/.test(text))
   assert.ok(name > 0 && said.slice(0,name).every(([who]) => who !== 'Vy'))
   assert.ok(one.beats.slice(0,meter).every(b => (b.lines ?? []).every(([,text]) => !/là Cắt|tên Vy/.test(text))))
-  assert.match(one.beats[0].lines.at(-1)[1],/đừng tin tôi.*tự đến/)
-  assert.ok(one.beats[0].lines.some(([who,text]) => who === 'Cắt' && /đọc tin khí độc/.test(text)))
+  const task = one.beats.findIndex(b => b.goal), opening = one.beats.slice(0,task).flatMap(b => b.lines)
+  assert.ok(one.beats[meter+1].kind === 'talk' && task === 2)
+  assert.match(opening.at(-1)[1],/đừng tin tôi.*tự đến/)
+  assert.ok(opening.some(([who,text]) => who === 'Cắt' && /đọc tin khí độc/.test(text)))
 })
 // Not those said only when several play.
 const alone = l => !l[2]?.many

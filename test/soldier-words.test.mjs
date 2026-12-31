@@ -18,7 +18,9 @@ test('chapter 1: the zero is seen before anybody says that the gas is a lie, and
   const see = beats[list[zero].k]
   assert.ok(see.place === 'meter' && see.lines[0][3].for >= 2,'first of all it is only looked at')
   assert.ok(!beats.some(b => ['store','safe'].includes(b.place)))
-  assert.ok(beats.some(b => b.place === 'meter' && b.kind === 'clear' && b.wake))
+  // Nor does anybody come only to fill the time before the choice, but at the door.
+  const choice = beats.findIndex(b => b.kind === 'choose')
+  assert.deepEqual(beats.slice(0,choice).filter(b => b.wake || b.patrol || b.kind === 'solve' && b.force).map(b => b.place),['hide-2'])
 })
 
 test('chapters 4 and 5: why the two engineers matter now is said as he sets out, and again on the way', () => {

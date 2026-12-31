@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {aboutOf} from '../src/soldier/growth.js'
 import {Vector3} from 'three'
 import {createBattle} from '../src/soldier/battle.js'
-import {LEAST,REST,ROOM,SOON,createDirector,goalOf,leastOf,mopping,plain} from '../src/soldier/story/director.js'
+import {LEAST,REST,ROOM,SOON,createDirector,goalOf,lasts,leastOf,mopping,plain} from '../src/soldier/story/director.js'
 import {chapters} from '../src/soldier/story/chapters.js'
 import {WARN} from '../src/soldier/hunt.js'
 import {lengths} from '../tools/soldier/lengths.mjs'
@@ -198,10 +198,11 @@ test('the sooner end is for a plain fight alone, and what went before under one 
 
 test('the chapters: no task but a thing blown up much under two minutes, or a plain fight under one, no time limit under 150 s, and all of it can be done in time', () => {
   for (const n of [1,3,4,5,6,7,8,9,10]) {
-    const rows = lengths(n)
+    // But for the first stage of all, which is to be short (below).
+    const rows = lengths(n), from = n === 1 ? chapters.find(c => c.number === 1).beats.findIndex(b => b.kind === 'choose') : 0
     for (const {k,b,task,tight,least} of rows) {
       // What is blown up is done with, however soon; its men are only those who are there.
-      assert.ok(task >= (b.kind === 'break' && b.force ? 30 : least*.9),`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
+      if (k >= from) assert.ok(task >= (b.kind === 'break' && b.force ? 30 : least*.9),`chapter ${n}, ${k} ${b.goal}: ${task.toFixed(0)} s`)
       assert.ok(tight >= 25,`chapter ${n}, ${k} ${b.goal}: ${tight.toFixed(0)} s to spare`)
     }
     for (const b of chapters.find(c => c.number === n).beats) {
@@ -210,6 +211,18 @@ test('the chapters: no task but a thing blown up much under two minutes, or a pl
       if (b.wake) assert.ok(b.wake.goal && b.wake.force.waves === 1)
     }
   }
+})
+
+test('chapter 1: the first great choice comes in some five minutes, and nobody stands and listens for much more than twenty seconds', () => {
+  const {beats} = chapters.find(c => c.number === 1), choice = beats.findIndex(b => b.kind === 'choose'), rows = lengths(1).filter(r => r.k < choice), met_ = b => k => !b.roll || b.roll[1] === k
+  const talk = b => (b.lines ?? []).filter(l => l[2]?.many !== 'yes').reduce((n,l) => n+lasts(l[0],l[1],l[3]),0)
+  for (const found of [0,1]) {
+    const tasks = rows.filter(r => met_(r.b)(found)).reduce((n,r) => n+r.task,0), words = beats.slice(0,choice).filter(b => b.kind === 'talk' && met_(b)(found)).reduce((n,b) => n+talk(b),0)
+    assert.ok(tasks+words > 200 && tasks+words < 330,found+': '+(tasks+words).toFixed(0)+' s')
+  }
+  // Someone comes by before half a minute is over.
+  const task = beats.findIndex(b => b.goal)
+  assert.ok(beats.slice(0,task).reduce((n,b) => n+talk(b),0) < 25 && beats[0].visit.name === beats[task].visit.name && beats[1].visit === beats[task].visit)
 })
 
 test('what is lost is lost: the story goes on without it, and one who falls after it does not get it back', () => {
