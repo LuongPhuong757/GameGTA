@@ -18,7 +18,10 @@ export const fixed={
   '/icon-192.png':['/icon-192.png','image/png',day],
   '/icon-512.png':['/icon-512.png','image/png',day],
   '/manifest.webmanifest':['/manifest.webmanifest','application/manifest+json',day],
-  '/share.jpg':['/share.jpg','image/jpeg','public,max-age=2592000']
+  '/share.jpg':['/share.jpg','image/jpeg','public,max-age=2592000'],
+  // Whose work is in the game (scripts/credits.mjs): ghi-cong.html, which the
+  // asset host sends under this name.
+  '/ghi-cong':['/ghi-cong','text/html; charset=utf-8',day]
 }
 // What the build writes under /assets/, by extension, with the type each is
 // sent as: scripts, styles, fonts, music and the people's faces. Nothing
@@ -92,13 +95,13 @@ export function headersFile(){
 // `assets.run_worker_first` in wrangler.jsonc: any other path is answered
 // by the asset host when it holds the file, and by the Worker when it does
 // not, so a missing file is still the Worker's plain 404.
-export const workerFirst=['/','/index*','/scene/*','/play*','/vitals','/race/*','/courses/*','/crowd','/crowd/*']
+export const workerFirst=['/','/index*','/scene/*','/play*','/vitals','/race/*','/courses/*','/crowd','/crowd/*','/squad','/squad/*']
 
 // Whether a file the build writes may be uploaded: served as the rules
 // above say, or kept behind the Worker. Anything else would be sent by the
 // asset host to anyone who asked, which the Worker never did.
 export function uploadable(path){
-  if(path==='/_headers')return true
+  if(path==='/_headers'||path==='/ghi-cong.html')return true
   if(path==='/index.html'||/^\/scene\/[0-9a-f]{16}-\d+$/.test(path))return true
   const file=fileOf(path)
   return Boolean(file&&file.source===path)

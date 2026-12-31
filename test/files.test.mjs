@@ -28,7 +28,7 @@ function rules(text){
 const samples=['/music/goliath-4ec5101e97.bin','/assets/index-Bx4rztk1.js','/assets/courses-8bIKU5yT.css','/assets/barlow-latin-800-BaEn-VSx.woff2',
   '/assets/barlow-latin-800-CIcWFzQg.woff','/assets/crossings-D0Ya__3e.mp3','/assets/kai-Cp9SFhKV.webp',
   '/island/base-8cdfb690df.bin','/island/index.json','/island/plan.json','/favicon.ico','/apple-touch-icon.png',
-  '/icon-192.png','/icon-512.png','/manifest.webmanifest','/share.jpg']
+  '/icon-192.png','/icon-512.png','/manifest.webmanifest','/share.jpg','/ghi-cong']
 
 test('the Worker config runs the Worker first for exactly the paths files.js names',()=>{
   const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8').replace(/^\s*\/\/.*$/gm,''))
@@ -52,7 +52,7 @@ test('a file the asset host sends by itself gets the headers the Worker gives it
 
 test('the page, the scene and the Worker\'s routes still reach the Worker',()=>{
   for(const path of ['/','/index.html','/scene/36a0d105594b6746-0','/play','/play/live','/play/attempt',
-    '/vitals','/race/board','/courses/list','/crowd','/crowd/rooms']){
+    '/vitals','/race/board','/courses/list','/crowd','/crowd/rooms','/squad','/squad/where']){
     assert.ok(workerFirst.some(rule=>glob(rule).test(path)),path)
     assert.ok(!direct().some(([rule])=>glob(rule).test(path)),path)
   }

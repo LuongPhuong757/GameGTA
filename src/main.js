@@ -47,6 +47,7 @@ import {atlas} from './game/routes/atlas.js'
 import {door} from './game/routes/plot.js'
 import {free,ends,aim,landing,arrived,grounds} from './game/routes/travel.js'
 import {createHud as sights} from './soldier/hud.js'
+import {ours} from './soldier/ours.js'
 import {squadPanel} from './squad/panel.js'
 import {tries} from './again.js'
 import {settle} from './radio/aside.js'
@@ -77,6 +78,7 @@ const proof=__CAPTURE__&&params.has('proof')
 const fighting=mapName==='manhattan'&&!params.has('classic')&&(!proof||params.has('soldier'))
 // The page is the soldier's (index.html); the swinger's cities have their own name.
 if(!fighting)document.title=document.getElementById('dawn-title').textContent='swingverse'
+else if(!proof)ours()
 const chapterNo=Math.ceil(Number(params.get('chapter')??1)),chapter=chapterNo>=1&&chapterNo<=10?chapterNo:1
 const enlisting=fighting?tries(()=>import('./soldier/index.js')).then(async m=>{
   // A page that begins with a film has its voices come with the city.
@@ -545,6 +547,7 @@ function realtime(ctx,game,wardrobe){
     sync()
   }).catch(()=>{if(!soldier)sound.soundtrack(true);sync()})
   if(soldier)ui.menu.rename?.('toggleMusic','Nhạc')
+  if(fighting&&!proof)ours()
   // The Character panel, offered to the pause menu: a person, an outfit or a
   // rope color applies at once, on the figure behind it.
   // The player's name, the leaderboard's, is its first section: changed

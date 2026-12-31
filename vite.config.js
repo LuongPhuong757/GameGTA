@@ -12,6 +12,7 @@ import { squeeze } from './scripts/shelf.mjs'
 import { folded, walkers } from './scripts/fold.mjs'
 import { pieces } from './scripts/pieces.mjs'
 import { films } from './scripts/films.mjs'
+import { credits } from './scripts/credits.mjs'
 import { PACKS } from './src/soldier/speech-table.js'
 import { PIECES } from './src/soldier/score-table.js'
 
@@ -26,7 +27,7 @@ const site={
   name:'Chim Cắt',
   description:'Game bắn súng góc nhìn thứ ba theo cốt truyện, chơi một mình hoặc cùng đồng đội, ngay trong trình duyệt.',
   image:'share/card.jpg',
-  imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
+  imageAlt:'Tổ Chim Cắt ngồi uống nước trên sân thượng lúc mặt trời lên, thành phố phía sau.',
   // share/icon-16.png, -32.png, -48.png and -512.jpg
   icon:'share/icon',
   color:'#18152f',
@@ -37,7 +38,7 @@ const site={
   handle:'',
   // On X the link plays the game inside the post, framed at this size (the
   // share image's shape). Set it to null for a large image card instead.
-  player:{width:1200,height:630}
+  player:null
 }
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -324,6 +325,7 @@ export default defineConfig(({command,mode})=>{
         `<title>${escape(site.name)}</title>\n${head(version)}`),
       async writeBundle({dir:out}){
         writeFileSync(out+'/share.jpg',card)
+        writeFileSync(out+'/ghi-cong.html',credits())
         writeFileSync(out+'/index.html',bootstrap(readFileSync(out+'/index.html','utf8'),version))
         await icons(out)
       }

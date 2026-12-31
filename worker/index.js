@@ -10,6 +10,8 @@ import {sender,Tally} from './tally.js'
 import {trouble} from './trouble.js'
 import {crowd,rooms} from './crowd.js'
 import {assetTypes,fileOf,guarded} from './files.js'
+import {squad} from './squad.js'
+export {SquadRoom} from './squad.js'
 export {CrowdRoom} from './crowd.js'
 
 // The Durable Object the play records wait in (tally.js): Cloudflare finds
@@ -152,6 +154,7 @@ export default {
     if(path.startsWith('/race/'))return race(request,env)
     if(path.startsWith('/courses/'))return community(request,env)
     if(path==='/crowd'||path==='/crowd/rooms')return crowd(request,env,url)
+    if(path==='/squad'||path==='/squad/where')return squad(request,env,url)
     const move=moved(request,env.HOME)
     if(move)return move
     const response=await serve(request,env,url,path)

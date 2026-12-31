@@ -1,7 +1,7 @@
 // Cloudflare Worker for the game. See "Deploy" in README.md.
 {
-  "name": "swing",
-  "main": "worker/index.js",
+  "name": "chimcat",
+  "main": "worker/entry.js",
   "compatibility_date": "2026-10-15",
   "workers_dev": true,
   "preview_urls": false,
@@ -53,6 +53,9 @@
   //                                  {"name": "CROWD_ROOM", "class_name": "CrowdRoom"}]},
   // "migrations": [{"tag": "tally", "new_sqlite_classes": ["Tally"]},
   //                {"tag": "crowd-1", "new_sqlite_classes": ["CrowdRoom"]}],
+  // The rooms of those who play the story together (worker/squad.js).
+  "durable_objects": {"bindings": [{"name": "SQUAD_ROOM", "class_name": "SquadRoom"}]},
+  "migrations": [{"tag": "squad-1", "new_sqlite_classes": ["SquadRoom"]}],
   // The asset host sends the game's files by itself, with the headers the
   // build writes into out/edge/_headers (worker/files.js), and runs the
   // Worker only for these paths and for files it does not hold. Keep the
@@ -60,6 +63,6 @@
   "assets": {
     "directory": "./out/edge",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index*", "/scene/*", "/play*", "/vitals", "/race/*", "/courses/*", "/crowd", "/crowd/*"]
+    "run_worker_first": ["/", "/index*", "/scene/*", "/play*", "/vitals", "/race/*", "/courses/*", "/crowd", "/crowd/*", "/squad", "/squad/*"]
   }
 }
