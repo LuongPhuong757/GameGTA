@@ -24,6 +24,8 @@
 // `yaw`, and go on to each of the others once so much of the beat's time is
 // gone. The beats that name the same one share it. They are as good as
 // `cleared` when down, and else walk off to `away` once the last of these is over.
+// `glance`: they look to both sides as they go, by so much; `low`: how much of
+// the usual they make of one who is crouched.
 // Or, in place of the clock, `legs`: [{id, on: [x, z], way, near, from}, ...], a street
 // they go up and down at a trot, by one door after another ('hide', director.js):
 // for the first that is not done with yet they stand at z `from`, and come by,
@@ -392,6 +394,11 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
     }
   }
   // How sure each is; whether the team goes for him.
+  // Where a man looks who turns his head to both sides as he goes, by so much.
+  function glance(m, q, by) {
+    const p = m.march.position, off = Math.atan2(-(q.x-p.x),-(q.z-p.z))-m.yaw
+    return m.yaw+Math.max(-by,Math.min(by,Math.atan2(Math.sin(off),Math.cos(off))))
+  }
   function watch(t, dt, loud, now, beat) {
     for (const m of alive(t)) {
       const p = m.march.position, d = crew.off(p.x,p.z)
@@ -399,7 +406,7 @@ export function createPatrols({foes, ground, motor, camera = null, crew = create
       for (const c of crew.up()) {
         const {position:q,velocity:v} = c
         if (sheltered(now,beat,q.x,q.z)) continue
-        const n = notice({x:p.x,z:p.z,yaw:m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)
+        const n = notice({x:p.x,z:p.z,yaw:t.visit?.glance ? glance(m,q,t.visit.glance) : m.yaw},{x:q.x,z:q.z,speed:Math.hypot(v.x,v.z),car:!!c.car,stance:c.low?.stance ?? 0,dark:foes.gloom?.(q.x,q.z) ?? 0},m.seen && (m.prey ?? c) === c)*(t.mode === 'search' ? 1.8 : 1)*(c.low?.stance && t.visit?.low || 1)
         if (n > rate) { rate = n; where = {x:q.x,z:q.z} }
       }
       const s = t.doubt.get(m) ?? {v:0,calm:0,t:0,last:null}

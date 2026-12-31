@@ -23,9 +23,10 @@ const UT = [
   ['Vy','Em tôi, thằng Út, mười chín tuổi, gác kho ở xa. Tháng nào cũng gửi tiền về sửa mái nhà.'],
   ['Vy','Hôm cả thành phố đi, nó không bắt máy. Tôi vẫn gọi.']]
 // Three of them who come up the street behind him while the two still talk
-// (../patrol.js, `visit`), and stop at its other end: to be let by, or not. They
+// (../patrol.js, `visit`), and stop at its other end. Who stands about in the open
+// is seen by them; who keeps low, as Vy tells him, is let be. They
 // are out of his sight round the corner till Vy has said how she sees him.
-const PASS = [[67,76],[46,-38]].map(at => ({name:'pass',ends:[at],yaw:0,away:[46,-40],told:'Đã hạ tốp đi ngang'}))
+const PASS = [[67,76],[46,-38]].map(at => ({name:'pass',ends:[at],yaw:0,away:[46,-40],glance:.45,low:.35,told:'Đã hạ tốp đi ngang'}))
 // Who comes for the three just as their guards are down, or for the lorry.
 const VAN = {goal:'Chặn toán lính trên xe tới đón',force:{waves:1,shooters:2,skill:.72,roles:['rush']},lines:[
   ['Vy','Xe tới đón rồi, cả một toán nhảy xuống! Cởi trói sau, đừng để chúng vào tới chỗ ba người đó!']]}

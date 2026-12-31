@@ -120,3 +120,20 @@ test('while others are after him a team holds off from afar, and not when he is 
     assert.equal(patrols.teams[0].mode,mode,far+' m')
   }
 })
+test('those who come by at the start look to both sides: who stands there is seen, who keeps low is not', () => {
+  const by = (glance, stance) => {
+    const {patrols,live,run,me} = town(), beat = {kind:'go',size:3,visit:{name:'by',ends:[[0,0]],yaw:0,away:[0,-90],glance,low:.35}}
+    me.low = {stance}
+    me.position.set(26,0,-90)
+    run(1,1,beat)
+    assert.equal(live().length,3)
+    for (const m of live()) m.seen = true
+    // Beside their way, farther to the side than they look straight on.
+    me.position.set(26,0,-10)
+    run(8,1,beat)
+    return patrols.teams[0].mode
+  }
+  assert.equal(by(.45,0),'chase')
+  assert.equal(by(.45,1),'walk')
+  assert.equal(by(undefined,0),'walk')
+})
